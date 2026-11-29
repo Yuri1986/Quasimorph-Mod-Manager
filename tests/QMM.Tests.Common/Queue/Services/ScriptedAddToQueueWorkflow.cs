@@ -8,10 +8,17 @@ namespace QMM.Tests.Common.Queue.Services;
 /// </summary>
 public sealed class ScriptedAddToQueueWorkflow : IAddToQueueWorkflow
 {
+    private readonly List<IReadOnlyList<ClassifiedInput>> _inputs = [];
+
     /// <summary>
     /// How many times <see cref="AddAsync" /> ran.
     /// </summary>
     public int AddCalls { get; private set; }
+
+    /// <summary>
+    /// The inputs of each <see cref="AddInputsAsync" /> call, in order.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<ClassifiedInput>> Inputs => _inputs;
 
     /// <summary>
     /// The notice every call returns; <see langword="null" /> (the default) as if the dialog was cancelled.
@@ -29,6 +36,7 @@ public sealed class ScriptedAddToQueueWorkflow : IAddToQueueWorkflow
     public Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default)
     {
         AddCalls++;
+        _inputs.Add(inputs);
         return Task.FromResult(Notice ?? string.Empty);
     }
 }

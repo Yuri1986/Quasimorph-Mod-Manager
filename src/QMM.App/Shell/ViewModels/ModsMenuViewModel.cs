@@ -1,10 +1,13 @@
 using System.Windows.Input;
 
+using CommunityToolkit.Mvvm.Input;
+
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.ViewModels;
 using QMM.App.Operations.ViewModels;
 using QMM.App.Queue.ViewModels;
 using QMM.App.Shell.Models;
+using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.Core.Operations.Models;
 
 namespace QMM.App.Shell.ViewModels;
@@ -16,7 +19,8 @@ public sealed class ModsMenuViewModel(
     OperationMarkersViewModel markers,
     LibraryViewModel library,
     ModImportViewModel import,
-    DownloadQueueViewModel queue)
+    DownloadQueueViewModel queue,
+    IWorkshopBrowserOpener browser)
 {
     /// <summary>
     /// Mods → Add by ID/URL (guarded, through the queue's Add workflow).
@@ -34,9 +38,9 @@ public sealed class ModsMenuViewModel(
     public ICommand AddFolderCommand { get; } = import.AddFolderCommand;
 
     /// <summary>
-    /// Mods → Open Workshop browser.
+    /// Mods → Open Workshop browser (not guarded: opening it changes nothing).
     /// </summary>
-    public ICommand OpenWorkshopBrowserCommand { get; } = new UnavailableCommand("F19");
+    public ICommand OpenWorkshopBrowserCommand { get; } = new RelayCommand(browser.Show);
 
     /// <summary>
     /// Mods → Download queue: downloads and installs the queued mods (guarded).

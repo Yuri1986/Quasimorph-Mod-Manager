@@ -1,0 +1,445 @@
+using System.Globalization;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using QMM.App.Operations.Abstractions;
+using QMM.App.Operations.Models;
+using QMM.App.Queue.Abstractions;
+using QMM.App.WorkshopBrowser.Abstractions;
+using QMM.App.WorkshopBrowser.Models;
+using QMM.Core.Operations.Models;
+using QMM.Core.Queue.Models;
+using QMM.Core.Settings.Models;
+using QMM.Core.Shell.Abstractions;
+using QMM.Core.Shell.Exceptions;
+using QMM.Core.WorkshopBrowser.Abstractions;
+using QMM.Core.WorkshopBrowser.Models;
+
+namespace QMM.App.WorkshopBrowser.ViewModels;
+
+/// <summary>
+/// The Workshop browser window (spec "Workshop browser"): the toolbar (Back, Forward, Reload, Home, address bar,
+/// "Browse all", "Add to queue"), the navigation restriction to <c>steamcommunity.com</c>, page mode and item ID from
+/// the URL (including History API changes), and the missing-engine explanation. The window calls <see cref="Open" />
+/// and <see cref="Close" />; the web view exists only while it is open. Register it as a singleton (the window service
+/// finds the open window by this instance, and it owns the web view, a disposable).
+/// </summary>
+public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDisposable
+{
+    private readonly IWorkshopWebViewFactory _webViews;
+    private readonly IWebViewEngineProbe _engineProbe;
+    private readonly IWebViewEnginePlatform _enginePlatform;
+    private readonly IWorkshopPageClassifier _classifier;
+    private readonly IWorkshopNavigationPolicy _policy;
+    private readonly IWorkshopPageMessageParser _messages;
+    private readonly IAddToQueueWorkflow _addWorkflow;
+    private readonly IOperationGuard _guard;
+    private readonly IShellLauncher _shell;
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly ILogger<WorkshopBrowserViewModel> _logger;
+    private Uri? _pending;
+
+    public WorkshopBrowserViewModel(
+        IWorkshopWebViewFactory webViews,
+        IWebViewEngineProbe engineProbe,
+        IWebViewEnginePlatform enginePlatform,
+        IWorkshopPageClassifier classifier,
+        IWorkshopNavigationPolicy policy,
+        IWorkshopPageMessageParser messages,
+        IAddToQueueWorkflow addWorkflow,
+        IOperationGuard guard,
+        IShellLauncher shell,
+        IOptionsMonitor<QmmSettings> settings,
+        ILogger<WorkshopBrowserViewModel> logger)
+    {
+        _webViews = webViews;
+        _engineProbe = engineProbe;
+        _enginePlatform = enginePlatform;
+        _classifier = classifier;
+        _policy = policy;
+        _messages = messages;
+        _addWorkflow = addWorkflow;
+        _guard = guard;
+        _shell = shell;
+        _settings = settings;
+        _logger = logger;
+
+        BackCommand = new RelayCommand(() => WebView?.GoBack(), () => CanGoBack);
+        ForwardCommand = new RelayCommand(() => WebView?.GoForward(), () => CanGoForward);
+        ReloadCommand = new RelayCommand(() => WebView?.Reload(), () => IsOpen);
+        HomeCommand = new RelayCommand(() => Navigate(StartPage()), () => IsOpen);
+        BrowseAllCommand = new RelayCommand(() => Navigate(WorkshopBrowserAddresses.BrowseAll), () => IsOpen);
+        GoCommand = new RelayCommand(GoToAddress, () => IsOpen);
+        AddToQueueCommand = new AsyncRelayCommand(AddToQueueAsync, () => !IsBusy && Page.ItemId is not null);
+    }
+
+    /// <summary>
+    /// The web view while the window is open; the window shows its <see cref="IWorkshopWebView.View" />.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOpen))]
+    [NotifyCanExecuteChangedFor(nameof(ReloadCommand), nameof(HomeCommand), nameof(BrowseAllCommand), nameof(GoCommand))]
+    public partial IWorkshopWebView? WebView { get; private set; }
+
+    /// <summary>
+    /// The address bar's text: the current page, or what the user is typing.
+    /// </summary>
+    [ObservableProperty]
+    public partial string Address { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The page shown, as last reported by a completed navigation or the page's History API.
+    /// </summary>
+    [ObservableProperty]
+    public partial Uri? CurrentUrl { get; private set; }
+
+    /// <summary>
+    /// The current page's mode and item ID.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddToQueueCommand))]
+    public partial WorkshopPage Page { get; private set; } = new(WorkshopPageMode.Other, null);
+
+    /// <summary>
+    /// Whether Back has a page to go to.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BackCommand))]
+    public partial bool CanGoBack { get; private set; }
+
+    /// <summary>
+    /// Whether Forward has a page to go to.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ForwardCommand))]
+    public partial bool CanGoForward { get; private set; }
+
+    /// <summary>
+    /// A short notice under the toolbar: what "Add to queue" did, or what happened to a link that didn't load here.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    public partial string? Notice { get; private set; }
+
+    /// <summary>
+    /// Whether "Add to queue" is running.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddToQueueCommand))]
+    public partial bool IsBusy { get; private set; }
+
+    /// <summary>
+    /// Why the browser can't show pages (no web view engine) and what to install, or <see langword="null" />.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEngineMissing))]
+    public partial string? EngineMissingMessage { get; private set; }
+
+    /// <summary>
+    /// Whether the web view is showing pages.
+    /// </summary>
+    public bool IsOpen => WebView is not null;
+
+    /// <summary>
+    /// Whether <see cref="Notice" /> is shown.
+    /// </summary>
+    public bool HasNotice => !string.IsNullOrEmpty(Notice);
+
+    /// <summary>
+    /// Whether the missing-engine explanation is shown instead of the web view.
+    /// </summary>
+    public bool IsEngineMissing => EngineMissingMessage is not null;
+
+    /// <summary>
+    /// The window's title.
+    /// </summary>
+    public static string Title => "Workshop browser";
+
+    /// <summary>
+    /// Goes back one page.
+    /// </summary>
+    public IRelayCommand BackCommand { get; }
+
+    /// <summary>
+    /// Goes forward one page.
+    /// </summary>
+    public IRelayCommand ForwardCommand { get; }
+
+    /// <summary>
+    /// Reloads the page.
+    /// </summary>
+    public IRelayCommand ReloadCommand { get; }
+
+    /// <summary>
+    /// Goes to the start page from the settings (the Quasimorph hub by default).
+    /// </summary>
+    public IRelayCommand HomeCommand { get; }
+
+    /// <summary>
+    /// Goes to the list of every Quasimorph Workshop item.
+    /// </summary>
+    public IRelayCommand BrowseAllCommand { get; }
+
+    /// <summary>
+    /// Goes to the address typed in the address bar.
+    /// </summary>
+    public IRelayCommand GoCommand { get; }
+
+    /// <summary>
+    /// Queues the current page's item (spec "Toolbar Add to queue"): the Add from Workshop guard, then Steam's details
+    /// and the app check through <see cref="IAddToQueueWorkflow" />. Enabled whenever the current URL has an ID.
+    /// </summary>
+    public IAsyncRelayCommand AddToQueueCommand { get; }
+
+    /// <summary>
+    /// Called by the window when it opens: creates the web view and loads the requested page or the start page, or
+    /// explains which engine to install when none is.
+    /// </summary>
+    public void Open()
+    {
+        if (WebView is not null)
+        {
+            return;
+        }
+
+        var engine = _engineProbe.Probe();
+        if (!engine.IsAvailable)
+        {
+            _logger.LogWarning("The Workshop browser can't open: {Reason}", engine.Reason);
+            EngineMissingMessage =
+                $"The Workshop browser needs a web view engine, and none is installed ({engine.Reason}). "
+                + $"{_enginePlatform.MissingEngineHint}{Environment.NewLine}{Environment.NewLine}"
+                + "Adding mods by ID or URL keeps working (Mods → Add by ID/URL).";
+            return;
+        }
+
+        EngineMissingMessage = null;
+        var webView = _webViews.Create();
+        webView.NavigationStarting += OnNavigationStarting;
+        webView.NewWindowRequested += OnNewWindowRequested;
+        webView.NavigationCompleted += OnNavigationCompleted;
+        webView.MessageReceived += OnMessageReceived;
+        WebView = webView;
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Opened the Workshop browser with {Engine}", engine.Engine);
+        }
+
+        var target = _pending ?? StartPage();
+        _pending = null;
+        Navigate(target);
+    }
+
+    /// <summary>
+    /// Called by the window when it closes: disposes the web view. The queue and the profile stay.
+    /// </summary>
+    public void Close()
+    {
+        if (WebView is not { } webView)
+        {
+            return;
+        }
+
+        webView.NavigationStarting -= OnNavigationStarting;
+        webView.NewWindowRequested -= OnNewWindowRequested;
+        webView.NavigationCompleted -= OnNavigationCompleted;
+        webView.MessageReceived -= OnMessageReceived;
+        webView.Dispose();
+        WebView = null;
+        CanGoBack = false;
+        CanGoForward = false;
+    }
+
+    /// <summary>
+    /// Goes to Workshop item <paramref name="id" />'s page now, or when the window opens.
+    /// </summary>
+    public void ShowItem(ulong id)
+    {
+        var page = ItemPage(id);
+        if (WebView is null)
+        {
+            _pending = page;
+        }
+        else
+        {
+            Navigate(page);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => Close();
+
+    private static Uri ItemPage(ulong id) =>
+        new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}"));
+
+    private Uri StartPage() =>
+        Uri.TryCreate(_settings.CurrentValue.WorkshopStartPage, UriKind.Absolute, out var page)
+        && _policy.Decide(page) == NavigationDecision.Load
+            ? page
+            : WorkshopBrowserAddresses.Hub;
+
+    private void Navigate(Uri uri)
+    {
+        switch (_policy.Decide(uri))
+        {
+            case NavigationDecision.Load:
+                Address = uri.AbsoluteUri;
+                WebView?.Navigate(uri);
+                break;
+            case NavigationDecision.OpenExternally:
+                _ = OpenExternallyAsync(uri);
+                break;
+            default:
+                Notice = $"QMM doesn't open {uri.Scheme}: addresses.";
+                break;
+        }
+    }
+
+    private void GoToAddress()
+    {
+        var text = Address.Trim();
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        var withScheme = text.Contains("://", StringComparison.Ordinal) ? text : "https://" + text;
+        if (Uri.TryCreate(withScheme, UriKind.Absolute, out var uri))
+        {
+            Navigate(uri);
+        }
+        else
+        {
+            Notice = $"{text} isn't a web address.";
+        }
+    }
+
+    private async Task AddToQueueAsync()
+    {
+        if (Page.ItemId is not { } id)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            if (await _guard.EnsureAsync(Operation.AddFromWorkshop) != GuardDecision.Proceed)
+            {
+                return;
+            }
+
+            var text = CurrentUrl?.AbsoluteUri ?? id.ToString(CultureInfo.InvariantCulture);
+            Notice = await _addWorkflow.AddInputsAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task OpenExternallyAsync(Uri uri)
+    {
+        try
+        {
+            await _shell.OpenUrlAsync(uri, CancellationToken.None);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Opened {Url} in the system browser", uri);
+            }
+
+            Notice = $"Opened {uri.Host} in your web browser; only steamcommunity.com opens here.";
+        }
+        catch (ShellLaunchException exception)
+        {
+            _logger.LogWarning(exception, "Couldn't open {Url} in the system browser", uri);
+            Notice = $"Couldn't open {uri} in your web browser: {exception.Message}";
+        }
+    }
+
+    private void SetCurrent(Uri uri)
+    {
+        CurrentUrl = uri;
+        Address = uri.AbsoluteUri;
+        Page = _classifier.Classify(uri);
+        UpdateHistory();
+    }
+
+    private void UpdateHistory()
+    {
+        CanGoBack = WebView?.CanGoBack ?? false;
+        CanGoForward = WebView?.CanGoForward ?? false;
+    }
+
+    private async Task WatchUrlAsync(IWorkshopWebView webView)
+    {
+        try
+        {
+            await webView.RunScriptAsync(WorkshopBrowserScripts.UrlWatcher);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or OperationCanceledException or System.Runtime.InteropServices.COMException)
+        {
+            // The page may already be gone; the next completed navigation runs the script again.
+            _logger.LogDebug(exception, "The URL watcher script didn't run");
+        }
+    }
+
+    private void OnNavigationStarting(object? sender, WorkshopNavigationRequestEventArgs e)
+    {
+        var decision = _policy.Decide(e.Uri);
+        if (decision == NavigationDecision.Load)
+        {
+            return;
+        }
+
+        e.Cancel = true;
+        if (decision == NavigationDecision.OpenExternally)
+        {
+            _ = OpenExternallyAsync(e.Uri);
+        }
+        else
+        {
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Blocked a navigation to {Url}", e.Uri);
+            }
+        }
+    }
+
+    // New windows load in the same view (spec), after the same restriction.
+    private void OnNewWindowRequested(object? sender, WorkshopNavigationRequestEventArgs e)
+    {
+        e.Cancel = true;
+        Navigate(e.Uri);
+    }
+
+    private void OnNavigationCompleted(object? sender, WorkshopNavigatedEventArgs e)
+    {
+        if (e.IsSuccess && e.Uri is { } uri && _policy.Decide(uri) == NavigationDecision.Load)
+        {
+            SetCurrent(uri);
+        }
+        else
+        {
+            UpdateHistory();
+        }
+
+        if (e.IsSuccess && sender is IWorkshopWebView webView)
+        {
+            _ = WatchUrlAsync(webView);
+        }
+    }
+
+    private void OnMessageReceived(object? sender, WorkshopWebMessageEventArgs e)
+    {
+        if (_messages.Parse(e.Body) is { Type: WorkshopPageMessage.UrlChangedType, Url: { } url }
+            && _policy.Decide(url) == NavigationDecision.Load)
+        {
+            SetCurrent(url);
+        }
+    }
+}

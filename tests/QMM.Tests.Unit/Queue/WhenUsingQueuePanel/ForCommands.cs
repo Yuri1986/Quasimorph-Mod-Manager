@@ -144,28 +144,14 @@ public class ForCommands
     }
 
     [Test]
-    public async Task OpenPage_OpensTheWorkshopItemInTheBrowser()
+    public async Task OpenPage_OpensTheWorkshopItemInTheWorkshopBrowser()
     {
         _builder.Queue.With(Entry(3348894966));
         var panel = await LoadedPanel();
 
-        await panel.OpenPageCommand.ExecuteAsync(panel.Entries.Single());
+        panel.OpenPageCommand.Execute(panel.Entries.Single());
 
-        await Assert.That(_builder.Shell.Opened).IsEquivalentTo(["https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966"]);
-    }
-
-    [Test]
-    public async Task APageThatCantOpen_ShowsAnError()
-    {
-        _builder.Queue.With(Entry(3348894966));
-        _builder.Shell.Failure = new ShellLaunchException("No browser.");
-        var panel = await LoadedPanel();
-
-        await panel.OpenPageCommand.ExecuteAsync(panel.Entries.Single());
-
-        var dialog = _builder.Dialogs.Shown.Single();
-        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
-        await Assert.That(dialog.Title).IsEqualTo(DownloadQueueViewModel.OpenPageErrorTitle);
+        await Assert.That(_builder.Browser.Items).IsEquivalentTo([3348894966UL]);
     }
 
     [Test]
@@ -175,5 +161,8 @@ public class ForCommands
 
         await Assert.That(main.ModsMenu.AddByIdCommand).IsSameReferenceAs(main.Queue.AddByIdCommand);
         await Assert.That(main.ModsMenu.ShowDownloadQueueCommand).IsSameReferenceAs(main.Queue.DownloadCommand);
+
+        main.ModsMenu.OpenWorkshopBrowserCommand.Execute(null);
+        await Assert.That(_builder.Browser.Shows).IsEqualTo(1);
     }
 }

@@ -15,7 +15,7 @@ public sealed class QueueEntryViewModel
         QueueEntry entry,
         QueueEntryStatus status,
         IAsyncRelayCommand<QueueEntryViewModel> removeCommand,
-        IAsyncRelayCommand<QueueEntryViewModel> openPageCommand)
+        IRelayCommand<QueueEntryViewModel> openPageCommand)
     {
         ArgumentNullException.ThrowIfNull(entry);
         Entry = entry;
@@ -76,7 +76,7 @@ public sealed class QueueEntryViewModel
     public IAsyncRelayCommand<QueueEntryViewModel> RemoveCommand { get; }
 
     /// <summary>
-    /// Opens the item's page.
+    /// Opens the item's page in the Workshop browser.
     /// </summary>
-    public IAsyncRelayCommand<QueueEntryViewModel> OpenPageCommand { get; }
+    public IRelayCommand<QueueEntryViewModel> OpenPageCommand { get; }
 }
