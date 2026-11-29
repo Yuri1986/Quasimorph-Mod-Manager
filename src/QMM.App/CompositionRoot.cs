@@ -49,10 +49,12 @@ public static class CompositionRoot
         services.AddQmmSteamCmdPlatform();
         services.AddQmmWorkshopApi();
         services.AddQmmLibrary();
+        services.AddQmmOperations();
         services.AddQmmLogging();
         services.AddQmmPlatformLogging();
         services.AddQmmAppLogging();
         services.AddQmmDialogs();
         services.AddQmmAppShell(options, lifetime);
+        services.AddQmmOperationGuard();
     }
 }

@@ -23,7 +23,7 @@ public sealed class LogFolderValidator : FolderSettingValidatorBase
     public override SettingKey Key => SettingKey.LogFolder;
 
     /// <inheritdoc />
-    protected override string DisplayName => "Log folder";
+    public override string DisplayName => "Log folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

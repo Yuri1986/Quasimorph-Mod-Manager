@@ -38,7 +38,7 @@ public abstract class ValidatorTestBase : SettingsTestBase
         SettingKey.LogFileSizeLimitBytes => new LogFileSizeLimitValidator(),
         SettingKey.LogRetentionDays => new LogRetentionDaysValidator(),
         SettingKey.LogLevel => new LogLevelValidator(),
-        _ => new NoRuleSettingValidator(key),
+        _ => new NoRuleSettingValidator(key, key.ToString()),
     };
 
     protected SettingValidationResult Validate(SettingKey key, QmmSettings settings) => Validator(key).Validate(settings);

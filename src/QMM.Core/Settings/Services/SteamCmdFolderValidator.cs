@@ -23,7 +23,7 @@ public sealed class SteamCmdFolderValidator : FolderSettingValidatorBase
     public override SettingKey Key => SettingKey.SteamCmdFolder;
 
     /// <inheritdoc />
-    protected override string DisplayName => "SteamCMD folder";
+    public override string DisplayName => "SteamCMD folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

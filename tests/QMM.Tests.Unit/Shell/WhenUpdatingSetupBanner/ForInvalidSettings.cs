@@ -1,4 +1,5 @@
 using QMM.App.Shell.ViewModels;
+using QMM.Tests.Common.Settings.Services;
 
 namespace QMM.Tests.Unit.Shell.WhenUpdatingSetupBanner;
 
@@ -7,7 +8,7 @@ public class ForInvalidSettings
     [Test]
     public async Task ShowsTheBannerWithTheSpecText()
     {
-        var banner = new SetupBannerViewModel();
+        var banner = new SetupBannerViewModel(new RecordingSettingsWindowOpener());
 
         banner.Update(["Game data folder", "Mods folder"]);
 
@@ -18,7 +19,7 @@ public class ForInvalidSettings
     [Test]
     public async Task AnnouncesTheChangedText()
     {
-        var banner = new SetupBannerViewModel();
+        var banner = new SetupBannerViewModel(new RecordingSettingsWindowOpener());
         var changed = new List<string?>();
         banner.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -31,7 +32,7 @@ public class ForInvalidSettings
     [Test]
     public async Task KeepsItsOwnCopyOfTheList()
     {
-        var banner = new SetupBannerViewModel();
+        var banner = new SetupBannerViewModel(new RecordingSettingsWindowOpener());
         var settings = new List<string> { "Game folder" };
 
         banner.Update(settings);

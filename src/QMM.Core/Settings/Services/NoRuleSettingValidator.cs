@@ -8,10 +8,14 @@ namespace QMM.Core.Settings.Services;
 /// GitHub token): always valid.
 /// </summary>
 /// <param name="key">The setting.</param>
-public sealed class NoRuleSettingValidator(SettingKey key) : ISettingValidator
+/// <param name="displayName">The name the user sees, for example "Launch command".</param>
+public sealed class NoRuleSettingValidator(SettingKey key, string displayName) : ISettingValidator
 {
     /// <inheritdoc />
     public SettingKey Key { get; } = key;
+
+    /// <inheritdoc />
+    public string DisplayName { get; } = displayName;
 
     /// <inheritdoc />
     public SettingValidationResult Validate(QmmSettings settings) => new(Key, true, null, null);

@@ -62,16 +62,16 @@ public static class SettingsServiceCollectionExtensions
         services.AddTransient<ISettingValidator, LogFileSizeLimitValidator>();
         services.AddTransient<ISettingValidator, LogRetentionDaysValidator>();
         services.AddTransient<ISettingValidator, LogLevelValidator>();
-        foreach (var key in (SettingKey[])
+        foreach (var (key, displayName) in (IEnumerable<(SettingKey, string)>)
                  [
-                     SettingKey.LaunchCommand,
-                     SettingKey.GitHubToken,
-                     SettingKey.CheckQmmUpdatesOnStartup,
-                     SettingKey.CheckModUpdatesOnStartup,
-                     SettingKey.IncludeQmmPreReleases,
+                     (SettingKey.LaunchCommand, "Launch command"),
+                     (SettingKey.GitHubToken, "GitHub token"),
+                     (SettingKey.CheckQmmUpdatesOnStartup, "Check for QMM updates on startup"),
+                     (SettingKey.CheckModUpdatesOnStartup, "Check for mod updates on startup"),
+                     (SettingKey.IncludeQmmPreReleases, "Include QMM pre-releases"),
                  ])
         {
-            services.AddTransient<ISettingValidator>(_ => new NoRuleSettingValidator(key));
+            services.AddTransient<ISettingValidator>(_ => new NoRuleSettingValidator(key, displayName));
         }
     }
 }

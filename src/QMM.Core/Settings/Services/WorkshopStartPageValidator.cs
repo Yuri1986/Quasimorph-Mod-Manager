@@ -13,7 +13,7 @@ public sealed class WorkshopStartPageValidator : SettingValidatorBase
     public override SettingKey Key => SettingKey.WorkshopStartPage;
 
     /// <inheritdoc />
-    protected override string DisplayName => "Workshop browser start page";
+    public override string DisplayName => "Workshop browser start page";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

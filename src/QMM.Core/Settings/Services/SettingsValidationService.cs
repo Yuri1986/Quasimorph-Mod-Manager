@@ -49,4 +49,7 @@ public sealed class SettingsValidationService : ISettingsValidationService
         var selected = keys.Length == 0 ? Enum.GetValues<SettingKey>() : keys.Distinct();
         return [.. selected.Select(key => _validators[key].Validate(settings))];
     }
+
+    /// <inheritdoc />
+    public string GetDisplayName(SettingKey key) => _validators[key].DisplayName;
 }

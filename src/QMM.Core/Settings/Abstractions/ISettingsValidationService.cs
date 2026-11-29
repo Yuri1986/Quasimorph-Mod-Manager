@@ -19,4 +19,9 @@ public interface ISettingsValidationService
     /// </summary>
     /// <returns>One result per distinct key, in the order given.</returns>
     IReadOnlyList<SettingValidationResult> Validate(QmmSettings settings, params SettingKey[] keys);
+
+    /// <summary>
+    /// The name the user sees for <paramref name="key" />, for example "Mods folder".
+    /// </summary>
+    string GetDisplayName(SettingKey key);
 }

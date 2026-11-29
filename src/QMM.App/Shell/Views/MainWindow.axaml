@@ -12,7 +12,8 @@
         Width="1000" Height="650"
         AutomationProperties.AutomationId="MainWindow">
     <Window.Styles>
-        <!-- Unimplemented items are disabled; their tooltip names the feature that builds them. -->
+        <!-- Unimplemented items are disabled; their tooltip names the feature that builds them. A guarded item shows
+             a ⚠ icon while a setting it needs is invalid, and its tooltip then names the settings instead. -->
         <Style Selector="MenuItem">
             <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
         </Style>
@@ -30,38 +31,103 @@
             </MenuItem>
             <MenuItem Header="_Mods" AutomationProperties.AutomationId="Menu.Mods">
                 <MenuItem Header="Add by _ID/URL..." AutomationProperties.AutomationId="Menu.Mods.AddById"
-                          Command="{Binding ModsMenu.AddByIdCommand}" ToolTip.Tip="Coming in F13" />
+                          Command="{Binding ModsMenu.AddByIdCommand}" ToolTip.Tip="{Binding ModsMenu.AddByIdMarker.ToolTip, TargetNullValue='Coming in F13'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AddByIdMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.AddById.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="Add from _archive..." AutomationProperties.AutomationId="Menu.Mods.AddFromArchive"
-                          Command="{Binding ModsMenu.AddFromArchiveCommand}" ToolTip.Tip="Coming in F16" />
+                          Command="{Binding ModsMenu.AddFromArchiveCommand}" ToolTip.Tip="{Binding ModsMenu.AddFromArchiveMarker.ToolTip, TargetNullValue='Coming in F16'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AddFromArchiveMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.AddFromArchive.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="Add _folder..." AutomationProperties.AutomationId="Menu.Mods.AddFolder"
-                          Command="{Binding ModsMenu.AddFolderCommand}" ToolTip.Tip="Coming in F16" />
+                          Command="{Binding ModsMenu.AddFolderCommand}" ToolTip.Tip="{Binding ModsMenu.AddFolderMarker.ToolTip, TargetNullValue='Coming in F16'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AddFolderMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.AddFolder.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="Open _Workshop browser" AutomationProperties.AutomationId="Menu.Mods.OpenWorkshopBrowser"
                           Command="{Binding ModsMenu.OpenWorkshopBrowserCommand}" ToolTip.Tip="Coming in F19" />
                 <MenuItem Header="Download _queue" AutomationProperties.AutomationId="Menu.Mods.DownloadQueue"
-                          Command="{Binding ModsMenu.ShowDownloadQueueCommand}" ToolTip.Tip="Coming in F13" />
+                          Command="{Binding ModsMenu.ShowDownloadQueueCommand}" ToolTip.Tip="{Binding ModsMenu.ShowDownloadQueueMarker.ToolTip, TargetNullValue='Coming in F13'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.ShowDownloadQueueMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.DownloadQueue.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="_Check for mod updates" AutomationProperties.AutomationId="Menu.Mods.CheckForModUpdates"
-                          Command="{Binding ModsMenu.CheckForModUpdatesCommand}" ToolTip.Tip="Coming in F18" />
+                          Command="{Binding ModsMenu.CheckForModUpdatesCommand}" ToolTip.Tip="{Binding ModsMenu.CheckForModUpdatesMarker.ToolTip, TargetNullValue='Coming in F18'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.CheckForModUpdatesMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.CheckForModUpdates.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="_Update all" AutomationProperties.AutomationId="Menu.Mods.UpdateAll"
-                          Command="{Binding ModsMenu.UpdateAllCommand}" ToolTip.Tip="Coming in F18" />
+                          Command="{Binding ModsMenu.UpdateAllCommand}" ToolTip.Tip="{Binding ModsMenu.UpdateAllMarker.ToolTip, TargetNullValue='Coming in F18'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.UpdateAllMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.UpdateAll.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="_Sync all unknown" AutomationProperties.AutomationId="Menu.Mods.SyncAllUnknown"
-                          Command="{Binding ModsMenu.SyncAllUnknownCommand}" ToolTip.Tip="Coming in F18" />
+                          Command="{Binding ModsMenu.SyncAllUnknownCommand}" ToolTip.Tip="{Binding ModsMenu.SyncAllUnknownMarker.ToolTip, TargetNullValue='Coming in F18'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.SyncAllUnknownMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.SyncAllUnknown.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="Auto-sort _load order" AutomationProperties.AutomationId="Menu.Mods.AutoSortLoadOrder"
-                          Command="{Binding ModsMenu.AutoSortLoadOrderCommand}" ToolTip.Tip="Coming in F15" />
+                          Command="{Binding ModsMenu.AutoSortLoadOrderCommand}" ToolTip.Tip="{Binding ModsMenu.AutoSortLoadOrderMarker.ToolTip, TargetNullValue='Coming in F15'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AutoSortLoadOrderMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.AutoSortLoadOrder.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="Clean up mod _list" AutomationProperties.AutomationId="Menu.Mods.CleanUpModList"
-                          Command="{Binding ModsMenu.CleanUpModListCommand}" ToolTip.Tip="Coming in F15" />
+                          Command="{Binding ModsMenu.CleanUpModListCommand}" ToolTip.Tip="{Binding ModsMenu.CleanUpModListMarker.ToolTip, TargetNullValue='Coming in F15'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.CleanUpModListMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.CleanUpModList.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="_Refresh" AutomationProperties.AutomationId="Menu.Mods.Refresh"
-                          Command="{Binding ModsMenu.RefreshCommand}" ToolTip.Tip="Coming in F14" />
+                          Command="{Binding ModsMenu.RefreshCommand}" ToolTip.Tip="{Binding ModsMenu.RefreshMarker.ToolTip, TargetNullValue='Coming in F14'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.RefreshMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Mods.Refresh.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
             </MenuItem>
             <MenuItem Header="_Game" AutomationProperties.AutomationId="Menu.Game">
                 <MenuItem Header="_Launch game" AutomationProperties.AutomationId="Menu.Game.LaunchGame"
-                          Command="{Binding GameMenu.LaunchGameCommand}" ToolTip.Tip="Coming in F08" />
+                          Command="{Binding GameMenu.LaunchGameCommand}" ToolTip.Tip="{Binding GameMenu.LaunchGameMarker.ToolTip, TargetNullValue='Coming in F08'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding GameMenu.LaunchGameMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Game.LaunchGame.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="Open _mods folder" AutomationProperties.AutomationId="Menu.Game.OpenModsFolder"
-                          Command="{Binding GameMenu.OpenModsFolderCommand}" ToolTip.Tip="Coming in F08" />
+                          Command="{Binding GameMenu.OpenModsFolderCommand}" ToolTip.Tip="{Binding GameMenu.OpenModsFolderMarker.ToolTip, TargetNullValue='Coming in F08'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding GameMenu.OpenModsFolderMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Game.OpenModsFolder.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="Open game _data folder" AutomationProperties.AutomationId="Menu.Game.OpenGameDataFolder"
-                          Command="{Binding GameMenu.OpenGameDataFolderCommand}" ToolTip.Tip="Coming in F08" />
+                          Command="{Binding GameMenu.OpenGameDataFolderCommand}" ToolTip.Tip="{Binding GameMenu.OpenGameDataFolderMarker.ToolTip, TargetNullValue='Coming in F08'}">
+                    <MenuItem.Icon>
+                        <TextBlock Text="⚠" IsVisible="{Binding GameMenu.OpenGameDataFolderMarker.HasWarning}"
+                                   AutomationProperties.AutomationId="Menu.Game.OpenGameDataFolder.Warning" />
+                    </MenuItem.Icon>
+                </MenuItem>
             </MenuItem>
             <MenuItem Header="_Help" AutomationProperties.AutomationId="Menu.Help">
                 <MenuItem Header="_Check for QMM updates" AutomationProperties.AutomationId="Menu.Help.CheckForQmmUpdates"

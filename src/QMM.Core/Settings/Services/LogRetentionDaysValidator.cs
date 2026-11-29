@@ -23,7 +23,7 @@ public sealed class LogRetentionDaysValidator : SettingValidatorBase
     public override SettingKey Key => SettingKey.LogRetentionDays;
 
     /// <inheritdoc />
-    protected override string DisplayName => "Log retention";
+    public override string DisplayName => "Log retention";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

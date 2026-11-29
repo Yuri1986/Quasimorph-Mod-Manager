@@ -11,7 +11,7 @@ public sealed class GameProcessNamesValidator : SettingValidatorBase
     public override SettingKey Key => SettingKey.GameProcessNames;
 
     /// <inheritdoc />
-    protected override string DisplayName => "Game process names";
+    public override string DisplayName => "Game process names";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

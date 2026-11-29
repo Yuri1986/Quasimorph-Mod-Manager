@@ -137,7 +137,30 @@ Shown when `settings.json` doesn't exist, or when a required setting is invalid 
   - Show an **error dialog** listing each failing setting with the reason (for example "Game data folder: not set" or "Mods folder: <game folder>\\mods doesn't exist"), with **"Open settings"** and **"Close"** buttons.
 - Commands whose settings are invalid stay enabled, so the user gets the explanation when they click, but they show a ⚠ marker and a tooltip.
 - The main window shows a banner while any required setting is invalid: "Setup incomplete: \<list>. \[Open settings\]".
-- Implementation: one `IOperationGuard.EnsureAsync(params SettingKey[])`, used by every command. No ad hoc checks scattered around.
+- Implementation: one `IOperationGuard.EnsureAsync(Operation)`, used by every command. No ad hoc checks scattered around. Commands name an operation; the requirements catalogue (`IOperationRequirementsCatalogue`) maps it to its settings and to the game-running check (Rules 5–6). An operation that needs the game closed also needs **Game process names**, and the game is only looked for once the settings are valid.
+- The game-running refusal is an error dialog too: "Quasimorph is running (\<process>). Close the game and try again.", with **"Close"** only.
+
+| Operation (menu items) | Settings | Game closed |
+| --- | --- | --- |
+| Scan (Refresh) | Game folder, Mods folder | no |
+| Add from Workshop (Add by ID/URL) | Game folder, Mods folder, SteamCMD folder | no (it only queues) |
+| Install (Add from archive, Add folder) | Game folder, Mods folder | yes |
+| Download queue | Game folder, Mods folder, SteamCMD folder | yes |
+| Check for mod updates | Game folder, Mods folder | no |
+| Update (Update all) | Game folder, Mods folder, SteamCMD folder | yes |
+| Sync unknown (Sync all unknown) | Game folder, Mods folder | no |
+| Enable/disable | Game folder, Mods folder, Game data folder | yes |
+| Reorder (Auto-sort load order) | Game folder, Mods folder, Game data folder | yes |
+| Clean up mod list | Game folder, Mods folder, Game data folder | yes |
+| Remove | Game folder, Mods folder | yes |
+| Launch game | Game folder | no |
+| Load-failure panel | Game folder, Mods folder, Game data folder | no |
+| Open mods folder | Game folder, Mods folder | no |
+| Open game data folder | Game data folder | no |
+
+- "Open workshop browser" is not guarded: opening it changes nothing, and what it adds goes through the download queue.
+- Remove doesn't need the game data folder: without it the folder is removed and `modprefs.json` is left alone (acceptance test 2 names only enable/disable, reorder, auto-sort and the load-failure panel).
+- The banner and the ⚠ markers are recomputed at startup and whenever the settings change; the guard still re-checks before every run. An **operation-in-progress tracker** (`IOperationTracker`) records running operations so QMM's self-update can avoid overlapping them.
 
 ## Platform specifics
 
