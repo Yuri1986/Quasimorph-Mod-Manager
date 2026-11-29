@@ -12,7 +12,7 @@ on:
     paths:
       - .github/workflows/release.yml
       - scripts/verify-release-assets.sh
-      - scripts/tests/**
+      - scripts/tests/verify-release-assets.test.sh
   workflow_dispatch:
 
 concurrency:
