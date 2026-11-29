@@ -33,7 +33,9 @@ public class ShouldMatchTheGoldenScreenshot(HeadlessSession session)
 
         if (!golden.Exists)
         {
-            Skip.Test($"No golden {golden.FileName}; review and commit the candidate saved to {candidate}.");
+            // The PNG is in the message too, because CI logs are easier to reach than its artifacts.
+            var png = Convert.ToBase64String(await File.ReadAllBytesAsync(candidate!));
+            Skip.Test($"No golden {golden.FileName}; review and commit the candidate saved to {candidate}. PNG (base64): {png}");
         }
 
         await Assert.That(problem).IsNull().Because($"the frame was saved to {candidate}");

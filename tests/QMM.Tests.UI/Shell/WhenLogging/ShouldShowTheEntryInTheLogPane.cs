@@ -19,19 +19,15 @@ public class ShouldShowTheEntryInTheLogPane(HeadlessSession session)
     [Test]
     public async Task LoggedFromAnotherThread()
     {
-        var builder = new MainWindowViewModelBuilder { Dispatcher = new AvaloniaUiDispatcher() };
-        var window = await session.Dispatch(() =>
+        var texts = await session.Dispatch(async () =>
         {
-            var w = new MainWindow { DataContext = builder.Build() };
-            w.Show();
-            return w;
-        });
+            var builder = new MainWindowViewModelBuilder { Dispatcher = new AvaloniaUiDispatcher() };
+            var window = new MainWindow { DataContext = builder.Build() };
+            window.Show();
 
-        await Task.Run(() => builder.LogFeed.Add(
-            new LogFeedEntry(DateTimeOffset.UtcNow, LogLevel.Information, "Test", "Installed SampleMod", null)));
+            await Task.Run(() => builder.LogFeed.Add(
+                new LogFeedEntry(DateTimeOffset.UtcNow, LogLevel.Information, "Test", "Installed SampleMod", null)));
 
-        var texts = await session.Dispatch(() =>
-        {
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             var list = window.GetVisualDescendants()
