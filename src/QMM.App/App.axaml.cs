@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 
 using QMM.App.Installation.Abstractions;
+using QMM.App.Library.ViewModels;
 using QMM.App.Logging.Abstractions;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Setup.Abstractions;
@@ -37,6 +38,8 @@ public partial class App(StartupOptions options) : Application
             _ = Task.Run(() => services.GetRequiredService<IStartupInstallCleanup>().RunAsync());
             var window = services.GetRequiredService<MainWindow>();
             desktop.MainWindow = window;
+            var library = services.GetRequiredService<LibraryViewModel>();
+            window.Opened += async (_, _) => await library.LoadOnStartupAsync();
             desktop.Exit += (_, _) => services.Dispose();
 
             if (options.ExitAfterStartup)

@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Library.ViewModels"
+             x:Class="QMM.App.Library.Views.LibraryView"
+             x:DataType="vm:LibraryViewModel"
+             AutomationProperties.AutomationId="Library">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Margin" Value="4,0" />
+        </Style>
+        <Style Selector="ListBox#ModList ListBoxItem">
+            <Setter Property="Padding" Value="8,1" />
+        </Style>
+        <Style Selector="TextBlock.header">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="4,0" />
+        </Style>
+    </UserControl.Styles>
+    <!-- Columns: thumbnail, title, UniqueModName, source, enabled, position, status, dependencies. -->
+    <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
+        <Grid Grid.Row="0" Margin="8,6,8,2"
+              ColumnDefinitions="32,2*,2*,170,70,36,130,2*"
+              AutomationProperties.AutomationId="Library.Header">
+            <TextBlock Grid.Column="1" Classes="header" Text="Title" />
+            <TextBlock Grid.Column="2" Classes="header" Text="UniqueModName" />
+            <TextBlock Grid.Column="3" Classes="header" Text="Source" />
+            <TextBlock Grid.Column="4" Classes="header" Text="Enabled" />
+            <TextBlock Grid.Column="5" Classes="header" Text="#" ToolTip.Tip="Load position" />
+            <TextBlock Grid.Column="6" Classes="header" Text="Status" />
+            <TextBlock Grid.Column="7" Classes="header" Text="Dependencies" />
+        </Grid>
+        <Panel Grid.Row="1">
+            <ListBox x:Name="ModList" ItemsSource="{Binding Mods}"
+                     AutomationProperties.AutomationId="Library.List">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ModRowViewModel">
+                        <Grid ColumnDefinitions="32,2*,2*,170,70,36,130,2*" Height="26"
+                              AutomationProperties.AutomationId="{Binding AutomationId}">
+                            <Image Grid.Column="0" Source="{Binding Thumbnail}" Width="32" Height="26"
+                                   Stretch="Uniform" />
+                            <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Title}"
+                                       ToolTip.Tip="{Binding Folder}" />
+                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding UniqueModName}" />
+                            <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Source}" />
+                            <!-- Read-only until F15 adds enable/disable. -->
+                            <CheckBox Grid.Column="4" IsChecked="{Binding IsEnabled, Mode=OneWay}"
+                                      IsThreeState="True" IsHitTestVisible="False" Focusable="False"
+                                      HorizontalAlignment="Center"
+                                      ToolTip.Tip="Enable and disable come with a later version" />
+                            <TextBlock Grid.Column="5" Classes="cell" Text="{Binding LoadPositionText}" />
+                            <TextBlock Grid.Column="6" Classes="cell" Text="{Binding StatusText}" />
+                            <TextBlock Grid.Column="7" Classes="cell" Text="{Binding Dependencies}"
+                                       ToolTip.Tip="{Binding Dependencies}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="No mods found. Set the game folder in Settings, then use Mods → Refresh."
+                       IsVisible="{Binding HasNoMods}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6"
+                       AutomationProperties.AutomationId="Library.Empty" />
+        </Panel>
+        <GridSplitter Grid.Row="2" Height="4" ResizeDirection="Rows"
+                      AutomationProperties.AutomationId="Library.ProblemsSplitter" />
+        <TextBlock Grid.Row="3" Margin="8,4" FontWeight="SemiBold" Text="{Binding ProblemsHeader}"
+                   AutomationProperties.AutomationId="Library.Problems.Header" />
+        <Panel Grid.Row="4" Height="100">
+            <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Problems}" Margin="8,0"
+                              AutomationProperties.AutomationId="Library.Problems">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ModProblemViewModel">
+                            <StackPanel Margin="0,2">
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap"
+                                           AutomationProperties.AutomationId="Library.Problem.Text" />
+                                <ItemsControl ItemsSource="{Binding KeepOptions}" IsVisible="{Binding HasKeepOptions}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:KeepOneOptionViewModel">
+                                            <Button Content="{Binding Label}" Command="{Binding Command}"
+                                                    AutomationProperties.AutomationId="{Binding AutomationId}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Text="No problems found." IsVisible="{Binding HasNoProblems}" Margin="8,0" Opacity="0.6"
+                       AutomationProperties.AutomationId="Library.Problems.None" />
+        </Panel>
+    </Grid>
+</UserControl>

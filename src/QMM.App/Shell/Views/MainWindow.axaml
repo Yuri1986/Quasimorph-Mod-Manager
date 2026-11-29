@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:QMM.App.Shell.ViewModels"
         xmlns:views="using:QMM.App.Shell.Views"
+        xmlns:libraryViews="using:QMM.App.Library.Views"
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
         x:Class="QMM.App.Shell.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -99,7 +100,7 @@
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="_Refresh" AutomationProperties.AutomationId="Menu.Mods.Refresh"
-                          Command="{Binding ModsMenu.RefreshCommand}" ToolTip.Tip="{Binding ModsMenu.RefreshMarker.ToolTip, TargetNullValue='Coming in F14'}">
+                          Command="{Binding ModsMenu.RefreshCommand}" ToolTip.Tip="{Binding ModsMenu.RefreshMarker.ToolTip, TargetNullValue='Scan the mods folder again'}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.RefreshMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.Refresh.Warning" />
@@ -142,10 +143,9 @@
         <views:SetupBannerView DockPanel.Dock="Top" DataContext="{Binding SetupBanner}" />
         <views:StatusBarView DockPanel.Dock="Bottom" DataContext="{Binding StatusBar}" />
         <Grid RowDefinitions="*,Auto,180">
-            <!-- Placeholder for the library (F14) and the download queue (F13). -->
+            <!-- The library (F14). The download queue (F13) joins it here. -->
             <Panel Grid.Row="0" AutomationProperties.AutomationId="MainContent">
-                <TextBlock Text="The mod library will appear here."
-                           HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" />
+                <libraryViews:LibraryView DataContext="{Binding Library}" />
             </Panel>
             <GridSplitter Grid.Row="1" Height="4" ResizeDirection="Rows"
                           AutomationProperties.AutomationId="LogPane.Splitter" />
