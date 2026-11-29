@@ -15,4 +15,8 @@ public sealed record GitHubModSource(
     string AssetPattern,
     string Tag,
     DateTimeOffset? PublishedAt,
-    bool IncludePrerelease) : ModSource;
+    bool IncludePrerelease) : ModSource
+{
+    /// <inheritdoc />
+    public override bool IsUpdatable => true;
+}

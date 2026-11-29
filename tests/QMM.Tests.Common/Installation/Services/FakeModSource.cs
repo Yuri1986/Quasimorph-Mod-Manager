@@ -47,6 +47,10 @@ public sealed class FakeModSource(IFileSystem fileSystem, string sourceFolder, s
     public string GetNewFolderName(ModManifest manifest) => workshopId is { } id ? $"{id} {title}".Trim() : string.Empty;
 
     /// <inheritdoc />
+    public string GetNumberedFolderName(string folderName, int number) =>
+        workshopId is null ? $"{folderName}-{number}" : $"{folderName} ({number})";
+
+    /// <inheritdoc />
     public Task CleanUpAsync(CancellationToken cancellationToken)
     {
         CleanUpCalls++;

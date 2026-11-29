@@ -58,6 +58,13 @@ public sealed record SettingsFile
     public LogLevelSetting? LogLevel { get; init; }
 
     /// <summary>
+    /// Whether the user has confirmed the one-time trust notice shown before the first archive or GitHub install. Not a
+    /// setting: it isn't in the Settings window or <c>QmmSettings</c>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? TrustNoticeAcknowledged { get; init; }
+
+    /// <summary>
     /// Keys of the file that QMM doesn't know (written by a newer QMM, or by hand). Never used as settings.
     /// </summary>
     [JsonExtensionData]

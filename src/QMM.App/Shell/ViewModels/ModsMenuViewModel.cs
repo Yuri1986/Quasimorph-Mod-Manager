@@ -1,5 +1,6 @@
 using System.Windows.Input;
 
+using QMM.App.Import.ViewModels;
 using QMM.App.Library.ViewModels;
 using QMM.App.Operations.ViewModels;
 using QMM.App.Shell.Models;
@@ -10,7 +11,7 @@ namespace QMM.App.Shell.ViewModels;
 /// <summary>
 /// The Mods menu's commands, and the ⚠ marker of each item that runs a guarded operation.
 /// </summary>
-public sealed class ModsMenuViewModel(OperationMarkersViewModel markers, LibraryViewModel library)
+public sealed class ModsMenuViewModel(OperationMarkersViewModel markers, LibraryViewModel library, ModImportViewModel import)
 {
     /// <summary>
     /// Mods → Add by ID/URL.
@@ -18,14 +19,14 @@ public sealed class ModsMenuViewModel(OperationMarkersViewModel markers, Library
     public ICommand AddByIdCommand { get; } = new UnavailableCommand("F13");
 
     /// <summary>
-    /// Mods → Add from archive.
+    /// Mods → Add from archive (guarded, through the import workflow).
     /// </summary>
-    public ICommand AddFromArchiveCommand { get; } = new UnavailableCommand("F16");
+    public ICommand AddFromArchiveCommand { get; } = import.AddFromArchiveCommand;
 
     /// <summary>
-    /// Mods → Add folder.
+    /// Mods → Add folder (guarded, through the import workflow).
     /// </summary>
-    public ICommand AddFolderCommand { get; } = new UnavailableCommand("F16");
+    public ICommand AddFolderCommand { get; } = import.AddFolderCommand;
 
     /// <summary>
     /// Mods → Open Workshop browser.

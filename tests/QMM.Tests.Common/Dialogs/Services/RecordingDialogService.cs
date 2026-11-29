@@ -30,6 +30,17 @@ public sealed class RecordingDialogService : IDialogService
         return this;
     }
 
+    /// <summary>
+    /// Queues an answer to the next dialog that is computed from its view model, for example by ticking checkboxes and
+    /// returning the view model's result.
+    /// </summary>
+    public RecordingDialogService AnswerDialog<TViewModel>(Func<TViewModel, object?> answer)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        _answers.Enqueue(new Func<object, object?>(viewModel => answer((TViewModel)viewModel)));
+        return this;
+    }
+
     /// <inheritdoc />
     public Task ShowMessageAsync(string title, string message)
     {
@@ -57,7 +68,13 @@ public sealed class RecordingDialogService : IDialogService
     {
         ArgumentNullException.ThrowIfNull(viewModel);
         _shown.Add(new RecordedDialog(null, viewModel.Title, null, [], viewModel));
-        return Task.FromResult(NextAnswer() is TResult result ? result : default);
+        var answer = NextAnswer();
+        if (answer is Func<object, object?> compute)
+        {
+            answer = compute(viewModel);
+        }
+
+        return Task.FromResult(answer is TResult result ? result : default);
     }
 
     private object? NextAnswer() => _answers.Count > 0 ? _answers.Dequeue() : null;

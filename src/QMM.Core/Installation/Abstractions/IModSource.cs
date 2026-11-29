@@ -55,6 +55,13 @@ public interface IModSource
     string GetNewFolderName(ModManifest manifest);
 
     /// <summary>
+    /// The new folder name to try when <paramref name="folderName" /> holds a different mod (step 3.3), with
+    /// <paramref name="number" /> starting at 2: <c>"name (2)"</c> for a Workshop item, <c>"name-2"</c> for an archive
+    /// or GitHub mod.
+    /// </summary>
+    string GetNumberedFolderName(string folderName, int number);
+
+    /// <summary>
     /// Deletes what the source downloaded or extracted (step 9). Called only after the mod's state was recorded.
     /// </summary>
     Task CleanUpAsync(CancellationToken cancellationToken);

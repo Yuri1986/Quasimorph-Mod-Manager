@@ -11,6 +11,7 @@
         Title="{Binding Title}"
         Icon="avares://QMM/Assets/QMM.ico"
         Width="1000" Height="650"
+        DragDrop.AllowDrop="True"
         AutomationProperties.AutomationId="MainWindow">
     <Window.Styles>
         <!-- Unimplemented items are disabled; their tooltip names the feature that builds them. A guarded item shows
@@ -39,14 +40,14 @@
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="Add from _archive..." AutomationProperties.AutomationId="Menu.Mods.AddFromArchive"
-                          Command="{Binding ModsMenu.AddFromArchiveCommand}" ToolTip.Tip="{Binding ModsMenu.AddFromArchiveMarker.ToolTip, TargetNullValue='Coming in F16'}">
+                          Command="{Binding ModsMenu.AddFromArchiveCommand}" ToolTip.Tip="{Binding ModsMenu.AddFromArchiveMarker.ToolTip, TargetNullValue='Install mods from a .zip, .tar.gz or .tgz (or drop it on the window)'}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AddFromArchiveMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.AddFromArchive.Warning" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="Add _folder..." AutomationProperties.AutomationId="Menu.Mods.AddFolder"
-                          Command="{Binding ModsMenu.AddFolderCommand}" ToolTip.Tip="{Binding ModsMenu.AddFolderMarker.ToolTip, TargetNullValue='Coming in F16'}">
+                          Command="{Binding ModsMenu.AddFolderCommand}" ToolTip.Tip="{Binding ModsMenu.AddFolderMarker.ToolTip, TargetNullValue='Install mods from an unpacked folder (it is copied, not moved)'}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AddFolderMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.AddFolder.Warning" />

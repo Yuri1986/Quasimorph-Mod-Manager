@@ -1,0 +1,54 @@
+using System.IO.Abstractions;
+
+using QMM.Core.Archives.Abstractions;
+using QMM.Core.Archives.Exceptions;
+
+namespace QMM.Core.Archives.Services;
+
+/// <summary>
+/// <see cref="IArchiveEntryPathResolver" /> on <see cref="IFileSystem" />: normalizes the separators, refuses absolute
+/// and drive names, then checks that the full path stays under the destination.
+/// </summary>
+public sealed class ArchiveEntryPathResolver : IArchiveEntryPathResolver
+{
+    private readonly IFileSystem _fileSystem;
+
+    public ArchiveEntryPathResolver(IFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        _fileSystem = fileSystem;
+    }
+
+    /// <inheritdoc />
+    public string Resolve(string destinationFolder, string entryName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationFolder);
+        if (string.IsNullOrEmpty(entryName) || entryName.Contains('\0', StringComparison.Ordinal))
+        {
+            throw Unsafe(entryName ?? string.Empty, "has no usable name");
+        }
+
+        if (entryName.Contains(':', StringComparison.Ordinal))
+        {
+            throw Unsafe(entryName, "contains ':' (a drive or a Windows stream name)");
+        }
+
+        var normalized = entryName.Replace('\\', '/');
+        if (normalized.StartsWith('/'))
+        {
+            throw Unsafe(entryName, "is an absolute path");
+        }
+
+        var root = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(destinationFolder));
+        var parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var full = _fileSystem.Path.GetFullPath(_fileSystem.Path.Combine([root, .. parts]));
+        var trimmed = _fileSystem.Path.TrimEndingDirectorySeparator(full);
+        return string.Equals(trimmed, root, StringComparison.Ordinal)
+            || trimmed.StartsWith(root + _fileSystem.Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            ? trimmed
+            : throw Unsafe(entryName, "points outside the extraction folder");
+    }
+
+    private static ArchiveExtractionException Unsafe(string entryName, string reason) =>
+        new($"The archive was rejected: its entry \"{entryName}\" {reason}.");
+}

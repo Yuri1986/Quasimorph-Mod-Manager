@@ -85,7 +85,7 @@ public class ForExistingFolders : InstallTestBase
 
         var result = await Pipeline.Installer.InstallAsync(Pipeline.Stage("staged", "Tools:Pack"));
 
-        await Assert.That(result.Folder).IsEqualTo("Tools Pack (2)");
+        await Assert.That(result.Folder).IsEqualTo("Tools Pack-2");
         await Assert.That(FileSystem.Directory.Exists(ModPath("Tools Pack"))).IsTrue();
     }
 }
