@@ -10,8 +10,9 @@ using QMM.Core.SteamCmd.Models;
 namespace QMM.Core.SteamCmd.Services;
 
 /// <summary>
-/// <see cref="ISteamCmdClient" />: one anonymous SteamCMD call for the whole batch. Only the English result lines
-/// count; an item without one has failed, and a downloaded item's folder is the path SteamCMD reported.
+/// <see cref="ISteamCmdClient" />: one anonymous SteamCMD call for the whole batch, then one more call for the items
+/// that failed (a fresh SteamCMD fails its first download). Only the English result lines count; an item without one
+/// has failed, and a downloaded item's folder is the path SteamCMD reported.
 /// </summary>
 public sealed class SteamCmdClient(
     ISteamCmdProcess steamCmd,
@@ -58,6 +59,23 @@ public sealed class SteamCmdClient(
 
         var run = await steamCmd.RunAsync(folder, BuildArguments(requested), OnLine, cancellationToken)
             .ConfigureAwait(false);
+
+        // A fresh SteamCMD fails its first Workshop download with "Failure" ("No workshop depot defined") until it has
+        // fetched the app's info, which it does during that run. One more call for the failed items then succeeds.
+        var retry = requested.Where(id => !results.TryGetValue(id, out var result) || !result.IsSuccess).ToList();
+        if (run.Problem is null && retry.Count > 0)
+        {
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation(
+                    "Retrying {Count} Workshop item(s) once: {Ids}",
+                    retry.Count,
+                    string.Join(", ", retry));
+            }
+
+            run = await steamCmd.RunAsync(folder, BuildArguments(retry), OnLine, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         var missingReason = run.Problem?.FullText ?? "SteamCMD reported no result for this item.";
         var items = requested

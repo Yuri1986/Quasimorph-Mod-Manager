@@ -13,6 +13,7 @@ public sealed class ForMissingLibraryOutputOnAnotherOs : SteamCmdTestBase
     public async Task WithoutAHintTheItemsJustLackResults()
     {
         EnqueueRun(1, SteamCmdOutputSamples.Missing32BitLibrary);
+        EnqueueRun(1, SteamCmdOutputSamples.Missing32BitLibrary);
 
         var result = await CreateClient().DownloadAsync([1UL], CancellationToken.None);
 

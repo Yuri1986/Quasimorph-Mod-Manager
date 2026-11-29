@@ -12,10 +12,11 @@ public sealed class ForMixedBatch : SteamCmdTestBase
     public async Task RunsOneAnonymousBatchedCallWithEachIdOnce()
     {
         EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
+        EnqueueRun(0);
 
         await CreateClient().DownloadAsync([Downloaded, Failed, Downloaded, Silent], CancellationToken.None);
 
-        var request = Runner.Requests.Single();
+        var request = Runner.Requests[0];
         await Assert.That(request.FileName).IsEqualTo(FileSystem.Path.Combine(Folder, "steamcmd.sh"));
         await Assert.That(request.WorkingDirectory).IsEqualTo(Folder);
         await Assert.That(request.Arguments).IsEquivalentTo(
@@ -32,6 +33,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
     public async Task ReportsEachItemFromItsResultLineAndAMissingLineAsFailure()
     {
         EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
+        EnqueueRun(0);
 
         var result = await CreateClient().DownloadAsync([Downloaded, Failed, Silent], CancellationToken.None);
 
@@ -44,6 +46,36 @@ public sealed class ForMixedBatch : SteamCmdTestBase
         await Assert.That(result.Items[1].Error).IsEqualTo("SteamCMD: download failed (File Not Found)");
         await Assert.That(result.Items[2].IsSuccess).IsFalse();
         await Assert.That(result.Items[2].Error).IsEqualTo("SteamCMD reported no result for this item.");
+    }
+
+    [Test]
+    public async Task RetriesOnlyTheFailedItemsOnceInASecondCall()
+    {
+        EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
+        EnqueueRun(0, "Downloading item 1000000001 ...Success. Downloaded item 1000000001 to \"{folder}/x/1000000001\" (9 bytes)");
+
+        var result = await CreateClient().DownloadAsync([Downloaded, Failed, Silent], CancellationToken.None);
+
+        await Assert.That(Runner.Requests.Count).IsEqualTo(2);
+        await Assert.That(Runner.Requests[1].Arguments).IsEquivalentTo(
+            [
+                "+login", "anonymous",
+                "+workshop_download_item", "2059170", "1000000001",
+                "+workshop_download_item", "2059170", "1000000002",
+                "+quit",
+            ]);
+        await Assert.That(result.Items[1].Path).IsEqualTo($"{Folder}/x/1000000001");
+        await Assert.That(result.Items[2].IsSuccess).IsFalse();
+    }
+
+    [Test]
+    public async Task NoRetryWhenEverythingDownloaded()
+    {
+        EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
+
+        await CreateClient().DownloadAsync([Downloaded], CancellationToken.None);
+
+        await Assert.That(Runner.Requests.Count).IsEqualTo(1);
     }
 
     [Test]
@@ -60,6 +92,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
     public async Task ResultLinesForItemsNotAskedForAreIgnored()
     {
         EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
+        EnqueueRun(0);
 
         var result = await CreateClient().DownloadAsync([Silent], CancellationToken.None);
 
