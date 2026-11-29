@@ -64,3 +64,5 @@ https://github.com/Yuri1986/Quasimorph-Mod-Manager/actions/runs/46294929837
 - Deltas need the previous release's full package next to the new one (`vpk download github` before `vpk pack`);
   without it every update is a full download (~37 MB for the spike, more for QMM). Velopack falls back to the full
   package anyway, so deltas are an optimisation.
+- `vpk` refuses versions below 0.0.1, so the release dry-run version moved from `0.0.0-dryrun.<n>` to
+  `0.0.1-dryrun.<n>` (still below any real release).
