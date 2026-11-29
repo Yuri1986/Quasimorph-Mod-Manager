@@ -1,0 +1,93 @@
+using System.IO.Abstractions;
+
+using Microsoft.Extensions.Logging;
+
+using QMM.Core.Http.Models;
+using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Models;
+
+namespace QMM.Core.SteamCmd.Services;
+
+/// <summary>
+/// <see cref="ISteamCmdArchiveDownloader" /> on the named HTTP client. Reports progress from the
+/// <c>Content-Length</c> header; a partly written file is deleted when the download fails or is cancelled.
+/// </summary>
+public sealed class SteamCmdArchiveDownloader(
+    IHttpClientFactory httpClientFactory,
+    IFileSystem fileSystem,
+    ISteamCmdPlatform platform,
+    SteamCmdOptions options,
+    ILogger<SteamCmdArchiveDownloader> logger) : ISteamCmdArchiveDownloader
+{
+    private const int BufferSize = 81920;
+
+    /// <inheritdoc />
+    public async Task DownloadAsync(
+        string destinationFile,
+        IProgress<double?>? progress,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(destinationFile);
+
+        var uri = platform.ArchiveUri;
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Downloading SteamCMD from {Uri}", uri);
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(options.ArchiveDownloadTimeout);
+        try
+        {
+            using var client = httpClientFactory.CreateClient(HttpClientNames.Default);
+            client.Timeout = Timeout.InfiniteTimeSpan;
+            using var response = await client
+                .GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
+                .ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+
+            var total = response.Content.Headers.ContentLength;
+            progress?.Report(total > 0 ? 0 : null);
+            var source = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+            await using (source.ConfigureAwait(false))
+            {
+                var target = fileSystem.File.Create(destinationFile);
+                await using (target.ConfigureAwait(false))
+                {
+                    var buffer = new byte[BufferSize];
+                    long received = 0;
+                    int read;
+                    while ((read = await source.ReadAsync(buffer, timeout.Token).ConfigureAwait(false)) > 0)
+                    {
+                        await target.WriteAsync(buffer.AsMemory(0, read), timeout.Token).ConfigureAwait(false);
+                        received += read;
+                        progress?.Report(total > 0 ? Math.Min(1.0, (double)received / total.Value) : null);
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            DeletePartialFile(destinationFile);
+            throw new HttpRequestException(
+                $"the download didn't finish within {options.ArchiveDownloadTimeout.TotalMinutes:0.#} minutes");
+        }
+        catch
+        {
+            DeletePartialFile(destinationFile);
+            throw;
+        }
+    }
+
+    private void DeletePartialFile(string path)
+    {
+        try
+        {
+            fileSystem.File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(exception, "Couldn't delete the partial download {Path}", path);
+        }
+    }
+}

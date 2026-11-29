@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Setup.ViewModels"
              xmlns:settings="using:QMM.App.Settings.Views"
+             xmlns:steamcmd="using:QMM.App.SteamCmd.Views"
              x:Class="QMM.App.Setup.Views.FirstRunWizardView"
              x:DataType="vm:FirstRunWizardViewModel"
              AutomationProperties.AutomationId="FirstRunWizard">
@@ -20,8 +21,9 @@
             <settings:FolderSettingView DataContext="{Binding ModsFolder}" />
             <settings:FolderSettingView DataContext="{Binding GameDataFolder}" />
             <TextBlock TextWrapping="Wrap" Opacity="0.8" AutomationProperties.AutomationId="Wizard.SteamCmdNote"
-                       Text="SteamCMD downloads Workshop mods. Downloading it from here comes in a later version; until then, point this at an existing SteamCMD folder or skip it." />
+                       Text="SteamCMD downloads Workshop mods. QMM uses its own copy: click Download SteamCMD to install it into the folder below (anonymous, no Steam account needed)." />
             <settings:FolderSettingView DataContext="{Binding SteamCmdFolder}" />
+            <steamcmd:SteamCmdDownloadView DataContext="{Binding SteamCmdDownload}" />
         </StackPanel>
     </DockPanel>
 </UserControl>

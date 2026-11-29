@@ -14,19 +14,21 @@ using QMM.App.Setup.ViewModels;
 using QMM.App.Setup.Views;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Services;
+using QMM.App.SteamCmd.ViewModels;
 
 namespace QMM.App;
 
 /// <summary>
-/// Registers the Settings window, the first-run wizard, and the Game and Help menu actions (F08).
+/// Registers the Settings window, the first-run wizard with "Download SteamCMD" (F11), and the Game and Help menu
+/// actions (F08).
 /// </summary>
 public static class SettingsUiServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="ISettingsWindowOpener" />, <see cref="IFirstRunWizardOpener" />, <see cref="IFirstRunCheck" />,
     /// <see cref="IGameActions" />, <see cref="IFolderOpener" /> and the views of the Settings window, the wizard and
-    /// About. Needs <c>AddQmmSettings</c>, <c>AddQmmGameDetection</c>, <c>AddQmmGameLaunch</c>, <c>AddQmmDialogs</c>
-    /// and <c>AddQmmOperationGuard</c>.
+    /// About. Needs <c>AddQmmSettings</c>, <c>AddQmmGameDetection</c>, <c>AddQmmGameLaunch</c>, <c>AddQmmDialogs</c>,
+    /// <c>AddQmmOperationGuard</c> and <c>AddQmmSteamCmd</c>.
     /// </summary>
     public static IServiceCollection AddQmmSettingsUi(this IServiceCollection services)
     {
@@ -34,6 +36,8 @@ public static class SettingsUiServiceCollectionExtensions
         services.AddTransient<SettingsFormServices>();
         services.AddTransient<SettingsWindowViewModel>();
         services.AddTransient<FirstRunWizardViewModel>();
+        // Transient: one per form; it holds only that form's download state.
+        services.AddTransient<SteamCmdDownloadViewModel>();
         // A new view model per opening; the factory also breaks the cycle guard → settings window → game actions.
         services.AddTransient<Func<SettingsWindowViewModel>>(provider =>
             provider.GetRequiredService<SettingsWindowViewModel>);

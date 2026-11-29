@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.ViewModels;
 using QMM.App.Settings.Services;
+using QMM.App.SteamCmd.ViewModels;
 using QMM.Core.Settings.Models;
 using QMM.Core.Storage.Exceptions;
 
@@ -118,6 +119,27 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         OnPropertyChanged(nameof(HasChanges));
         OnPropertyChanged(nameof(CanSave));
         OnRevalidated();
+    }
+
+    /// <summary>
+    /// Connects "Download SteamCMD" to the SteamCMD box: it installs into the box's folder, and a successful install
+    /// fills an empty box and validates again.
+    /// </summary>
+    protected void AttachSteamCmdDownload(SteamCmdDownloadViewModel download)
+    {
+        ArgumentNullException.ThrowIfNull(download);
+
+        var folder = (TextSettingViewModel)Editor(SettingKey.SteamCmdFolder);
+        download.Attach(() => folder.Text);
+        download.Installed += (_, path) =>
+        {
+            if (folder.Text.Trim().Length == 0)
+            {
+                folder.Text = path;
+            }
+
+            Revalidate();
+        };
     }
 
     /// <summary>
