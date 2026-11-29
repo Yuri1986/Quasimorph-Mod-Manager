@@ -15,7 +15,14 @@
 - Test 4: the existing validator already fails when the folder is deleted (folder missing → invalid), so the guard dialog appears; no change needed.
 - Test 15 (hint part): recorded Linux error outputs (missing loader, missing `libstdc++.so.6`) produce the hint in bootstrap and download.
 
-## Not verified here
+## Live results (nightly job run on the branch, 2026-11-29)
 
-- The cloud container can't reach `steamcdn-a.akamaihd.net` (proxy 403), so the real bootstrap was not run locally. The nightly Live job (Windows, Linux) runs it; the exit code 0 rule for the first `+quit` run is checked there.
+- Linux (ubuntu-latest): the bootstrap's first `+quit` exits with 0.
+- Windows (windows-latest): `steamcmd.exe` exits with 7 after updating itself; the second `+quit` run exits with 0. The bootstrapper now runs `+quit` once more after a non-zero exit.
+- Both: a fresh SteamCMD fails the first `workshop_download_item` with `Failure` (its workshop log: "No workshop depot defined, skipping non-legacy item"). The client now retries the failed items once in a second batched call, after which `3348894966` downloads on both OSes. The Live test prints SteamCMD's own logs when the download fails.
+- After these fixes the Live job is green on Windows and Linux.
+
+## Not verified
+
+- The cloud container can't reach `steamcdn-a.akamaihd.net` (proxy 403); everything real ran on GitHub runners.
 - macOS has no Live job; the macOS archive's layout (possible symlinks) is handled by the extractor but unverified.
