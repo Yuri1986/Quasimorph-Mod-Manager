@@ -1,7 +1,7 @@
 namespace QMM.Core.Library.Models;
 
 /// <summary>
-/// The kinds of problem the Problems panel shows (Player.log load failures come later, from F15).
+/// The kinds of problem the Problems panel shows.
 /// </summary>
 public enum ModProblemKind
 {
@@ -29,4 +29,9 @@ public enum ModProblemKind
     /// An enabled mod comes before one of its dependencies in the load order.
     /// </summary>
     LoadsBeforeDependency,
+
+    /// <summary>
+    /// The game failed to load a mod at its last launch (from <c>Player.log</c>).
+    /// </summary>
+    LoadFailed,
 }

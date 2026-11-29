@@ -7,14 +7,18 @@ using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Services;
 using QMM.App.Shell.ViewModels;
 using QMM.App.Threading.Abstractions;
+using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
+using QMM.Core.LoadOrder.Services;
 using QMM.Core.Logging.Services;
 using QMM.Core.Operations.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Lifetime.Services;
+using QMM.Tests.Common.LoadFailures.Services;
 using QMM.Tests.Common.Logging.Services;
+using QMM.Tests.Common.ModPrefs.Services;
 using QMM.Tests.Common.Operations.Services;
 using QMM.Tests.Common.Removal.Services;
 using QMM.Tests.Common.Settings.Services;
@@ -92,6 +96,17 @@ public sealed class MainWindowViewModelBuilder
     public FakeLibraryLoader LibraryLoader { get; } = new();
 
     /// <summary>
+    /// The game's <c>modprefs.json</c>, written by enable/disable, reorder, auto-sort and clean up. Empty lists until a
+    /// test sets it (or calls <see cref="UseLibrary" />).
+    /// </summary>
+    public FakeModPrefsStore ModPrefs { get; } = new();
+
+    /// <summary>
+    /// The <c>Player.log</c> the library reads load failures from. There is none until a test sets its report.
+    /// </summary>
+    public FakePlayerLogReader PlayerLog { get; } = new();
+
+    /// <summary>
     /// The operation guard used by the library's commands. Proceeds unless a test says otherwise.
     /// </summary>
     public ScriptedOperationGuard Guard { get; } = new();
@@ -112,12 +127,26 @@ public sealed class MainWindowViewModelBuilder
     public FakeFileSystem FileSystem { get; } = new();
 
     /// <summary>
+    /// Makes every scan return <paramref name="snapshot" /> and puts its load order in <see cref="ModPrefs" />.
+    /// </summary>
+    public MainWindowViewModelBuilder UseLibrary(LibrarySnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        LibraryLoader.Snapshot = snapshot;
+        ModPrefs.Current = snapshot.LoadOrder;
+        return this;
+    }
+
+    /// <summary>
     /// Builds the library view model alone, over the same fakes as <see cref="Build" />.
     /// </summary>
     public LibraryViewModel BuildLibrary() =>
         new(
             LibraryLoader,
             new ModStatusResolver(),
+            new ModProblemDetector(),
+            new LoadOrderService(ModPrefs, new LoadOrderEditor(), new LoadOrderSorter(), NullLogger<LoadOrderService>.Instance),
+            PlayerLog,
             new ModDisplayFormatter(new ModSourceDetector()),
             new ThumbnailLoader(FileSystem, NullLogger<ThumbnailLoader>.Instance),
             Guard,
