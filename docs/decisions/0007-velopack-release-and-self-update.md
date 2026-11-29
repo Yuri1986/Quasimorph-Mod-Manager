@@ -1,7 +1,7 @@
 # 0007 — Velopack as the main install and self-update method
 
 - Date: 2026-11-29
-- Status: accepted by Jerzy (F21 thread, PR #8); details confirmed by the F28 spike
+- Status: accepted by Jerzy (F21 thread); details settled by the F28 spike (`claude-working-directory/reports/128-velopack.md`)
 
 ## Context
 
@@ -32,6 +32,15 @@ uninstall entries) plus a self-updating portable zip, a Linux AppImage (with a `
   Permission denied" on Gentoo). The plain tar.gz stays as the fallback.
 - Pre-releases: channels or the GitHub source's pre-release switch.
 - Asset names, channels per RID, and whether `--updated-from` is still needed.
+
+## F28 results
+
+- macOS: `vpk pack --signAppIdentity -` signs the bundle ad-hoc; install and update work on Apple Silicon and Intel,
+  and the signature stays valid after an update. Without that option the bundle signature doesn't verify. macOS ships
+  the portable zip only (`--noInst`; the `.pkg` would be unsigned).
+- Linux: the AppImage runs without `libfuse2` (it extracts itself).
+- Pre-releases: the GitHub source's pre-release switch; one channel per RID.
+- Pack ID `QuasimorphModManager`, channel = RID; `--updated-from` dropped (`OnRestarted` covers it).
 
 ## Consequences
 

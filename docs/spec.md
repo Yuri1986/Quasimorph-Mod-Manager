@@ -329,28 +329,37 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 
 - **Repository:** a build-time constant in one place, `UpdateRepository = "Yuri1986/Quasimorph-Mod-Manager"` (https://github.com/Yuri1986/Quasimorph-Mod-Manager).
 - **Two install kinds,** decided at startup by asking Velopack whether the running copy was installed by Velopack:
-  - **Velopack-installed** (Windows `Setup.exe` or Velopack's portable zip, the Linux AppImage, and macOS if F28 proves it works there without an Apple Developer ID): Velopack checks the GitHub Release feed, downloads (delta packages where available), verifies, applies and restarts. QMM shows the prompt and progress; it doesn't download or swap files itself.
+  - **Velopack-installed** (Windows `Setup.exe` or Velopack's portable zip, the Linux AppImage, and the macOS portable zip, ad-hoc signed; F28 proved install and update on all four RIDs): Velopack checks the GitHub Release feed, downloads (delta packages where available), verifies, applies and restarts. QMM shows the prompt and progress; it doesn't download or swap files itself.
   - **Manual** (the plain archives below): **notify only.** QMM checks the GitHub API, shows the prompt with the release notes, and "Update now" opens the release page in the system browser. Nothing is replaced in place.
 - **Check (manual copies):** `GET https://api.github.com/repos/<owner>/<repo>/releases/latest` (or `/releases` when pre-releases are included), unauthenticated, with a `User-Agent` header. Compare the release tag (`v1.2.3`, SemVer) with the running assembly's informational version. Ignore drafts. A 403/429 from the 60-per-hour anonymous limit is a failed check, not a crash.
 - **Startup prompt** (only when a newer version exists): "QMM \<new> is available (you have \<current>)", the release notes (the release `body`, as Markdown or plain text), and **"Update now"** / **"Later"**. "Later" just closes it; the next startup asks again.
 - **Manual check:** **Help → Check for QMM updates** runs the same check and prompt, or says "You're on the latest version (\<current>)".
-- **Release assets** (built by CI, see Release pipeline): the Velopack files (installer, packages and feed; names set by F28) and the plain archives `QMM-<version>-win-x64.zip`, `QMM-<version>-linux-x64.tar.gz`, `QMM-<version>-osx-arm64.zip`, `QMM-<version>-osx-x64.zip` (each macOS zip holds `QMM.app`), plus `SHA256SUMS.txt` over all of them.
-- **Pre-releases:** a setting chooses whether pre-releases count as updates. How Velopack maps this (channels or its GitHub source's pre-release switch) is settled in F28.
-- After a Velopack update restart, show "Updated to \<version>" once.
+- **Release assets** (built by CI): see Release pipeline.
+- **Velopack feed:** Velopack's GitHub source on `UpdateRepository`. The channel is the RID and is stored in the installed copy, so QMM doesn't pass one.
+- **Pre-releases:** a setting chooses whether pre-releases count as updates. For Velopack copies it is the GitHub source's pre-release switch (`GithubSource(repoUrl, null, prerelease)`); there are no separate beta channels. Turning it off while on a pre-release doesn't downgrade: the copy stays on the pre-release until a newer stable release exists.
+- After a Velopack update restart, show "Updated to \<version>" once. Velopack's `OnRestarted` hook reports it; no command-line switch is needed.
 - Run the self-update only while no other operation is in progress (a download, install or prefs write); otherwise disable "Update now" with a tooltip.
 - Settings, state, queue and webview profile live in `<AppData>`, so they survive an update and a switch between install kinds. Every JSON file QMM owns starts with `schemaVersion: 1`, and a future format change migrates on load.
-- **Open until F28:** whether Velopack installs and updates an ad-hoc signed macOS app; if not, macOS stays a manual install (the plain `QMM.app` zip, notify only).
+- **Velopack install folders:** Windows `%LocalAppData%\QuasimorphModManager` (the pack ID isn't `QMM`, because Velopack deletes its install folder on uninstall and `%LocalAppData%\QMM` is `<AppData>`); Linux wherever the user keeps the AppImage (an update replaces that file); macOS wherever the user puts `QMM.app`.
 
 ## Release pipeline
 
-`.github/workflows/release.yml` turns a version tag into a GitHub Release with all four platform builds and their checksums. F21 builds the plain archives below; F28 adds the Velopack packages (the main install method) to the same release.
+`.github/workflows/release.yml` turns a version tag into a GitHub Release with all four platform builds and their checksums: the Velopack packages (the main install method, ADR 0007) and the plain archives.
 
 - **Trigger:** a pushed tag `v*.*.*`. Tags with a `-` suffix (`v1.3.0-beta.1`) become pre-releases.
-- **Dry run:** pull requests that change the release files (`release.yml`, `scripts/package-macos.sh`, `scripts/verify-release-assets.sh`, `scripts/tests/`, `src/QMM.App/Packaging/`) and manual runs (`workflow_dispatch`) do everything except creating the release, with the version `0.0.0-dryrun.<run number>`. The assets stay downloadable as workflow artifacts.
+- **Dry run:** pull requests that change the release files (`release.yml`, `scripts/package-macos.sh`, `scripts/verify-release-assets.sh`, `scripts/tests/`, `src/QMM.App/Packaging/`) and manual runs (`workflow_dispatch`) do everything except creating the release, with the version `0.0.1-dryrun.<run number>` (Velopack refuses versions below 0.0.1). The assets stay downloadable as workflow artifacts.
 - **Build matrix:** `win-x64` (windows-latest), `linux-x64` (ubuntu-latest), `osx-arm64` (macos-latest) and `osx-x64` (macos-15-intel, so its smoke test runs natively), each `dotnet publish -c Release -r <rid> --self-contained -p:PublishSingleFile=true -p:Version=<tag without v>`. Windows and Linux add `-p:IncludeNativeLibrariesForSelfExtract=true`, so Avalonia's native libraries (Skia, HarfBuzz) are inside the one file and the .NET host extracts them on first start (to `DOTNET_BUNDLE_EXTRACT_BASE_DIR`, by default under the user's temp or home folder); without it the asset would hold an executable that can't start.
 - **macOS bundle** (`scripts/package-macos.sh`): the single-file output (the `QMM` executable plus Avalonia's native `.dylib` files) goes into `QMM.app/Contents/MacOS/`, `Info.plist` (template in `src/QMM.App/Packaging/MacOS/`, bundle ID `io.github.yuri1986.qmm`, `CFBundleShortVersionString` = the version without its pre-release suffix) into `Contents/`, and `QMM.icns` into `Contents/Resources/`. The bundle is ad-hoc signed (`codesign --force --deep --sign -`) and zipped with `ditto --keepParent`, which keeps the signature and puts `QMM.app` at the top of the zip. Single-file keeps every file in `Contents/MacOS/` a Mach-O binary, which `codesign` signs cleanly. Notarization needs a paid Apple developer account and is out of scope; on first launch users allow it in System Settings → Privacy & Security → "Open Anyway".
 - **App icon:** `src/QMM.App/Assets/QMM.ico` is embedded in `QMM.exe` and used as the window icon on every OS; `QMM.icns` is the macOS bundle icon. Both are placeholders until a real icon is designed.
-- **Smoke tests** run on each runner against the unpacked asset (for macOS, the bundle's `Contents/MacOS/QMM` after `codesign --verify`), and `--version` must print exactly the version.
+- **Velopack packages:** `vpk` (pinned, the same version as the `Velopack` NuGet package) packs the same publish folder on each runner: `vpk pack --packId QuasimorphModManager --packTitle QMM --channel <rid> --delta None`. macOS adds `--signAppIdentity -` (ad-hoc signs the bundle; without it the bundle signature doesn't verify and Gatekeeper calls it damaged) and `--noInst` (no `.pkg`, which would be unsigned); Linux needs `squashfs-tools` and `zstd`. The AppImage runs without `libfuse2` (it extracts itself when FUSE is missing). No delta packages yet: each release holds only its own full package, so an update downloads the whole package; deltas need the previous release's package downloaded before `vpk pack` and can be added later.
+- **Assets** of version `<v>`:
+  - Velopack, Windows: `QuasimorphModManager-win-x64-Setup.exe` (per-user installer, no admin) and `QuasimorphModManager-win-x64-Portable.zip`.
+  - Velopack, Linux: `QuasimorphModManager-linux-x64.AppImage`.
+  - Velopack, macOS: `QuasimorphModManager-osx-arm64-Portable.zip` and `QuasimorphModManager-osx-x64-Portable.zip` (each holds an ad-hoc signed `QMM.app`).
+  - Velopack feed, for each RID: `QuasimorphModManager-<v>-<rid>-full.nupkg`, `releases.<rid>.json`, `assets.<rid>.json`, `RELEASES-<rid>`.
+  - Plain archives (manual installs, notify only): `QMM-<v>-win-x64.zip`, `QMM-<v>-linux-x64.tar.gz`, `QMM-<v>-osx-arm64.zip`, `QMM-<v>-osx-x64.zip` (each macOS zip holds `QMM.app`).
+  - `SHA256SUMS.txt` over all of the above.
+- **Smoke tests** run on each runner against the unpacked plain asset and against the Velopack package (the portable zip's `current/QMM.exe` on Windows, the AppImage on Linux, the portable `QMM.app` after `codesign --verify` on macOS); `--version` must print exactly the version.
 - `SHA256SUMS.txt` (`sha256sum` format) is generated over all assets, then `scripts/verify-release-assets.sh` checks that exactly the asset names above are present and that every checksum verifies. Only then is the release created with `gh release create` and all files attached.
 - The informational version embedded in the build must equal the tag, so the update comparison works.
 
@@ -361,7 +370,6 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 | `--version` | Print the version (SemVer) and exit with code 0, without opening a window. |
 | `--app-data <folder>` | Use `<folder>` instead of the platform `<AppData>` (portable use, tests). |
 | `--exit-after-startup` | Close as soon as the main window has opened; the smoke tests use it. |
-| `--updated-from <version>` | Reserved; F28 decides whether the Velopack restart still needs it (see QMM self-update). |
 | `--<Setting>=<value>` | Override a setting for this run, for example `--LogLevel=Debug` (see Settings). Never saved. |
 
 Unknown arguments are ignored.

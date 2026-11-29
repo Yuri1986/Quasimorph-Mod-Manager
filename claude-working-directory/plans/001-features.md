@@ -71,7 +71,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | F25 | Heroic verification on real Linux | F04 | S | 15 | ☐ |
 | F26 | CI speed-ups | repo public | S | — | ☐ |
 | F27 | Windows acceptance run | all | M | 1–14, 16–28 | ☐ |
-| F28 | Velopack packaging spike and release integration | F21 | M | 19 (packages) | ☐ |
+| F28 | Velopack packaging spike and release integration | F21 | M | 19 (packages) | ☑ |
 
 ## Open items placed in this plan
 
@@ -548,7 +548,6 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 **Spec:** QMM self-update; Startup sequence step 2; ADR 0007; the F28 report.
 
 **Scope:**
-- `VelopackApp.Build().Run()` at the start of `Main` (entry point, allowed static).
 - An `ISelfUpdateService` with two implementations chosen in the composition root by the install kind: Velopack (wraps `UpdateManager` behind QMM interfaces so view models can be tested) and notify-only (GitHub API check against `ProductInfo.UpdateRepository`, SemVer comparison, "Update now" opens the release page).
 - Prompt with release notes, "Update now" / "Later"; Help → Check for QMM updates; progress and cancellation for Velopack downloads; "Updated to <version>" once after a restart.
 - Pre-release setting as F28 settled it; rate limits as a failed check.
@@ -558,7 +557,7 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 
 **Tests:** unit (install-kind selection, version comparison, notify-only opens the page and touches no file, quiet vs loud failures, guard blocking); manual test 19 recorded in the report.
 
-**Brief:** Implement F22 "QMM self-update" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md, the spec's "QMM self-update" and "Startup sequence" sections, ADR 0007 and the F28 report first. Add the Velopack bootstrap, an `ISelfUpdateService` with a Velopack implementation (behind QMM interfaces) and a notify-only implementation for manual installs, the update prompt and Help menu check, progress, the one-time "Updated to" note, wired into the startup sequence and blocked during other operations. Ask Jerzy before creating the real test releases for acceptance test 19. Depends on F18 and F28 (merged). Standard rules: worktree on `feature/f22-self-update`; `plans/122-self-update.md` first, `reports/122-self-update.md` at the end; CLAUDE.md definition of done; tick F22 in the index; open a PR.
+**Brief:** Implement F22 "QMM self-update" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md, the spec's "QMM self-update" and "Startup sequence" sections, ADR 0007 and the F28 report first. Add an `ISelfUpdateService` (F28 already calls `VelopackApp.Build().Run()` in `Main`) with a Velopack implementation (behind QMM interfaces) and a notify-only implementation for manual installs, the update prompt and Help menu check, progress, the one-time "Updated to" note, wired into the startup sequence and blocked during other operations. Ask Jerzy before creating the real test releases for acceptance test 19. Depends on F18 and F28 (merged). Standard rules: worktree on `feature/f22-self-update`; `plans/122-self-update.md` first, `reports/122-self-update.md` at the end; CLAUDE.md definition of done; tick F22 in the index; open a PR.
 
 ### F23 — NovaWindows E2E spike
 
