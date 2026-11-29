@@ -1,0 +1,121 @@
+name: Linux Docker
+
+# The Linux tests inside docker/linux-test.Dockerfile, the image `scripts/test-linux.*` uses locally. PR CI runs
+# Linux natively (ADR 0008), so this keeps the image honest: nightly (called from nightly.yml), on demand, and on PRs
+# that change the image or what it pins.
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - docker/**
+      - scripts/test-linux.*
+      - global.json
+      - .github/workflows/linux-docker.yml
+
+concurrency:
+  group: linux-docker-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  TEST_FILTER: "/*/*/*/*[(Category!=Live)&(Category!=E2E)]"
+  # Microsoft.Testing.Platform kills a test app that runs longer than this, so a hang fails fast with a log.
+  TEST_TIMEOUT: "10m"
+
+jobs:
+  linux-docker:
+    name: Linux tests in Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # The image (~2.6 GB) plus its build cache and the NuGet packages leave the runner short of disk; free the
+      # preinstalled SDKs we don't use. Both earlier Linux runs died mid-step without a log, which is what a runner
+      # that runs out of disk or memory looks like.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          df -h / && free -m
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Layers are cached in the GitHub Actions cache, so the image is only rebuilt when the Dockerfile changes.
+      - name: Build the Linux test image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/linux-test.Dockerfile
+          tags: qmm-linux-test:ci
+          load: true
+          cache-from: type=gha,scope=linux-test-image
+          cache-to: type=gha,scope=linux-test-image,mode=max
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget-docker
+          key: nuget-docker-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-docker-
+
+      # Each step runs in the same image. Node reuse and the build servers are off, because a leftover MSBuild
+      # node or compiler server from the build made the next `dotnet format` stall in the first CI run.
+      - name: Start the test container
+        run: |
+          mkdir -p ~/.nuget-docker
+          # The runner has 8 GB; a 6 GB cap makes an out-of-memory kill end the container (with a log), not the runner.
+          docker run -d --name qmm --memory 6g --memory-swap 6g \
+            -v "$PWD:/repo" -v "$HOME/.nuget-docker:/root/.nuget/packages" -w /repo \
+            -e MSBUILDDISABLENODEREUSE=1 -e DOTNET_CLI_USE_MSBUILD_SERVER=0 -e UseSharedCompilation=false \
+            qmm-linux-test:ci sleep infinity
+          docker exec qmm git config --global --add safe.directory /repo
+          df -h / && free -m
+
+      - name: Restore
+        timeout-minutes: 10
+        run: docker exec qmm dotnet restore QMM.slnx
+
+      - name: Build (zero warnings)
+        timeout-minutes: 10
+        run: |
+          docker exec qmm dotnet build QMM.slnx --no-restore -m:2
+          docker exec qmm dotnet build-server shutdown
+          df -h / && free -m
+
+      - name: Format check
+        timeout-minutes: 10
+        run: docker exec qmm dotnet format QMM.slnx --verify-no-changes --severity info --no-restore --verbosity detailed
+
+      - name: Cleanup leaves no diff
+        timeout-minutes: 10
+        run: |
+          docker exec qmm dotnet format QMM.slnx --severity info --no-restore
+          docker exec qmm git diff --exit-code
+
+      - name: Tests (no Live, no E2E)
+        timeout-minutes: 15
+        run: >
+          docker exec -e TEST_FILTER -e TEST_TIMEOUT qmm
+          xvfb-run -a dotnet test --solution QMM.slnx --no-build --treenode-filter "$TEST_FILTER"
+          --timeout "$TEST_TIMEOUT" --coverage --coverage-output-format cobertura
+
+      - name: Stop the test container
+        if: always()
+        run: |
+          df -h / && free -m
+          docker inspect qmm --format 'OOMKilled={{.State.OOMKilled}} ExitCode={{.State.ExitCode}}' || true
+          docker exec qmm chown -R "$(id -u):$(id -g)" /root/.nuget/packages /repo/TestResults 2>/dev/null || true
+          docker rm -f qmm || true
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-linux-docker
+          path: TestResults/
+          if-no-files-found: ignore
