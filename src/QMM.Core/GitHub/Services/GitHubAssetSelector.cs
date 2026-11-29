@@ -1,0 +1,124 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Models;
+
+namespace QMM.Core.GitHub.Services;
+
+/// <summary>
+/// <see cref="IGitHubAssetSelector" />. A version number is a run of digits, optionally after a <c>v</c> and with
+/// further <c>.</c>-separated digit runs (<c>1.4.2</c>, <c>v2</c>), that stands between non-alphanumeric characters
+/// or the ends of the name, so <c>QM2Mod</c> keeps its digit and the <c>.zip</c> extension is never part of it.
+/// </summary>
+public sealed class GitHubAssetSelector : IGitHubAssetSelector
+{
+    /// <summary>
+    /// The <c>assetPattern</c> that means "the repository's source archive" (no file name contains <c>:</c>).
+    /// </summary>
+    public const string ZipballPattern = ":zipball";
+
+    private static readonly string[] ArchiveExtensions = [".zip", ".tar.gz", ".tgz"];
+
+    private readonly Regex _version = new(
+        "(?<![A-Za-z0-9])[vV]?[0-9]+(?:\\.[0-9]+)*(?![A-Za-z0-9])",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1));
+
+    private readonly Regex _wildcards = new("\\*{2,}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <inheritdoc />
+    public bool IsArchive(string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(fileName);
+        return ArchiveExtensions.Any(extension =>
+            fileName.Length > extension.Length && fileName.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <inheritdoc />
+    public string DerivePattern(string assetName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(assetName);
+        var extension = ArchiveExtensions.FirstOrDefault(candidate =>
+            assetName.EndsWith(candidate, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+        var stem = assetName[..^extension.Length];
+        var pattern = _wildcards.Replace(_version.Replace(stem, "*"), "*");
+        return pattern + assetName[^extension.Length..];
+    }
+
+    /// <inheritdoc />
+    public bool Matches(string pattern, string assetName)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        ArgumentNullException.ThrowIfNull(assetName);
+        var regex = new StringBuilder("^");
+        foreach (var part in pattern.Split('*'))
+        {
+            if (regex.Length > 1)
+            {
+                regex.Append(".+?");
+            }
+
+            regex.Append(Regex.Escape(part));
+        }
+
+        regex.Append('$');
+        return Regex.IsMatch(
+            assetName,
+            regex.ToString(),
+            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+            TimeSpan.FromSeconds(1));
+    }
+
+    /// <inheritdoc />
+    public GitHubAssetSelection Select(GitHubRelease release, string? assetPattern)
+    {
+        ArgumentNullException.ThrowIfNull(release);
+        var archives = release.Assets.Where(asset => IsArchive(asset.Name)).ToList();
+        if (assetPattern == ZipballPattern && archives.Count == 0)
+        {
+            return new GitHubAssetSelection(null, true, []);
+        }
+
+        if (!string.IsNullOrEmpty(assetPattern) && assetPattern != ZipballPattern)
+        {
+            var matches = archives.Where(asset => Matches(assetPattern, asset.Name)).ToList();
+            if (matches.Count == 1)
+            {
+                return new GitHubAssetSelection(matches[0], false, []);
+            }
+        }
+
+        return archives.Count == 1
+            ? new GitHubAssetSelection(archives[0], false, [])
+            : new GitHubAssetSelection(null, false, archives);
+    }
+
+    /// <inheritdoc />
+    public GitHubDownloadTarget ForAsset(GitHubReleaseAsset asset)
+    {
+        ArgumentNullException.ThrowIfNull(asset);
+        return new GitHubDownloadTarget(SafeFileName(asset.Name), asset.BrowserDownloadUrl, DerivePattern(asset.Name), false);
+    }
+
+    /// <inheritdoc />
+    public GitHubDownloadTarget ForZipball(string repository, GitHubRelease release)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+        ArgumentNullException.ThrowIfNull(release);
+        var url = release.ZipballUrl ?? throw new InvalidOperationException($"Release {release.TagName} has no source archive.");
+        return new GitHubDownloadTarget(SafeFileName($"{repository}-{release.TagName}.zip"), url, ZipballPattern, true);
+    }
+
+    // A release file name is GitHub's, so it is reduced to a plain file name before it is used as a path.
+    private static string SafeFileName(string name)
+    {
+        var builder = new StringBuilder(name.Length);
+        foreach (var character in name)
+        {
+            builder.Append(char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_' or '+' ? character : '_');
+        }
+
+        var safe = builder.ToString().TrimStart('.');
+        return safe.Length == 0 ? "download.zip" : safe;
+    }
+}

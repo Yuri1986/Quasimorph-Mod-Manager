@@ -2,6 +2,7 @@ using System.Globalization;
 
 using CommunityToolkit.Mvvm.Input;
 
+using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
 
 namespace QMM.App.Queue.ViewModels;
@@ -40,9 +41,21 @@ public sealed class QueueEntryViewModel
     public string Title => Entry.DisplayTitle;
 
     /// <summary>
-    /// The Workshop ID as text.
+    /// The item's identity: the Workshop ID, or <c>owner/repo</c> with the tag and the release file for GitHub.
     /// </summary>
-    public string IdText => Entry.WorkshopId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+    public string IdText => Entry.Source switch
+    {
+        GitHubModSource gitHub => string.Join(
+            " · ",
+            new[] { $"{gitHub.Owner}/{gitHub.Repo}", gitHub.Pinned ? $"{gitHub.Tag} (pinned)" : gitHub.Tag, Entry.AssetName }
+                .Where(part => !string.IsNullOrEmpty(part))),
+        _ => Entry.WorkshopId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+    };
+
+    /// <summary>
+    /// Whether the entry is a GitHub repository (shown with the GitHub icon).
+    /// </summary>
+    public bool IsGitHub => Entry.Source is GitHubModSource;
 
     /// <summary>
     /// The badge's text.
@@ -66,9 +79,11 @@ public sealed class QueueEntryViewModel
     public string? Error => Entry.Error;
 
     /// <summary>
-    /// The row's automation ID: <c>Queue.Entry.&lt;id&gt;</c>.
+    /// The row's automation ID: <c>Queue.Entry.&lt;id&gt;</c>, or <c>Queue.Entry.&lt;owner&gt;/&lt;repo&gt;</c>.
     /// </summary>
-    public string AutomationId => $"Queue.Entry.{IdText}";
+    public string AutomationId => Entry.Source is GitHubModSource gitHub
+        ? $"Queue.Entry.{gitHub.Owner}/{gitHub.Repo}"
+        : $"Queue.Entry.{IdText}";
 
     /// <summary>
     /// Removes the entry from the queue.

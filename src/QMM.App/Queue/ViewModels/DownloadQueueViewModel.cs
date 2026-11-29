@@ -10,6 +10,7 @@ using QMM.App.Library.ViewModels;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Threading.Abstractions;
+using QMM.Core.Library.Models;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Shell.Abstractions;
 using QMM.Core.Shell.Exceptions;
@@ -27,7 +28,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// <summary>
     /// The title of the error shown when an item's page can't be opened.
     /// </summary>
-    public const string OpenPageErrorTitle = "Can't open the Workshop page";
+    public const string OpenPageErrorTitle = "Can't open the page";
 
     private readonly IDownloadQueue _queue;
     private readonly IAddToQueueWorkflow _addWorkflow;
@@ -152,6 +153,10 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         Rebuild();
     }
 
+    private static Uri GitHubPage(GitHubModSource source) =>
+        new($"https://github.com/{Uri.EscapeDataString(source.Owner)}/{Uri.EscapeDataString(source.Repo)}/releases"
+            + (source.Pinned ? $"/tag/{string.Join('/', source.Tag.Split('/').Select(Uri.EscapeDataString))}" : string.Empty));
+
     private static Uri WorkshopPage(ulong id) =>
         new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}"));
 
@@ -190,7 +195,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
             }
 
             Notice = result.Installed.Count + result.Failures.Count + result.Cancelled.Count == 0
-                ? "The queue has no Workshop mods to download."
+                ? "The queue has nothing to download."
                 : result.Failures.Count == 0
                 ? $"Installed {result.Installed.Count} mods."
                 : $"Installed {result.Installed.Count} mods; {result.Failures.Count} failed and stay in the queue.";
@@ -222,14 +227,20 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
 
     private async Task OpenPageAsync(QueueEntryViewModel? entry)
     {
-        if (entry?.Entry.WorkshopId is not { } id)
+        var page = entry?.Entry.Source switch
+        {
+            GitHubModSource gitHub => GitHubPage(gitHub),
+            WorkshopModSource workshop => WorkshopPage(workshop.WorkshopId),
+            _ => null,
+        };
+        if (page is null)
         {
             return;
         }
 
         try
         {
-            await _shell.OpenUrlAsync(WorkshopPage(id), CancellationToken.None);
+            await _shell.OpenUrlAsync(page, CancellationToken.None);
         }
         catch (ShellLaunchException exception)
         {

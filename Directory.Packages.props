@@ -27,6 +27,8 @@
     <!-- MIT. Core references only the interfaces; Platform registers the real file system (ADR 0006). -->
     <PackageVersion Include="TestableIO.System.IO.Abstractions" Version="23.1.0" />
     <PackageVersion Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.0" />
+    <!-- MIT. DPAPI for the GitHub token on Windows (F17, WindowsSecretStore). -->
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <!-- MIT. Install and self-update (ADR 0007); keep in step with the vpk version in release.yml. -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
   </ItemGroup>

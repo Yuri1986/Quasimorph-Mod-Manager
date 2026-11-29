@@ -28,6 +28,9 @@ using QMM.Tests.Common.SteamCmd.Services;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Threading.Services;
 using QMM.Tests.Common.Time.Services;
+using QMM.App.GitHub.ViewModels;
+using QMM.Core.GitHub.Abstractions;
+using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Common.Settings.Services;
 
@@ -166,6 +169,11 @@ public sealed class SettingsFormFixture : IDisposable
     public string? ReadSettingsFile() =>
         FileSystem.File.Exists(SettingsFile) ? FileSystem.File.ReadAllText(SettingsFile) : null;
 
+    /// <summary>
+    /// The GitHub token storage behind the Settings window's token row.
+    /// </summary>
+    public FakeGitHubTokenStore GitHubToken { get; } = new();
+
     /// <inheritdoc />
     public void Dispose() => _services?.Dispose();
 
@@ -189,6 +197,8 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddTransient<ISettingEditorFactory, SettingEditorFactory>();
         services.AddTransient<SettingsFormServices>();
         services.AddTransient<SettingsWindowViewModel>();
+        services.AddSingleton<IGitHubTokenStore>(GitHubToken);
+        services.AddTransient<GitHubTokenViewModel>();
         services.AddTransient<FirstRunWizardViewModel>();
         services.AddSingleton<ISteamCmdBootstrapper>(SteamCmd);
         services.AddSingleton<IUiDispatcher>(new ImmediateUiDispatcher());

@@ -100,7 +100,7 @@ public class ForCommands
         await panel.DownloadCommand.ExecuteAsync(null);
 
         await Assert.That(_builder.DownloadQueue.RunCalls).IsEqualTo(1);
-        await Assert.That(panel.Notice).IsEqualTo("The queue has no Workshop mods to download.");
+        await Assert.That(panel.Notice).IsEqualTo("The queue has nothing to download.");
     }
 
     [Test]

@@ -5,6 +5,8 @@ using NSubstitute;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Services;
 using QMM.App.Queue.ViewModels;
+using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Operations.Models;
 using QMM.Core.Operations.Services;
@@ -23,6 +25,7 @@ public class ForWorkflow
     private readonly ScriptedOperationGuard _guard = new();
     private readonly RecordingDialogService _dialogs = new();
     private readonly IWorkshopQueueCandidateResolver _resolver = Substitute.For<IWorkshopQueueCandidateResolver>();
+    private readonly IGitHubQueueCandidateResolver _gitHubResolver = Substitute.For<IGitHubQueueCandidateResolver>();
     private readonly FakeDownloadQueue _queue = new();
     private readonly AddToQueueWorkflow _workflow;
 
@@ -33,6 +36,7 @@ public class ForWorkflow
             _dialogs,
             new ModInputClassifier(),
             _resolver,
+            _gitHubResolver,
             _queue,
             new OperationTracker(),
             NullLogger<AddToQueueWorkflow>.Instance);
@@ -122,5 +126,41 @@ public class ForWorkflow
         var notice = await _workflow.AddInputsAsync([new ClassifiedInput("1", ModInputKind.Workshop, WorkshopId: 1)]);
 
         await Assert.That(notice).IsEqualTo("Added 1 to the queue: Workshop item 1. Steam is offline.");
+    }
+
+    [Test]
+    public async Task AGitHubUrl_IsResolvedAndQueued_NextToWorkshopIds()
+    {
+        var gitHub = new QueueEntry(
+            new GitHubModSource("NBKRedSpy", "QM_SortToTabs", "QM_SortToTabs-*.zip", "v1.5.2", FakeClock.DefaultStart, false),
+            "QM_SortToTabs",
+            FakeClock.DefaultStart,
+            FakeClock.DefaultStart,
+            AssetName: "QM_SortToTabs-1.5.2.zip");
+        _gitHubResolver.ResolveAsync(Arg.Any<IReadOnlyList<ClassifiedInput>>(), Arg.Any<CancellationToken>())
+            .Returns(new GitHubQueueCandidates([gitHub], []));
+        Type("3348894966\nhttps://github.com/NBKRedSpy/QM_SortToTabs");
+
+        var notice = await _workflow.AddAsync();
+
+        await Assert.That(_queue.Entries.Select(entry => entry.Title)).IsEquivalentTo(["Mod 3348894966", "QM_SortToTabs"]);
+        await Assert.That(notice).IsEqualTo("Added 1 to the queue: Mod 3348894966. Added 1 to the queue: QM_SortToTabs.");
+        await _gitHubResolver.Received(1).ResolveAsync(
+            Arg.Is<IReadOnlyList<ClassifiedInput>>(inputs => inputs.Count == 1 && inputs[0].GitHub!.Repository == "QM_SortToTabs"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AGitHubRepositoryWithoutAUsableRelease_IsListedWithItsReason()
+    {
+        _gitHubResolver.ResolveAsync(Arg.Any<IReadOnlyList<ClassifiedInput>>(), Arg.Any<CancellationToken>())
+            .Returns(new GitHubQueueCandidates([], [new RejectedInput("https://github.com/o/r", "o/r has no published release.")]));
+
+        var notice = await _workflow.AddInputsAsync(
+            [new ClassifiedInput("https://github.com/o/r", ModInputKind.GitHub, GitHub: new GitHubRepositoryReference("o", "r", null))]);
+
+        await Assert.That(_dialogs.Shown.Single().Message).IsEqualTo("https://github.com/o/r: o/r has no published release.");
+        await Assert.That(notice).IsEqualTo("1 item wasn't added.");
+        await _resolver.DidNotReceiveWithAnyArgs().ResolveAsync(default!, default);
     }
 }

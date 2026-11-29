@@ -8,8 +8,8 @@ using QMM.Core.Queue.Models;
 namespace QMM.App.Queue.ViewModels;
 
 /// <summary>
-/// The Add by ID/URL dialog: one box for Workshop IDs and URLs (newline or comma separated), with a live list of the
-/// lines that can't be added and why. Its result is every classified line; closing it or "Cancel" gives none.
+/// The Add by ID/URL dialog: one box for Workshop IDs and URLs and GitHub repository URLs (newline or comma
+/// separated), with a live list of the lines that can't be added and why. Its result is every classified line; closing it or "Cancel" gives none.
 /// </summary>
 public sealed partial class AddByIdViewModel : DialogViewModel<IReadOnlyList<ClassifiedInput>>
 {
@@ -31,7 +31,7 @@ public sealed partial class AddByIdViewModel : DialogViewModel<IReadOnlyList<Cla
     /// What the dialog asks.
     /// </summary>
     public string Message { get; } =
-        "Paste Steam Workshop IDs or item URLs, one per line or separated by commas. They join the download queue; nothing downloads until you click \"Download queue\".";
+        "Paste Steam Workshop IDs or item URLs, or GitHub repository URLs, one per line or separated by commas. They join the download queue; nothing downloads until you click \"Download queue\".";
 
     /// <summary>
     /// What the user typed.
@@ -71,7 +71,7 @@ public sealed partial class AddByIdViewModel : DialogViewModel<IReadOnlyList<Cla
     partial void OnTextChanged(string value)
     {
         _inputs = _classifier.Classify(value ?? string.Empty);
-        UsableCount = _inputs.Count(input => input.Kind == ModInputKind.Workshop);
-        Rejections = [.. _inputs.Where(input => input.Kind != ModInputKind.Workshop).Select(input => $"{input.Text}: {input.Reason}")];
+        UsableCount = _inputs.Count(input => input.Kind != ModInputKind.Rejected);
+        Rejections = [.. _inputs.Where(input => input.Kind == ModInputKind.Rejected).Select(input => $"{input.Text}: {input.Reason}")];
     }
 }

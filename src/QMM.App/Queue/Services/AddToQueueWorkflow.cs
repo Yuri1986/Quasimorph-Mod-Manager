@@ -5,6 +5,7 @@ using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Queue.ViewModels;
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Models;
 using QMM.Core.Queue.Abstractions;
@@ -14,14 +15,15 @@ namespace QMM.App.Queue.Services;
 
 /// <summary>
 /// <see cref="IAddToQueueWorkflow" /> on the operation guard, <see cref="AddByIdViewModel" />,
-/// <see cref="IWorkshopQueueCandidateResolver" /> and <see cref="IDownloadQueue" />. Collection expansion (F13b) joins
-/// here, before the items are resolved.
+/// <see cref="IWorkshopQueueCandidateResolver" />, <see cref="IGitHubQueueCandidateResolver" /> and
+/// <see cref="IDownloadQueue" />. Collection expansion (F13b) joins here, before the items are resolved.
 /// </summary>
 public sealed class AddToQueueWorkflow(
     IOperationGuard guard,
     IDialogService dialogs,
     IModInputClassifier classifier,
     IWorkshopQueueCandidateResolver resolver,
+    IGitHubQueueCandidateResolver gitHubResolver,
     IDownloadQueue queue,
     IOperationTracker tracker,
     ILogger<AddToQueueWorkflow> logger) : IAddToQueueWorkflow
@@ -50,7 +52,7 @@ public sealed class AddToQueueWorkflow(
     {
         ArgumentNullException.ThrowIfNull(inputs);
         var rejected = inputs
-            .Where(input => input.Kind != ModInputKind.Workshop)
+            .Where(input => input.Kind == ModInputKind.Rejected)
             .Select(input => new RejectedInput(input.Text, input.Reason ?? string.Empty))
             .ToList();
         var ids = inputs.Where(input => input.Kind == ModInputKind.Workshop).Select(input => input.WorkshopId!.Value).ToList();
@@ -62,21 +64,23 @@ public sealed class AddToQueueWorkflow(
             {
                 var candidates = await resolver.ResolveAsync(ids, cancellationToken);
                 rejected.AddRange(candidates.Rejected);
-                var result = await queue.AddAsync(candidates.Entries, cancellationToken);
-                if (result.Added.Count > 0)
-                {
-                    notices.Add($"Added {result.Added.Count} to the queue: {Titles(result.Added)}.");
-                }
-
-                if (result.AlreadyQueued.Count > 0)
-                {
-                    notices.Add($"Already queued: {Titles(result.AlreadyQueued)}.");
-                }
+                AddNotices(await queue.AddAsync(candidates.Entries, cancellationToken), notices);
 
                 if (candidates.Warning is not null)
                 {
                     notices.Add(candidates.Warning);
                 }
+            }
+        }
+
+        var repositories = inputs.Where(input => input.Kind == ModInputKind.GitHub).ToList();
+        if (repositories.Count > 0)
+        {
+            using (tracker.Begin($"Adding {repositories.Count} GitHub repositories to the download queue"))
+            {
+                var candidates = await gitHubResolver.ResolveAsync(repositories, cancellationToken);
+                rejected.AddRange(candidates.Rejected);
+                AddNotices(await queue.AddAsync(candidates.Entries, cancellationToken), notices);
             }
         }
 
@@ -94,6 +98,19 @@ public sealed class AddToQueueWorkflow(
         }
 
         return string.Join(" ", notices);
+    }
+
+    private static void AddNotices(QueueAddResult result, List<string> notices)
+    {
+        if (result.Added.Count > 0)
+        {
+            notices.Add($"Added {result.Added.Count} to the queue: {Titles(result.Added)}.");
+        }
+
+        if (result.AlreadyQueued.Count > 0)
+        {
+            notices.Add($"Already queued: {Titles(result.AlreadyQueued)}.");
+        }
     }
 
     private static string Titles(IReadOnlyList<QueueEntry> entries) =>
