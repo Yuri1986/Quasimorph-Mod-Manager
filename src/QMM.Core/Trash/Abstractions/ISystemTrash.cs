@@ -3,7 +3,7 @@ using QMM.Core.Trash.Exceptions;
 namespace QMM.Core.Trash.Abstractions;
 
 /// <summary>
-/// One way of using the OS's own trash (Recycle Bin, freedesktop trash, Finder). Each OS registers one or more, in the
+/// One way of using the OS's own trash (Recycle Bin, freedesktop trash). Each OS registers one or more, in the
 /// order they are tried.
 /// </summary>
 public interface ISystemTrash

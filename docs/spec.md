@@ -7,8 +7,8 @@ QMM is a cross-platform desktop app that downloads Quasimorph mods (Steam Worksh
 ## Stack
 
 - **C# / .NET 10 (LTS), Avalonia UI 12.x**, MVVM with `CommunityToolkit.Mvvm`.
-- **Targets:** Windows (`win-x64`), Linux (`linux-x64`), macOS (`osx-arm64`, `osx-x64`). Windows and Linux are required; macOS is best effort. Every target is published as a single self-contained file. On macOS that file goes inside a `QMM.app` bundle (decided by Jerzy, 2026-11-29), because a bare executable can't be opened from Finder like a normal app.
-- **Web view** for the Workshop browser: `Avalonia.Controls.WebView` (`NativeWebView`), which uses WebView2 on Windows, WKWebView on macOS, and WPE WebKit or WebKitGTK on Linux.
+- **Targets:** Windows (`win-x64`) and Linux (`linux-x64`), each published as a single self-contained file. **macOS is not a target** (Jerzy, 2026-11-29; ADR 0009): Quasimorph has no native macOS build, and the Mac wrapper bundles Steam, while QMM is for non-Steam copies. On any other OS the app stops at startup with `PlatformNotSupportedException`.
+- **Web view** for the Workshop browser: `Avalonia.Controls.WebView` (`NativeWebView`), which uses WebView2 on Windows and WPE WebKit or WebKitGTK on Linux.
   - **Use version 12.x.** Avalonia made the WebView open source in Avalonia 12. The 11.x packages require a paid Avalonia Accelerate license, so never reference an 11.x version.
   - Put the web view behind an `IWorkshopWebView` interface anyway, so a Linux-specific problem can be fixed by swapping the implementation (the community MIT package `NativeWebView` is the known alternative).
 - `System.Text.Json` and `HttpClient`. No other dependencies without a reason.
@@ -80,9 +80,9 @@ Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each 
 - `settings.json` holds only what the user set; everything else falls back to the default. A list in the file replaces the default list as a whole. Keys QMM doesn't know are kept on save and are never used as settings. A value of the wrong type (for example `"logRetentionDays": "abc"`) makes the file unreadable, so it is handled like any unreadable file (see QMM's own JSON files): moved aside, defaults apply, and the UI says so.
 - Environment and command-line overrides apply to the current run only and are never written to `settings.json`.
 - Path settings must be absolute. Each validator's reason names the setting and the path, for example "Mods folder: \<path\> doesn't exist".
-- **Game folder** counts as valid with `Quasimorph_Data/` plus `Quasimorph.exe` (the GOG Windows build, also under Wine or Proton) or `Quasimorph.x86_64` (a native Linux build, if one exists), or with a `Quasimorph.app` bundle (macOS, unverified).
-- An empty **Mods folder** means derived from the game folder. An empty **Launch command** means "run the game executable" on Windows and macOS.
-- **Launch command:** split at spaces, with double quotes grouping a part that contains spaces (backslashes are kept, so Windows paths need no escaping), and run with the game folder as the working folder, for example `xdg-open heroic://launch/gog/1429058266` or `wine Quasimorph.exe`. When it is empty: Windows runs `<game folder>/Quasimorph.exe`, macOS opens `<game folder>/Quasimorph.app`, and Linux runs a native `Quasimorph.x86_64` if there is one; otherwise "Launch game" asks for a launch command. QMM watches the started process for 3 seconds: an exit with an error code in that time is reported, and still running (or a launcher that hands over and exits with 0) counts as started.
+- **Game folder** counts as valid with `Quasimorph_Data/` plus `Quasimorph.exe` (the GOG Windows build, also under Wine or Proton) or `Quasimorph.x86_64` (a native Linux build, if one exists).
+- An empty **Mods folder** means derived from the game folder. An empty **Launch command** means "run the game executable" on Windows.
+- **Launch command:** split at spaces, with double quotes grouping a part that contains spaces (backslashes are kept, so Windows paths need no escaping), and run with the game folder as the working folder, for example `xdg-open heroic://launch/gog/1429058266` or `wine Quasimorph.exe`. When it is empty: Windows runs `<game folder>/Quasimorph.exe`, and Linux runs a native `Quasimorph.x86_64` if there is one; otherwise "Launch game" asks for a launch command. QMM watches the started process for 3 seconds: an exit with an error code in that time is reported, and still running (or a launcher that hands over and exits with 0) counts as started.
 - The **GitHub token** is never stored in `settings.json`; it gets protected storage (F17). A `gitHubToken` key in the file is treated as unknown.
 
 | Setting | Auto-detect / default | Valid when | Required by |
@@ -92,7 +92,7 @@ Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each 
 | **Game data folder** | yes (see below) | contains `modprefs.json` or `Player.log` | enable/disable, load order, auto-sort, load-failure panel |
 | **SteamCMD folder** | `<AppData>/steamcmd`, bootstrapped by QMM | contains a working SteamCMD (`steamcmd.exe` / `steamcmd.sh`) | add, update, download queue |
 | **Game process names** | `Quasimorph.exe`, `Quasimorph` | not empty | the "game running" guard |
-| **Launch command** | Windows/macOS: the game executable; Linux: empty | optional | "Launch game" only |
+| **Launch command** | Windows: the game executable; Linux: empty | optional | "Launch game" only |
 | Mod folder naming | `"<id> <Title>"`, or `"<id>"` | — | new installs only |
 | GitHub token | empty | optional | raises the GitHub rate limit |
 | Check for QMM updates on startup | on | — | — |
@@ -111,15 +111,14 @@ Each detector returns candidates, and the user confirms them. A candidate is a f
 **Game folder:**
 
 - **Windows:** registry `HKLM\SOFTWARE\WOW6432Node\GOG.com\Games\1429058266`, value `path` (GOG Galaxy and the offline installers write it). Also check `HKLM\SOFTWARE\GOG.com\Games\1429058266`, then common folders on every ready fixed drive (`<drive>:\GOG\Quasimorph`, `<drive>:\GOG Games\Quasimorph`, `<drive>:\Program Files (x86)\GOG Galaxy\Games\Quasimorph`) and `%ProgramFiles(x86)%\GOG Galaxy\Games\Quasimorph`.
-- **Linux:** the Heroic launcher's GOG library (`$XDG_CONFIG_HOME/heroic/gog_store/installed.json`, default `~/.config/heroic/...`; also the Flatpak location `~/.var/app/com.heroicgameslauncher.hgl/config/heroic/...`). Find the entry with app name `1429058266` (`appName`) and read its install path (`install_path`). The file may be an object with an `installed` array or a bare array. Also check `~/Games/Heroic/Quasimorph` and `~/GOG Games/Quasimorph`. Lutris and Bottles: manual setup only.
-- **macOS:** `/Applications/Quasimorph.app` and `~/Applications`. **Unverified:** confirm that a macOS build exists at all. If it doesn't, macOS only matters as a host for Windows builds run through CrossOver or Wine, and the folder is set manually.
+- **Linux:** the Heroic launcher's GOG library (`$XDG_CONFIG_HOME/heroic/gog_store/installed.json`, default `~/.config/heroic/...`; also the Flatpak location `~/.var/app/com.heroicgameslauncher.hgl/config/heroic/...`). The file is an object with an `installed` array; find the entry with app name `1429058266` (`appName`) and read its install path (`install_path`). A bare array is accepted too, to be lenient. Also check `~/Games/Heroic/Quasimorph` and `~/GOG Games/Quasimorph`. Lutris and Bottles: manual setup only.
 
 **Game data folder:**
 
 - **Windows:** `%USERPROFILE%\AppData\LocalLow\Magnum Scriptum LTD\Quasimorph` (verified).
-- **Linux under Wine or Proton** (the likely case for a GOG copy): `<winePrefix>/drive_c/users/<user>/AppData/LocalLow/Magnum Scriptum LTD/Quasimorph`. Get `winePrefix` from Heroic's per-game config (`<heroic config>/GamesConfig/1429058266.json`, key `winePrefix` under `1429058266` or at the root; native and Flatpak), then search `drive_c/users/*/` (Proton uses `steamuser`, and keeps the Wine prefix in `<winePrefix>/pfx/`, which is searched too).
-- **Linux or macOS with a native build** (if one exists): Unity's default, `$XDG_CONFIG_HOME/unity3d/Magnum Scriptum LTD/Quasimorph` (default `~/.config/unity3d/...`) and `~/Library/Application Support/Magnum Scriptum LTD/Quasimorph`.
-- The Heroic file names and keys above come from memory, not from a real Linux setup. **Verify them on a real Heroic install**, and treat a detection failure as "ask the user", never as an error.
+- **Linux under Wine or Proton** (the likely case for a GOG copy): `<winePrefix>/drive_c/users/<user>/AppData/LocalLow/Magnum Scriptum LTD/Quasimorph`. Get `winePrefix` from Heroic's per-game config (`<heroic config>/GamesConfig/1429058266.json`, key `winePrefix` under `1429058266` or at the root; native and Flatpak), then search `drive_c/users/*/` (Proton uses `steamuser`, and usually keeps the Wine prefix in `<winePrefix>/pfx/`, but not always, so both are searched). `wineVersion.type` is `wine` or `proton`; QMM doesn't need it.
+- **Linux with a native build** (if one exists): Unity's default, `$XDG_CONFIG_HOME/unity3d/Magnum Scriptum LTD/Quasimorph` (default `~/.config/unity3d/...`).
+- The Heroic file names, keys and nesting above were checked on 2026-11-29 (F25) against the code of ludusavi 0.31.0, a save-backup tool that reads real Heroic installs. They have not been checked on a real Linux machine yet: `scripts/collect-heroic-info.sh` (read-only) collects what is needed when one is available. A detection failure means "ask the user", never an error.
 
 ### First-run wizard
 
@@ -172,17 +171,17 @@ Shown when `settings.json` doesn't exist, or when a required setting is invalid 
 
 Each row is an interface in `QMM.Platform` with one implementation per OS.
 
-| Concern | Windows | Linux | macOS |
-| --- | --- | --- | --- |
-| App data (`<AppData>`) | `%LOCALAPPDATA%\QMM` | `$XDG_DATA_HOME/qmm` (default `~/.local/share/qmm`) | `~/Library/Application Support/QMM` |
-| SteamCMD download | `https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip` → `steamcmd.exe` | `.../steamcmd_linux.tar.gz` → `steamcmd.sh` | `.../steamcmd_osx.tar.gz` → `steamcmd.sh` |
-| Trash | Recycle Bin (`SHFileOperationW` with `FOF_ALLOWUNDO`, silent, no error UI; network and other drives without a Recycle Bin are refused up front, and `FOF_WANTNUKEWARNING` makes Windows ask before a permanent delete) | freedesktop Trash spec: try `gio trash`, otherwise `$XDG_DATA_HOME/Trash/files` + `info/*.trashinfo` (home trash only) | Finder via `osascript` (with Put Back), otherwise a move into `~/.Trash` |
-| Game running | process `Quasimorph` (from `Quasimorph.exe`) | native process `Quasimorph`, or any `/proc/*/cmdline` containing `Quasimorph.exe` (Wine/Proton) | process `Quasimorph`, or `Quasimorph.exe` in the process arguments (CrossOver/Wine) |
-| Open folder / URL | `explorer` (its exit code is ignored) | `xdg-open` | `open` |
+| Concern | Windows | Linux |
+| --- | --- | --- |
+| App data (`<AppData>`) | `%LOCALAPPDATA%\QMM` | `$XDG_DATA_HOME/qmm` (default `~/.local/share/qmm`) |
+| SteamCMD download | `https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip` → `steamcmd.exe` | `.../steamcmd_linux.tar.gz` → `steamcmd.sh` |
+| Trash | Recycle Bin (`SHFileOperationW` with `FOF_ALLOWUNDO`, silent, no error UI; network and other drives without a Recycle Bin are refused up front, and `FOF_WANTNUKEWARNING` makes Windows ask before a permanent delete) | freedesktop Trash spec: try `gio trash`, otherwise `$XDG_DATA_HOME/Trash/files` + `info/*.trashinfo` (home trash only) |
+| Game running | process `Quasimorph` (from `Quasimorph.exe`) | native process `Quasimorph`, or any `/proc/*/cmdline` containing `Quasimorph.exe` (Wine/Proton) |
+| Open folder / URL | `explorer` (its exit code is ignored) | `xdg-open` |
 
 - **Linux SteamCMD** needs 32-bit libraries. If the first run fails with a missing-library error, show the distro hint (`lib32gcc-s1` on Debian/Ubuntu, `glibc.i686 libstdc++.i686` on Fedora) instead of a raw stack trace.
 - **Trash fallback:** if trashing fails, move the folder to `<AppData>/trash/<timestamp>/` (UTC, `yyyyMMddTHHmmssfffZ`, `-2`, `-3` on a clash) and tell the user where it went, with the reason the system trash failed. Across volumes the item is copied first and the original deleted only after the copy succeeded. Never hard-delete.
-- **Game process matching:** a process name matches a "Game process names" value ignoring case and a trailing `.exe`. Command lines (Linux `/proc/*/cmdline`, macOS `ps` arguments) are searched only for values that end in `.exe`, as a whole file name (after the start, a space, `/` or `\`, and before the end or a space), so `grep Quasimorph` isn't the game.
+- **Game process matching:** a process name matches a "Game process names" value ignoring case and a trailing `.exe`. Command lines (Linux `/proc/*/cmdline`) are searched only for values that end in `.exe`, as a whole file name (after the start, a space, `/` or `\`, and before the end or a space), so `grep Quasimorph` isn't the game.
 - **Open URL:** only absolute `http` and `https` addresses are opened. The opener isn't waited on for more than 3 seconds: an exit with an error code in that time is reported; still running counts as opened.
 - **Folder names:** sanitize Windows-invalid characters on every OS (`<>:"/\|?*`, control characters, trailing dots and spaces), so mods folders stay portable. Keep Unicode such as the `—` in existing titles. Each invalid character becomes a space, runs of spaces collapse to one, and a Windows device name (`CON`, `NUL`, `COM1`, ...) gets a `_` appended to its stem. The 60-character title limit counts text elements, so an emoji or accented letter is never cut in half.
 - Use `Path.Combine` everywhere. Never put `\` in path string literals.
@@ -301,7 +300,7 @@ A GitHub mod installs from an archive attached to a release, and updates follow 
 - **Rate limits:** anonymous GitHub API calls are limited to 60 per hour per IP, and the self-update check shares that budget.
   - Store each repository's `ETag` and send `If-None-Match`; GitHub doesn't count `304 Not Modified` responses against the limit.
   - On 403/429, show "GitHub rate limit reached, try again after \<reset time>" using `X-RateLimit-Reset`.
-  - The optional **GitHub token** setting (a fine-grained token with no permissions, used only to raise the limit) is stored with OS protection: DPAPI on Windows, a file with `0600` permissions in `<AppData>` on Linux and macOS. Never log it.
+  - The optional **GitHub token** setting (a fine-grained token with no permissions, used only to raise the limit) is stored with OS protection: DPAPI on Windows, a file with `0600` permissions in `<AppData>` on Linux. Never log it.
 - **Trust notice:** the first time the user installs from GitHub or an archive, show a one-time notice that mods run code with the game's permissions, and to install only from sources they trust. Workshop items carry the same risk; this is where users are most likely to grab a random file. "Continue" goes on and is remembered as `trustNoticeAcknowledged: true` in `settings.json` (not a setting: it isn't in the Settings window); "Cancel" stops the install, and the notice shows again next time.
 
 ## Workshop browser
@@ -367,7 +366,7 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 
 - **Repository:** a build-time constant in one place, `UpdateRepository = "Yuri1986/Quasimorph-Mod-Manager"` (https://github.com/Yuri1986/Quasimorph-Mod-Manager).
 - **Two install kinds,** decided at startup by asking Velopack whether the running copy was installed by Velopack:
-  - **Velopack-installed** (Windows `Setup.exe` or Velopack's portable zip, the Linux AppImage, and the macOS portable zip, ad-hoc signed; F28 proved install and update on all four RIDs): Velopack checks the GitHub Release feed, downloads (delta packages where available), verifies, applies and restarts. QMM shows the prompt and progress; it doesn't download or swap files itself.
+  - **Velopack-installed** (Windows `Setup.exe` or Velopack's portable zip, and the Linux AppImage; F28 proved install and update on both RIDs): Velopack checks the GitHub Release feed, downloads (delta packages where available), verifies, applies and restarts. QMM shows the prompt and progress; it doesn't download or swap files itself.
   - **Manual** (the plain archives below): **notify only.** QMM checks the GitHub API, shows the prompt with the release notes, and "Update now" opens the release page in the system browser. Nothing is replaced in place.
 - **Check (manual copies):** `GET https://api.github.com/repos/<owner>/<repo>/releases/latest` (or `/releases` when pre-releases are included), unauthenticated, with a `User-Agent` header. Compare the release tag (`v1.2.3`, SemVer) with the running assembly's informational version. Ignore drafts. A 403/429 from the 60-per-hour anonymous limit is a failed check, not a crash.
 - **Startup prompt** (only when a newer version exists): "QMM \<new> is available (you have \<current>)", the release notes (the release `body`, as Markdown or plain text), and **"Update now"** / **"Later"**. "Later" just closes it; the next startup asks again.
@@ -378,26 +377,24 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 - After a Velopack update restart, show "Updated to \<version>" once. Velopack's `OnRestarted` hook reports it; no command-line switch is needed.
 - Run the self-update only while no other operation is in progress (a download, install or prefs write); otherwise disable "Update now" with a tooltip.
 - Settings, state, queue and webview profile live in `<AppData>`, so they survive an update and a switch between install kinds. Every JSON file QMM owns starts with `schemaVersion: 1`, and a future format change migrates on load.
-- **Velopack install folders:** Windows `%LocalAppData%\QuasimorphModManager` (the pack ID isn't `QMM`, because Velopack deletes its install folder on uninstall and `%LocalAppData%\QMM` is `<AppData>`); Linux wherever the user keeps the AppImage (an update replaces that file); macOS wherever the user puts `QMM.app`.
+- **Velopack install folders:** Windows `%LocalAppData%\QuasimorphModManager` (the pack ID isn't `QMM`, because Velopack deletes its install folder on uninstall and `%LocalAppData%\QMM` is `<AppData>`); Linux wherever the user keeps the AppImage (an update replaces that file).
 
 ## Release pipeline
 
-`.github/workflows/release.yml` turns a version tag into a GitHub Release with all four platform builds and their checksums: the Velopack packages (the main install method, ADR 0007) and the plain archives.
+`.github/workflows/release.yml` turns a version tag into a GitHub Release with both platform builds and their checksums: the Velopack packages (the main install method, ADR 0007) and the plain archives.
 
 - **Trigger:** a pushed tag `v*.*.*`. Tags with a `-` suffix (`v1.3.0-beta.1`) become pre-releases.
-- **Dry run:** pull requests that change the release files (`release.yml`, `scripts/package-macos.sh`, `scripts/verify-release-assets.sh`, `scripts/tests/`, `src/QMM.App/Packaging/`) and manual runs (`workflow_dispatch`) do everything except creating the release, with the version `0.0.1-dryrun.<run number>` (Velopack refuses versions below 0.0.1). The assets stay downloadable as workflow artifacts.
-- **Build matrix:** `win-x64` (windows-latest), `linux-x64` (ubuntu-latest), `osx-arm64` (macos-latest) and `osx-x64` (macos-15-intel, so its smoke test runs natively), each `dotnet publish -c Release -r <rid> --self-contained -p:PublishSingleFile=true -p:Version=<tag without v>`. Windows and Linux add `-p:IncludeNativeLibrariesForSelfExtract=true`, so Avalonia's native libraries (Skia, HarfBuzz) are inside the one file and the .NET host extracts them on first start (to `DOTNET_BUNDLE_EXTRACT_BASE_DIR`, by default under the user's temp or home folder); without it the asset would hold an executable that can't start.
-- **macOS bundle** (`scripts/package-macos.sh`): the single-file output (the `QMM` executable plus Avalonia's native `.dylib` files) goes into `QMM.app/Contents/MacOS/`, `Info.plist` (template in `src/QMM.App/Packaging/MacOS/`, bundle ID `io.github.yuri1986.qmm`, `CFBundleShortVersionString` = the version without its pre-release suffix) into `Contents/`, and `QMM.icns` into `Contents/Resources/`. The bundle is ad-hoc signed (`codesign --force --deep --sign -`) and zipped with `ditto --keepParent`, which keeps the signature and puts `QMM.app` at the top of the zip. Single-file keeps every file in `Contents/MacOS/` a Mach-O binary, which `codesign` signs cleanly. Notarization needs a paid Apple developer account and is out of scope; on first launch users allow it in System Settings → Privacy & Security → "Open Anyway".
-- **App icon:** `src/QMM.App/Assets/QMM.ico` is embedded in `QMM.exe` and used as the window icon on every OS; `QMM.icns` is the macOS bundle icon. Both are placeholders until a real icon is designed.
-- **Velopack packages:** `vpk` (pinned, the same version as the `Velopack` NuGet package) packs the same publish folder on each runner: `vpk pack --packId QuasimorphModManager --packTitle QMM --channel <rid> --delta None`. macOS adds `--signAppIdentity -` (ad-hoc signs the bundle; without it the bundle signature doesn't verify and Gatekeeper calls it damaged) and `--noInst` (no `.pkg`, which would be unsigned); Linux needs `squashfs-tools` and `zstd`. The AppImage runs without `libfuse2` (it extracts itself when FUSE is missing). No delta packages yet: each release holds only its own full package, so an update downloads the whole package; deltas need the previous release's package downloaded before `vpk pack` and can be added later.
+- **Dry run:** pull requests that change the release files (`release.yml`, `scripts/verify-release-assets.sh`, `scripts/tests/verify-release-assets.test.sh`) and manual runs (`workflow_dispatch`) do everything except creating the release, with the version `0.0.1-dryrun.<run number>` (Velopack refuses versions below 0.0.1). The assets stay downloadable as workflow artifacts.
+- **Build matrix:** `win-x64` (windows-latest) and `linux-x64` (ubuntu-latest), each `dotnet publish -c Release -r <rid> --self-contained -p:PublishSingleFile=true -p:Version=<tag without v>`. Both add `-p:IncludeNativeLibrariesForSelfExtract=true`, so Avalonia's native libraries (Skia, HarfBuzz) are inside the one file and the .NET host extracts them on first start (to `DOTNET_BUNDLE_EXTRACT_BASE_DIR`, by default under the user's temp or home folder); without it the asset would hold an executable that can't start.
+- **App icon:** `src/QMM.App/Assets/QMM.ico` is embedded in `QMM.exe` and used as the window icon on every OS. It is a placeholder until a real icon is designed.
+- **Velopack packages:** `vpk` (pinned, the same version as the `Velopack` NuGet package) packs the same publish folder on each runner: `vpk pack --packId QuasimorphModManager --packTitle QMM --channel <rid> --delta None`. Linux needs `squashfs-tools` and `zstd`. The AppImage runs without `libfuse2` (it extracts itself when FUSE is missing). No delta packages yet: each release holds only its own full package, so an update downloads the whole package; deltas need the previous release's package downloaded before `vpk pack` and can be added later.
 - **Assets** of version `<v>`:
   - Velopack, Windows: `QuasimorphModManager-win-x64-Setup.exe` (per-user installer, no admin) and `QuasimorphModManager-win-x64-Portable.zip`.
   - Velopack, Linux: `QuasimorphModManager-linux-x64.AppImage`.
-  - Velopack, macOS: `QuasimorphModManager-osx-arm64-Portable.zip` and `QuasimorphModManager-osx-x64-Portable.zip` (each holds an ad-hoc signed `QMM.app`).
   - Velopack feed, for each RID: `QuasimorphModManager-<v>-<rid>-full.nupkg`, `releases.<rid>.json`, `assets.<rid>.json`, `RELEASES-<rid>`.
-  - Plain archives (manual installs, notify only): `QMM-<v>-win-x64.zip`, `QMM-<v>-linux-x64.tar.gz`, `QMM-<v>-osx-arm64.zip`, `QMM-<v>-osx-x64.zip` (each macOS zip holds `QMM.app`).
+  - Plain archives (manual installs, notify only): `QMM-<v>-win-x64.zip`, `QMM-<v>-linux-x64.tar.gz`.
   - `SHA256SUMS.txt` over all of the above.
-- **Smoke tests** run on each runner against the unpacked plain asset and against the Velopack package (the portable zip's `current/QMM.exe` on Windows, the AppImage on Linux, the portable `QMM.app` after `codesign --verify` on macOS); `--version` must print exactly the version.
+- **Smoke tests** run on each runner against the unpacked plain asset and against the Velopack package (the portable zip's `current/QMM.exe` on Windows, the AppImage on Linux); `--version` must print exactly the version.
 - `SHA256SUMS.txt` (`sha256sum` format) is generated over all assets, then `scripts/verify-release-assets.sh` checks that exactly the asset names above are present and that every checksum verifies. Only then is the release created with `gh release create` and all files attached.
 - The informational version embedded in the build must equal the tag, so the update comparison works.
 
@@ -466,7 +463,7 @@ Enabled state and load order are written to the game's own `modprefs.json`, with
 
 QMM writes one log file per start into the log folder, starts a new file when the size limit is reached, and deletes files older than the retention time.
 
-- **Folder:** the Log folder setting, default `<AppData>/logs`. Not the working folder or the executable's folder: the working folder depends on how QMM was launched, and the executable's folder is often read-only (Program Files, a signed macOS app bundle). `--app-data` moves the default with the rest of `<AppData>`.
+- **Folder:** the Log folder setting, default `<AppData>/logs`. Not the working folder or the executable's folder: the working folder depends on how QMM was launched, and the executable's folder is often read-only (Program Files). `--app-data` moves the default with the rest of `<AppData>`.
 - **One file per start**, named by the UTC start time: `qmm-<yyyyMMdd>T<HHmmss>Z.log`. A bug report then needs exactly one file, and two QMM instances never share a file.
 - **Size limit:** when the file reaches the Log file size limit, logging continues in `qmm-<start>_001.log`, `_002`, and so on.
 - **Retention:** at startup, delete `qmm-*.log` files in the log folder whose last write is older than the retention time. Never delete the current run's files or any file that doesn't match the pattern.
@@ -482,7 +479,7 @@ QMM writes one log file per start into the log folder, starts a new file when th
 ## SteamCMD
 
 - QMM has **its own** copy (default `<AppData>/steamcmd`). **Don't reuse RimSort's** instance.
-- **Bootstrap:** download the platform archive (see Platform specifics), extract it, mark `steamcmd.sh` executable on Linux and macOS, and run `steamcmd +quit` once to let it update itself.
+- **Bootstrap:** download the platform archive (see Platform specifics), extract it, mark `steamcmd.sh` executable on Linux, and run `steamcmd +quit` once to let it update itself.
 - Always use `+login anonymous`. **Never ask for or store Steam credentials.**
 - Batch downloads into one call: `+login anonymous +workshop_download_item 2059170 A +workshop_download_item 2059170 B ... +quit`.
 - SteamCMD prints localized text in the system language. Match only the stable English result lines, `Success. Downloaded item <id> to "<path>"` and `ERROR! Download item <id> failed (<reason>)`. Treat a missing result line as a failure. Use the `<path>` from the success line, not a constructed one.
@@ -514,7 +511,8 @@ QMM writes one log file per start into the log folder, starts a new file when th
 
 - Uploading to the Workshop, and Steam login.
 - Building mods from source code.
-- Code signing (Authenticode, Apple Developer ID, notarization). Installers and delta updates come from Velopack (see QMM self-update); nothing beyond what Velopack builds.
+- macOS (ADR 0009).
+- Code signing (Authenticode). Installers and delta updates come from Velopack (see QMM self-update); nothing beyond what Velopack builds.
 
 ## Reference: RimSort
 

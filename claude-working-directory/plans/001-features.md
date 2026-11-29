@@ -4,6 +4,8 @@
 
 This plan splits the spec into 27 items. Each one is meant for one thread and one pull request. Every item lists what it depends on, the spec sections it covers, its acceptance criteria (with the spec's numbered acceptance tests where they apply), its test approach, and a brief for starting its thread. Each brief is self-contained, so it can be pasted on its own.
 
+**Scope change (2026-11-29):** Jerzy dropped macOS as a target (ADR 0009). QMM ships for Windows and Linux only. macOS mentions in the briefs of merged features below are history; open features ignore them.
+
 ## How to use this plan
 
 - **One feature, one thread, one PR.** Branch `feature/fNN-<slug>` in its own worktree (CLAUDE.md, "Repository and solution"). After the merge, run the `close-worktree` skill.
@@ -47,7 +49,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | F01 | Core infrastructure | — | M | — | ☑ |
 | F02 | Settings | F01 | M | (validators for 1–4) | ☑ |
 | F03 | Logging | F02 | M | — | ☑ |
-| F04 | Game and game-data detection | F01 | M | 1, 15 (partly) | ☐☑ |
+| F04 | Game and game-data detection | F01 | M | 1, 15 (partly) | ☑ |
 | F05 | Trash, process detection, shell open | F01 | M | 10, 11, 15 (partly) | ☑ |
 | F06 | App shell | F03 | M | — | ☑ |
 | F07 | Operation guard | F02, F05, F06 | S | 2, 3, 4, 11 (mechanism) | ☑ |
@@ -68,7 +70,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | F22 | QMM self-update (Velopack + notify-only) | F18, F28 | M | 19, 20 | ☐ |
 | F23 | NovaWindows E2E spike | — | S | — | ☑ |
 | F24 | E2E flows | F23, F08, F13, F15, F19 | M | — | ☐ |
-| F25 | Heroic verification on real Linux | F04 | S | 15 | ☐ |
+| F25 | Heroic verification on real Linux | F04 | S | 15 | ☑ (from source; real-machine run open) |
 | F26 | CI speed-ups | repo public | S | — | ☐ |
 | F27 | Windows acceptance run | all | M | 1–14, 16–28 | ☐ |
 | F28 | Velopack packaging spike and release integration | F21 | M | 19 (packages) | ☑ |
@@ -78,11 +80,11 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | Item | Where |
 | --- | --- |
 | Logging implementation | F03 |
-| macOS `.app` bundle in `release.yml` | F21 |
+| ~~macOS `.app` bundle in `release.yml`~~ | F21 built it; removed with macOS (ADR 0009) |
 | NovaWindows E2E spike | F23 (then F24) |
 | Heroic paths on Linux | F04 implements from the spec; F25 verifies on a real machine |
 | CI speed-ups after the repo goes public | F26 |
-| Native macOS build of Quasimorph: unverified | F04 (detect both cases); F27 notes the answer if Jerzy can check |
+| ~~Native macOS build of Quasimorph: unverified~~ | Closed: no native build, macOS dropped (ADR 0009) |
 | Game behaviour with a mod missing from `Order` | F10 writes `Order` itself; F27 observes and records it in the spec |
 | GitHub repo for acceptance test 25 | F17 proposes candidates; Jerzy picks |
 | "Required items" selector on Steam detail pages | F20 (inspect the live page, don't guess) |
@@ -580,7 +582,7 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 
 ### F24 — E2E flows
 
-**Goal:** five critical flows against a real window on Windows (and macOS if F23's optional check worked), nightly.
+**Goal:** five critical flows against a real window on Windows, nightly.
 
 **Spec / rules:** CLAUDE.md "UI testing" layer 4.
 
@@ -619,7 +621,7 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 **Scope:**
 - A checklist report (`reports/127-acceptance.md`) with each test, how to run it, and a result column; where useful, read-only helper scripts in `scripts/` (for example, print `modprefs.json` `Order`/`Disabled`, or set a mod's `timeUpdated` in `state.json` for tests 7 and 16) that work on any machine.
 - Jerzy runs the checks; the thread fixes small failures in place and opens separate threads for larger ones.
-- Record the observed game behaviour for a mod missing from `Order` and, if Jerzy can check, whether a native macOS build exists, in the spec.
+- Record the observed game behaviour for a mod missing from `Order` in the spec.
 
 **Acceptance:** all 27 Windows checks pass or have a linked follow-up.
 
