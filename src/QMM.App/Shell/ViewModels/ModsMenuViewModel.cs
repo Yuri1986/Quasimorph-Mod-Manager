@@ -3,6 +3,7 @@ using System.Windows.Input;
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.ViewModels;
 using QMM.App.Operations.ViewModels;
+using QMM.App.Queue.ViewModels;
 using QMM.App.Shell.Models;
 using QMM.Core.Operations.Models;
 
@@ -11,12 +12,16 @@ namespace QMM.App.Shell.ViewModels;
 /// <summary>
 /// The Mods menu's commands, and the ⚠ marker of each item that runs a guarded operation.
 /// </summary>
-public sealed class ModsMenuViewModel(OperationMarkersViewModel markers, LibraryViewModel library, ModImportViewModel import)
+public sealed class ModsMenuViewModel(
+    OperationMarkersViewModel markers,
+    LibraryViewModel library,
+    ModImportViewModel import,
+    DownloadQueueViewModel queue)
 {
     /// <summary>
-    /// Mods → Add by ID/URL.
+    /// Mods → Add by ID/URL (guarded, through the queue's Add workflow).
     /// </summary>
-    public ICommand AddByIdCommand { get; } = new UnavailableCommand("F13");
+    public ICommand AddByIdCommand { get; } = queue.AddByIdCommand;
 
     /// <summary>
     /// Mods → Add from archive (guarded, through the import workflow).
@@ -34,9 +39,9 @@ public sealed class ModsMenuViewModel(OperationMarkersViewModel markers, Library
     public ICommand OpenWorkshopBrowserCommand { get; } = new UnavailableCommand("F19");
 
     /// <summary>
-    /// Mods → Download queue.
+    /// Mods → Download queue: downloads and installs the queued mods (guarded).
     /// </summary>
-    public ICommand ShowDownloadQueueCommand { get; } = new UnavailableCommand("F13");
+    public ICommand ShowDownloadQueueCommand { get; } = queue.DownloadCommand;
 
     /// <summary>
     /// Mods → Check for mod updates.

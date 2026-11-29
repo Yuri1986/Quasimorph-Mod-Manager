@@ -4,6 +4,7 @@ using QMM.App.Import.ViewModels;
 using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
 using QMM.App.Operations.ViewModels;
+using QMM.App.Queue.ViewModels;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Services;
 using QMM.App.Shell.ViewModels;
@@ -13,6 +14,7 @@ using QMM.Core.Library.Services;
 using QMM.Core.LoadOrder.Services;
 using QMM.Core.Logging.Services;
 using QMM.Core.Operations.Services;
+using QMM.Core.Queue.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
 using QMM.Tests.Common.Import.Services;
@@ -22,6 +24,7 @@ using QMM.Tests.Common.LoadFailures.Services;
 using QMM.Tests.Common.Logging.Services;
 using QMM.Tests.Common.ModPrefs.Services;
 using QMM.Tests.Common.Operations.Services;
+using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Removal.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Setup.Services;
@@ -139,6 +142,27 @@ public sealed class MainWindowViewModelBuilder
     public ScriptedFilePicker FilePicker { get; } = new();
 
     /// <summary>
+    /// The download queue shown by the queue panel. Empty until a test adds entries.
+    /// </summary>
+    public FakeDownloadQueue Queue { get; } = new();
+
+    /// <summary>
+    /// The workflow behind Add by ID/URL. Records the calls; cancelled unless a test sets a notice.
+    /// </summary>
+    public ScriptedAddToQueueWorkflow AddToQueue { get; } = new();
+
+    /// <summary>
+    /// The workflow behind Download queue. Records the calls; an empty run unless a test sets a result.
+    /// </summary>
+    public ScriptedDownloadQueueWorkflow DownloadQueue { get; } = new();
+
+    /// <summary>
+    /// Builds the queue panel's view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
+    /// </summary>
+    public DownloadQueueViewModel BuildQueue(LibraryViewModel library, IStatusNotes notes) =>
+        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Shell, Dialogs, notes, Dispatcher);
+
+    /// <summary>
     /// Builds the import view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
     /// </summary>
     public ModImportViewModel BuildImport(LibraryViewModel library) => new(ImportWorkflow, FilePicker, FileSystem, library);
@@ -181,15 +205,17 @@ public sealed class MainWindowViewModelBuilder
         IStatusNotes notes = new StatusNotes(Dispatcher);
         var library = BuildLibrary();
         var import = BuildImport(library);
+        var queue = BuildQueue(library, notes);
         return new MainWindowViewModel(
             new FileMenuViewModel(Lifetime, SettingsWindow, Wizard),
-            new ModsMenuViewModel(Markers, library, import),
+            new ModsMenuViewModel(Markers, library, import, queue),
             new GameMenuViewModel(Markers, Game),
             new HelpMenuViewModel(LogSession, Folders, Dialogs, new FixedVersionProvider(), Shell),
             new SetupBannerViewModel(SettingsWindow),
             new StatusBarViewModel(notes),
             new LogPaneViewModel(LogFeed, Dispatcher),
             library,
-            import);
+            import,
+            queue);
     }
 }

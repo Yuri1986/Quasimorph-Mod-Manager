@@ -5,12 +5,13 @@
         xmlns:vm="using:QMM.App.Shell.ViewModels"
         xmlns:views="using:QMM.App.Shell.Views"
         xmlns:libraryViews="using:QMM.App.Library.Views"
-        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
+        xmlns:queueViews="using:QMM.App.Queue.Views"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="650"
         x:Class="QMM.App.Shell.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Title}"
         Icon="avares://QMM/Assets/QMM.ico"
-        Width="1000" Height="650"
+        Width="1200" Height="650"
         DragDrop.AllowDrop="True"
         AutomationProperties.AutomationId="MainWindow">
     <Window.Styles>
@@ -33,7 +34,7 @@
             </MenuItem>
             <MenuItem Header="_Mods" AutomationProperties.AutomationId="Menu.Mods">
                 <MenuItem Header="Add by _ID/URL..." AutomationProperties.AutomationId="Menu.Mods.AddById"
-                          Command="{Binding ModsMenu.AddByIdCommand}" ToolTip.Tip="{Binding ModsMenu.AddByIdMarker.ToolTip, TargetNullValue='Coming in F13'}">
+                          Command="{Binding ModsMenu.AddByIdCommand}" ToolTip.Tip="{Binding ModsMenu.AddByIdMarker.ToolTip, TargetNullValue='Add Workshop mods to the download queue by ID or URL'}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AddByIdMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.AddById.Warning" />
@@ -57,7 +58,7 @@
                 <MenuItem Header="Open _Workshop browser" AutomationProperties.AutomationId="Menu.Mods.OpenWorkshopBrowser"
                           Command="{Binding ModsMenu.OpenWorkshopBrowserCommand}" ToolTip.Tip="Coming in F19" />
                 <MenuItem Header="Download _queue" AutomationProperties.AutomationId="Menu.Mods.DownloadQueue"
-                          Command="{Binding ModsMenu.ShowDownloadQueueCommand}" ToolTip.Tip="{Binding ModsMenu.ShowDownloadQueueMarker.ToolTip, TargetNullValue='Coming in F13'}">
+                          Command="{Binding ModsMenu.ShowDownloadQueueCommand}" ToolTip.Tip="{Binding ModsMenu.ShowDownloadQueueMarker.ToolTip, TargetNullValue='Download and install the queued mods'}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.ShowDownloadQueueMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.DownloadQueue.Warning" />
@@ -144,10 +145,13 @@
         <views:SetupBannerView DockPanel.Dock="Top" DataContext="{Binding SetupBanner}" />
         <views:StatusBarView DockPanel.Dock="Bottom" DataContext="{Binding StatusBar}" />
         <Grid RowDefinitions="*,Auto,180">
-            <!-- The library (F14). The download queue (F13) joins it here. -->
-            <Panel Grid.Row="0" AutomationProperties.AutomationId="MainContent">
-                <libraryViews:LibraryView DataContext="{Binding Library}" />
-            </Panel>
+            <!-- The library (F14) and, next to it, the download queue (F13). -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,4,260" AutomationProperties.AutomationId="MainContent">
+                <libraryViews:LibraryView Grid.Column="0" DataContext="{Binding Library}" />
+                <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns"
+                              AutomationProperties.AutomationId="Queue.Splitter" />
+                <queueViews:DownloadQueueView Grid.Column="2" DataContext="{Binding Queue}" />
+            </Grid>
             <GridSplitter Grid.Row="1" Height="4" ResizeDirection="Rows"
                           AutomationProperties.AutomationId="LogPane.Splitter" />
             <views:LogPaneView Grid.Row="2" DataContext="{Binding LogPane}" />

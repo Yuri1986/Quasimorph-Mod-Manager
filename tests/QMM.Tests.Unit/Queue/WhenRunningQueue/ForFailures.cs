@@ -1,0 +1,65 @@
+using QMM.Core.Library.Models;
+using QMM.Core.Queue.Services;
+using QMM.Core.WorkshopApi.Models;
+
+namespace QMM.Tests.Unit.Queue.WhenRunningQueue;
+
+public class ForFailures : QueueRunnerTestBase
+{
+    [Test]
+    public async Task AFailedDownload_StaysInTheQueue_WithSteamCmdsError_AndOthersInstall()
+    {
+        Publish(1000001, "One", "One");
+        SetLookup(new WorkshopItemLookup(
+            1000002, WorkshopItemStatus.Ok, 1, new WorkshopItemDetails(1000002, "Two", Updated, 1, 2059170, null), 2059170));
+        Queue.With(Entry(1000001), Entry(1000002));
+
+        var result = await Runner.RunAsync();
+
+        await Assert.That(result.Installed).IsEquivalentTo(["One"]);
+        await Assert.That(result.Failures.Single().Title).IsEqualTo("Two");
+        await Assert.That(Queue.Entries.Single().Error).Contains("Download item 1000002 failed");
+    }
+
+    [Test]
+    public async Task AnItemSteamNoLongerHas_OrOfAnotherGame_FailsWithoutDownloading()
+    {
+        SetLookup(new WorkshopItemLookup(1000003, WorkshopItemStatus.WrongApp, 1, null, 294100));
+        Queue.With(Entry(1000001, "Gone"), Entry(1000003, "Other game"));
+
+        var result = await Runner.RunAsync();
+
+        await Assert.That(result.Failures.Select(failure => failure.Error)).IsEquivalentTo(
+            [$"It {WorkshopQueueCandidateResolver.UnavailableReason}.", $"It {WorkshopQueueCandidateResolver.WrongAppReason}."]);
+        await Assert.That(Queue.Entries.All(entry => entry.Error is not null)).IsTrue();
+    }
+
+    [Test]
+    public async Task WhenSteamCantBeAsked_TheItemInstallsAsItsId_WithAnUnknownBaseline()
+    {
+        Publish(3348894966, "Double Backpack Size", "DoubleBackpackSize");
+        ApiError = new WorkshopApiError(WorkshopApiErrorKind.Timeout, "timed out");
+        Queue.With(Entry(3348894966, "Double Backpack Size"));
+
+        var result = await Runner.RunAsync();
+
+        var state = (await Pipeline.StateStore.LoadAsync())["3348894966"];
+        await Assert.That(state.TimeUpdated).IsNull();
+        await Assert.That(state.Source).IsEqualTo(new WorkshopModSource(3348894966));
+        await Assert.That(result.Warnings.Any(warning => warning.Contains("timed out", StringComparison.Ordinal))).IsTrue();
+    }
+
+    [Test]
+    public async Task AModWithoutManifest_Fails_AndItsDownloadIsDeleted()
+    {
+        Publish(3348894966, "Double Backpack Size", "DoubleBackpackSize");
+        FileSystem.File.Delete(FileSystem.Path.Combine(DownloadPath(3348894966), "modmanifest.json"));
+        Queue.With(Entry(3348894966));
+
+        var result = await Runner.RunAsync();
+
+        await Assert.That(result.Failures.Single().Error).Contains("modmanifest.json");
+        await Assert.That(Queue.Entries.Single().Error).IsNotNull();
+        await Assert.That(FileSystem.Directory.Exists(DownloadPath(3348894966))).IsFalse();
+    }
+}

@@ -1,0 +1,179 @@
+using QMM.App.Dialogs.Models;
+using QMM.App.Queue.ViewModels;
+using QMM.Core.Library.Models;
+using QMM.Core.Queue.Models;
+using QMM.Core.Shell.Exceptions;
+using QMM.Tests.Common.Library.Services;
+using QMM.Tests.Common.Shell.Services;
+using QMM.Tests.Common.Time.Services;
+
+namespace QMM.Tests.Unit.Queue.WhenUsingQueuePanel;
+
+public class ForCommands
+{
+    private static readonly DateTimeOffset Old = new(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset New = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private readonly MainWindowViewModelBuilder _builder = new();
+    private readonly LibraryFixture _fixture = new();
+
+    private static QueueEntry Entry(ulong id, string title = "", DateTimeOffset? timeUpdated = null, string? error = null) =>
+        new(new WorkshopModSource(id), title, timeUpdated, FakeClock.DefaultStart, error);
+
+    private async Task<DownloadQueueViewModel> LoadedPanel()
+    {
+        var panel = _builder.Build().Queue;
+        await panel.LoadAsync();
+        return panel;
+    }
+
+    [Test]
+    public async Task Loading_ShowsTheSavedEntries_WithTheirBadges()
+    {
+        var source = new WorkshopModSource(3469678797);
+        _builder.UseLibrary(new LibrarySnapshot(
+            [_fixture.Mod("3469678797 Mod Configuration Menu", "Crynano_ModConfigMenu", source,
+                state: new ModStateEntry("3469678797 Mod Configuration Menu", "Mod Configuration Menu", "Crynano_ModConfigMenu", source, Old, Old))],
+            null,
+            []));
+        _builder.Queue.With(Entry(3348894966, "Double Backpack Size"), Entry(3469678797, "Mod Configuration Menu", New), Entry(1, error: "Failure"));
+        var main = _builder.Build();
+        await main.Library.RefreshCommand.ExecuteAsync(null);
+
+        await main.Queue.LoadAsync();
+
+        await Assert.That(main.Queue.Entries.Select(row => row.StatusText)).IsEquivalentTo(["Queued", "Update available", "Failed"]);
+        await Assert.That(main.Queue.Entries[0].IdText).IsEqualTo("3348894966");
+        await Assert.That(main.Queue.Entries[0].AutomationId).IsEqualTo("Queue.Entry.3348894966");
+        await Assert.That(main.Queue.Entries[2].Title).IsEqualTo("Workshop item 1");
+        await Assert.That(main.Queue.Entries[2].Error).IsEqualTo("Failure");
+        await Assert.That(main.Queue.IsEmpty).IsFalse();
+    }
+
+    [Test]
+    public async Task AProblemWithQueueJson_BecomesAStatusNote()
+    {
+        _builder.Queue.Problem = "The download queue couldn't be read and starts empty.";
+        var main = _builder.Build();
+
+        await main.Queue.LoadAsync();
+
+        await Assert.That(main.StatusBar.Notes).Contains("The download queue couldn't be read and starts empty.");
+    }
+
+    [Test]
+    public async Task ARefreshedLibrary_UpdatesTheBadges()
+    {
+        _builder.Queue.With(Entry(3348894966));
+        var main = _builder.Build();
+        await main.Queue.LoadAsync();
+        await Assert.That(main.Queue.Entries.Single().Status).IsEqualTo(QueueEntryStatus.Queued);
+
+        _builder.UseLibrary(new LibrarySnapshot(
+            [_fixture.Mod("3348894966 Double Backpack Size", "DoubleBackpackSize", new WorkshopModSource(3348894966))], null, []));
+        await main.Library.RefreshCommand.ExecuteAsync(null);
+
+        await Assert.That(main.Queue.Entries.Single().Status).IsEqualTo(QueueEntryStatus.Installed);
+    }
+
+    [Test]
+    public async Task RemoveAndClear_ChangeTheQueue()
+    {
+        _builder.Queue.With(Entry(1), Entry(2), Entry(3));
+        var panel = await LoadedPanel();
+
+        await panel.RemoveCommand.ExecuteAsync(panel.Entries[1]);
+        await Assert.That(panel.Entries.Select(row => row.IdText)).IsEquivalentTo(["1", "3"]);
+
+        await panel.ClearCommand.ExecuteAsync(null);
+        await Assert.That(panel.Entries).IsEmpty();
+        await Assert.That(panel.IsEmpty).IsTrue();
+        await Assert.That(panel.ClearCommand.CanExecute(null)).IsFalse();
+    }
+
+    [Test]
+    public async Task DownloadQueue_StaysAvailable_WithAnEmptyQueue()
+    {
+        var panel = await LoadedPanel();
+
+        await Assert.That(panel.DownloadCommand.CanExecute(null)).IsTrue();
+        await panel.DownloadCommand.ExecuteAsync(null);
+
+        await Assert.That(_builder.DownloadQueue.RunCalls).IsEqualTo(1);
+        await Assert.That(panel.Notice).IsEqualTo("The queue has no Workshop mods to download.");
+    }
+
+    [Test]
+    public async Task ASuccessfulDownload_RefreshesTheLibrary_AndSaysWhatHappened()
+    {
+        _builder.DownloadQueue.Result = new QueueRunResult(["One"], [new QueueItemFailure("Two", "Failure")], [], []);
+        var panel = await LoadedPanel();
+        var scansBefore = _builder.LibraryLoader.LoadCount;
+
+        await panel.DownloadCommand.ExecuteAsync(null);
+
+        await Assert.That(_builder.LibraryLoader.LoadCount).IsEqualTo(scansBefore + 1);
+        await Assert.That(panel.Notice).IsEqualTo("Installed 1 mods; 1 failed and stay in the queue.");
+        await Assert.That(panel.IsBusy).IsFalse();
+        await Assert.That(panel.Progress).IsNull();
+    }
+
+    [Test]
+    public async Task ARefusedDownload_LeavesTheNoticeAlone()
+    {
+        _builder.DownloadQueue.Result = null;
+        var panel = await LoadedPanel();
+
+        await panel.DownloadCommand.ExecuteAsync(null);
+
+        await Assert.That(panel.Notice).IsNull();
+        await Assert.That(panel.HasNotice).IsFalse();
+    }
+
+    [Test]
+    public async Task AddById_ShowsTheWorkflowsNotice()
+    {
+        _builder.AddToQueue.Notice = "Already queued: Double Backpack Size.";
+        var main = _builder.Build();
+
+        main.ModsMenu.AddByIdCommand.Execute(null);
+
+        await Assert.That(_builder.AddToQueue.AddCalls).IsEqualTo(1);
+        await Assert.That(main.Queue.Notice).IsEqualTo("Already queued: Double Backpack Size.");
+        await Assert.That(main.Queue.HasNotice).IsTrue();
+    }
+
+    [Test]
+    public async Task OpenPage_OpensTheWorkshopItemInTheBrowser()
+    {
+        _builder.Queue.With(Entry(3348894966));
+        var panel = await LoadedPanel();
+
+        await panel.OpenPageCommand.ExecuteAsync(panel.Entries.Single());
+
+        await Assert.That(_builder.Shell.Opened).IsEquivalentTo(["https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966"]);
+    }
+
+    [Test]
+    public async Task APageThatCantOpen_ShowsAnError()
+    {
+        _builder.Queue.With(Entry(3348894966));
+        _builder.Shell.Failure = new ShellLaunchException("No browser.");
+        var panel = await LoadedPanel();
+
+        await panel.OpenPageCommand.ExecuteAsync(panel.Entries.Single());
+
+        var dialog = _builder.Dialogs.Shown.Single();
+        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
+        await Assert.That(dialog.Title).IsEqualTo(DownloadQueueViewModel.OpenPageErrorTitle);
+    }
+
+    [Test]
+    public async Task TheMenu_RunsThePanelsCommands()
+    {
+        var main = _builder.Build();
+
+        await Assert.That(main.ModsMenu.AddByIdCommand).IsSameReferenceAs(main.Queue.AddByIdCommand);
+        await Assert.That(main.ModsMenu.ShowDownloadQueueCommand).IsSameReferenceAs(main.Queue.DownloadCommand);
+    }
+}

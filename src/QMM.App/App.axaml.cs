@@ -8,6 +8,7 @@ using QMM.App.Installation.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.Logging.Abstractions;
 using QMM.App.Operations.Abstractions;
+using QMM.App.Queue.ViewModels;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Views;
@@ -40,6 +41,8 @@ public partial class App(StartupOptions options) : Application
             desktop.MainWindow = window;
             var library = services.GetRequiredService<LibraryViewModel>();
             window.Opened += async (_, _) => await library.LoadOnStartupAsync();
+            var queue = services.GetRequiredService<DownloadQueueViewModel>();
+            window.Opened += async (_, _) => await queue.LoadAsync();
             desktop.Exit += (_, _) => services.Dispose();
 
             if (options.ExitAfterStartup)

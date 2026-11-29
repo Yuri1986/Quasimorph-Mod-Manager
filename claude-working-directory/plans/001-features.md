@@ -56,7 +56,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | F10 | Install pipeline, modprefs store, Remove | F05, F07, F09 | L | 7 (keep user files), 10 | ☑ |
 | F11 | SteamCMD | F08 | M | 1 (bootstrap), 4, 15 (hint) | ☑ |
 | F12 | Steam Web API client | F01 | S | — | ☑ |
-| F13 | Download queue, Add by ID/URL, collections | F10, F11, F12 | L | 5, 6, 14 | ☐ |
+| F13 | Download queue, Add by ID/URL, collections (split: F13a queue and Add by ID/URL, F13b collections) | F10, F11, F12 | L | 5, 6, 14 | ◐ F13a in review |
 | F14 | Library view and Problems panel | F07, F09, F10 | M | 1, 6 | ☑ |
 | F15 | Enable/disable, load order, auto-sort, load failures | F10, F14 | M | 2, 8, 9 | ☑ |
 | F16 | Archive and folder import | F10 | M | 21–24 | ☑ |
@@ -367,6 +367,8 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 - Add by ID/URL dialog from the Mods menu.
 
 **Out of scope:** GitHub entries (F17), the browser (F19).
+
+**Split (Jerzy, 2026-11-29):** F13a = the classifier, the persistent queue and its panel, the Workshop `IModSource` and the Add by ID/URL dialog (spec tests 5 and 6; plan `plans/113-download-queue.md`). F13b = collection expansion with "Add all" / "Add missing only" (spec test 14), added inside `IAddToQueueWorkflow` before the items are resolved, so the queue only ever holds items. F17 and F19 can start on F13a; F19's toolbar on collection pages needs F13b.
 
 **Acceptance:** spec test 5 (installs as `mods/3348894966 Double Backpack Size/`, appended to `Order`; the in-game check is part of F27), test 6 (duplicate warning against a manual `MCM`), test 14 (collection choice).
 

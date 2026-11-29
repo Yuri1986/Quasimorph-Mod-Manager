@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Queue.ViewModels"
+             x:Class="QMM.App.Queue.Views.DownloadQueueView"
+             x:DataType="vm:DownloadQueueViewModel"
+             AutomationProperties.AutomationId="Queue">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Download queue" FontWeight="SemiBold" Margin="8,6,8,2" />
+        <StackPanel DockPanel.Dock="Bottom" Margin="8" Spacing="6">
+            <TextBlock Text="{Binding Progress}" TextWrapping="Wrap" IsVisible="{Binding IsBusy}"
+                       AutomationProperties.AutomationId="Queue.Progress" />
+            <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" IsVisible="{Binding HasNotice}"
+                       AutomationProperties.AutomationId="Queue.Notice" />
+            <WrapPanel Orientation="Horizontal">
+                <Button Content="Add by ID/URL..." Command="{Binding AddByIdCommand}" Margin="0,0,6,6"
+                        AutomationProperties.AutomationId="Queue.AddById" />
+                <Button Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,6,6"
+                        AutomationProperties.AutomationId="Queue.Clear" />
+                <Button Content="Download queue" Command="{Binding DownloadCommand}" Margin="0,0,6,6"
+                        AutomationProperties.AutomationId="Queue.Download" />
+            </WrapPanel>
+        </StackPanel>
+        <Panel>
+            <TextBlock Text="The queue is empty. Add Workshop mods by ID or URL." TextWrapping="Wrap" Opacity="0.7"
+                       Margin="8" IsVisible="{Binding IsEmpty}"
+                       AutomationProperties.AutomationId="Queue.Empty" />
+            <!-- Double-click opens the item's page (wired in code-behind). -->
+            <ListBox x:Name="QueueList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
+                     IsVisible="{Binding !IsEmpty}"
+                     AutomationProperties.AutomationId="Queue.List">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:QueueEntryViewModel">
+                        <Grid ColumnDefinitions="*,Auto" Background="Transparent" ToolTip.Tip="{Binding Error}"
+                              AutomationProperties.AutomationId="{Binding AutomationId}">
+                            <Grid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="_Open Workshop page" Command="{Binding OpenPageCommand}"
+                                              CommandParameter="{Binding}"
+                                              AutomationProperties.AutomationId="Queue.Entry.OpenPage" />
+                                    <MenuItem Header="_Remove" Command="{Binding RemoveCommand}"
+                                              CommandParameter="{Binding}"
+                                              AutomationProperties.AutomationId="Queue.Entry.Remove" />
+                                </ContextMenu>
+                            </Grid.ContextMenu>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding IdText}" Opacity="0.7" />
+                                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="#C42B1C"
+                                           IsVisible="{Binding IsFailed}" />
+                            </StackPanel>
+                            <Border Grid.Column="1" VerticalAlignment="Top" Margin="6,2,0,0" Padding="6,1"
+                                    CornerRadius="3" BorderThickness="1" BorderBrush="Gray">
+                                <TextBlock Text="{Binding StatusText}" FontSize="11"
+                                           AutomationProperties.AutomationId="Queue.Entry.Status" />
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Panel>
+    </DockPanel>
+</UserControl>
