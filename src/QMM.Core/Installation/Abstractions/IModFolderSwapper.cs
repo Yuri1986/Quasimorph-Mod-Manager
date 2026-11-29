@@ -1,0 +1,19 @@
+namespace QMM.Core.Installation.Abstractions;
+
+/// <summary>
+/// Puts a mod's files into its folder with the safe swap (spec Rules 2 and 3).
+/// </summary>
+public interface IModFolderSwapper
+{
+    /// <summary>
+    /// Copies <paramref name="modRoot" /> into <c>&lt;target&gt;.qmm-tmp</c>, renames an existing target to
+    /// <c>.qmm-old</c>, renames the copy into place, copies back the files of the old folder that the new version
+    /// doesn't contain, and trashes <c>.qmm-old</c>. When a step before the final rename fails (or is cancelled), the
+    /// copy is deleted and the old folder is put back, then the exception is rethrown.
+    /// </summary>
+    /// <param name="modRoot">The mod's root folder; it is only read.</param>
+    /// <param name="targetPath">The full path of the target folder under the mods folder.</param>
+    /// <param name="cancellationToken">Checked while copying, before the old folder is touched.</param>
+    /// <returns>The user files copied back, as paths relative to the target.</returns>
+    Task<IReadOnlyList<string>> SwapAsync(string modRoot, string targetPath, CancellationToken cancellationToken = default);
+}
