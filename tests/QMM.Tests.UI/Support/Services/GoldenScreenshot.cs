@@ -10,7 +10,7 @@ namespace QMM.Tests.UI.Support.Services;
 /// test). A missing golden or a mismatch saves the frame to <c>TestResults/golden-candidates</c> in the repository
 /// (uploaded by CI), so a new golden can be reviewed and committed.
 /// </summary>
-public sealed class GoldenScreenshot(string folder, string name)
+public sealed class GoldenScreenshot(string folder, string name, string? os = null)
 {
     // A pixel differs when a channel differs by more than this (anti-aliasing noise stays below it).
     private const int ChannelTolerance = 24;
@@ -21,12 +21,17 @@ public sealed class GoldenScreenshot(string folder, string name)
     /// <summary>
     /// The golden's file name for this OS.
     /// </summary>
-    public string FileName { get; } = $"{name}.{CurrentOs()}.png";
+    public string FileName { get; } = $"{name}.{os ?? CurrentOs()}.png";
 
     /// <summary>
     /// The golden's full path in the test output.
     /// </summary>
     public string GoldenPath => Path.Combine(AppContext.BaseDirectory, folder, FileName);
+
+    /// <summary>
+    /// The OS names used in golden file names.
+    /// </summary>
+    public static IReadOnlyList<string> OsNames { get; } = ["linux", "macos", "windows"];
 
     /// <summary>
     /// Whether a golden exists for this OS.

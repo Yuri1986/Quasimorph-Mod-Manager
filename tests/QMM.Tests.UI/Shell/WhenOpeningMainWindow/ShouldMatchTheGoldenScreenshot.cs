@@ -15,9 +15,11 @@ public class ShouldMatchTheGoldenScreenshot(HeadlessSession session)
     [Test]
     public async Task WhenEmpty()
     {
-        var golden = new GoldenScreenshot(Path.Combine("Shell", "Goldens"), "MainWindow.Empty");
+        var goldenFolder = Path.Combine("Shell", "Goldens");
+        const string goldenName = "MainWindow.Empty";
+        var golden = new GoldenScreenshot(goldenFolder, goldenName);
 
-        var (problem, candidate) = await session.Dispatch(() =>
+        var (problem, candidate, others) = await session.Dispatch(() =>
         {
             var window = new MainWindow { DataContext = new MainWindowViewModelBuilder().Build() };
             window.Show();
@@ -27,15 +29,22 @@ public class ShouldMatchTheGoldenScreenshot(HeadlessSession session)
 
             var mismatch = golden.Exists ? golden.Compare(frame) : "no golden for this OS yet";
             var saved = mismatch is null ? null : golden.SaveCandidate(frame);
+
+            // Without a golden for this OS, say how the frame compares with the other OSes' goldens.
+            var comparisons = golden.Exists
+                ? string.Empty
+                : string.Join("; ", GoldenScreenshot.OsNames
+                    .Select(os => new GoldenScreenshot(goldenFolder, goldenName, os))
+                    .Where(other => other.Exists)
+                    .Select(other => $"{other.FileName}: {other.Compare(frame) ?? "matches"}"));
             window.Close();
-            return (mismatch, saved);
+            return (mismatch, saved, comparisons);
         });
 
         if (!golden.Exists)
         {
-            // The PNG is in the message too, because CI logs are easier to reach than its artifacts.
-            var png = Convert.ToBase64String(await File.ReadAllBytesAsync(candidate!));
-            Skip.Test($"No golden {golden.FileName}; review and commit the candidate saved to {candidate}. PNG (base64): {png}");
+            Skip.Test($"No golden {golden.FileName}; review and commit the candidate saved to {candidate}. "
+                + $"Compared with the other goldens: {others}");
         }
 
         await Assert.That(problem).IsNull().Because($"the frame was saved to {candidate}");
