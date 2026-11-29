@@ -1,41 +1,32 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Threading.Abstractions;
+using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.Core.Queue.Abstractions;
-using QMM.Core.Shell.Abstractions;
-using QMM.Core.Shell.Exceptions;
 
 namespace QMM.App.Queue.ViewModels;
 
 /// <summary>
 /// The download queue panel in the main window (spec "Download queue"): each entry with its badge, Remove from the
-/// context menu, double-click to open the item's page, "Clear", "Download queue", and Add by ID/URL. The badges follow
+/// context menu, double-click to open the item's page in the Workshop browser, "Clear", "Download queue", and Add by ID/URL. The badges follow
 /// the library, so a mod installed or refreshed elsewhere shows as Installed. Register it as a singleton (shared
 /// state, used by the Mods menu and the panel, and it subscribes to the queue and the library).
 /// </summary>
 public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposable
 {
-    /// <summary>
-    /// The title of the error shown when an item's page can't be opened.
-    /// </summary>
-    public const string OpenPageErrorTitle = "Can't open the Workshop page";
-
     private readonly IDownloadQueue _queue;
     private readonly IAddToQueueWorkflow _addWorkflow;
     private readonly IDownloadQueueWorkflow _downloadWorkflow;
     private readonly IQueueStatusResolver _statuses;
     private readonly LibraryViewModel _library;
-    private readonly IShellLauncher _shell;
-    private readonly IDialogService _dialogs;
+    private readonly IWorkshopBrowserOpener _browser;
     private readonly IStatusNotes _notes;
     private readonly IUiDispatcher _dispatcher;
     private bool _rebuildPending;
@@ -46,8 +37,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         IDownloadQueueWorkflow downloadWorkflow,
         IQueueStatusResolver statuses,
         LibraryViewModel library,
-        IShellLauncher shell,
-        IDialogService dialogs,
+        IWorkshopBrowserOpener browser,
         IStatusNotes notes,
         IUiDispatcher dispatcher)
     {
@@ -56,8 +46,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         _downloadWorkflow = downloadWorkflow;
         _statuses = statuses;
         _library = library;
-        _shell = shell;
-        _dialogs = dialogs;
+        _browser = browser;
         _notes = notes;
         _dispatcher = dispatcher;
 
@@ -65,7 +54,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         DownloadCommand = new AsyncRelayCommand(DownloadAsync, () => !IsBusy);
         ClearCommand = new AsyncRelayCommand(ClearAsync, () => !IsBusy && Entries.Count > 0);
         RemoveCommand = new AsyncRelayCommand<QueueEntryViewModel>(RemoveAsync, _ => !IsBusy);
-        OpenPageCommand = new AsyncRelayCommand<QueueEntryViewModel>(OpenPageAsync);
+        OpenPageCommand = new RelayCommand<QueueEntryViewModel>(OpenPage);
 
         _queue.Changed += OnQueueChanged;
         _library.Mods.CollectionChanged += OnLibraryChanged;
@@ -134,9 +123,9 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     public IAsyncRelayCommand<QueueEntryViewModel> RemoveCommand { get; }
 
     /// <summary>
-    /// Opens an entry's Workshop page in the system browser (double-click; the Workshop browser replaces it with F19).
+    /// Opens an entry's Workshop page in the Workshop browser (double-click, and the context menu).
     /// </summary>
-    public IAsyncRelayCommand<QueueEntryViewModel> OpenPageCommand { get; }
+    public IRelayCommand<QueueEntryViewModel> OpenPageCommand { get; }
 
     /// <summary>
     /// Reads <c>queue.json</c> and shows its entries; a problem with the file becomes a status-bar note.
@@ -151,9 +140,6 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
 
         Rebuild();
     }
-
-    private static Uri WorkshopPage(ulong id) =>
-        new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}"));
 
     /// <inheritdoc />
     public void Dispose()
@@ -220,20 +206,11 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         }
     }
 
-    private async Task OpenPageAsync(QueueEntryViewModel? entry)
+    private void OpenPage(QueueEntryViewModel? entry)
     {
-        if (entry?.Entry.WorkshopId is not { } id)
+        if (entry?.Entry.WorkshopId is { } id)
         {
-            return;
-        }
-
-        try
-        {
-            await _shell.OpenUrlAsync(WorkshopPage(id), CancellationToken.None);
-        }
-        catch (ShellLaunchException exception)
-        {
-            await _dialogs.ShowErrorAsync(OpenPageErrorTitle, exception.Message, ["Close"]);
+            _browser.ShowItem(id);
         }
     }
 

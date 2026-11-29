@@ -82,8 +82,8 @@ public class ShouldShowTheFullMenu(HeadlessSession session)
 
         // Built so far: Exit (F06); Settings, Run first-run wizard, the Game items, Open log folder, About (F08); Refresh
         // (F14); Auto-sort load order, Clean up mod list (F15); Add from archive, Add folder (F16); Add by ID/URL,
-        // Download queue (F13).
-        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 15);
+        // Download queue (F13); Open Workshop browser (F19).
+        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 16);
         await Assert.That(stubs.Where(i => i.IsEnabled).Select(i => i.AutomationId)).IsEmpty();
         await Assert.That(stubs.Where(i => i.ToolTip != i.StubToolTip).Select(i => i.AutomationId)).IsEmpty();
     }
