@@ -1,0 +1,42 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+
+using QMM.App.Shell.Services;
+using QMM.App.Shell.ViewModels;
+using QMM.App.Shell.Views;
+using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.Common.Threading.Services;
+
+namespace QMM.Tests.UI.Shell.WhenAddingStatusNote;
+
+[ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
+public class ShouldShowItInTheStatusBar(HeadlessSession session)
+{
+    [Test]
+    public async Task AsText()
+    {
+        var texts = await session.Dispatch(() =>
+        {
+            var notes = new StatusNotes(new ImmediateUiDispatcher());
+            var view = new StatusBarView { DataContext = new StatusBarViewModel(notes) };
+            var window = new Window { Content = view };
+            window.Show();
+
+            notes.Add("Couldn't check for updates: offline");
+            window.UpdateLayout();
+            var result = view.GetVisualDescendants()
+                .OfType<ItemsControl>()
+                .Single(c => AutomationProperties.GetAutomationId(c) == "StatusBar.Notes")
+                .GetVisualDescendants()
+                .OfType<TextBlock>()
+                .Select(t => t.Text ?? string.Empty)
+                .ToList();
+
+            window.Close();
+            return result;
+        });
+
+        await Assert.That(texts).IsEquivalentTo(["Couldn't check for updates: offline"]);
+    }
+}

@@ -52,6 +52,7 @@ public static class CompositionRoot
         services.AddQmmLogging();
         services.AddQmmPlatformLogging();
         services.AddQmmAppLogging();
+        services.AddQmmDialogs();
         services.AddQmmAppShell(options, lifetime);
     }
 }

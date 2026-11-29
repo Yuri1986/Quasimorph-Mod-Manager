@@ -15,4 +15,9 @@
     <PackageReference Include="Avalonia.Headless" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Golden screenshots, one per OS (see Support/Services/GoldenScreenshot.cs). -->
+    <None Include="Shell\Goldens\*.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -9,8 +9,14 @@ namespace QMM.Tests.Common.Headless.Services;
 /// <c>[ClassDataSource&lt;HeadlessSession&gt;(Shared = SharedType.PerAssembly)]</c> and run every UI
 /// interaction through <see cref="Dispatch(Action)" />, which executes it on the session's UI thread.
 /// </summary>
+/// <remarks>
+/// The session recreates the Avalonia application for every dispatch (per-test isolation), so a test does all its UI
+/// work in one dispatch, and dispatches run one at a time: an asynchronous dispatch of one test must not have the
+/// application recreated under it by a parallel test.
+/// </remarks>
 public sealed class HeadlessSession : IAsyncInitializer, IAsyncDisposable
 {
+    private readonly SemaphoreSlim _gate = new(1, 1);
     private HeadlessUnitTestSession? _session;
 
     private HeadlessUnitTestSession Session =>
@@ -26,18 +32,19 @@ public sealed class HeadlessSession : IAsyncInitializer, IAsyncDisposable
     /// <summary>
     /// Runs <paramref name="action" /> on the UI thread.
     /// </summary>
-    public Task Dispatch(Action action) => Session.Dispatch(action, CancellationToken.None);
+    public Task Dispatch(Action action) => Serialized(() => Session.Dispatch(action, CancellationToken.None));
 
     /// <summary>
     /// Runs <paramref name="func" /> on the UI thread and returns its result.
     /// </summary>
-    public Task<TResult> Dispatch<TResult>(Func<TResult> func) => Session.Dispatch(func, CancellationToken.None);
+    public Task<TResult> Dispatch<TResult>(Func<TResult> func) =>
+        Serialized(() => Session.Dispatch(func, CancellationToken.None));
 
     /// <summary>
     /// Runs the asynchronous <paramref name="func" /> on the UI thread and returns its result.
     /// </summary>
     public Task<TResult> Dispatch<TResult>(Func<Task<TResult>> func) =>
-        Session.Dispatch(func, CancellationToken.None);
+        Serialized(() => Session.Dispatch(func, CancellationToken.None));
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
@@ -46,6 +53,34 @@ public sealed class HeadlessSession : IAsyncInitializer, IAsyncDisposable
         {
             await _session.DisposeAsync();
             _session = null;
+        }
+
+        _gate.Dispose();
+    }
+
+    private async Task Serialized(Func<Task> dispatch)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await dispatch();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<TResult> Serialized<TResult>(Func<Task<TResult>> dispatch)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            return await dispatch();
+        }
+        finally
+        {
+            _gate.Release();
         }
     }
 }

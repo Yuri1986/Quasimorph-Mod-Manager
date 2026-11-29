@@ -1,0 +1,96 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+
+using QMM.App.Shell.Models;
+using QMM.App.Shell.Views;
+using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.Common.Shell.Services;
+
+namespace QMM.Tests.UI.Shell.WhenOpeningMainWindow;
+
+[ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
+public class ShouldShowTheFullMenu(HeadlessSession session)
+{
+    // The spec's "Application menu" table, in order.
+    private static readonly string[] ExpectedItems =
+    [
+        "Menu.File.Settings", "Menu.File.FirstRunWizard", "Menu.File.Exit",
+        "Menu.Mods.AddById", "Menu.Mods.AddFromArchive", "Menu.Mods.AddFolder", "Menu.Mods.OpenWorkshopBrowser",
+        "Menu.Mods.DownloadQueue", "Menu.Mods.CheckForModUpdates", "Menu.Mods.UpdateAll", "Menu.Mods.SyncAllUnknown",
+        "Menu.Mods.AutoSortLoadOrder", "Menu.Mods.CleanUpModList", "Menu.Mods.Refresh",
+        "Menu.Game.LaunchGame", "Menu.Game.OpenModsFolder", "Menu.Game.OpenGameDataFolder",
+        "Menu.Help.CheckForQmmUpdates", "Menu.Help.OpenLogFolder", "Menu.Help.About",
+    ];
+
+    private sealed record ItemState(string AutomationId, bool HasCommand, bool IsStub, bool IsEnabled, string? ToolTip,
+        string? StubToolTip);
+
+    private Task<List<ItemState>> ReadItems() => session.Dispatch(() =>
+    {
+        var window = new MainWindow { DataContext = new MainWindowViewModelBuilder().Build() };
+        window.Show();
+
+        var menu = window.GetLogicalDescendants()
+            .OfType<Menu>()
+            .Single(m => AutomationProperties.GetAutomationId(m) == "MainMenu");
+        var result = menu.Items.OfType<MenuItem>().SelectMany(OpenAndReadItems).ToList();
+
+        window.Close();
+        return result;
+    });
+
+    // Items are only enabled or disabled by their command once their submenu is open.
+    private static List<ItemState> OpenAndReadItems(MenuItem top)
+    {
+        top.Open();
+        top.UpdateLayout();
+        var items = top.Items.OfType<MenuItem>()
+            .Select(item => new ItemState(
+                AutomationProperties.GetAutomationId(item) ?? string.Empty,
+                item.Command is not null,
+                item.Command is UnavailableCommand,
+                item.IsEffectivelyEnabled,
+                ToolTip.GetTip(item) as string,
+                (item.Command as UnavailableCommand)?.ToolTip))
+            .ToList();
+        top.Close();
+        return items;
+    }
+
+    [Test]
+    public async Task WithEveryItemOfTheSpecInOrder()
+    {
+        var items = await ReadItems();
+
+        await Assert.That(string.Join(", ", items.Select(i => i.AutomationId)))
+            .IsEqualTo(string.Join(", ", ExpectedItems));
+    }
+
+    [Test]
+    public async Task WithACommandBoundToEveryItem()
+    {
+        var items = await ReadItems();
+
+        await Assert.That(items.Where(i => !i.HasCommand).Select(i => i.AutomationId)).IsEmpty();
+    }
+
+    [Test]
+    public async Task WithStubsDisabledAndNamingTheirFeature()
+    {
+        var stubs = (await ReadItems()).Where(i => i.IsStub).ToList();
+
+        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 1);
+        await Assert.That(stubs.Where(i => i.IsEnabled).Select(i => i.AutomationId)).IsEmpty();
+        await Assert.That(stubs.Where(i => i.ToolTip != i.StubToolTip).Select(i => i.AutomationId)).IsEmpty();
+    }
+
+    [Test]
+    public async Task WithExitEnabled()
+    {
+        var exit = (await ReadItems()).Single(i => i.AutomationId == "Menu.File.Exit");
+
+        await Assert.That(exit.IsEnabled).IsTrue();
+        await Assert.That(exit.IsStub).IsFalse();
+    }
+}

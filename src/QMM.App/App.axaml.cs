@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 
 using QMM.App.Logging.Abstractions;
+using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Views;
 using QMM.App.Startup.Models;
 using QMM.App.Startup.Services;
@@ -28,6 +29,7 @@ public partial class App(StartupOptions options) : Application
             var services = CompositionRoot.Build(options, desktop);
             services.GetRequiredService<IUnhandledExceptionLogger>().Attach();
             services.GetRequiredService<ILoggingStartup>().Run();
+            services.GetRequiredService<IStartupStatusNotes>().Publish();
             var window = services.GetRequiredService<MainWindow>();
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => services.Dispose();

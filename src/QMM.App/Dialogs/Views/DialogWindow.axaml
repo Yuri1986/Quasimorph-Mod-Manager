@@ -1,0 +1,11 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="QMM.App.Dialogs.Views.DialogWindow"
+        SizeToContent="WidthAndHeight"
+        MinWidth="360"
+        MaxWidth="640"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Icon="avares://QMM/Assets/QMM.ico"
+        AutomationProperties.AutomationId="DialogWindow" />
