@@ -25,7 +25,7 @@ public class ForFixturePage(string browserName) : IAsyncDisposable
         await _page.LoadAsync(Url, "browse.html");
 
         await Assertions.Expect(Badges).ToHaveCountAsync(3);
-        await Assertions.Expect(_page.Page.Locator(".workshopItem .qmm-badge")).ToHaveCountAsync(3);
+        await Assertions.Expect(_page.Page.Locator(".JnRpQcV2qgY- > .qmm-badge")).ToHaveCountAsync(3);
         await Assertions.Expect(Badges).ToHaveTextAsync(["Add", "Add", "Add"]);
     }
 

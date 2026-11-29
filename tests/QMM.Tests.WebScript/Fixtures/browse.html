@@ -1,33 +1,39 @@
 <!DOCTYPE html>
-<!-- QMM fixture: the structure of Steam's Workshop browse page (/workshop/browse/?appid=2059170), trimmed and with
-     invented titles. No Steam text, images or scripts. -->
+<!-- QMM fixture: the structure of Steam's Workshop browse page (/workshop/browse/?appid=2059170) as the live page showed
+     it on 2026-11-29 (React, hashed class names, tiles wrapped in nested .Panel elements; seen through the weekly
+     markup check's dump), trimmed and with invented titles. No Steam text, images or scripts. -->
 <html>
 <head><meta charset="utf-8"><title>Steam Workshop :: Quasimorph</title></head>
 <body>
   <div id="global_header">
-    <div class="header_installsteam_btn header_installsteam_btn_green"><a class="header_installsteam_btn_content" href="https://store.steampowered.com/about/">Install Steam</a></div>
+    <a class="header_installsteam_btn header_installsteam_btn_green" href="https://store.steampowered.com/about/"><div class="header_installsteam_btn_content">Install Steam</div></a>
   </div>
-  <div class="workshopBrowseItems">
-    <div class="workshopItem">
-      <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214&searchtext=" class="ugc" data-publishedfileid="3754620214">
-        <div class="workshopItemPreviewHolder"><img class="workshopItemPreviewImage" alt=""></div>
-      </a>
-      <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214&searchtext=" class="item_link"><div class="workshopItemTitle ellipsis">Fixture Mod One</div></a>
-      <div class="workshopItemAuthorName ellipsis">by&nbsp;<a class="workshop_author_link" href="https://steamcommunity.com/id/fixture/myworkshopfiles/?appid=2059170">Fixture Author</a></div>
-    </div>
-    <div class="workshopItem">
-      <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3842621945&searchtext=" class="ugc" data-publishedfileid="3842621945">
-        <div class="workshopItemPreviewHolder"><img class="workshopItemPreviewImage" alt=""></div>
-      </a>
-      <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3842621945&searchtext=" class="item_link"><div class="workshopItemTitle ellipsis">Fixture Mod Two</div></a>
-      <div class="workshopItemAuthorName ellipsis">by&nbsp;<a class="workshop_author_link" href="https://steamcommunity.com/id/fixture/myworkshopfiles/?appid=2059170">Fixture Author</a></div>
-    </div>
-    <div class="workshopItem">
-      <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3847706889&searchtext=" class="ugc" data-publishedfileid="3847706889">
-        <div class="workshopItemPreviewHolder"><img class="workshopItemPreviewImage" alt=""></div>
-      </a>
-      <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3847706889&searchtext=" class="item_link"><div class="workshopItemTitle ellipsis">Fixture Mod Three</div></a>
-      <div class="workshopItemAuthorName ellipsis">by&nbsp;<a class="workshop_author_link" href="https://steamcommunity.com/id/fixture/myworkshopfiles/?appid=2059170">Fixture Author</a></div>
+  <div id="root">
+    <div class="Panel">
+      <div class="JnRpQcV2qgY- Panel">
+        <div class="UNowfeldbNg- Panel">
+          <div class="_7-YnTYBrWGM- Yd0pZ1PLSk0- aspectratio_square"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214" class="SxMdVrGe9aY- mMHE23-XFxU-"><img alt="Fixture Mod One" loading="lazy"></a></div>
+          <div class="MF-NOtRcYFc-"><div class="tool-tip-source Focusable"><div class="Frzkb5XE-n8-">rating</div></div></div>
+        </div>
+        <div class="T1tle-"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3754620214" class="Lnk-">Fixture Mod One</a></div>
+        <div class="By-">By <a href="https://steamcommunity.com/id/fixture/">Fixture Author</a></div>
+      </div>
+      <div class="JnRpQcV2qgY- Panel">
+        <div class="UNowfeldbNg- Panel">
+          <div class="_7-YnTYBrWGM- Yd0pZ1PLSk0- aspectratio_square"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3842621945" class="SxMdVrGe9aY- mMHE23-XFxU-"><img alt="Fixture Mod Two" loading="lazy"></a></div>
+          <div class="MF-NOtRcYFc-"><div class="tool-tip-source Focusable"><div class="Frzkb5XE-n8-">rating</div></div></div>
+        </div>
+        <div class="T1tle-"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3842621945" class="Lnk-">Fixture Mod Two</a></div>
+        <div class="By-">By <a href="https://steamcommunity.com/id/fixture/">Fixture Author</a></div>
+      </div>
+      <div class="JnRpQcV2qgY- Panel">
+        <div class="UNowfeldbNg- Panel">
+          <div class="_7-YnTYBrWGM- Yd0pZ1PLSk0- aspectratio_square"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3847706889" class="SxMdVrGe9aY- mMHE23-XFxU-"><img alt="Fixture Mod Three" loading="lazy"></a></div>
+          <div class="MF-NOtRcYFc-"><div class="tool-tip-source Focusable"><div class="Frzkb5XE-n8-">rating</div></div></div>
+        </div>
+        <div class="T1tle-"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3847706889" class="Lnk-">Fixture Mod Three</a></div>
+        <div class="By-">By <a href="https://steamcommunity.com/id/fixture/">Fixture Author</a></div>
+      </div>
     </div>
   </div>
 </body>

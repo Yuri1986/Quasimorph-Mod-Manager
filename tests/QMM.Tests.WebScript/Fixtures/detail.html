@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- QMM fixture: the structure of a Steam Workshop detail page (/sharedfiles/filedetails/?id=3842888790) with a
-     "Required items" section, trimmed and with invented titles. No Steam text, images or scripts. -->
+     "Required items" section, as the live page showed it on 2026-11-29 (seen through the weekly markup check's dump),
+     trimmed and with invented titles. No Steam text, images or scripts. -->
 <html>
 <head>
   <meta charset="utf-8">
@@ -9,21 +10,31 @@
 </head>
 <body>
   <div id="global_header">
-    <div class="header_installsteam_btn header_installsteam_btn_green"><a class="header_installsteam_btn_content" href="https://store.steampowered.com/about/">Install Steam</a></div>
+    <a class="header_installsteam_btn header_installsteam_btn_green" href="https://store.steampowered.com/about/"><div class="header_installsteam_btn_content">Install Steam</div></a>
   </div>
   <div class="workshopItemDetailsHeader">
     <div class="workshopItemTitle">Fixture Patch</div>
   </div>
   <div class="game_area_purchase_game">
-    <h1>Subscribe to download<br>Fixture Patch</h1>
-    <a onclick="return false;" id="SubscribeItemBtn" class="btn_green_white_innerfade btn_border_2px btn_medium" href="#"><span class="subscribeText"><div class="subscribeOption subscribe selected">Subscribe</div></span></a>
+    <h1><span>Subscribe to download</span><br>Fixture Patch</h1>
+    <div>
+      <a onclick="return false;" id="SubscribeItemBtn" class="btn_green_white_innerfade btn_border_2px btn_medium"><div class="subscribeIcon"></div><span class="subscribeText"><div id="SubscribeItemOptionAdd" class="subscribeOption subscribe selected">Subscribe</div></span></a>
+    </div>
   </div>
-  <div class="requiredItemsContainer" id="RequiredItems">
-    <div class="workshopItemDescriptionTitle">Required items</div>
-    <div class="requiredItemsDesc">This item requires all of the following other items</div>
-    <a href="https://steamcommunity.com/workshop/filedetails/?id=3732022272" target="_blank"><div class="requiredItem">Fixture Required One</div></a>
-    <a href="https://steamcommunity.com/workshop/filedetails/?id=3776322157" target="_blank"><div class="requiredItem">Fixture Required Two</div></a>
-    <a href="https://steamcommunity.com/workshop/filedetails/?id=3782563603" target="_blank"><div class="requiredItem">Fixture Required Three</div></a>
+  <div class="sidebar">
+    <div class="panel">
+      <div class="rightSectionTopTitle condensed">Required items</div>
+      <div class="rightSectionMinorText">This item requires all of the following other items</div>
+      <div class="requiredItemsContainer" id="RequiredItems">
+        <a href="https://steamcommunity.com/workshop/filedetails/?id=3732022272" target="_blank" data-subscribed="0"><div class="requiredItem"> Fixture Required One </div></a>
+        <a href="https://steamcommunity.com/workshop/filedetails/?id=3776322157" target="_blank" data-subscribed="0"><div class="requiredItem"> Fixture Required Two </div></a>
+        <a href="https://steamcommunity.com/workshop/filedetails/?id=3782563603" target="_blank" data-subscribed="0"><div class="requiredItem"> Fixture Required Three </div></a>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="rightSectionTopTitle condensed">Created by</div>
+      <div class="friendBlock persona offline"><a class="friendBlockLinkOverlay" href="https://steamcommunity.com/profiles/0"></a>Fixture Author</div>
+    </div>
   </div>
   <div class="workshopItemDescription">Fixture description.</div>
   <div class="workshop_item_more_from_author">

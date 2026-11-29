@@ -15,15 +15,22 @@
   those tests.
 - Spec updated: "In-page badges", "Required items", "Release pipeline".
 
-## Required items: what is verified and what isn't
+## Live verification (2026-11-29)
 
-- **Verified (page text only):** item 3842888790 has a "Required items" heading and links to 3732022272, 3776322157
-  and 3782563603 under `/workshop/filedetails/?id=`.
-- **Not verified:** the class names `#RequiredItems` / `.requiredItemsContainer`, Steam's tile classes and
-  `.header_installsteam_btn`. The cloud proxy blocks Steam, so the fixtures are hand-written to the structure known
-  from Steam's pages, not trimmed copies of live HTML. The heading fallback covers a renamed container while Steam
-  shows English. The weekly live job (or Jerzy's saved HTML of the page) settles it; then replace the fixtures with
-  trimmed real snapshots.
+The cloud proxy blocks Steam, so the selectors were confirmed by running the markup check on GitHub's runners
+(`nightly.yml`, `job: steam-markup-check`, from this branch). Its `WhenRefreshingFixtures` test prints the markup the
+script depends on.
+
+- **Detail page (3842888790):** `#RequiredItems.requiredItemsContainer` with `a > div.requiredItem` per item, under
+  `div.rightSectionTopTitle` "Required items"; `.game_area_purchase_game` with `#SubscribeItemBtn`;
+  `a.header_installsteam_btn`. All as the script expected.
+- **Browse page and hub:** both are now React pages with hashed class names. There is no `.workshopItem` or
+  `[data-publishedfileid]`, and each tile sits in nested `.Panel` elements, with the image link and the title link in
+  different `.Panel`s. The first version would have drawn two badges per item there. The tile rule now takes the
+  smallest ancestor that holds every link to the item. The browse fixture now has that structure, and the live tests
+  check that no tile is nested in another tile of the same item.
+- The fixtures follow the live structure but are still hand-written (invented titles, no Steam text), as CLAUDE.md
+  asks.
 
 ## Tests
 
@@ -34,9 +41,7 @@
 
 ## Open
 
-1. Confirm the selectors against real HTML (Jerzy's saved page, or the first `steam-markup-check` run via
-   `workflow_dispatch` with `job: steam-markup-check`).
-2. Manual check on Windows (spec test 12): hub badges, "Add" on two tiles queues them, installed mods show ✓, Subscribe
+1. Manual check on Windows (spec test 12): hub badges, "Add" on two tiles queues them, installed mods show ✓, Subscribe
    hidden on a detail page, Required items question after adding 3842888790, "Download queue" installs both.
-3. The Velopack AppImage is read-only, so `workshop.js` can't be edited in place there. If that matters, a
+2. The Velopack AppImage is read-only, so `workshop.js` can't be edited in place there. If that matters, a
    `<AppData>/workshop.js` override is a small follow-up.

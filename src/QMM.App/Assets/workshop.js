@@ -22,9 +22,9 @@
 
   var SELECTORS = {
     itemLinks: 'a[href*="filedetails/?id="]',
-    // Tile containers known from Steam's pages; otherwise the largest ancestor that links to this item only.
+    // Tile containers of Steam's older browse page. The React browse page and hub (2026-11-29) have hashed class
+    // names, so there the tile is the largest ancestor that links to this item only.
     tiles: ['.workshopItem', '[data-publishedfileid]'],
-    reactPanel: '.Panel',
     detailTitle: '.workshopItemTitle',
     // Steam's purchase and subscribe buttons, and the global header's "Install Steam" button. Hidden, not removed,
     // so the hiding survives re-renders.
@@ -158,18 +158,34 @@
       }
     }
 
-    var panel = link.closest(SELECTORS.reactPanel);
-    if (panel && panel !== document.body && linksTo(panel, id)) {
-      return panel;
+    // Otherwise the smallest ancestor that holds every link to this item within the largest ancestor that links to
+    // this item only, so the image link and the title link of one tile share it (on the React pages they sit in
+    // different nested .Panel elements) and a row holding a single tile isn't taken. The badge is a button, which
+    // can't sit inside the link, so the tile is at least the link's parent.
+    var outer = link.parentElement;
+    while (outer.parentElement && outer.parentElement !== document.body && linksTo(outer.parentElement, id)) {
+      outer = outer.parentElement;
     }
 
-    // The badge is a button, which can't sit inside the link, so the tile is at least the link's parent.
+    var all = countLinks(outer, id);
     var tile = link.parentElement;
-    while (tile.parentElement && tile.parentElement !== document.body && linksTo(tile.parentElement, id)) {
+    while (tile !== outer && countLinks(tile, id) < all) {
       tile = tile.parentElement;
     }
 
     return tile;
+  }
+
+  function countLinks(element, id) {
+    var links = element.querySelectorAll(SELECTORS.itemLinks);
+    var count = 0;
+    for (var i = 0; i < links.length; i++) {
+      if (idFrom(links[i].getAttribute('href')) === id) {
+        count++;
+      }
+    }
+
+    return count;
   }
 
   function titleFor(tile, link) {
@@ -182,7 +198,8 @@
       }
     }
 
-    return best || link.getAttribute('title') || '';
+    var image = tile.querySelector('img[alt]');
+    return best || link.getAttribute('title') || (image ? image.getAttribute('alt') : '') || '';
   }
 
   function drawBadge(tile, link, id) {

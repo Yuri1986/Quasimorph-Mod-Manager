@@ -17,24 +17,32 @@ public class ForRealPages : IAsyncDisposable
     // "Visibly Flensed Augments", a Quasimorph item that lists three required items (seen 2026-11-29).
     private const string ItemWithRequiredItems = "https://steamcommunity.com/sharedfiles/filedetails/?id=3842888790";
 
+    // Tiles nested in another tile of the same item: an item's image and title links got separate badges.
+    private const string NestedTilesScript = """
+        () => [...document.querySelectorAll('[data-qmm-tile]')]
+          .filter(tile => tile.querySelector('[data-qmm-tile="' + tile.getAttribute('data-qmm-tile') + '"]')).length
+        """;
+
     private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(20);
 
     private readonly WorkshopScriptPage _page = new("chromium");
 
     [Test]
-    public async Task TheBrowsePage_GetsBadges()
+    public async Task TheBrowsePage_GetsOneBadgePerTile()
     {
         await _page.LoadAsync(WorkshopBrowserAddresses.BrowseAll.AbsoluteUri, fixture: null);
 
         await Assertions.Expect(_page.Page.Locator(".qmm-badge").First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+        await Assert.That(await _page.Page.EvaluateAsync<int>(NestedTilesScript)).IsEqualTo(0);
     }
 
     [Test]
-    public async Task TheHub_GetsBadges()
+    public async Task TheHub_GetsOneBadgePerTile()
     {
         await _page.LoadAsync(WorkshopBrowserAddresses.Hub.AbsoluteUri, fixture: null);
 
         await Assertions.Expect(_page.Page.Locator(".qmm-badge").First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+        await Assert.That(await _page.Page.EvaluateAsync<int>(NestedTilesScript)).IsEqualTo(0);
     }
 
     [Test]
