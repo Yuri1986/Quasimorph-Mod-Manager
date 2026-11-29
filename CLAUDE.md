@@ -58,7 +58,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 │  ├─ solid-exceptions.md
 │  └─ decisions/                    short ADRs for notable choices
 ├─ scripts/                         cleanup.ps1/.sh, test-linux.ps1/.sh, install-git-hooks.ps1/.sh
-├─ .github/workflows/               ci.yml (PR: 3-OS matrix), nightly.yml (Live + E2E + Steam markup check), release.yml
+├─ .github/workflows/               ci.yml (PR: 3-OS matrix), linux-docker.yml, nightly.yml (Live + E2E + Docker + Steam markup check), release.yml
 ├─ CLAUDE.md                        short: engineering rules + pointer to docs/spec.md
 ├─ QMM.slnx  QMM.slnx.DotSettings
 ├─ Directory.Build.props  Directory.Packages.props  global.json
@@ -182,9 +182,10 @@ All automated tests use TUnit, split into unit, integration and smoke projects, 
 
 ## Cross-platform testing
 
-Linux is tested in Docker, macOS and Windows on GitHub Actions runners, and all three must pass before a merge.
+Linux, macOS and Windows are tested on GitHub Actions runners, and all three must pass before a merge. Linux is also tested in Docker, locally and nightly.
 
-- **Linux, with Docker:** `docker/linux-test.Dockerfile` based on the .NET 10 SDK image, adding Xvfb, WebKitGTK, and SteamCMD's 32-bit libraries (`lib32gcc-s1`). `docker compose run tests` runs unit, integration, headless UI and smoke tests on Linux. This works locally on Windows with Docker Desktop, and CI uses the same image.
+- **Linux, with Docker:** `docker/linux-test.Dockerfile` based on the .NET 10 SDK image, adding Xvfb, WebKitGTK, and SteamCMD's 32-bit libraries (`lib32gcc-s1`). `docker compose run tests` runs unit, integration, headless UI and smoke tests on Linux. This works locally on Windows with Docker Desktop. CI runs the same tests in this image nightly and on pull requests that change it (`linux-docker.yml`).
+- **Linux on pull requests:** `ubuntu-latest`, natively, with the same packages the image adds (ADR 0008). It also runs the format and cleanup checks.
 - **macOS can't be tested in Docker.** Docker only runs Linux (and Windows) containers, and macOS can't legally or technically run in a container. Use **GitHub Actions `macos-latest` runners** instead (free for public repositories), running the same test projects.
 - **Windows:** GitHub Actions `windows-latest`.
 
@@ -195,7 +196,7 @@ UI is tested in four layers, cheapest first. View model and headless tests cover
 1. **View model tests** (unit, TUnit): commands, guard dialogs, wizard state, queue logic, update-dialog selection. MVVM makes this the main layer. Dialogs go through an `IDialogService`, so they're asserted, not shown.
 2. **Headless Avalonia tests** (`QMM.Tests.UI`, TUnit + `Avalonia.Headless`): real views and bindings rendered without a display. Simulate clicks and keystrokes, and assert on the visual tree. Avalonia's official adapters exist only for xUnit and NUnit, so write a small TUnit helper around `HeadlessUnitTestSession` (start the session once per assembly and dispatch each test onto its UI thread). Add Skia-rendered screenshot comparisons for a few key screens, with golden images per OS and a pixel tolerance. The native web view can't run headless, so these tests use a fake `IWorkshopWebView`.
 3. **Workshop script tests** (`QMM.Tests.WebScript`, Playwright for .NET): load `Assets/workshop.js` into real Chromium and WebKit pages built from **trimmed snapshots** of Steam's hub, browse and detail pages (structure only, no third-party descriptions or images, so the repository doesn't redistribute Steam content). Assert on the badges, the hidden Subscribe buttons, the MutationObserver re-run, and the posted messages. A **weekly live job** runs the same assertions against the real Steam pages and opens a GitHub issue when Steam's markup changes.
-4. **End-to-end with a real window** (`QMM.Tests.E2E`, Appium, which Avalonia's docs recommend for this): five or so critical flows on Windows (and macOS through the Mac2 driver), nightly, not on every pull request: first-run wizard, add by ID and install into a temp game folder, enable/disable, open the browser and queue a mod from the real Workshop. Linux gets no Appium layer (its desktop automation is poor); layers 1–3 run there in Docker.
+4. **End-to-end with a real window** (`QMM.Tests.E2E`, Appium, which Avalonia's docs recommend for this): five or so critical flows on Windows (and macOS through the Mac2 driver), nightly, not on every pull request: first-run wizard, add by ID and install into a temp game folder, enable/disable, open the browser and queue a mod from the real Workshop. Linux gets no Appium layer (its desktop automation is poor); layers 1–3 run there natively on pull requests and in Docker nightly.
 
 Give every interactive control an `AutomationProperties.AutomationId`. Layers 2 and 4 use it to find controls, and it also helps accessibility.
 
