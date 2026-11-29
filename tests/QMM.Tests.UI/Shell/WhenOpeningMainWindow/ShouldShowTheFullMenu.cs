@@ -80,17 +80,26 @@ public class ShouldShowTheFullMenu(HeadlessSession session)
     {
         var stubs = (await ReadItems()).Where(i => i.IsStub).ToList();
 
-        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 1);
+        // Built so far: Exit (F06); Settings, Run first-run wizard, the Game items, Open log folder, About (F08).
+        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 8);
         await Assert.That(stubs.Where(i => i.IsEnabled).Select(i => i.AutomationId)).IsEmpty();
         await Assert.That(stubs.Where(i => i.ToolTip != i.StubToolTip).Select(i => i.AutomationId)).IsEmpty();
     }
 
     [Test]
-    public async Task WithExitEnabled()
+    [Arguments("Menu.File.Exit")]
+    [Arguments("Menu.File.Settings")]
+    [Arguments("Menu.File.FirstRunWizard")]
+    [Arguments("Menu.Game.LaunchGame")]
+    [Arguments("Menu.Game.OpenModsFolder")]
+    [Arguments("Menu.Game.OpenGameDataFolder")]
+    [Arguments("Menu.Help.OpenLogFolder")]
+    [Arguments("Menu.Help.About")]
+    public async Task WithBuiltItemsEnabled(string automationId)
     {
-        var exit = (await ReadItems()).Single(i => i.AutomationId == "Menu.File.Exit");
+        var item = (await ReadItems()).Single(i => i.AutomationId == automationId);
 
-        await Assert.That(exit.IsEnabled).IsTrue();
-        await Assert.That(exit.IsStub).IsFalse();
+        await Assert.That(item.IsEnabled).IsTrue();
+        await Assert.That(item.IsStub).IsFalse();
     }
 }

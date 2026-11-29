@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Help.ViewModels"
+             x:Class="QMM.App.Help.Views.AboutView"
+             x:DataType="vm:AboutViewModel"
+             AutomationProperties.AutomationId="About">
+    <StackPanel Margin="20" Spacing="6">
+        <TextBlock Text="{Binding ProductName}" FontSize="18" FontWeight="SemiBold"
+                   AutomationProperties.AutomationId="About.Product" />
+        <SelectableTextBlock Text="{Binding Version, StringFormat='Version {0}'}"
+                             AutomationProperties.AutomationId="About.Version" />
+        <TextBlock Text="{Binding License}" AutomationProperties.AutomationId="About.License" />
+        <HyperlinkButton Padding="0" Content="{Binding RepositoryUrl}" Command="{Binding OpenRepositoryCommand}"
+                         AutomationProperties.AutomationId="About.Repository" />
+        <TextBlock Text="{Binding LinkError}" IsVisible="{Binding HasLinkError}" TextWrapping="Wrap"
+                   AutomationProperties.AutomationId="About.LinkError" />
+        <Button Content="OK" MinWidth="80" IsDefault="True" IsCancel="True" HorizontalAlignment="Right"
+                HorizontalContentAlignment="Center" Margin="0,12,0,0" Command="{Binding CloseCommand}"
+                AutomationProperties.AutomationId="About.Close" />
+    </StackPanel>
+</UserControl>

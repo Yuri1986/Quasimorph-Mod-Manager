@@ -33,6 +33,19 @@ public class ForModsFolder : SettingsTestBase
         await Assert.That(FileSystem.Directory.Exists(game)).IsFalse();
     }
 
+    [Test]
+    public async Task UnsavedSettings_AreUsedInsteadOfTheSavedOnes()
+    {
+        var game = CreateFolder("unsaved-game");
+        using var services = BuildServices();
+        var draft = new QmmSettings { GameFolder = game };
+
+        var result = services.GetRequiredService<IMissingFolderCreator>().CreateFolder(draft, SettingKey.ModsFolder);
+
+        await Assert.That(result.IsValid).IsTrue();
+        await Assert.That(FileSystem.Directory.Exists(FileSystem.Path.Combine(game, "mods"))).IsTrue();
+    }
+
     private void WriteGameFolder(string game) =>
         WriteSettingsFile($$"""{ "schemaVersion": 1, "gameFolder": {{System.Text.Json.JsonSerializer.Serialize(game)}} }""");
 }

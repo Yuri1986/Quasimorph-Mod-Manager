@@ -1,0 +1,225 @@
+using System.Globalization;
+
+using QMM.App.Dialogs.Abstractions;
+using QMM.App.Settings.Abstractions;
+using QMM.App.Settings.Models;
+using QMM.App.Settings.ViewModels;
+using QMM.Core.GameDetection.Abstractions;
+using QMM.Core.GameDetection.Models;
+using QMM.Core.Settings.Abstractions;
+using QMM.Core.Settings.Models;
+
+namespace QMM.App.Settings.Services;
+
+/// <summary>
+/// <see cref="ISettingEditorFactory" /> holding the one table that maps each setting to its editor: how it is shown,
+/// read, applied to a draft and written to <c>settings.json</c>. An empty text box removes the key from the file, so the
+/// default (or the derived value) applies again.
+/// </summary>
+public sealed class SettingEditorFactory(
+    IFilePickerService picker,
+    IGameLocator gameLocator,
+    IGameDataLocator gameDataLocator,
+    ISettingsValidationService validation) : ISettingEditorFactory
+{
+    /// <inheritdoc />
+    public IReadOnlyList<SettingEditorViewModel> CreateAll() =>
+    [
+        GameFolder(),
+        ModsFolder(),
+        GameDataFolder(),
+        SteamCmdFolder(),
+        Text(
+            SettingKey.GameProcessNames,
+            s => string.Join(", ", s.GameProcessNames),
+            (s, text) => s.GameProcessNames = SplitNames(text),
+            (f, text) => f with { GameProcessNames = SplitNames(text) }),
+        Text(
+            SettingKey.LaunchCommand,
+            s => s.LaunchCommand ?? string.Empty,
+            (s, text) => s.LaunchCommand = NullIfEmpty(text),
+            (f, text) => f with { LaunchCommand = NullIfEmpty(text) }),
+        Choice(
+            SettingKey.ModFolderNaming,
+            [
+                new ChoiceOption(nameof(ModFolderNaming.IdAndTitle), "<id> <Title>"),
+                new ChoiceOption(nameof(ModFolderNaming.IdOnly), "<id>"),
+            ],
+            s => s.ModFolderNaming.ToString(),
+            (s, value) => s.ModFolderNaming = Enum.Parse<ModFolderNaming>(value),
+            (f, value) => f with { ModFolderNaming = Enum.Parse<ModFolderNaming>(value) }),
+        Toggle(
+            SettingKey.CheckQmmUpdatesOnStartup,
+            s => s.CheckQmmUpdatesOnStartup,
+            (s, on) => s.CheckQmmUpdatesOnStartup = on,
+            (f, on) => f with { CheckQmmUpdatesOnStartup = on }),
+        Toggle(
+            SettingKey.CheckModUpdatesOnStartup,
+            s => s.CheckModUpdatesOnStartup,
+            (s, on) => s.CheckModUpdatesOnStartup = on,
+            (f, on) => f with { CheckModUpdatesOnStartup = on }),
+        Toggle(
+            SettingKey.IncludeQmmPreReleases,
+            s => s.IncludeQmmPreReleases,
+            (s, on) => s.IncludeQmmPreReleases = on,
+            (f, on) => f with { IncludeQmmPreReleases = on }),
+        Text(
+            SettingKey.WorkshopStartPage,
+            s => s.WorkshopStartPage ?? string.Empty,
+            (s, text) => s.WorkshopStartPage = NullIfEmpty(text),
+            (f, text) => f with { WorkshopStartPage = NullIfEmpty(text) }),
+        Folder(
+            SettingKey.LogFolder,
+            s => s.LogFolder,
+            (s, path) => s.LogFolder = path,
+            (f, path) => f with { LogFolder = path },
+            null),
+        Number(
+            SettingKey.LogFileSizeLimitBytes,
+            s => s.LogFileSizeLimitBytes,
+            (s, value) => s.LogFileSizeLimitBytes = value,
+            (f, value) => f with { LogFileSizeLimitBytes = value }),
+        Number(
+            SettingKey.LogRetentionDays,
+            s => s.LogRetentionDays,
+            (s, value) => s.LogRetentionDays = (int)value,
+            (f, value) => f with { LogRetentionDays = (int)value },
+            int.MaxValue),
+        Choice(
+            SettingKey.LogLevel,
+            [.. Enum.GetNames<LogLevelSetting>().Select(name => new ChoiceOption(name, name))],
+            s => s.LogLevel.ToString(),
+            (s, value) => s.LogLevel = Enum.Parse<LogLevelSetting>(value),
+            (f, value) => f with { LogLevel = Enum.Parse<LogLevelSetting>(value) }),
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<SettingEditorViewModel> CreateWizardEditors() =>
+        [GameFolder(), ModsFolder(), GameDataFolder(), SteamCmdFolder()];
+
+    private static string? NullIfEmpty(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static string[] SplitNames(string text) =>
+        [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+    private FolderSettingViewModel GameFolder() => Folder(
+        SettingKey.GameFolder,
+        s => s.GameFolder,
+        (s, path) => s.GameFolder = path,
+        (f, path) => f with { GameFolder = path },
+        gameLocator.FindAsync);
+
+    private FolderSettingViewModel ModsFolder() => Folder(
+        SettingKey.ModsFolder,
+        s => s.ModsFolder,
+        (s, path) => s.ModsFolder = path,
+        (f, path) => f with { ModsFolder = path },
+        null);
+
+    private FolderSettingViewModel GameDataFolder() => Folder(
+        SettingKey.GameDataFolder,
+        s => s.GameDataFolder,
+        (s, path) => s.GameDataFolder = path,
+        (f, path) => f with { GameDataFolder = path },
+        gameDataLocator.FindAsync);
+
+    private FolderSettingViewModel SteamCmdFolder() => Folder(
+        SettingKey.SteamCmdFolder,
+        s => s.SteamCmdFolder,
+        (s, path) => s.SteamCmdFolder = path,
+        (f, path) => f with { SteamCmdFolder = path },
+        null);
+
+    private FolderSettingViewModel Folder(
+        SettingKey key,
+        Func<QmmSettings, string?> read,
+        Action<QmmSettings, string?> apply,
+        Func<SettingsFile, string?, SettingsFile> write,
+        Func<CancellationToken, Task<IReadOnlyList<DetectedFolder>>>? detector) =>
+        new(
+            key,
+            validation.GetDisplayName(key),
+            new TextSettingAccessor(
+                s => read(s) ?? string.Empty,
+                (s, text) =>
+                {
+                    apply(s, NullIfEmpty(text));
+                    return null;
+                },
+                (f, text) => write(f, NullIfEmpty(text))),
+            picker,
+            detector);
+
+    private TextSettingViewModel Text(
+        SettingKey key,
+        Func<QmmSettings, string> read,
+        Action<QmmSettings, string> apply,
+        Func<SettingsFile, string, SettingsFile> write) =>
+        new(
+            key,
+            validation.GetDisplayName(key),
+            new TextSettingAccessor(
+                read,
+                (s, text) =>
+                {
+                    apply(s, text);
+                    return null;
+                },
+                write));
+
+    private TextSettingViewModel Number(
+        SettingKey key,
+        Func<QmmSettings, long> read,
+        Action<QmmSettings, long> apply,
+        Func<SettingsFile, long, SettingsFile> write,
+        long maximum = long.MaxValue)
+    {
+        var displayName = validation.GetDisplayName(key);
+        bool TryParse(string text, out long value) =>
+            long.TryParse(text.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value)
+            && value <= maximum;
+
+        return new TextSettingViewModel(
+            key,
+            displayName,
+            new TextSettingAccessor(
+                s => read(s).ToString(CultureInfo.InvariantCulture),
+                (s, text) =>
+                {
+                    if (!TryParse(text, out var value))
+                    {
+                        return $"{displayName}: enter a whole number";
+                    }
+
+                    apply(s, value);
+                    return null;
+                },
+                (f, text) => TryParse(text, out var value) ? write(f, value) : f));
+    }
+
+    private ChoiceSettingViewModel Choice(
+        SettingKey key,
+        IReadOnlyList<ChoiceOption> options,
+        Func<QmmSettings, string> read,
+        Action<QmmSettings, string> apply,
+        Func<SettingsFile, string, SettingsFile> write) =>
+        new(
+            key,
+            validation.GetDisplayName(key),
+            options,
+            new TextSettingAccessor(
+                read,
+                (s, value) =>
+                {
+                    apply(s, value);
+                    return null;
+                },
+                write));
+
+    private ToggleSettingViewModel Toggle(
+        SettingKey key,
+        Func<QmmSettings, bool> read,
+        Action<QmmSettings, bool> apply,
+        Func<SettingsFile, bool, SettingsFile> write) =>
+        new(key, validation.GetDisplayName(key), new ToggleSettingAccessor(read, apply, write));
+}

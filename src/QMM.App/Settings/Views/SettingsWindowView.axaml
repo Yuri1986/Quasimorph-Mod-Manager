@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Settings.ViewModels"
+             xmlns:views="using:QMM.App.Settings.Views"
+             x:Class="QMM.App.Settings.Views.SettingsWindowView"
+             x:DataType="vm:SettingsWindowViewModel"
+             AutomationProperties.AutomationId="SettingsWindow">
+    <UserControl.DataTemplates>
+        <!-- Folder before text: a folder editor is also a text editor. -->
+        <DataTemplate DataType="vm:FolderSettingViewModel">
+            <views:FolderSettingView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:TextSettingViewModel">
+            <views:TextSettingView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:ChoiceSettingViewModel">
+            <views:ChoiceSettingView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:ToggleSettingViewModel">
+            <views:ToggleSettingView />
+        </DataTemplate>
+    </UserControl.DataTemplates>
+    <DockPanel Width="600" Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                    Margin="0,12,0,0">
+            <Button Content="Save" MinWidth="80" IsDefault="True" HorizontalContentAlignment="Center"
+                    Command="{Binding SaveCommand}" AutomationProperties.AutomationId="Settings.Save" />
+            <Button Content="Cancel" MinWidth="80" IsCancel="True" HorizontalContentAlignment="Center"
+                    Command="{Binding CancelCommand}" AutomationProperties.AutomationId="Settings.Cancel" />
+        </StackPanel>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button Content="Run first-run wizard" Margin="0,0,8,4" Command="{Binding RunFirstRunWizardCommand}"
+                    AutomationProperties.AutomationId="Settings.RunFirstRunWizard" />
+            <Button Content="Open mods folder" Margin="0,0,8,4" Command="{Binding OpenModsFolderCommand}"
+                    AutomationProperties.AutomationId="Settings.OpenModsFolder" />
+            <Button Content="Open game data folder" Margin="0,0,8,4" Command="{Binding OpenGameDataFolderCommand}"
+                    AutomationProperties.AutomationId="Settings.OpenGameDataFolder" />
+            <Button Content="Launch game" Margin="0,0,8,4" Command="{Binding LaunchGameCommand}"
+                    AutomationProperties.AutomationId="Settings.LaunchGame" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Bottom" Margin="0,12,0,0" Opacity="0.8" TextWrapping="Wrap"
+                   Text="The Open and Launch buttons use the saved settings. Run first-run wizard saves your changes first." />
+        <ScrollViewer MaxHeight="480" AutomationProperties.AutomationId="Settings.Scroll">
+            <StackPanel Margin="0,0,16,0">
+                <ItemsControl ItemsSource="{Binding Editors}" AutomationProperties.AutomationId="Settings.Editors" />
+                <StackPanel Spacing="4" Margin="0,0,0,10" AutomationProperties.AutomationId="Setting.GitHubToken">
+                    <TextBlock Text="GitHub token" FontWeight="SemiBold" />
+                    <TextBlock Margin="24,0,0,0" Text="{Binding GitHubTokenStatus}"
+                               AutomationProperties.AutomationId="Setting.GitHubToken.Status" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

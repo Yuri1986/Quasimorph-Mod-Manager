@@ -1,0 +1,186 @@
+using System.IO.Abstractions;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+using QMM.App;
+using QMM.App.Dialogs.Abstractions;
+using QMM.App.Game.Abstractions;
+using QMM.App.Settings.Abstractions;
+using QMM.App.Settings.Services;
+using QMM.App.Settings.ViewModels;
+using QMM.App.Setup.ViewModels;
+using QMM.Core;
+using QMM.Core.AppData.Abstractions;
+using QMM.Core.GameDetection.Abstractions;
+using QMM.Core.Host.Abstractions;
+using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.Time.Abstractions;
+using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.Dialogs.Services;
+using QMM.Tests.Common.Game.Services;
+using QMM.Tests.Common.GameDetection.Services;
+using QMM.Tests.Common.Host.Services;
+using QMM.Tests.Common.SteamCmd.Services;
+using QMM.Tests.Common.Storage.Services;
+using QMM.Tests.Common.Time.Services;
+
+namespace QMM.Tests.Common.Settings.Services;
+
+/// <summary>
+/// The real settings services (validators, store, configuration) on a fake file system, with fake detectors, picker,
+/// dialogs and game actions, for testing the Settings window and the first-run wizard without a display.
+/// </summary>
+public sealed class SettingsFormFixture : IDisposable
+{
+    private ServiceProvider? _services;
+
+    /// <summary>
+    /// Creates the fixture with an empty fake file system.
+    /// </summary>
+    public SettingsFormFixture()
+    {
+        Root = FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-forms");
+        AppData = FileSystem.Path.Combine(Root, "app-data");
+        SettingsFile = FileSystem.Path.Combine(AppData, "settings.json");
+    }
+
+    /// <summary>
+    /// The fake file system.
+    /// </summary>
+    public FakeFileSystem FileSystem { get; } = new();
+
+    /// <summary>
+    /// A folder under which tests create what they need.
+    /// </summary>
+    public string Root { get; }
+
+    /// <summary>
+    /// The <c>&lt;AppData&gt;</c> folder.
+    /// </summary>
+    public string AppData { get; }
+
+    /// <summary>
+    /// The path of <c>settings.json</c>.
+    /// </summary>
+    public string SettingsFile { get; }
+
+    /// <summary>
+    /// The game folder detector.
+    /// </summary>
+    public FakeFolderLocator GameLocator { get; } = new();
+
+    /// <summary>
+    /// The game data folder detector.
+    /// </summary>
+    public FakeFolderLocator GameDataLocator { get; } = new();
+
+    /// <summary>
+    /// The folder picker.
+    /// </summary>
+    public ScriptedFilePicker Picker { get; } = new();
+
+    /// <summary>
+    /// The dialogs shown.
+    /// </summary>
+    public RecordingDialogService Dialogs { get; } = new();
+
+    /// <summary>
+    /// The game actions run.
+    /// </summary>
+    public RecordingGameActions Game { get; } = new();
+
+    /// <summary>
+    /// The container, built on first use.
+    /// </summary>
+    public ServiceProvider Services => _services ??= Build();
+
+    /// <summary>
+    /// A new first-run wizard (detection not run yet).
+    /// </summary>
+    public FirstRunWizardViewModel CreateWizard() => Services.GetRequiredService<FirstRunWizardViewModel>();
+
+    /// <summary>
+    /// A new Settings window view model.
+    /// </summary>
+    public SettingsWindowViewModel CreateSettingsWindow() => Services.GetRequiredService<SettingsWindowViewModel>();
+
+    /// <summary>
+    /// Creates a valid game folder (<c>Quasimorph.exe</c> and <c>Quasimorph_Data/</c>) under <see cref="Root" />.
+    /// </summary>
+    public string CreateGameFolder(string name = "Quasimorph", bool withMods = true)
+    {
+        var folder = CreateFolder(name);
+        FileSystem.Directory.CreateDirectory(FileSystem.Path.Combine(folder, "Quasimorph_Data"));
+        FileSystem.File.WriteAllText(FileSystem.Path.Combine(folder, "Quasimorph.exe"), string.Empty);
+        if (withMods)
+        {
+            FileSystem.Directory.CreateDirectory(FileSystem.Path.Combine(folder, "mods"));
+        }
+
+        return folder;
+    }
+
+    /// <summary>
+    /// Creates a valid game data folder (with <c>Player.log</c>) under <see cref="Root" />.
+    /// </summary>
+    public string CreateGameDataFolder(string name = "LocalLow")
+    {
+        var folder = CreateFolder(name);
+        FileSystem.File.WriteAllText(FileSystem.Path.Combine(folder, "Player.log"), string.Empty);
+        return folder;
+    }
+
+    /// <summary>
+    /// Creates an empty folder under <see cref="Root" />.
+    /// </summary>
+    public string CreateFolder(string name)
+    {
+        var folder = FileSystem.Path.Combine(Root, name);
+        FileSystem.Directory.CreateDirectory(folder);
+        return folder;
+    }
+
+    /// <summary>
+    /// Writes <c>settings.json</c>; call it before the first use of <see cref="Services" />.
+    /// </summary>
+    public void WriteSettingsFile(string json)
+    {
+        FileSystem.Directory.CreateDirectory(AppData);
+        FileSystem.File.WriteAllText(SettingsFile, json);
+    }
+
+    /// <summary>
+    /// The content of <c>settings.json</c>, or <see langword="null" /> when it doesn't exist.
+    /// </summary>
+    public string? ReadSettingsFile() =>
+        FileSystem.File.Exists(SettingsFile) ? FileSystem.File.ReadAllText(SettingsFile) : null;
+
+    /// <inheritdoc />
+    public void Dispose() => _services?.Dispose();
+
+    private ServiceProvider Build()
+    {
+        var services = new ServiceCollection();
+        services.AddQmmCore();
+        services.AddQmmAppData(null);
+        services.AddQmmSettings([]);
+        services.AddSingleton<IFileSystem>(FileSystem);
+        services.AddSingleton<IClock>(new FakeClock());
+        services.AddSingleton<ISystemEnvironment>(new FakeSystemEnvironment());
+        services.AddSingleton<IAppDataLocation>(new FixedAppDataLocation(AppData));
+        services.AddSingleton<ISteamCmdPlatform>(new FakeSteamCmdPlatform());
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton<IGameLocator>(GameLocator);
+        services.AddSingleton<IGameDataLocator>(GameDataLocator);
+        services.AddSingleton<IFilePickerService>(Picker);
+        services.AddSingleton<IDialogService>(Dialogs);
+        services.AddSingleton<IGameActions>(Game);
+        services.AddTransient<ISettingEditorFactory, SettingEditorFactory>();
+        services.AddTransient<SettingsFormServices>();
+        services.AddTransient<SettingsWindowViewModel>();
+        services.AddTransient<FirstRunWizardViewModel>();
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+    }
+}
