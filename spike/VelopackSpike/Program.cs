@@ -20,7 +20,7 @@ var manager = new UpdateManager(new SimpleFileSource(new DirectoryInfo(feed)));
 if (command == "info")
 {
     Console.WriteLine($"assembly={informational}");
-    Console.WriteLine($"installed={manager.IsInstalled} portable={manager.IsPortable} version={manager.CurrentVersion} channel={manager.Channel} appId={manager.AppId}");
+    Console.WriteLine($"installed={manager.IsInstalled} portable={manager.IsPortable} version={manager.CurrentVersion} appId={manager.AppId}");
     Console.WriteLine($"exe={Environment.ProcessPath}");
     return 0;
 }

@@ -25,11 +25,11 @@ pack() {
   local version="$1"
   section "publish + pack $version"
   dotnet publish "$root/spike/VelopackSpike/VelopackSpike.csproj" -c Release -r "$rid" --self-contained \
-    -p:PublishSingleFile=true -p:Version="$version" "${publish_args[@]}" -o "$work/pub-$version" || exit 1
+    -p:PublishSingleFile=true -p:Version="$version" ${publish_args[@]+"${publish_args[@]}"} -o "$work/pub-$version" || exit 1
   local extra=()
   if [ "$mac_sign" = adhoc ]; then extra=(--signAppIdentity "-"); fi
   vpk pack --packId VelopackSpike --packVersion "$version" --packDir "$work/pub-$version" --mainExe "$exe_name" \
-    --packTitle "Velopack Spike" --channel "$channel" --outputDir "$work/releases" "${extra[@]}"
+    --packTitle "Velopack Spike" --channel "$channel" --outputDir "$work/releases" ${extra[@]+"${extra[@]}"}
   local code=$?
   echo "vpk pack exit code: $code"
   [ "$code" -eq 0 ] || exit 1
