@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Setup.ViewModels"
+             xmlns:settings="using:QMM.App.Settings.Views"
+             x:Class="QMM.App.Setup.Views.FirstRunWizardView"
+             x:DataType="vm:FirstRunWizardViewModel"
+             AutomationProperties.AutomationId="FirstRunWizard">
+    <DockPanel Width="600" Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                    Margin="0,12,0,0">
+            <Button Content="Finish" MinWidth="80" IsDefault="True" HorizontalContentAlignment="Center"
+                    Command="{Binding FinishCommand}" AutomationProperties.AutomationId="Wizard.Finish" />
+            <Button Content="Skip for now" MinWidth="80" IsCancel="True" HorizontalContentAlignment="Center"
+                    Command="{Binding SkipCommand}" AutomationProperties.AutomationId="Wizard.Skip" />
+        </StackPanel>
+        <StackPanel Spacing="8">
+            <TextBlock TextWrapping="Wrap"
+                       Text="QMM looked for Quasimorph. Check each folder, pick or browse where needed, then click Finish. Skip for now keeps what is valid; you can change everything later in File → Settings." />
+            <settings:FolderSettingView DataContext="{Binding GameFolder}" />
+            <settings:FolderSettingView DataContext="{Binding ModsFolder}" />
+            <settings:FolderSettingView DataContext="{Binding GameDataFolder}" />
+            <TextBlock TextWrapping="Wrap" Opacity="0.8" AutomationProperties.AutomationId="Wizard.SteamCmdNote"
+                       Text="SteamCMD downloads Workshop mods. Downloading it from here comes in a later version; until then, point this at an existing SteamCMD folder or skip it." />
+            <settings:FolderSettingView DataContext="{Binding SteamCmdFolder}" />
+        </StackPanel>
+    </DockPanel>
+</UserControl>

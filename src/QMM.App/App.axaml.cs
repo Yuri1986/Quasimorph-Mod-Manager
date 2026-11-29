@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using QMM.App.Installation.Abstractions;
 using QMM.App.Logging.Abstractions;
 using QMM.App.Operations.Abstractions;
+using QMM.App.Setup.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Views;
 using QMM.App.Startup.Models;
@@ -41,6 +42,10 @@ public partial class App(StartupOptions options) : Application
             if (options.ExitAfterStartup)
             {
                 services.GetRequiredService<ExitAfterStartupBehavior>().Attach(window);
+            }
+            else
+            {
+                window.Opened += async (_, _) => await services.GetRequiredService<IFirstRunCheck>().RunAsync();
             }
         }
 

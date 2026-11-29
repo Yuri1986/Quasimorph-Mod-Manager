@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Settings.ViewModels"
+             xmlns:detection="using:QMM.Core.GameDetection.Models"
+             x:Class="QMM.App.Settings.Views.FolderSettingView"
+             x:DataType="vm:FolderSettingViewModel"
+             AutomationProperties.AutomationId="{Binding AutomationId}">
+    <StackPanel Spacing="4" Margin="0,0,0,10">
+        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="24,*,Auto,Auto,Auto">
+            <TextBlock Grid.Column="0" Text="{Binding StatusSymbol}" VerticalAlignment="Center"
+                       AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Status'}" />
+            <TextBox Grid.Column="1" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
+                     AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Text'}" />
+            <Button Grid.Column="2" Content="Browse..." Margin="6,0,0,0" Command="{Binding BrowseCommand}"
+                    AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Browse'}" />
+            <Button Grid.Column="3" Content="Detect again" Margin="6,0,0,0" Command="{Binding DetectCommand}"
+                    IsVisible="{Binding CanDetect}"
+                    AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Detect'}" />
+            <Button Grid.Column="4" Content="Create folder" Margin="6,0,0,0" Command="{Binding CreateFolderCommand}"
+                    IsVisible="{Binding CanCreateFolder}"
+                    AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.CreateFolder'}" />
+        </Grid>
+        <ComboBox Margin="24,0,0,0" HorizontalAlignment="Stretch" PlaceholderText="Pick one of the folders found"
+                  ItemsSource="{Binding Candidates}" SelectedItem="{Binding SelectedCandidate}"
+                  IsVisible="{Binding HasSeveralCandidates}"
+                  AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Candidates'}">
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="detection:DetectedFolder">
+                    <TextBlock Text="{Binding Path}" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock Margin="24,0,0,0" Text="{Binding Reason}" IsVisible="{Binding HasReason}" TextWrapping="Wrap"
+                   Opacity="0.8"
+                   AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Reason'}" />
+    </StackPanel>
+</UserControl>

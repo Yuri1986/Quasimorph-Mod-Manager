@@ -51,12 +51,15 @@ public static class CompositionRoot
         services.AddQmmLibrary();
         services.AddQmmInstallation();
         services.AddQmmOperations();
+        services.AddQmmGameLaunch();
+        services.AddQmmPlatformGameLaunch();
         services.AddQmmLogging();
         services.AddQmmPlatformLogging();
         services.AddQmmAppLogging();
         services.AddQmmDialogs();
         services.AddQmmAppShell(options, lifetime);
         services.AddQmmOperationGuard();
+        services.AddQmmSettingsUi();
         services.AddQmmAppInstallation();
     }
 }

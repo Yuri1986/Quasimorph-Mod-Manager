@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Settings.ViewModels"
+             x:Class="QMM.App.Settings.Views.TextSettingView"
+             x:DataType="vm:TextSettingViewModel"
+             AutomationProperties.AutomationId="{Binding AutomationId}">
+    <StackPanel Spacing="4" Margin="0,0,0,10">
+        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="24,*">
+            <TextBlock Grid.Column="0" Text="{Binding StatusSymbol}" VerticalAlignment="Center"
+                       AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Status'}" />
+            <TextBox Grid.Column="1" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
+                     AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Text'}" />
+        </Grid>
+        <TextBlock Margin="24,0,0,0" Text="{Binding Reason}" IsVisible="{Binding HasReason}" TextWrapping="Wrap"
+                   Opacity="0.8"
+                   AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Reason'}" />
+    </StackPanel>
+</UserControl>

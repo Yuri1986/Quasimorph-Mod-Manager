@@ -82,6 +82,7 @@ Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each 
 - Path settings must be absolute. Each validator's reason names the setting and the path, for example "Mods folder: \<path\> doesn't exist".
 - **Game folder** counts as valid with `Quasimorph_Data/` plus `Quasimorph.exe` (the GOG Windows build, also under Wine or Proton) or `Quasimorph.x86_64` (a native Linux build, if one exists), or with a `Quasimorph.app` bundle (macOS, unverified).
 - An empty **Mods folder** means derived from the game folder. An empty **Launch command** means "run the game executable" on Windows and macOS.
+- **Launch command:** split at spaces, with double quotes grouping a part that contains spaces (backslashes are kept, so Windows paths need no escaping), and run with the game folder as the working folder, for example `xdg-open heroic://launch/gog/1429058266` or `wine Quasimorph.exe`. When it is empty: Windows runs `<game folder>/Quasimorph.exe`, macOS opens `<game folder>/Quasimorph.app`, and Linux runs a native `Quasimorph.x86_64` if there is one; otherwise "Launch game" asks for a launch command. QMM watches the started process for 3 seconds: an exit with an error code in that time is reported, and still running (or a launcher that hands over and exits with 0) counts as started.
 - The **GitHub token** is never stored in `settings.json`; it gets protected storage (F17). A `gitHubToken` key in the file is treated as unknown.
 
 | Setting | Auto-detect / default | Valid when | Required by |
@@ -128,6 +129,10 @@ Shown when `settings.json` doesn't exist, or when a required setting is invalid 
 2. Each setting has a folder picker and a "Detect again" button. Validate live as the user types or picks.
 3. A SteamCMD step offers to download it now, with progress.
 4. **"Finish"** saves the settings. **"Skip for now"** is allowed and saves whatever is valid. The app opens with the missing settings marked.
+
+- The wizard shows Game folder, Mods folder, Game data folder and SteamCMD folder. Detection fills an empty box only; a value the user already set is kept, and "Detect again" replaces it. With several candidates the first one goes in the box, the status is ⚠ and a list offers the others, until the user picks one or types a path. The Mods folder box stays empty when derived and shows the derived path as its hint; a missing mods folder whose parent exists gets a "Create folder" button.
+- "Finish" is enabled once Game folder, Mods folder and Game data folder are valid. Both buttons save only valid values that differ from the effective settings; closing the window saves nothing. Until F11, the SteamCMD step is only the folder box with a note.
+- It opens after the main window when `settings.json` is missing or a required setting (the banner's list) is invalid, but not with `--exit-after-startup`. Only one wizard is open at a time.
 
 ### Guard: refuse to run without the settings a feature needs
 
@@ -406,6 +411,8 @@ Unknown arguments are ignored.
 | Game | Launch game, Open mods folder, Open game data folder |
 | Help | Check for QMM updates, Open log folder, About (version, repository link, license) |
 
+- Game → Launch game, Open mods folder and Open game data folder go through the guard; a launch or open failure is shown in an error dialog. Help → Open log folder opens the folder this run logs to (or says why there is no log file). About shows the version, the repository link (opened in the browser) and "MIT License".
+
 ## Enable, disable and load order
 
 Enabled state and load order are written to the game's own `modprefs.json`, with a backup before every write.
@@ -429,6 +436,9 @@ Enabled state and load order are written to the game's own `modprefs.json`, with
 
 - Every setting from the Settings table, with a folder picker, live validation, "Detect again", and "Run first-run wizard".
 - Buttons: "Open mods folder", "Open game data folder", "Open Workshop page" for the selected mod, "Launch game".
+- A modal window opened by File → Settings, the banner and the guard dialog's "Open settings"; only one is open at a time. It starts from the effective settings (including `QMM_` and command-line overrides) and validates every value live against the edited values, so the mods folder follows a game folder being typed. Folder settings have a picker, "Detect again" (Game folder, Game data folder) and "Create folder" where offered; on/off settings are check boxes, Mod folder naming and Log level drop-downs, the rest text boxes (Game process names comma-separated). The GitHub token shows only "Set" or "Not set".
+- **Save** writes only the values the user changed, so `settings.json` keeps holding only what the user set; clearing a box removes its key so the default (or derived value) applies again. Invalid values can be saved (a drive may come back later), but text that doesn't parse (letters in a number) blocks saving. **Cancel** writes nothing. "Run first-run wizard" saves, closes the window and opens the wizard.
+- "Open mods folder", "Open game data folder" and "Launch game" act on the saved settings, through the guard, like the Game menu. "Open Workshop page" for the selected mod comes with the library view (F14).
 
 ## Log pane
 

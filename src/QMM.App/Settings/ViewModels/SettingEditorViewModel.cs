@@ -1,0 +1,130 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
+using QMM.Core.Settings.Models;
+
+namespace QMM.App.Settings.ViewModels;
+
+/// <summary>
+/// One setting in the Settings window or the first-run wizard: its value, and its validation status for the draft
+/// the form validates live.
+/// </summary>
+public abstract partial class SettingEditorViewModel(SettingKey key, string displayName) : ObservableObject
+{
+    /// <summary>
+    /// Raised when the user changes the value.
+    /// </summary>
+    public event EventHandler? ValueChanged;
+
+    /// <summary>
+    /// The setting.
+    /// </summary>
+    public SettingKey Key { get; } = key;
+
+    /// <summary>
+    /// The setting's name as shown.
+    /// </summary>
+    public string DisplayName { get; } = displayName;
+
+    /// <summary>
+    /// The automation ID of the editor; its parts append <c>.Text</c>, <c>.Status</c> and so on.
+    /// </summary>
+    public string AutomationId => $"Setting.{Key}";
+
+    /// <summary>
+    /// Whether the value is valid (it parses and its validator accepts it).
+    /// </summary>
+    public bool IsValid
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(StatusSymbol));
+            }
+        }
+    } = true;
+
+    /// <summary>
+    /// Whether the text can't be parsed (for example letters in a number), which blocks saving.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasParseError { get; private set; }
+
+    /// <summary>
+    /// Why the value isn't valid, or another note for the user; <see langword="null" /> when there is nothing to say.
+    /// </summary>
+    public string? Reason
+    {
+        get;
+        protected set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasReason));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether <see cref="Reason" /> is shown.
+    /// </summary>
+    public bool HasReason => Reason is not null;
+
+    /// <summary>
+    /// ✓ valid, ✗ invalid; folder settings add ⚠ when several candidates were found.
+    /// </summary>
+    public virtual string StatusSymbol => IsValid ? "✓" : "✗";
+
+    /// <summary>
+    /// Whether the value differs from the one the form started with.
+    /// </summary>
+    public abstract bool IsChanged { get; }
+
+    /// <summary>
+    /// Starts the editor from <paramref name="settings" /> (the effective settings).
+    /// </summary>
+    public abstract void Load(QmmSettings settings);
+
+    /// <summary>
+    /// Puts the value into <paramref name="draft" />.
+    /// </summary>
+    /// <returns>A reason when the value can't be parsed, else <see langword="null" />.</returns>
+    public abstract string? ApplyTo(QmmSettings draft);
+
+    /// <summary>
+    /// Puts the value into the content of <c>settings.json</c>.
+    /// </summary>
+    public abstract SettingsFile WriteTo(SettingsFile file);
+
+    /// <summary>
+    /// Shows the validator's result for the draft.
+    /// </summary>
+    public virtual void ShowValidation(SettingValidationResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        HasParseError = false;
+        IsValid = result.IsValid;
+        Reason = result.IsValid ? null : result.Reason;
+    }
+
+    /// <summary>
+    /// Shows that the value can't be parsed.
+    /// </summary>
+    public void ShowParseError(string reason)
+    {
+        HasParseError = true;
+        IsValid = false;
+        Reason = reason;
+    }
+
+    /// <summary>
+    /// Raises <see cref="ValueChanged" />.
+    /// </summary>
+    protected void OnValueChanged() => ValueChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
+    /// Raises <see cref="ObservableObject.PropertyChanged" /> for <see cref="StatusSymbol" />.
+    /// </summary>
+    protected void OnStatusChanged() => OnPropertyChanged(nameof(StatusSymbol));
+}
