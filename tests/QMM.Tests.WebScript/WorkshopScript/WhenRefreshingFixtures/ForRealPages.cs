@@ -47,8 +47,11 @@ public class ForRealPages : IAsyncDisposable
     [Arguments("browse")]
     [Arguments("hub")]
     [Arguments("detail")]
-    [Arguments("detail-again")]
-    [Arguments("detail-third")]
+    [Arguments("detail-2")]
+    [Arguments("detail-3")]
+    [Arguments("detail-4")]
+    [Arguments("detail-5")]
+    [Arguments("detail-6")]
     public async Task PrintsTheMarkupTheScriptUses(string page)
     {
         var url = page switch
