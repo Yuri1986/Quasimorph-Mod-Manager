@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 using QMM.Core.GameLaunch.Abstractions;
 using QMM.Platform.Linux.GameLaunch.Services;
-using QMM.Platform.MacOS.GameLaunch.Services;
 using QMM.Platform.Windows.GameLaunch.Services;
 
 namespace QMM.Platform;
@@ -21,17 +20,13 @@ public static class PlatformGameLaunchServiceCollectionExtensions
         {
             services.AddTransient<IDefaultLaunchCommandProvider, WindowsDefaultLaunchCommandProvider>();
         }
-        else if (OperatingSystem.IsMacOS())
-        {
-            services.AddTransient<IDefaultLaunchCommandProvider, MacOSDefaultLaunchCommandProvider>();
-        }
         else if (OperatingSystem.IsLinux())
         {
             services.AddTransient<IDefaultLaunchCommandProvider, LinuxDefaultLaunchCommandProvider>();
         }
         else
         {
-            throw new PlatformNotSupportedException("QMM runs on Windows, Linux and macOS.");
+            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
         }
 
         return services;

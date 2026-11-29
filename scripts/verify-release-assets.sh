@@ -16,15 +16,11 @@ id=QuasimorphModManager
 expected=(
   "QMM-$version-win-x64.zip"
   "QMM-$version-linux-x64.tar.gz"
-  "QMM-$version-osx-arm64.zip"
-  "QMM-$version-osx-x64.zip"
   "$id-win-x64-Setup.exe"
   "$id-win-x64-Portable.zip"
   "$id-linux-x64.AppImage"
-  "$id-osx-arm64-Portable.zip"
-  "$id-osx-x64-Portable.zip"
 )
-for rid in win-x64 linux-x64 osx-arm64 osx-x64; do
+for rid in win-x64 linux-x64; do
   expected+=(
     "$id-$version-$rid-full.nupkg"
     "releases.$rid.json"

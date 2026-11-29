@@ -26,17 +26,12 @@ public enum DetectionSource
     HeroicWinePrefix,
 
     /// <summary>
-    /// The application folders on macOS (<c>/Applications</c>, <c>~/Applications</c>).
-    /// </summary>
-    ApplicationsFolder,
-
-    /// <summary>
     /// The game data folder Windows builds of Unity use: <c>%USERPROFILE%\AppData\LocalLow\&lt;company&gt;\&lt;product&gt;</c>.
     /// </summary>
     WindowsLocalLow,
 
     /// <summary>
-    /// The game data folder native Linux or macOS builds of Unity use.
+    /// The game data folder native Linux builds of Unity use.
     /// </summary>
     UnityNativeDefault,
 }

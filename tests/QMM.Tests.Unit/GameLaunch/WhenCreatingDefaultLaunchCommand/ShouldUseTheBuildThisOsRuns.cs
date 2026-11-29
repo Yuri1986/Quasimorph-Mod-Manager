@@ -1,5 +1,4 @@
 using QMM.Platform.Linux.GameLaunch.Services;
-using QMM.Platform.MacOS.GameLaunch.Services;
 using QMM.Platform.Windows.GameLaunch.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -47,20 +46,4 @@ public class ShouldUseTheBuildThisOsRuns
 
         await Assert.That(new LinuxDefaultLaunchCommandProvider(_fileSystem).Create(_gameFolder)).IsNull();
     }
-
-    [Test]
-    public async Task OnMacOS_TheAppBundleThroughOpen()
-    {
-        var bundle = _fileSystem.Path.Combine(_gameFolder, "Quasimorph.app");
-        _fileSystem.Directory.CreateDirectory(bundle);
-
-        var request = new MacOSDefaultLaunchCommandProvider(_fileSystem).Create(_gameFolder);
-
-        await Assert.That(request!.FileName).IsEqualTo("open");
-        await Assert.That(request.Arguments).IsEquivalentTo([bundle]);
-    }
-
-    [Test]
-    public async Task OnMacOS_NothingWithoutABundle() =>
-        await Assert.That(new MacOSDefaultLaunchCommandProvider(_fileSystem).Create(_gameFolder)).IsNull();
 }

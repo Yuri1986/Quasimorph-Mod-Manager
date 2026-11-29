@@ -31,7 +31,7 @@ public sealed class GoldenScreenshot(string folder, string name, string? os = nu
     /// <summary>
     /// The OS names used in golden file names.
     /// </summary>
-    public static IReadOnlyList<string> OsNames { get; } = ["linux", "macos", "windows"];
+    public static IReadOnlyList<string> OsNames { get; } = ["linux", "windows"];
 
     /// <summary>
     /// Whether a golden exists for this OS.
@@ -84,7 +84,7 @@ public sealed class GoldenScreenshot(string folder, string name, string? os = nu
     }
 
     private static string CurrentOs() =>
-        OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : "linux";
+        OperatingSystem.IsWindows() ? "windows" : "linux";
 
     // The repository root (where CI collects TestResults), or the test output when run elsewhere.
     private static string FindResultsRoot()

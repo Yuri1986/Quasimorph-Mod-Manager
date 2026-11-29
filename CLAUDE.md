@@ -6,11 +6,11 @@ This document is the content of `CLAUDE.md` at the repository root: the binding 
 
 ## About QMM
 
-QMM is a cross-platform (Windows, Linux, macOS) Avalonia app that installs and updates Quasimorph mods from the Steam Workshop (through SteamCMD), from GitHub and from local archives, for non-Steam copies of the game.
+QMM is a cross-platform (Windows, Linux) Avalonia app that installs and updates Quasimorph mods from the Steam Workshop (through SteamCMD), from GitHub and from local archives, for non-Steam copies of the game. macOS is not a target (ADR 0009).
 
 - **Product spec:** `docs/spec.md` (stack, verified facts, features, platform details, acceptance tests). Read the sections relevant to your task before changing behaviour, and update the spec in the same change when behaviour changes.
 - **Working files:** put plans in `claude-working-directory/plans/`, reports in `claude-working-directory/reports/`, and throwaway output in `claude-working-directory/scratch/` (git-ignored).
-- **Approved by Jerzy (2026-11-29):** the folder structure below, and the free UI-testing tool set (TUnit, Avalonia.Headless, Playwright, Appium with the Mac2 and NovaWindows drivers, WinAppDriver as the fallback).
+- **Approved by Jerzy (2026-11-29):** the folder structure below, and the free UI-testing tool set (TUnit, Avalonia.Headless, Playwright, Appium with the NovaWindows driver, WinAppDriver as the fallback).
 
 ## Repository and solution
 
@@ -49,7 +49,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 │  ├─ QMM.Tests.Smoke/
 │  ├─ QMM.Tests.UI/                 headless Avalonia + golden screenshots per OS
 │  ├─ QMM.Tests.WebScript/          Playwright + trimmed Steam page fixtures
-│  └─ QMM.Tests.E2E/                Appium (Windows, macOS), nightly
+│  └─ QMM.Tests.E2E/                Appium (Windows), nightly
 ├─ docker/
 │  ├─ linux-test.Dockerfile
 │  └─ compose.yaml
@@ -58,7 +58,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 │  ├─ solid-exceptions.md
 │  └─ decisions/                    short ADRs for notable choices
 ├─ scripts/                         cleanup.ps1/.sh, test-linux.ps1/.sh, install-git-hooks.ps1/.sh
-├─ .github/workflows/               ci.yml (PR: 3-OS matrix), nightly.yml (Live + E2E + Steam markup check), release.yml
+├─ .github/workflows/               ci.yml (PR: Windows + Linux), nightly.yml (Live + E2E + Steam markup check), release.yml
 ├─ CLAUDE.md                        short: engineering rules + pointer to docs/spec.md
 ├─ QMM.slnx  QMM.slnx.DotSettings
 ├─ Directory.Build.props  Directory.Packages.props  global.json
@@ -84,7 +84,7 @@ Namespaces always match folders (the default `.editorconfig` rule `dotnet_style_
 Project-wide files stay at the project root: the `AddQmmXxx()` registration extensions, constants such as `ProductInfo`, and in QMM.App the entry point, `App.axaml` and the composition root.
 
 - **QMM.Core** declares every interface, including those implemented per OS, because Core can't reference Platform.
-- **QMM.Platform** is split by OS first: `Windows/`, `Linux/`, `MacOS/`, and `Shared/` for code that runs unchanged on every OS. Inside each, the concern structure repeats as needed, for example `Linux/AppData/Services/LinuxAppDataLocation.cs`.
+- **QMM.Platform** is split by OS first: `Windows/`, `Linux/`, and `Shared/` for code that runs unchanged on every OS. Inside each, the concern structure repeats as needed, for example `Linux/AppData/Services/LinuxAppDataLocation.cs`.
 - **QMM.App** is MVVM. Each concern folder adds `Views/` and `ViewModels/` next to the folders above, for example `Shell/Views/MainWindow.axaml` and `Shell/ViewModels/MainWindowViewModel.cs`.
 - **QMM.Tests.Common** has no tests, so it follows the `src` layout (`Storage/Services/FakeFileSystem.cs`).
 
@@ -182,10 +182,9 @@ All automated tests use TUnit, split into unit, integration and smoke projects, 
 
 ## Cross-platform testing
 
-Linux is tested in Docker, macOS and Windows on GitHub Actions runners, and all three must pass before a merge.
+Linux is tested in Docker and Windows on a GitHub Actions runner, and both must pass before a merge. macOS is not a target (ADR 0009), so nothing runs on macOS.
 
 - **Linux, with Docker:** `docker/linux-test.Dockerfile` based on the .NET 10 SDK image, adding Xvfb, WebKitGTK, and SteamCMD's 32-bit libraries (`lib32gcc-s1`). `docker compose run tests` runs unit, integration, headless UI and smoke tests on Linux. This works locally on Windows with Docker Desktop, and CI uses the same image.
-- **macOS can't be tested in Docker.** Docker only runs Linux (and Windows) containers, and macOS can't legally or technically run in a container. Use **GitHub Actions `macos-latest` runners** instead (free for public repositories), running the same test projects.
 - **Windows:** GitHub Actions `windows-latest`.
 
 ## UI testing
@@ -195,7 +194,7 @@ UI is tested in four layers, cheapest first. View model and headless tests cover
 1. **View model tests** (unit, TUnit): commands, guard dialogs, wizard state, queue logic, update-dialog selection. MVVM makes this the main layer. Dialogs go through an `IDialogService`, so they're asserted, not shown.
 2. **Headless Avalonia tests** (`QMM.Tests.UI`, TUnit + `Avalonia.Headless`): real views and bindings rendered without a display. Simulate clicks and keystrokes, and assert on the visual tree. Avalonia's official adapters exist only for xUnit and NUnit, so write a small TUnit helper around `HeadlessUnitTestSession` (start the session once per assembly and dispatch each test onto its UI thread). Add Skia-rendered screenshot comparisons for a few key screens, with golden images per OS and a pixel tolerance. The native web view can't run headless, so these tests use a fake `IWorkshopWebView`.
 3. **Workshop script tests** (`QMM.Tests.WebScript`, Playwright for .NET): load `Assets/workshop.js` into real Chromium and WebKit pages built from **trimmed snapshots** of Steam's hub, browse and detail pages (structure only, no third-party descriptions or images, so the repository doesn't redistribute Steam content). Assert on the badges, the hidden Subscribe buttons, the MutationObserver re-run, and the posted messages. A **weekly live job** runs the same assertions against the real Steam pages and opens a GitHub issue when Steam's markup changes.
-4. **End-to-end with a real window** (`QMM.Tests.E2E`, Appium, which Avalonia's docs recommend for this): five or so critical flows on Windows (and macOS through the Mac2 driver), nightly, not on every pull request: first-run wizard, add by ID and install into a temp game folder, enable/disable, open the browser and queue a mod from the real Workshop. Linux gets no Appium layer (its desktop automation is poor); layers 1–3 run there in Docker.
+4. **End-to-end with a real window** (`QMM.Tests.E2E`, Appium, which Avalonia's docs recommend for this): five or so critical flows on Windows, nightly, not on every pull request: first-run wizard, add by ID and install into a temp game folder, enable/disable, open the browser and queue a mod from the real Workshop. Linux gets no Appium layer (its desktop automation is poor); layers 1–3 run there in Docker.
 
 Give every interactive control an `AutomationProperties.AutomationId`. Layers 2 and 4 use it to find controls, and it also helps accessibility.
 
@@ -207,7 +206,6 @@ Give every interactive control an `AutomationProperties.AutomationId`. Layers 2 
 | 2 | Avalonia.Headless (part of Avalonia) | MIT |
 | 3 | Microsoft.Playwright for .NET (Chromium + WebKit) | Apache-2.0 |
 | 4 | Appium 3 server | Apache-2.0 |
-| 4, macOS | `appium-mac2-driver` (needs Xcode, free) | Apache-2.0 |
 | 4, Windows | `appium-novawindows-driver`; fallback WinAppDriver (free, no longer developed), which Avalonia's docs use | Open source / free |
 | CI | GitHub Actions on a public repository | Free |
 
@@ -215,7 +213,7 @@ NovaWindows isn't documented for Avalonia, so F23 proved it in a spike: it finds
 
 ## Definition of done (every change)
 
-- [ ] Builds on Windows, Linux and macOS with zero warnings.
+- [ ] Builds on Windows and Linux with zero warnings.
 - [ ] `dotnet format --verify-no-changes --severity info` passes.
 - [ ] A cleanup run produces no diff.
 - [ ] New code has tests.

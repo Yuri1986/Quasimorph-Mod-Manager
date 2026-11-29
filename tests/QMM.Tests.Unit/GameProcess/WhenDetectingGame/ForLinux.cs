@@ -8,7 +8,7 @@ using QMM.Tests.Common.Processes.Services;
 namespace QMM.Tests.Unit.GameProcess.WhenDetectingGame;
 
 // The detector reads /proc through IFileSystem, so the tests use a fixture tree in MockFileSystem. MockFileSystem on
-// Windows refuses the rooted POSIX path /proc, so these tests run on Linux and macOS only.
+// Windows refuses the rooted POSIX path /proc, so these tests run on Linux only.
 public class ForLinux
 {
     [Before(Test)]

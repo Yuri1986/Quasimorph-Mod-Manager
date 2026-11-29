@@ -28,13 +28,14 @@ public class ForGameFolder : ValidatorTestBase
     }
 
     [Test]
-    public async Task MacBundleIsValid()
+    public async Task MacBundle_IsInvalid()
     {
+        // macOS isn't supported (ADR 0009), so a Quasimorph.app bundle alone isn't a game folder.
         CreateFolder("game", "Quasimorph.app");
 
         var result = Validate(SettingKey.GameFolder, new QmmSettings { GameFolder = PathUnderRoot("game") });
 
-        await Assert.That(result.IsValid).IsTrue();
+        await Assert.That(result.IsValid).IsFalse();
     }
 
     [Test]

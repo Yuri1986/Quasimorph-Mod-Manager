@@ -1,7 +1,8 @@
 # 0005 — Windows E2E driver: Appium 3 with NovaWindows
 
 - Date: 2026-11-29
-- Status: proposed in F23 (`plans/123-e2e-spike.md`); accepted when Jerzy merges it
+- Status: proposed in F23 (`plans/123-e2e-spike.md`); accepted when Jerzy merges it. The macOS (Mac2) follow-up is
+  dropped: macOS isn't a target (ADR 0009)
 
 ## Context
 

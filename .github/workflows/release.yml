@@ -11,10 +11,8 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
-      - scripts/package-macos.sh
       - scripts/verify-release-assets.sh
       - scripts/tests/verify-release-assets.test.sh
-      - src/QMM.App/Packaging/**
   workflow_dispatch:
 
 concurrency:
@@ -64,10 +62,8 @@ jobs:
       fail-fast: ${{ github.event_name == 'push' }}
       matrix:
         include:
-          # Windows and Linux ship one file, so the native libraries (Skia, HarfBuzz, ...) go inside it and are
-          # extracted on first start. On macOS they stay next to QMM inside the signed bundle.
-          # vpk-args: per-OS `vpk pack` options. macOS: `--signAppIdentity -` signs the bundle ad-hoc (without it the
-          # bundle has no valid signature), and `--noInst` skips the .pkg, which would be unsigned.
+          # Both ship one file, so the native libraries (Skia, HarfBuzz, ...) go inside it and are extracted on first
+          # start. vpk-args: per-OS `vpk pack` options. macOS isn't a target (ADR 0009).
           - rid: win-x64
             os: windows-latest
             publish-args: -p:IncludeNativeLibrariesForSelfExtract=true
@@ -76,19 +72,6 @@ jobs:
             os: ubuntu-latest
             publish-args: -p:IncludeNativeLibrariesForSelfExtract=true
             vpk-args: --mainExe QMM
-          - rid: osx-arm64
-            os: macos-latest
-            publish-args: ""
-            vpk-args: >-
-              --mainExe QMM --icon src/QMM.App/Packaging/MacOS/QMM.icns --bundleId io.github.yuri1986.qmm
-              --signAppIdentity - --noInst
-          # An Intel runner, so the x64 bundle is smoke-tested natively rather than under Rosetta.
-          - rid: osx-x64
-            os: macos-15-intel
-            publish-args: ""
-            vpk-args: >-
-              --mainExe QMM --icon src/QMM.App/Packaging/MacOS/QMM.icns --bundleId io.github.yuri1986.qmm
-              --signAppIdentity - --noInst
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -101,7 +84,7 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Single-file on every OS; on macOS the single file goes inside QMM.app (see docs/spec.md, Release pipeline).
+      # Single-file on every OS (see docs/spec.md, Release pipeline).
       - name: Publish
         shell: bash
         run: >
@@ -117,7 +100,6 @@ jobs:
           case "$RUNNER_OS" in
             Windows) (cd "publish/$RID" && 7z a -tzip "../../dist/$name.zip" QMM.exe > /dev/null) ;;
             Linux) (cd "publish/$RID" && chmod +x QMM && tar -czf "../../dist/$name.tar.gz" QMM) ;;
-            macOS) scripts/package-macos.sh "publish/$RID" "$VERSION" "$RID" dist ;;
           esac
           ls -l dist
 
@@ -127,7 +109,7 @@ jobs:
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update && sudo apt-get install -y squashfs-tools zstd; fi
           dotnet tool install -g vpk --version "$VPK_VERSION"
 
-      # Channel = RID, so the two macOS builds don't share a feed. No delta packages yet: every release is
+      # Channel = RID, so each OS has its own feed. No delta packages yet: every release is
       # self-contained and an update downloads the full package (see docs/spec.md, Release pipeline).
       - name: Velopack package
         shell: bash
@@ -151,17 +133,11 @@ jobs:
             Linux)
               tar -xzf "dist/QMM-$VERSION-$RID.tar.gz" -C "$target"
               exe="$target/QMM" ;;
-            macOS)
-              ditto -x -k "dist/QMM-$VERSION-$RID.zip" "$target"
-              codesign --verify --deep --strict --verbose=2 "$target/QMM.app"
-              plutil -p "$target/QMM.app/Contents/Info.plist"
-              test -f "$target/QMM.app/Contents/Resources/QMM.icns"
-              exe="$target/QMM.app/Contents/MacOS/QMM" ;;
           esac
           test -x "$exe"
           echo "exe=$exe" >> "$GITHUB_OUTPUT"
 
-      # The Velopack portable zip (Windows, macOS) or AppImage (Linux) runs the same smoke tests, so a package that
+      # The Velopack portable zip (Windows) or AppImage (Linux) runs the same smoke tests, so a package that
       # can't start, or a broken Velopack bootstrap in Main, fails the build.
       - name: Unpack the Velopack package
         id: unpack-velopack
@@ -178,10 +154,6 @@ jobs:
               cp "dist/$VELOPACK_ID-$RID.AppImage" "$target/QMM.AppImage"
               chmod +x "$target/QMM.AppImage"
               exe="$target/QMM.AppImage" ;;
-            macOS)
-              ditto -x -k "dist/$VELOPACK_ID-$RID-Portable.zip" "$target"
-              codesign --verify --deep --strict --verbose=2 "$target/QMM.app"
-              exe="$target/QMM.app/Contents/MacOS/QMM" ;;
           esac
           test -x "$exe"
           echo "exe=$exe" >> "$GITHUB_OUTPUT"

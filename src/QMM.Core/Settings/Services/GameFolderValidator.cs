@@ -6,7 +6,7 @@ namespace QMM.Core.Settings.Services;
 
 /// <summary>
 /// Game folder: holds <c>Quasimorph_Data</c> plus <c>Quasimorph.exe</c> (the GOG Windows build, also under Wine) or
-/// <c>Quasimorph.x86_64</c> (a native Linux build), or a <c>Quasimorph.app</c> bundle (macOS, unverified).
+/// <c>Quasimorph.x86_64</c> (a native Linux build).
 /// </summary>
 public sealed class GameFolderValidator(IFileSystem fileSystem) : FolderSettingValidatorBase(fileSystem)
 {
@@ -29,12 +29,11 @@ public sealed class GameFolderValidator(IFileSystem fileSystem) : FolderSettingV
             return failure;
         }
 
-        var hasWindowsOrLinuxBuild =
+        var hasGame =
             FileSystem.Directory.Exists(FileSystem.Path.Combine(folder!, "Quasimorph_Data"))
             && Executables.Any(name => FileSystem.File.Exists(FileSystem.Path.Combine(folder!, name)));
-        var hasMacBundle = FileSystem.Directory.Exists(FileSystem.Path.Combine(folder!, "Quasimorph.app"));
 
-        return hasWindowsOrLinuxBuild || hasMacBundle
+        return hasGame
             ? Valid()
             : Invalid($"{folder} doesn't contain Quasimorph.exe and Quasimorph_Data");
     }
