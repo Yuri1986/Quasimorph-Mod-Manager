@@ -13,7 +13,7 @@ on:
       - .github/workflows/release.yml
       - scripts/package-macos.sh
       - scripts/verify-release-assets.sh
-      - scripts/tests/**
+      - scripts/tests/verify-release-assets.test.sh
       - src/QMM.App/Packaging/**
   workflow_dispatch:
 
