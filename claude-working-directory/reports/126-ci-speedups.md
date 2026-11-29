@@ -5,7 +5,7 @@
 ## Result
 
 Linux PR tests run natively on `ubuntu-latest`; the Docker job moved to `linux-docker.yml` (nightly, on demand, and on
-PRs that change the image). All three OSes stay required; no test layer was dropped.
+PRs that change the image). Linux and Windows stay required (macOS was dropped from the product); no test layer was dropped.
 
 ## Timings (wall clock per job, from the GitHub API)
 
@@ -13,7 +13,7 @@ PRs that change the image). All three OSes stay required; no test layer was drop
 | --- | --- | --- | --- |
 | Linux | 6:04 (`ubuntu-latest (Docker)`) | 4:27 (`ubuntu-latest`) | WARM_LINUX |
 | Windows | 2:30 | 2:54 | WARM_WINDOWS |
-| macOS | 2:05 | 1:39 | WARM_MACOS |
+| macOS | 2:05 | 1:39 | — (removed from CI, PR #13) |
 | Whole PR run | ~6:05 | ~4:30 | WARM_TOTAL |
 
 Linux steps after the change (first run): apt packages 0:13, restore 0:16 (cold cache), build 0:40 (was 1:06 with
@@ -40,4 +40,4 @@ critical path.
 ## Ruleset
 
 The required Linux check is renamed from `ubuntu-latest (Docker)` to `ubuntu-latest`. The `main` ruleset needs
-`ubuntu-latest`, `windows-latest` and `macos-latest` (macOS until the macOS removal lands).
+`ubuntu-latest` and `windows-latest` (macOS is dropped from the product, PR #13).

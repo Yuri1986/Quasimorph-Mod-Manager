@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -50,7 +50,6 @@ jobs:
           path: |
             ~/.cache/ms-playwright
             ~/AppData/Local/ms-playwright
-            ~/Library/Caches/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('Directory.Packages.props') }}
 
       - name: Script tests

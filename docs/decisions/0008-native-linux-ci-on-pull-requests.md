@@ -24,18 +24,18 @@ GitHub Actions minutes, the Actions cache and public GHCR packages are free; the
 
 Option 1.
 
-- `ci.yml` has one matrix job (`ubuntu-latest`, `windows-latest`, `macos-latest`). Linux-only steps (apt packages,
+- `ci.yml` has one matrix job (`ubuntu-latest`, `windows-latest`; macOS was dropped from the product in PR #13). Linux-only steps (apt packages,
   format and cleanup checks, `xvfb-run`, Playwright `--with-deps`) carry `if: runner.os == 'Linux'`.
 - `linux-docker.yml` holds the unchanged Docker job ("Linux tests in Docker"). It runs nightly (called from
   `nightly.yml`, also selectable as `job: linux-docker` there), on demand, and on PRs that change `docker/**`,
   `scripts/test-linux.*`, `global.json` or the workflow itself. It is not a required check.
-- All three OSes stay required before a merge. No test layer is dropped: unit, integration, headless UI (with the Linux
+- Both OSes stay required before a merge. No test layer is dropped: unit, integration, headless UI (with the Linux
   goldens), WebScript and smoke tests run natively on Linux on every PR, and in Docker every night.
 
 ## Consequences
 
 - **Required check names change:** `ubuntu-latest (Docker)` no longer exists on PRs; the Linux check is now
-  `ubuntu-latest`. The `main` ruleset must list `ubuntu-latest`, `windows-latest` and `macos-latest`.
+  `ubuntu-latest`. The `main` ruleset must list `ubuntu-latest` and `windows-latest`.
 - The runner image's package set can drift from the Docker image's. The nightly Docker job catches a test that passes
   natively but fails in the image (or the other way round) within a day, and the Linux goldens are compared in both.
 - `apt-get update` on the runner occasionally takes longer when Ubuntu's mirrors are slow; that costs seconds to a

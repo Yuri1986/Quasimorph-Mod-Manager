@@ -182,7 +182,7 @@ All automated tests use TUnit, split into unit, integration and smoke projects, 
 
 ## Cross-platform testing
 
-Linux, macOS and Windows are tested on GitHub Actions runners, and all three must pass before a merge. Linux is also tested in Docker, locally and nightly.
+Every supported OS is tested on GitHub Actions runners, and all must pass before a merge. Linux is also tested in Docker, locally and nightly.
 
 - **Linux, with Docker:** `docker/linux-test.Dockerfile` based on the .NET 10 SDK image, adding Xvfb, WebKitGTK, and SteamCMD's 32-bit libraries (`lib32gcc-s1`). `docker compose run tests` runs unit, integration, headless UI and smoke tests on Linux. This works locally on Windows with Docker Desktop. CI runs the same tests in this image nightly and on pull requests that change it (`linux-docker.yml`).
 - **Linux on pull requests:** `ubuntu-latest`, natively, with the same packages the image adds (ADR 0008). It also runs the format and cleanup checks.
