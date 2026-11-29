@@ -18,10 +18,21 @@ public interface IWorkshopApiClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the children of a Workshop collection.
+    /// Gets the children of a Workshop collection. Same as <see cref="GetCollectionsAsync" /> with one ID.
     /// </summary>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
     Task<WorkshopApiResult<WorkshopCollectionLookup>> GetCollectionChildrenAsync(
         ulong id,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks Steam which of the given IDs are collections and gets their children, at most
+    /// <see cref="WorkshopApiOptions.MaxBatchSize" /> per call. Duplicate IDs are dropped; the lookups come back in
+    /// request order. An ID that isn't a collection comes back as <see cref="WorkshopCollectionStatus.NotACollection" />
+    /// or <see cref="WorkshopCollectionStatus.Unavailable" />.
+    /// </summary>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
+    Task<WorkshopApiResult<IReadOnlyList<WorkshopCollectionLookup>>> GetCollectionsAsync(
+        IEnumerable<ulong> ids,
         CancellationToken cancellationToken = default);
 }

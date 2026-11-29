@@ -1,0 +1,62 @@
+using Microsoft.Extensions.Logging;
+
+using QMM.Core.Queue.Abstractions;
+using QMM.Core.Queue.Models;
+using QMM.Core.WorkshopApi.Abstractions;
+using QMM.Core.WorkshopApi.Models;
+
+namespace QMM.Core.Queue.Services;
+
+/// <summary>
+/// <see cref="IWorkshopCollectionExpander" /> on <see cref="IWorkshopApiClient" />.
+/// </summary>
+public sealed class WorkshopCollectionExpander(
+    IWorkshopApiClient api,
+    ILogger<WorkshopCollectionExpander> logger) : IWorkshopCollectionExpander
+{
+    /// <inheritdoc />
+    public async Task<WorkshopCollectionExpansion> ExpandAsync(IReadOnlyList<ulong> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var distinct = ids.Distinct().ToList();
+        if (distinct.Count == 0)
+        {
+            return new WorkshopCollectionExpansion([], [], null);
+        }
+
+        var result = await api.GetCollectionsAsync(distinct, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            logger.LogWarning("Couldn't check whether {WorkshopIds} are collections: {Error}", distinct, result.Error.Message);
+            return new WorkshopCollectionExpansion(
+                distinct,
+                [],
+                $"Couldn't check with Steam whether the items are collections ({result.Error.Message}). A collection added now is queued as one item and its download fails.");
+        }
+
+        var items = new List<ulong>();
+        var collections = new List<WorkshopCollection>();
+        foreach (var lookup in result.Value)
+        {
+            if (lookup.Status == WorkshopCollectionStatus.Ok)
+            {
+                if (logger.IsEnabled(LogLevel.Debug))
+                {
+                    logger.LogDebug(
+                        "Workshop item {WorkshopId} is a collection of {ItemCount} items and {CollectionCount} collections",
+                        lookup.Id,
+                        lookup.ItemIds.Count,
+                        lookup.CollectionIds.Count);
+                }
+
+                collections.Add(new WorkshopCollection(lookup.Id, lookup.ItemIds, lookup.CollectionIds));
+            }
+            else
+            {
+                items.Add(lookup.Id);
+            }
+        }
+
+        return new WorkshopCollectionExpansion(items, collections, null);
+    }
+}

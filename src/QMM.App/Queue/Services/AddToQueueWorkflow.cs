@@ -1,10 +1,16 @@
+using System.Globalization;
+
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
+using QMM.App.Dialogs.ViewModels;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Queue.ViewModels;
+using QMM.Core.Library.Abstractions;
+using QMM.Core.Library.Models;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Models;
 using QMM.Core.Queue.Abstractions;
@@ -14,15 +20,18 @@ namespace QMM.App.Queue.Services;
 
 /// <summary>
 /// <see cref="IAddToQueueWorkflow" /> on the operation guard, <see cref="AddByIdViewModel" />,
-/// <see cref="IWorkshopQueueCandidateResolver" /> and <see cref="IDownloadQueue" />. Collection expansion (F13b) joins
-/// here, before the items are resolved.
+/// <see cref="IWorkshopCollectionExpander" />, <see cref="IWorkshopQueueCandidateResolver" /> and
+/// <see cref="IDownloadQueue" />. Collections are expanded first, with an "Add missing only" / "Add all" choice per
+/// collection, so only items reach the resolver and the queue.
 /// </summary>
 public sealed class AddToQueueWorkflow(
     IOperationGuard guard,
     IDialogService dialogs,
     IModInputClassifier classifier,
+    IWorkshopCollectionExpander expander,
     IWorkshopQueueCandidateResolver resolver,
     IDownloadQueue queue,
+    ILibraryLoader library,
     IOperationTracker tracker,
     ILogger<AddToQueueWorkflow> logger) : IAddToQueueWorkflow
 {
@@ -30,6 +39,31 @@ public sealed class AddToQueueWorkflow(
     /// The title of the dialog that lists what couldn't be queued.
     /// </summary>
     public const string NotAddedTitle = "Some items weren't added";
+
+    /// <summary>
+    /// The title of the choice shown for each collection.
+    /// </summary>
+    public const string CollectionTitle = "Add a Workshop collection";
+
+    /// <summary>
+    /// Queues the collection's items that aren't installed (the default button).
+    /// </summary>
+    public const string AddMissingButton = "Add missing only";
+
+    /// <summary>
+    /// Queues every item of the collection.
+    /// </summary>
+    public const string AddAllButton = "Add all";
+
+    /// <summary>
+    /// Queues nothing from the collection.
+    /// </summary>
+    public const string CancelButton = "Cancel";
+
+    /// <summary>
+    /// The reason given for a collection inside a collection; <c>{0}</c> is the outer collection's ID.
+    /// </summary>
+    public const string NestedCollectionReason = "is a collection inside collection {0}; add it on its own to queue its items";
 
     private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
 
@@ -58,24 +92,59 @@ public sealed class AddToQueueWorkflow(
         var notices = new List<string>();
         if (ids.Count > 0)
         {
-            using (tracker.Begin($"Adding {ids.Count} items to the download queue"))
+            using (tracker.Begin("Adding items to the download queue"))
             {
-                var candidates = await resolver.ResolveAsync(ids, cancellationToken);
-                rejected.AddRange(candidates.Rejected);
-                var result = await queue.AddAsync(candidates.Entries, cancellationToken);
-                if (result.Added.Count > 0)
+                var expansion = await expander.ExpandAsync(ids, cancellationToken);
+                var itemIds = new List<ulong>(expansion.ItemIds);
+                var collectionNotices = new List<string>();
+                if (expansion.Collections.Count > 0)
                 {
-                    notices.Add($"Added {result.Added.Count} to the queue: {Titles(result.Added)}.");
+                    var installed = await InstalledWorkshopIdsAsync(cancellationToken);
+                    foreach (var collection in expansion.Collections)
+                    {
+                        var chosen = await ChooseAsync(collection, installed);
+                        if (chosen is null)
+                        {
+                            collectionNotices.Add($"Collection {Id(collection.Id)} wasn't added.");
+                            continue;
+                        }
+
+                        itemIds.AddRange(chosen);
+                        rejected.AddRange(collection.NestedCollectionIds.Select(nested => new RejectedInput(
+                            Id(nested),
+                            string.Format(CultureInfo.InvariantCulture, NestedCollectionReason, Id(collection.Id)))));
+                        if (chosen.Count == 0)
+                        {
+                            collectionNotices.Add($"Every item of collection {Id(collection.Id)} is already installed.");
+                        }
+                    }
                 }
 
-                if (result.AlreadyQueued.Count > 0)
+                if (itemIds.Count > 0)
                 {
-                    notices.Add($"Already queued: {Titles(result.AlreadyQueued)}.");
+                    var candidates = await resolver.ResolveAsync(itemIds, cancellationToken);
+                    rejected.AddRange(candidates.Rejected);
+                    var result = await queue.AddAsync(candidates.Entries, cancellationToken);
+                    if (result.Added.Count > 0)
+                    {
+                        notices.Add($"Added {result.Added.Count} to the queue: {Titles(result.Added)}.");
+                    }
+
+                    if (result.AlreadyQueued.Count > 0)
+                    {
+                        notices.Add($"Already queued: {Titles(result.AlreadyQueued)}.");
+                    }
+
+                    if (candidates.Warning is not null)
+                    {
+                        notices.Add(candidates.Warning);
+                    }
                 }
 
-                if (candidates.Warning is not null)
+                notices.AddRange(collectionNotices);
+                if (expansion.Warning is not null)
                 {
-                    notices.Add(candidates.Warning);
+                    notices.Add(expansion.Warning);
                 }
             }
         }
@@ -98,4 +167,72 @@ public sealed class AddToQueueWorkflow(
 
     private static string Titles(IReadOnlyList<QueueEntry> entries) =>
         string.Join(", ", entries.Select(entry => entry.DisplayTitle));
+
+    private static string Id(ulong id) => id.ToString(CultureInfo.InvariantCulture);
+
+    private static string CollectionMessage(WorkshopCollection collection, int installedCount)
+    {
+        var count = collection.ItemIds.Count;
+        var message = $"Workshop item {Id(collection.Id)} is a collection of {count} {(count == 1 ? "item" : "items")}. "
+            + (installedCount == 0
+                ? "None of them is installed yet."
+                : installedCount == count
+                ? "All of them are already installed."
+                : $"{installedCount} of them {(installedCount == 1 ? "is" : "are")} already installed.");
+        var nested = collection.NestedCollectionIds.Count;
+        if (nested > 0)
+        {
+            message += Paragraph + (nested == 1
+                ? "It also holds 1 collection, which isn't added. Add it on its own to queue its items."
+                : $"It also holds {nested} collections, which aren't added. Add them on their own to queue their items.");
+        }
+
+        return message;
+    }
+
+    /// <returns>The items to queue, or <see langword="null" /> when the user cancelled.</returns>
+    private async Task<IReadOnlyList<ulong>?> ChooseAsync(WorkshopCollection collection, IReadOnlySet<ulong> installed)
+    {
+        var installedCount = collection.ItemIds.Count(installed.Contains);
+        var clicked = await dialogs.ShowDialogAsync(new MessageDialogViewModel(
+            DialogKind.Question,
+            CollectionTitle,
+            CollectionMessage(collection, installedCount),
+            [AddMissingButton, AddAllButton, CancelButton]));
+        IReadOnlyList<ulong>? chosen = clicked switch
+        {
+            AddAllButton => collection.ItemIds,
+            AddMissingButton => [.. collection.ItemIds.Where(id => !installed.Contains(id))],
+            _ => null,
+        };
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
+                "Collection {WorkshopId}: {Choice}, {ItemCount} of {CollectionSize} items",
+                collection.Id,
+                clicked ?? CancelButton,
+                chosen?.Count ?? 0,
+                collection.ItemIds.Count);
+        }
+
+        return chosen;
+    }
+
+    private async Task<IReadOnlySet<ulong>> InstalledWorkshopIdsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var snapshot = await library.LoadAsync(cancellationToken);
+            return snapshot.Mods
+                .Select(mod => mod.Source)
+                .OfType<WorkshopModSource>()
+                .Select(source => source.WorkshopId)
+                .ToHashSet();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(exception, "Couldn't scan the mods folder to find the installed items of a collection");
+            return new HashSet<ulong>();
+        }
+    }
 }
