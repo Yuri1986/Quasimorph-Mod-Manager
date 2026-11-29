@@ -56,5 +56,6 @@ public static class CompositionRoot
         services.AddQmmDialogs();
         services.AddQmmAppShell(options, lifetime);
         services.AddQmmOperationGuard();
+        services.AddQmmLibraryView();
     }
 }

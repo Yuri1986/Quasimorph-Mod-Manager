@@ -1,8 +1,10 @@
+using QMM.App.Library.ViewModels;
+
 namespace QMM.App.Shell.ViewModels;
 
 /// <summary>
-/// View model for the main window: the menus, the setup banner, the status bar and the log pane. The library (F14)
-/// and the download queue (F13) add their view models here.
+/// View model for the main window: the menus, the setup banner, the status bar, the log pane and the library. The
+/// download queue (F13) adds its view model here.
 /// </summary>
 public sealed class MainWindowViewModel(
     FileMenuViewModel fileMenu,
@@ -11,7 +13,8 @@ public sealed class MainWindowViewModel(
     HelpMenuViewModel helpMenu,
     SetupBannerViewModel setupBanner,
     StatusBarViewModel statusBar,
-    LogPaneViewModel logPane)
+    LogPaneViewModel logPane,
+    LibraryViewModel library)
 {
     /// <summary>
     /// The window title.
@@ -52,4 +55,9 @@ public sealed class MainWindowViewModel(
     /// The log pane.
     /// </summary>
     public LogPaneViewModel LogPane { get; } = logPane;
+
+    /// <summary>
+    /// The library list and the Problems panel.
+    /// </summary>
+    public LibraryViewModel Library { get; } = library;
 }

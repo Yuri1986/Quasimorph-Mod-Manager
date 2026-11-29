@@ -57,7 +57,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | F11 | SteamCMD | F08 | M | 1 (bootstrap), 4, 15 (hint) | ☐ |
 | F12 | Steam Web API client | F01 | S | — | ☑ |
 | F13 | Download queue, Add by ID/URL, collections | F10, F11, F12 | L | 5, 6, 14 | ☐ |
-| F14 | Library view and Problems panel | F07, F09 | M | 1, 6 | ☐ |
+| F14 | Library view and Problems panel | F07, F09, F10 | M | 1, 6 | ☑ |
 | F15 | Enable/disable, load order, auto-sort, load failures | F10, F14 | M | 2, 8, 9 | ☐ |
 | F16 | Archive and folder import | F10 | M | 21–24 | ☐ |
 | F17 | GitHub source | F13, F16 | L | 25–28 (install part) | ☐ |

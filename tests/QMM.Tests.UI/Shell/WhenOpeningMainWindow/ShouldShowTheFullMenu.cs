@@ -80,17 +80,20 @@ public class ShouldShowTheFullMenu(HeadlessSession session)
     {
         var stubs = (await ReadItems()).Where(i => i.IsStub).ToList();
 
-        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 1);
+        // Every item but Exit and Refresh.
+        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 2);
         await Assert.That(stubs.Where(i => i.IsEnabled).Select(i => i.AutomationId)).IsEmpty();
         await Assert.That(stubs.Where(i => i.ToolTip != i.StubToolTip).Select(i => i.AutomationId)).IsEmpty();
     }
 
     [Test]
-    public async Task WithExitEnabled()
+    [Arguments("Menu.File.Exit")]
+    [Arguments("Menu.Mods.Refresh")]
+    public async Task WithImplementedItemsEnabled(string automationId)
     {
-        var exit = (await ReadItems()).Single(i => i.AutomationId == "Menu.File.Exit");
+        var item = (await ReadItems()).Single(i => i.AutomationId == automationId);
 
-        await Assert.That(exit.IsEnabled).IsTrue();
-        await Assert.That(exit.IsStub).IsFalse();
+        await Assert.That(item.IsEnabled).IsTrue();
+        await Assert.That(item.IsStub).IsFalse();
     }
 }

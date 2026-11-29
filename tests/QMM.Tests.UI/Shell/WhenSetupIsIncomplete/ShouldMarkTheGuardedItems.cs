@@ -54,7 +54,7 @@ public class ShouldMarkTheGuardedItems(HeadlessSession session)
 
         var refresh = items["Menu.Mods.Refresh"];
         await Assert.That(refresh.WarningVisible).IsFalse();
-        await Assert.That(refresh.ToolTip).IsEqualTo("Coming in F14");
+        await Assert.That(refresh.ToolTip).IsEqualTo("Scan the mods folder again");
     }
 
     [Test]

@@ -205,6 +205,9 @@ The main window lists every folder in the mods folder with its source, status an
   - a mod that loads before one of its dependencies
   - a folder with no manifest, or an invalid one
   - load failures from `Player.log`
+- **Refresh** (Mods → Refresh) runs the Scan operation through the guard. The **startup scan** runs once the main window opens and is skipped silently when Scan's settings are invalid, because the setup banner already says why.
+- Enabled state and load position come from `modprefs.json`. When it can't be read (game data folder not set, or the file is invalid) they show as unknown ("—"), the scan still lists every folder, and an invalid file is logged as a warning.
+- **Keep one:** a duplicate shows one "Keep \<folder>" button per copy. It removes the other copies one at a time through Remove (guard and confirmation included), then scans again.
 
 ## Adding mods
 

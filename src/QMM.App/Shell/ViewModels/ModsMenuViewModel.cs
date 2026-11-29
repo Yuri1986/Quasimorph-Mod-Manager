@@ -1,5 +1,6 @@
 using System.Windows.Input;
 
+using QMM.App.Library.ViewModels;
 using QMM.App.Operations.ViewModels;
 using QMM.App.Shell.Models;
 using QMM.Core.Operations.Models;
@@ -9,7 +10,7 @@ namespace QMM.App.Shell.ViewModels;
 /// <summary>
 /// The Mods menu's commands, and the ⚠ marker of each item that runs a guarded operation.
 /// </summary>
-public sealed class ModsMenuViewModel(OperationMarkersViewModel markers)
+public sealed class ModsMenuViewModel(OperationMarkersViewModel markers, LibraryViewModel library)
 {
     /// <summary>
     /// Mods → Add by ID/URL.
@@ -62,9 +63,9 @@ public sealed class ModsMenuViewModel(OperationMarkersViewModel markers)
     public ICommand CleanUpModListCommand { get; } = new UnavailableCommand("F15");
 
     /// <summary>
-    /// Mods → Refresh.
+    /// Mods → Refresh: scans the mods folder again (guarded).
     /// </summary>
-    public ICommand RefreshCommand { get; } = new UnavailableCommand("F14");
+    public ICommand RefreshCommand { get; } = library.RefreshCommand;
 
     /// <summary>
     /// The marker of <see cref="AddByIdCommand" />.

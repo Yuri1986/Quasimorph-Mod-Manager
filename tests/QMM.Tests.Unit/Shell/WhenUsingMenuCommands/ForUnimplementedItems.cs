@@ -21,7 +21,7 @@ public partial class ForUnimplementedItems
     {
         var stubs = AllMenuCommands().OfType<UnavailableCommand>().ToList();
 
-        await Assert.That(stubs.Count).IsEqualTo(19);
+        await Assert.That(stubs.Count).IsEqualTo(18);
         await Assert.That(stubs.All(command => !command.CanExecute(null))).IsTrue();
     }
 
@@ -35,12 +35,12 @@ public partial class ForUnimplementedItems
     }
 
     [Test]
-    public async Task OnlyExitIsAvailable()
+    public async Task OnlyExitAndRefreshAreAvailable()
     {
         var available = AllMenuCommands().Where(command => command is not UnavailableCommand).ToList();
 
-        await Assert.That(available.Count).IsEqualTo(1);
-        await Assert.That(available[0].CanExecute(null)).IsTrue();
+        await Assert.That(available.Count).IsEqualTo(2);
+        await Assert.That(available.All(command => command.CanExecute(null))).IsTrue();
     }
 
     [System.Text.RegularExpressions.GeneratedRegex("^Coming in F\\d\\d$")]

@@ -7,7 +7,8 @@ namespace QMM.Core;
 
 /// <summary>
 /// Registers the library core (F09): manifest parser, source detection, state store, scanner, sanitizer and problem
-/// detector. Needs <c>AddQmmCore()</c>, <c>AddQmmAppData()</c> and an <c>IFileSystem</c>.
+/// detector; and the library loader and status resolver (F14). Needs <c>AddQmmCore()</c>, <c>AddQmmAppData()</c>,
+/// <c>AddQmmSettings()</c>, the modprefs store and an <c>IFileSystem</c>.
 /// </summary>
 public static class LibraryServiceCollectionExtensions
 {
@@ -21,6 +22,8 @@ public static class LibraryServiceCollectionExtensions
         services.AddTransient<IFolderNameSanitizer, FolderNameSanitizer>();
         services.AddTransient<IModProblemDetector, ModProblemDetector>();
         services.AddTransient<IModScanner, ModScanner>();
+        services.AddTransient<IModStatusResolver, ModStatusResolver>();
+        services.AddTransient<ILibraryLoader, LibraryLoader>();
         // Singleton: it owns the lock that serializes state.json updates (a disposable).
         services.AddSingleton<IModStateStore, ModStateStore>();
         return services;
