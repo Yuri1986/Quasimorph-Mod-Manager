@@ -22,7 +22,7 @@ Plan: `plans/117-github-source.md`. Test repository for spec test 25: `NBKRedSpy
   `owner/repo · tag · asset`; "Open page" opens the release page in the system browser (Workshop items keep F19's
   in-app browser). Settings window: masked box with "Set token" / "Clear token" (act at once).
 
-## Decisions worth a look (not yet confirmed by Jerzy)
+## Decisions (confirmed by Jerzy, 2026-11-30: keep all as recommended)
 
 1. **Asset chosen at add time**, not at download time, so the queue row can show the asset name and the question is
    asked once. The runner asks again only when the pattern stops matching exactly one file.
