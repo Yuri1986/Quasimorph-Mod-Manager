@@ -15,12 +15,11 @@ make_release() {
   local dir="$root/$1"
   mkdir -p "$dir"
   local id=QuasimorphModManager name
-  for name in "QMM-$version-win-x64.zip" "QMM-$version-linux-x64.tar.gz" "QMM-$version-osx-arm64.zip" \
-    "QMM-$version-osx-x64.zip" "$id-win-x64-Setup.exe" "$id-win-x64-Portable.zip" "$id-linux-x64.AppImage" \
-    "$id-osx-arm64-Portable.zip" "$id-osx-x64-Portable.zip"; do
+  for name in "QMM-$version-win-x64.zip" "QMM-$version-linux-x64.tar.gz" "$id-win-x64-Setup.exe" \
+    "$id-win-x64-Portable.zip" "$id-linux-x64.AppImage"; do
     echo "content of $name" > "$dir/$name"
   done
-  for rid in win-x64 linux-x64 osx-arm64 osx-x64; do
+  for rid in win-x64 linux-x64; do
     for name in "$id-$version-$rid-full.nupkg" "releases.$rid.json" "assets.$rid.json" "RELEASES-$rid"; do
       echo "content of $name" > "$dir/$name"
     done
@@ -44,16 +43,20 @@ expect() {
 expect pass "complete release" "$(make_release complete)"
 
 dir="$(make_release missing-asset)"
-rm "$dir/QMM-$version-osx-x64.zip"
+rm "$dir/QMM-$version-linux-x64.tar.gz"
 expect fail "missing asset" "$dir"
 
 dir="$(make_release missing-velopack-asset)"
-rm "$dir/releases.osx-arm64.json"
+rm "$dir/releases.linux-x64.json"
 expect fail "missing Velopack asset" "$dir"
 
 dir="$(make_release missing-velopack-installer)"
 rm "$dir/QuasimorphModManager-win-x64-Setup.exe"
 expect fail "missing Velopack installer" "$dir"
+
+dir="$(make_release stray-macos-asset)"
+echo "content" > "$dir/QMM-$version-osx-arm64.zip"
+expect fail "macOS asset (macOS isn't shipped)" "$dir"
 
 dir="$(make_release extra-file)"
 echo extra > "$dir/notes.txt"
@@ -78,7 +81,7 @@ echo tampered >> "$dir/QMM-$version-linux-x64.tar.gz"
 expect fail "tampered asset" "$dir"
 
 dir="$(make_release incomplete-sums)"
-sed -i.bak '/QMM-.*osx-arm64/d' "$dir/SHA256SUMS.txt" && rm "$dir/SHA256SUMS.txt.bak"
+sed -i.bak '/QMM-.*win-x64/d' "$dir/SHA256SUMS.txt" && rm "$dir/SHA256SUMS.txt.bak"
 expect fail "asset missing from SHA256SUMS.txt" "$dir"
 
 if [ "$failures" -ne 0 ]; then

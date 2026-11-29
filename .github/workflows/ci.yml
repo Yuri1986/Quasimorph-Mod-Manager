@@ -20,7 +20,7 @@ env:
   TEST_TIMEOUT: "10m"
 
 jobs:
-  # One job per OS, all three required before a merge. Linux runs natively on the runner (ADR 0008); the Docker
+  # One job per OS, both required before a merge (macOS isn't a target, ADR 0009). Linux runs natively on the runner (ADR 0008); the Docker
   # image (docker/linux-test.Dockerfile) is checked by linux-docker.yml nightly and on PRs that change it.
   test:
     name: ${{ matrix.os }}

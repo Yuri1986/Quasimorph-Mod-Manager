@@ -24,7 +24,7 @@ GitHub Actions minutes, the Actions cache and public GHCR packages are free; the
 
 Option 1.
 
-- `ci.yml` has one matrix job (`ubuntu-latest`, `windows-latest`; macOS was dropped from the product in PR #13). Linux-only steps (apt packages,
+- `ci.yml` has one matrix job (`ubuntu-latest`, `windows-latest`; macOS isn't a target, ADR 0009). Linux-only steps (apt packages,
   format and cleanup checks, `xvfb-run`, Playwright `--with-deps`) carry `if: runner.os == 'Linux'`.
 - `linux-docker.yml` holds the unchanged Docker job ("Linux tests in Docker"). It runs nightly (called from
   `nightly.yml`, also selectable as `job: linux-docker` there), on demand, and on PRs that change `docker/**`,

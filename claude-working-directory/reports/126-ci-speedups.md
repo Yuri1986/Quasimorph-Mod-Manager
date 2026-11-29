@@ -41,4 +41,4 @@ critical path.
 ## Ruleset
 
 The required Linux check is renamed from `ubuntu-latest (Docker)` to `ubuntu-latest`. The `main` ruleset needs
-`ubuntu-latest` and `windows-latest` (macOS is dropped from the product, PR #13).
+`ubuntu-latest` and `windows-latest` (macOS isn't a target, ADR 0009).

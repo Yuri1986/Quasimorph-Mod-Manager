@@ -21,7 +21,7 @@ namespace QMM.Tests.Integration.SteamCmd.WhenBootstrappingAndDownloading;
 /// <summary>
 /// The real services on a temp folder: the archive (served by a stub) holds a shell script standing in for SteamCMD,
 /// so extraction, the execute bit and the process run are all real. Windows runs <c>steamcmd.exe</c>, which a script
-/// can't stand in for, so these run on Linux and macOS.
+/// can't stand in for, so these run on Linux.
 /// </summary>
 [ExcludeOn(OS.Windows)]
 [UnsupportedOSPlatform("windows")]
@@ -109,7 +109,6 @@ public sealed class ForFakeSteamCmdScript : IDisposable
 
         await Assert.That(result.Problem).IsNull();
         await Assert.That(result.Items.All(item => item.IsSuccess)).IsTrue();
-        // The script reports its physical working folder: on macOS the temp folder /var/... is /private/var/....
         await Assert.That(result.Items[1].Path).EndsWith("/steamapps/workshop/content/2059170/42");
         await Assert.That(Directory.Exists(result.Items[1].Path)).IsTrue();
         await Assert.That(Directory.Exists(Path.Combine(SteamCmdFolder, "steamapps", "workshop", "content", "2059170", "42")))

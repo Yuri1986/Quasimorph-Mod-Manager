@@ -3,7 +3,7 @@
 > **Work in progress.** QMM is in early development and not usable yet: there is no release, and the app only opens
 > an empty window. Expect breaking changes.
 
-QMM is a cross-platform (Windows, Linux, macOS) desktop app that installs and updates
+QMM is a cross-platform (Windows, Linux) desktop app that installs and updates
 [Quasimorph](https://store.steampowered.com/app/2059170/Quasimorph/) mods from the Steam Workshop (through SteamCMD),
 from GitHub releases and from local archives, for non-Steam (GOG) copies of the game.
 

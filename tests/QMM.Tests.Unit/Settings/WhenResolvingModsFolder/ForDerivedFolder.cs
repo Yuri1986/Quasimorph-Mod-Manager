@@ -21,7 +21,7 @@ public class ForDerivedFolder : SettingsTestBase
 
         var resolved = new ModsFolderResolver(FileSystem).Resolve(new QmmSettings { GameFolder = game });
 
-        // On a case-insensitive file system (Windows, macOS) "<game>/mods" already is that folder.
+        // On a case-insensitive file system (Windows) "<game>/mods" already is that folder.
         await Assert.That(FileSystem.Directory.Exists(resolved)).IsTrue();
         await Assert.That(string.Equals(resolved, mods, StringComparison.OrdinalIgnoreCase)).IsTrue();
     }

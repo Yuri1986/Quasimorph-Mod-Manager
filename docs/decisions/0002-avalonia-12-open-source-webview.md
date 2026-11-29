@@ -1,7 +1,7 @@
 # 0002 — Avalonia 12 with its open-source WebView
 
 - Date: 2026-11-29
-- Status: accepted
+- Status: accepted; macOS parts superseded by ADR 0009 (macOS dropped)
 
 ## Context
 

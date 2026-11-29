@@ -34,7 +34,7 @@ public sealed class QmmSettings
     public IReadOnlyList<string> GameProcessNames { get; set; } = [];
 
     /// <summary>
-    /// The command "Launch game" runs. Empty means the game executable on Windows and macOS.
+    /// The command "Launch game" runs. Empty means the game executable on Windows, or the native build on Linux.
     /// </summary>
     public string? LaunchCommand { get; set; }
 
