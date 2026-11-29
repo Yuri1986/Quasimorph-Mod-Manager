@@ -109,8 +109,10 @@ public sealed class ForFakeSteamCmdScript : IDisposable
 
         await Assert.That(result.Problem).IsNull();
         await Assert.That(result.Items.All(item => item.IsSuccess)).IsTrue();
-        var expected = Path.Combine(SteamCmdFolder, "steamapps", "workshop", "content", "2059170", "42");
-        await Assert.That(Path.GetFullPath(result.Items[1].Path!)).IsEqualTo(Path.GetFullPath(expected));
+        // The script reports its physical working folder: on macOS the temp folder /var/... is /private/var/....
+        await Assert.That(result.Items[1].Path).EndsWith("/steamapps/workshop/content/2059170/42");
         await Assert.That(Directory.Exists(result.Items[1].Path)).IsTrue();
+        await Assert.That(Directory.Exists(Path.Combine(SteamCmdFolder, "steamapps", "workshop", "content", "2059170", "42")))
+            .IsTrue();
     }
 }
