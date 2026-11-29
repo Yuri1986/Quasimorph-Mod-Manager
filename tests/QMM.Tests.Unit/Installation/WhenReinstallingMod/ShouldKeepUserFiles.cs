@@ -24,6 +24,20 @@ public class ShouldKeepUserFiles : InstallTestBase
     }
 
     [Test]
+    public async Task FilesThatArentConfigLike_AreNotBroughtBack()
+    {
+        var first = await Pipeline.Installer.InstallAsync(Stage("1.0"));
+        FileSystem.File.WriteAllText(ModFile(first.Folder, "OldHelper.dll"), "old");
+        FileSystem.File.WriteAllText(ModFile(first.Folder, "Settings.JSON"), "{}");
+
+        var second = await Pipeline.Installer.InstallAsync(Stage("2.0"));
+
+        await Assert.That(FileSystem.File.Exists(ModFile(second.Folder, "OldHelper.dll"))).IsFalse();
+        await Assert.That(FileSystem.File.Exists(ModFile(second.Folder, "Settings.JSON"))).IsTrue();
+        await Assert.That(second.RestoredUserFiles).IsEquivalentTo(["Settings.JSON"]);
+    }
+
+    [Test]
     public async Task NoSwapFoldersAreLeftBehind()
     {
         await Pipeline.Installer.InstallAsync(Stage("1.0"));
