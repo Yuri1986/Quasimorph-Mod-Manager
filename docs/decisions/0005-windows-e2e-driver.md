@@ -38,8 +38,13 @@ Result: green on the first run (nightly workflow, `workflow_dispatch`, run 46285
 
 ## Consequences
 
-- Avalonia's popups (menus) are reachable from the app session without a desktop-root session, as far as this spike
-  shows. Dialog windows, the native web view (WebView2) and drag-and-drop are untested; F24 finds out.
+- Avalonia's popups (menus) are reachable from the app session without a desktop-root session. F24 (run
+  46324500093) showed the same for owned windows: the first-run wizard, message dialogs, the Add by ID dialog and the
+  Workshop browser window with WebView2 (driven through its own toolbar, not the page). Text boxes take `SendKeys`,
+  W3C key actions (Enter, Delete) reach the focused control, and an offset click selects a list row. Drag-and-drop is
+  still untested.
+- UI Automation exposes list items, not the `Grid` inside an item template, so a row's `AutomationId` must sit on its
+  `ListBoxItem` (set through a `ListBox.Styles` setter) for Appium to find it.
 - Tests must stay `[Explicit]`, `[Category("E2E")]` and `[RunOn(OS.Windows)]` until macOS is added.
 - **macOS (Mac2 driver) wasn't tried** (optional in the F23 brief). The E2E job now runs on Windows only; the old
   placeholder ran on macOS too. F24 decides whether to add the Mac2 check.
