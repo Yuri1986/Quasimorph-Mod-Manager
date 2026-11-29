@@ -22,4 +22,9 @@ public interface IModRowActions
     /// Moves the mod one place later in the load order.
     /// </summary>
     Task MoveDownAsync(ModRowViewModel row);
+
+    /// <summary>
+    /// Removes the mod (guarded and confirmed), then scans again.
+    /// </summary>
+    Task RemoveAsync(ModRowViewModel row);
 }
