@@ -6,13 +6,14 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Settings.Services;
 using QMM.App.Settings.ViewModels;
+using QMM.App.SteamCmd.ViewModels;
 using QMM.Core.Settings.Models;
 
 namespace QMM.App.Setup.ViewModels;
 
 /// <summary>
 /// The first-run wizard: detected values for the game, mods, game data and SteamCMD folders with ✓/⚠/✗, pickers and
-/// "Detect again". "Finish" needs the first three valid; both "Finish" and "Skip for now" save every valid value. Its
+/// "Detect again", and "Download SteamCMD". "Finish" needs the first three valid; both "Finish" and "Skip for now" save every valid value. Its
 /// result is <see langword="true" /> after "Finish".
 /// </summary>
 public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
@@ -22,12 +23,18 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     /// <summary>
     /// Creates the wizard from the effective settings. Call <see cref="DetectAsync" /> before showing it.
     /// </summary>
-    public FirstRunWizardViewModel(SettingsFormServices services, ILogger<FirstRunWizardViewModel> logger)
+    public FirstRunWizardViewModel(
+        SettingsFormServices services,
+        SteamCmdDownloadViewModel steamCmdDownload,
+        ILogger<FirstRunWizardViewModel> logger)
         : base(
             services?.Editors.CreateWizardEditors() ?? throw new ArgumentNullException(nameof(services)),
             services,
             logger)
     {
+        ArgumentNullException.ThrowIfNull(steamCmdDownload);
+        SteamCmdDownload = steamCmdDownload;
+        AttachSteamCmdDownload(steamCmdDownload);
         _finishCommand = new AsyncRelayCommand(() => SaveAndCloseAsync(true), () => CanFinish);
         SkipCommand = new AsyncRelayCommand(() => SaveAndCloseAsync(false));
     }
@@ -51,9 +58,14 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     public FolderSettingViewModel GameDataFolder => Folder(SettingKey.GameDataFolder);
 
     /// <summary>
-    /// The SteamCMD folder. Downloading SteamCMD from the wizard comes with F11.
+    /// The SteamCMD folder.
     /// </summary>
     public FolderSettingViewModel SteamCmdFolder => Folder(SettingKey.SteamCmdFolder);
+
+    /// <summary>
+    /// "Download SteamCMD" into the SteamCMD folder.
+    /// </summary>
+    public SteamCmdDownloadViewModel SteamCmdDownload { get; }
 
     /// <summary>
     /// Whether the game, mods and game data folders are valid, so "Finish" is enabled.

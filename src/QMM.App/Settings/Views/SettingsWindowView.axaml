@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Settings.ViewModels"
              xmlns:views="using:QMM.App.Settings.Views"
+             xmlns:steamcmd="using:QMM.App.SteamCmd.Views"
              x:Class="QMM.App.Settings.Views.SettingsWindowView"
              x:DataType="vm:SettingsWindowViewModel"
              AutomationProperties.AutomationId="SettingsWindow">
@@ -43,6 +44,8 @@
         <ScrollViewer MaxHeight="480" AutomationProperties.AutomationId="Settings.Scroll">
             <StackPanel Margin="0,0,16,0">
                 <ItemsControl ItemsSource="{Binding Editors}" AutomationProperties.AutomationId="Settings.Editors" />
+                <TextBlock Text="SteamCMD" FontWeight="SemiBold" Margin="0,0,0,4" />
+                <steamcmd:SteamCmdDownloadView DataContext="{Binding SteamCmdDownload}" />
                 <StackPanel Spacing="4" Margin="0,0,0,10" AutomationProperties.AutomationId="Setting.GitHubToken">
                     <TextBlock Text="GitHub token" FontWeight="SemiBold" />
                     <TextBlock Margin="24,0,0,0" Text="{Binding GitHubTokenStatus}"

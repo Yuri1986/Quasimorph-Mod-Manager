@@ -7,13 +7,14 @@ using Microsoft.Extensions.Logging;
 using QMM.App.Game.Abstractions;
 using QMM.App.Settings.Models;
 using QMM.App.Settings.Services;
+using QMM.App.SteamCmd.ViewModels;
 using QMM.Core.Settings.Abstractions;
 
 namespace QMM.App.Settings.ViewModels;
 
 /// <summary>
-/// The Settings window: every setting with live validation, Save and Cancel, "Run first-run wizard", and the Game
-/// actions (which use the saved settings).
+/// The Settings window: every setting with live validation, Save and Cancel, "Run first-run wizard", "Download
+/// SteamCMD", and the Game actions (which use the saved settings).
 /// </summary>
 public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWindowResult>
 {
@@ -27,11 +28,16 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
         SettingsFormServices services,
         IGameActions game,
         IGitHubTokenStatus gitHubToken,
+        SteamCmdDownloadViewModel steamCmdDownload,
         ILogger<SettingsWindowViewModel> logger)
         : base(services?.Editors.CreateAll() ?? throw new ArgumentNullException(nameof(services)), services, logger)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(gitHubToken);
+        ArgumentNullException.ThrowIfNull(steamCmdDownload);
+
+        SteamCmdDownload = steamCmdDownload;
+        AttachSteamCmdDownload(steamCmdDownload);
 
         GitHubTokenStatus = gitHubToken.IsSet ? "Set" : "Not set";
         _saveCommand = new AsyncRelayCommand(() => SaveAndCloseAsync(SettingsWindowResult.Saved), () => CanSave);
@@ -51,6 +57,11 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     /// "Set" or "Not set": the token is kept in protected storage, never shown.
     /// </summary>
     public string GitHubTokenStatus { get; }
+
+    /// <summary>
+    /// "Download SteamCMD" into the folder in the SteamCMD box.
+    /// </summary>
+    public SteamCmdDownloadViewModel SteamCmdDownload { get; }
 
     /// <summary>
     /// Saves the changes and closes the window.
