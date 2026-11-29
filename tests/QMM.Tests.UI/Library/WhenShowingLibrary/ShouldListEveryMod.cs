@@ -37,7 +37,11 @@ public class ShouldListEveryMod(HeadlessSession session)
                 .Where(item => item.Id?.StartsWith("Library.Mod.", StringComparison.Ordinal) == true)
                 .ToDictionary(
                     item => item.Id!,
-                    item => item.Grid.Children.OfType<TextBlock>().Select(text => text.Text ?? string.Empty).ToList());
+                    item => item.Grid.GetVisualDescendants()
+                        .OfType<TextBlock>()
+                        .Where(text => text.Classes.Contains("cell") && text.IsVisible)
+                        .Select(text => text.Text ?? string.Empty)
+                        .ToList());
             window.Close();
             return result;
         });
