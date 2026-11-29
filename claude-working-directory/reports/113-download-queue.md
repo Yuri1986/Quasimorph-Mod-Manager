@@ -45,4 +45,4 @@ temp folder), 3 headless UI (panel badges, empty state, Add by ID dialog). `dotn
 
 - A real SteamCMD download and the in-game part of spec test 5 (needs Jerzy's machine or the nightly Live job; no Live
   test was added because SteamCMD's CDN is blocked in this container).
-- Windows and macOS goldens don't exist yet, as before; CI runs those layers there.
+- Windows goldens don't exist yet, as before; CI runs that layer there.
