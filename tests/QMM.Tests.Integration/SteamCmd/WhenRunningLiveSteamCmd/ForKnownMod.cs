@@ -52,9 +52,22 @@ public sealed class ForKnownMod : IDisposable
 
         await Assert.That(download.Problem).IsNull();
         var item = download.Items.Single();
-        await Assert.That(item.Error).IsNull();
+        await Assert.That(item.Error).IsNull().Because(ReadSteamCmdLogs(folder));
         await Assert.That(Directory.Exists(item.Path)).IsTrue();
         await Assert.That(Directory.EnumerateFiles(item.Path!, "modmanifest.json", SearchOption.AllDirectories)).IsNotEmpty();
+    }
+
+    /// <summary>
+    /// SteamCMD's own logs, which say why a download failed in more detail than its console output.
+    /// </summary>
+    private static string ReadSteamCmdLogs(string folder)
+    {
+        var logs = Path.Combine(folder, "logs");
+        return Directory.Exists(logs)
+            ? string.Join(
+                Environment.NewLine,
+                Directory.EnumerateFiles(logs).Select(file => $"--- {Path.GetFileName(file)}{Environment.NewLine}{File.ReadAllText(file)}"))
+            : "SteamCMD wrote no logs.";
     }
 
     private static ServiceProvider BuildServices(string folder)
