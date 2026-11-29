@@ -14,6 +14,7 @@ namespace QMM.Core.WorkshopBrowser.Services;
 public sealed class WorkshopPageMessageParser : IWorkshopPageMessageParser
 {
     private const int MaxBodyLength = 64 * 1024;
+    private const int MaxRequiredItems = 200;
 
     private readonly Regex _id = new("^[0-9]{6,12}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
@@ -54,24 +55,50 @@ public sealed class WorkshopPageMessageParser : IWorkshopPageMessageParser
     private WorkshopPageMessage? Read(JsonElement root)
     {
         var type = String(root, "type");
-        if (string.IsNullOrEmpty(type))
+        return string.IsNullOrEmpty(type)
+            ? null
+            : new WorkshopPageMessage(
+            type,
+            ReadId(root.TryGetProperty("id", out var id) ? id : default),
+            String(root, "title"),
+            WebUri(String(root, "url")),
+            ReadRequiredItems(root));
+    }
+
+    private ulong? ReadId(JsonElement value)
+    {
+        var text = value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString(),
+            JsonValueKind.Number => value.GetRawText(),
+            _ => null,
+        };
+        return text is not null
+            && _id.IsMatch(text)
+            && ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : null;
+    }
+
+    // "required": [{id, title}] or ["<id>"]; entries without a valid ID are dropped, and each ID is kept once.
+    private List<WorkshopRequiredItem>? ReadRequiredItems(JsonElement root)
+    {
+        if (!root.TryGetProperty("required", out var list) || list.ValueKind != JsonValueKind.Array)
         {
             return null;
         }
 
-        var idText = root.TryGetProperty("id", out var idValue)
-            ? idValue.ValueKind switch
+        var items = new List<WorkshopRequiredItem>();
+        foreach (var entry in list.EnumerateArray().Take(MaxRequiredItems))
+        {
+            var isObject = entry.ValueKind == JsonValueKind.Object;
+            var id = ReadId(isObject ? (entry.TryGetProperty("id", out var value) ? value : default) : entry);
+            if (id is { } valid && items.TrueForAll(item => item.Id != valid))
             {
-                JsonValueKind.String => idValue.GetString(),
-                JsonValueKind.Number => idValue.GetRawText(),
-                _ => null,
+                items.Add(new WorkshopRequiredItem(valid, (isObject ? String(entry, "title") : null) ?? string.Empty));
             }
-            : null;
-        ulong? id = idText is not null
-            && _id.IsMatch(idText)
-            && ulong.TryParse(idText, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
-            ? parsed
-            : null;
-        return new WorkshopPageMessage(type, id, String(root, "title"), WebUri(String(root, "url")));
+        }
+
+        return items;
     }
 }

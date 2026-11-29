@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- QMM fixture: the shape of Steam's React Workshop hub (/app/2059170/workshop/): tiles without stable class names
+     inside sections, one section using a .Panel wrapper. Invented titles; no Steam text, images or scripts. A script
+     adds a tile after a delay, as a React re-render would. -->
+<html>
+<head><meta charset="utf-8"><title>Steam Workshop :: Quasimorph</title></head>
+<body>
+  <div id="root">
+    <div class="_3xNh1">
+      <div class="_2Section">
+        <div class="_9Title">Most popular</div>
+        <div class="_2Row">
+          <div class="_1Tile">
+            <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3776322157"><img alt=""></a>
+            <div class="_4Text"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3776322157">Fixture Hub One</a></div>
+            <div class="_5By">By <a href="https://steamcommunity.com/id/fixture/">Fixture Author</a></div>
+          </div>
+          <div class="_1Tile">
+            <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3780078201"><img alt=""></a>
+            <div class="_4Text"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3780078201">Fixture Hub Two</a></div>
+            <div class="_5By">By <a href="https://steamcommunity.com/id/fixture/">Fixture Author</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="_2Section">
+        <div class="_9Title">Most required by other items</div>
+        <div class="_2Row" id="lateRow">
+          <div class="Panel Focusable">
+            <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3469678797"><img alt=""></a>
+            <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3469678797">Fixture Hub Three</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.qmmFixtureAddTile = function () {
+      var tile = document.createElement('div');
+      tile.className = 'Panel Focusable';
+      tile.innerHTML = '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3281579458"><img alt=""></a>'
+        + '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3281579458">Fixture Hub Late</a>';
+      document.getElementById('lateRow').appendChild(tile);
+    };
+  </script>
+</body>
+</html>

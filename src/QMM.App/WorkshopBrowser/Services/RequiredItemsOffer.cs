@@ -1,0 +1,71 @@
+using System.Globalization;
+
+using QMM.App.Dialogs.Abstractions;
+using QMM.App.Queue.Abstractions;
+using QMM.App.WorkshopBrowser.Abstractions;
+using QMM.Core.Queue.Abstractions;
+using QMM.Core.Queue.Models;
+using QMM.Core.WorkshopBrowser.Models;
+
+namespace QMM.App.WorkshopBrowser.Services;
+
+/// <summary>
+/// <see cref="IRequiredItemsOffer" />: a confirmation that lists the missing items, then
+/// <see cref="IAddToQueueWorkflow.AddInputsAsync" />, so Steam's details and the app check apply to them as to any
+/// other item.
+/// </summary>
+public sealed class RequiredItemsOffer(
+    IInstalledWorkshopItems installed,
+    IDownloadQueue queue,
+    IDialogService dialogs,
+    IAddToQueueWorkflow addWorkflow) : IRequiredItemsOffer
+{
+    /// <summary>
+    /// The question's title.
+    /// </summary>
+    public const string Title = "Required items";
+
+    /// <summary>
+    /// The button that queues the missing items.
+    /// </summary>
+    public const string QueueButton = "Queue them";
+
+    /// <summary>
+    /// The button that queues nothing more.
+    /// </summary>
+    public const string SkipButton = "Not now";
+
+    /// <inheritdoc />
+    public async Task<string?> OfferAsync(
+        string title,
+        IReadOnlyList<WorkshopRequiredItem> required,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(required);
+        var installedIds = installed.Ids;
+        var queuedIds = queue.Entries.Select(entry => entry.WorkshopId).OfType<ulong>().ToHashSet();
+        var missing = required.Where(item => !installedIds.Contains(item.Id) && !queuedIds.Contains(item.Id)).ToList();
+        if (missing.Count == 0)
+        {
+            return null;
+        }
+
+        var lines = string.Join(Environment.NewLine, missing.Select(item => "• " + Describe(item)));
+        var message = $"{title} needs these Workshop items, which aren't installed or queued:"
+            + $"{Environment.NewLine}{Environment.NewLine}{lines}{Environment.NewLine}{Environment.NewLine}Queue them too?";
+        if (!await dialogs.ConfirmAsync(Title, message, QueueButton, SkipButton))
+        {
+            return null;
+        }
+
+        var inputs = missing
+            .Select(item => new ClassifiedInput(Text(item.Id), ModInputKind.Workshop, WorkshopId: item.Id))
+            .ToList();
+        return await addWorkflow.AddInputsAsync(inputs, cancellationToken);
+    }
+
+    private static string Text(ulong id) => id.ToString(CultureInfo.InvariantCulture);
+
+    private static string Describe(WorkshopRequiredItem item) =>
+        string.IsNullOrWhiteSpace(item.Title) ? $"Workshop item {Text(item.Id)}" : $"{item.Title} ({Text(item.Id)})";
+}

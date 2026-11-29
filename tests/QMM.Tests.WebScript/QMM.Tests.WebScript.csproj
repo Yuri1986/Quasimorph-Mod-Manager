@@ -15,6 +15,8 @@
 
   <ItemGroup>
     <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The script under test, exactly as QMM ships it. -->
+    <None Include="..\..\src\QMM.App\Assets\workshop.js" Link="Assets\workshop.js" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

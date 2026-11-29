@@ -1,17 +1,21 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using QMM.App.WorkshopBrowser.Services;
 using QMM.App.WorkshopBrowser.ViewModels;
 using QMM.Core.WorkshopBrowser.Services;
+using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Operations.Services;
 using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Shell.Services;
+using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.Common.WorkshopBrowser.Services;
 
 /// <summary>
 /// Builds a <see cref="WorkshopBrowserViewModel" /> over the real URL rules and fakes for the web view, the engine
-/// check, the queue, the guard, the system browser and the settings.
+/// check, the queue, the guard, the system browser, the settings, the page script's file, the library and the dialogs.
+/// The page script host and the Required items offer are the real ones.
 /// </summary>
 public sealed class WorkshopBrowserViewModelBuilder
 {
@@ -46,6 +50,26 @@ public sealed class WorkshopBrowserViewModelBuilder
     public FakeSettingsMonitor Settings { get; } = new();
 
     /// <summary>
+    /// The page script file; missing unless a test sets it.
+    /// </summary>
+    public FakeWorkshopScriptSource Script { get; } = new();
+
+    /// <summary>
+    /// The installed Workshop IDs.
+    /// </summary>
+    public FakeInstalledWorkshopItems Installed { get; } = new();
+
+    /// <summary>
+    /// The download queue (the badges' queued IDs, and "– Queued" removes from it).
+    /// </summary>
+    public FakeDownloadQueue Queue { get; } = new();
+
+    /// <summary>
+    /// The dialogs (the Required items question).
+    /// </summary>
+    public RecordingDialogService Dialogs { get; } = new();
+
+    /// <summary>
     /// Builds the view model.
     /// </summary>
     public WorkshopBrowserViewModel Build() =>
@@ -60,5 +84,14 @@ public sealed class WorkshopBrowserViewModelBuilder
             Guard,
             Shell,
             Settings,
+            new WorkshopPageScriptHost(
+                Script,
+                new WorkshopPageStateScript(),
+                Queue,
+                Installed,
+                new ImmediateUiDispatcher(),
+                NullLogger<WorkshopPageScriptHost>.Instance),
+            new RequiredItemsOffer(Installed, Queue, Dialogs, AddToQueue),
+            Queue,
             NullLogger<WorkshopBrowserViewModel>.Instance);
 }

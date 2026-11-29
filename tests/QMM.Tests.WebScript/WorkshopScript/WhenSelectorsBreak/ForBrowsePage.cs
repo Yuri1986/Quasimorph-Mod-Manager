@@ -1,0 +1,39 @@
+using Microsoft.Playwright;
+
+using QMM.Core.WorkshopBrowser.Models;
+using QMM.Tests.WebScript.Support.Services;
+
+namespace QMM.Tests.WebScript.WorkshopScript.WhenSelectorsBreak;
+
+/// <summary>
+/// Spec "In-page badges": a browse page where no tile is found posts one <c>notiles</c> message (QMM logs one warning),
+/// and the page keeps working.
+/// </summary>
+[Arguments("chromium")]
+[Arguments("webkit")]
+public class ForBrowsePage(string browserName) : IAsyncDisposable
+{
+    private const string Url = "https://steamcommunity.com/workshop/browse/?appid=2059170";
+
+    private readonly WorkshopScriptPage _page = new(browserName);
+
+    [Test]
+    public async Task OneNoTilesMessage_IsPosted()
+    {
+        await _page.LoadAsync(Url, "browse-broken.html");
+
+        var message = await _page.WaitForMessageAsync(WorkshopPageMessage.NoTilesType, TimeSpan.FromSeconds(8));
+        await Task.Delay(500);
+
+        await Assert.That(message!.Url).IsEqualTo(new Uri(Url));
+        await Assert.That((await _page.MessagesAsync()).Count(item => item.Type == WorkshopPageMessage.NoTilesType)).IsEqualTo(1);
+        await Assertions.Expect(_page.Page.Locator(".qmm-badge")).ToHaveCountAsync(0);
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(this);
+        return _page.DisposeAsync();
+    }
+}

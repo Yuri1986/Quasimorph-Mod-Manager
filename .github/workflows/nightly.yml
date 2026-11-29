@@ -35,9 +35,10 @@ jobs:
           global-json-file: global.json
       - name: Build
         run: dotnet build QMM.slnx
-      # AllowNoTests: projects without Live tests select nothing, which is fine here.
+      # AllowNoTests: projects without Live tests select nothing, which is fine here. The Steam markup tests have
+      # their own weekly job.
       - name: Live tests
-        run: dotnet test --solution QMM.slnx --no-build --treenode-filter "/*/*/*/*[Category=Live]" -p:AllowNoTests=true
+        run: dotnet test --solution QMM.slnx --no-build --treenode-filter "/*/*/*/*[(Category=Live)&(Category!=SteamMarkup)]" -p:AllowNoTests=true
 
   # Appium 3 with the NovaWindows driver against the published QMM (ADR 0005). Windows only: Linux has no Appium
   # layer and macOS isn't a target (ADR 0009).
@@ -96,12 +97,57 @@ jobs:
     if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","linux-docker"]'), inputs.job))
     uses: ./.github/workflows/linux-docker.yml
 
+  # CLAUDE.md "UI testing" layer 3: the Workshop script's assertions against the real Steam pages. A failure opens one
+  # issue (or comments on the open one), so a Steam markup change is noticed before users report missing badges.
   steam-markup-check:
-    name: Weekly Steam markup check (placeholder)
+    name: Weekly Steam markup check
     if: github.event.schedule == '0 4 * * 1' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","steam-markup-check"]'), inputs.job))
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
     steps:
-      - name: Placeholder
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build tests/QMM.Tests.WebScript
+
+      - name: Install Playwright Chromium
+        shell: pwsh
+        run: tests/QMM.Tests.WebScript/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Steam markup tests
+        id: markup
+        run: >
+          dotnet test --project tests/QMM.Tests.WebScript --no-build
+          --treenode-filter "/*/*/*/*[Category=SteamMarkup]" --minimum-expected-tests 1
+          --report-trx --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: steam-markup-results
+          path: TestResults/
+          if-no-files-found: ignore
+
+      - name: Open an issue
+        if: failure() && steps.markup.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          echo "TODO: run the WebScript assertions against the live Steam Workshop pages"
-          echo "and open a GitHub issue when Steam's markup changes (see CLAUDE.md, UI testing layer 3)."
+          title="Steam Workshop markup changed: the page script's checks failed"
+          body="The weekly Steam markup check failed: $RUN_URL
+
+          Assets/workshop.js may need new selectors (badges, Subscribe hiding or Required items). The toolbar Add to queue keeps working. Compare the live pages with the fixtures in tests/QMM.Tests.WebScript/Fixtures/."
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
