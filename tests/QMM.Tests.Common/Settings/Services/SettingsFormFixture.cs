@@ -11,6 +11,8 @@ using QMM.App.Settings.Abstractions;
 using QMM.App.Settings.Services;
 using QMM.App.Settings.ViewModels;
 using QMM.App.Setup.ViewModels;
+using QMM.App.SteamCmd.ViewModels;
+using QMM.App.Threading.Abstractions;
 using QMM.Core;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.GameDetection.Abstractions;
@@ -24,6 +26,7 @@ using QMM.Tests.Common.GameDetection.Services;
 using QMM.Tests.Common.Host.Services;
 using QMM.Tests.Common.SteamCmd.Services;
 using QMM.Tests.Common.Storage.Services;
+using QMM.Tests.Common.Threading.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Common.Settings.Services;
@@ -44,6 +47,7 @@ public sealed class SettingsFormFixture : IDisposable
         Root = FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-forms");
         AppData = FileSystem.Path.Combine(Root, "app-data");
         SettingsFile = FileSystem.Path.Combine(AppData, "settings.json");
+        SteamCmd = new FakeSteamCmdBootstrapper(FileSystem);
     }
 
     /// <summary>
@@ -90,6 +94,11 @@ public sealed class SettingsFormFixture : IDisposable
     /// The game actions run.
     /// </summary>
     public RecordingGameActions Game { get; } = new();
+
+    /// <summary>
+    /// "Downloads" SteamCMD into the fake file system.
+    /// </summary>
+    public FakeSteamCmdBootstrapper SteamCmd { get; }
 
     /// <summary>
     /// The container, built on first use.
@@ -181,6 +190,9 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddTransient<SettingsFormServices>();
         services.AddTransient<SettingsWindowViewModel>();
         services.AddTransient<FirstRunWizardViewModel>();
+        services.AddSingleton<ISteamCmdBootstrapper>(SteamCmd);
+        services.AddSingleton<IUiDispatcher>(new ImmediateUiDispatcher());
+        services.AddTransient<SteamCmdDownloadViewModel>();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
 }
