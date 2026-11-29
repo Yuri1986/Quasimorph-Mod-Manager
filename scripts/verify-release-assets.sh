@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks a release folder: exactly the asset names from docs/spec.md ("QMM self-update"), and a SHA256SUMS.txt
+# Checks a release folder: exactly the asset names from docs/spec.md ("Release pipeline"), and a SHA256SUMS.txt
 # that lists every asset once and verifies.
 # Usage: scripts/verify-release-assets.sh <folder> <version>
 set -euo pipefail
@@ -11,12 +11,27 @@ fi
 
 dir="$1"
 version="$2"
+# Velopack's pack ID (see release.yml); its channel is the RID.
+id=QuasimorphModManager
 expected=(
   "QMM-$version-win-x64.zip"
   "QMM-$version-linux-x64.tar.gz"
   "QMM-$version-osx-arm64.zip"
   "QMM-$version-osx-x64.zip"
+  "$id-win-x64-Setup.exe"
+  "$id-win-x64-Portable.zip"
+  "$id-linux-x64.AppImage"
+  "$id-osx-arm64-Portable.zip"
+  "$id-osx-x64-Portable.zip"
 )
+for rid in win-x64 linux-x64 osx-arm64 osx-x64; do
+  expected+=(
+    "$id-$version-$rid-full.nupkg"
+    "releases.$rid.json"
+    "assets.$rid.json"
+    "RELEASES-$rid"
+  )
+done
 failed=0
 fail() {
   echo "error: $*" >&2

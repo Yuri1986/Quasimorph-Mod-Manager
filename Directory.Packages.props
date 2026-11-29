@@ -27,6 +27,8 @@
     <!-- MIT. Core references only the interfaces; Platform registers the real file system (ADR 0006). -->
     <PackageVersion Include="TestableIO.System.IO.Abstractions" Version="23.1.0" />
     <PackageVersion Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.0" />
+    <!-- MIT. Install and self-update (ADR 0007); keep in step with the vpk version in release.yml. -->
+    <PackageVersion Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="Avalonia.Headless" Version="12.2.0" />
