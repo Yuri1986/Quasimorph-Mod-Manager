@@ -1,0 +1,78 @@
+using System.IO.Abstractions;
+
+using Microsoft.Extensions.Logging.Abstractions;
+
+using QMM.Core.AppData.Models;
+using QMM.Core.AppData.Services;
+using QMM.Core.Archives.Models;
+using QMM.Core.Archives.Services;
+using QMM.Core.Import.Services;
+using QMM.Core.Library.Services;
+using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.Time.Services;
+
+namespace QMM.Tests.Common.Import.Services;
+
+/// <summary>
+/// The real archive extractor and import services on any <see cref="IFileSystem" />, with <c>&lt;AppData&gt;</c> at
+/// <c>&lt;root&gt;/app-data</c> (the same folder <c>InstallPipeline</c> uses for the same root).
+/// </summary>
+public sealed class ImportFixture
+{
+    public ImportFixture(IFileSystem fileSystem, string root, ArchiveLimits? limits = null)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        FileSystem = fileSystem;
+        Root = root;
+        Limits = limits ?? ArchiveLimits.Default;
+        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
+        StagingFolder = paths.StagingFolder;
+        Staging = new StagingArea(fileSystem, paths, NullLogger<StagingArea>.Instance);
+        Extractor = new ArchiveExtractor(fileSystem, new ArchiveEntryPathResolver(fileSystem), Limits);
+        RootFinder = new ModRootFinder(fileSystem, new ModManifestParser());
+        Preparer = new ImportPreparer(fileSystem, Extractor, Staging, RootFinder, Clock, Limits, NullLogger<ImportPreparer>.Instance);
+    }
+
+    public IFileSystem FileSystem { get; }
+
+    public string Root { get; }
+
+    public ArchiveLimits Limits { get; }
+
+    public FakeClock Clock { get; } = new();
+
+    /// <summary>
+    /// <c>&lt;AppData&gt;/staging</c>.
+    /// </summary>
+    public string StagingFolder { get; }
+
+    public StagingArea Staging { get; }
+
+    public ArchiveExtractor Extractor { get; }
+
+    public ModRootFinder RootFinder { get; }
+
+    public ImportPreparer Preparer { get; }
+
+    public ImportModSourceFactory SourceFactory { get; } = new();
+
+    /// <summary>
+    /// Writes <paramref name="bytes" /> to <c>&lt;root&gt;/downloads/&lt;fileName&gt;</c> and returns its path.
+    /// </summary>
+    public string WriteArchive(string fileName, byte[] bytes)
+    {
+        var folder = FileSystem.Path.Combine(Root, "downloads");
+        FileSystem.Directory.CreateDirectory(folder);
+        var path = FileSystem.Path.Combine(folder, fileName);
+        FileSystem.File.WriteAllBytes(path, bytes);
+        return path;
+    }
+
+    /// <summary>
+    /// The folders and files left under the staging folder (empty when it is gone).
+    /// </summary>
+    public IReadOnlyList<string> StagingLeftovers() =>
+        FileSystem.Directory.Exists(StagingFolder)
+            ? [.. FileSystem.Directory.EnumerateFileSystemEntries(StagingFolder)]
+            : [];
+}

@@ -11,8 +11,8 @@ public interface ITargetFolderSelector
     /// <summary>
     /// Picks, in this order: the folder recorded in <paramref name="state" /> for the same mod; an untracked folder
     /// the source recognizes by name; for sources that adopt by name, an untracked manual folder with the same
-    /// <c>UniqueModName</c>; otherwise the source's new folder name. A new name that is taken by a different mod gets
-    /// <c>" (2)"</c>, <c>" (3)"</c>, ... appended.
+    /// <c>UniqueModName</c>; otherwise the source's new folder name. A new name that is taken by a different mod is
+    /// numbered by the source (<see cref="IModSource.GetNumberedFolderName" />), from 2 up.
     /// </summary>
     /// <param name="source">The mod being installed.</param>
     /// <param name="manifest">Its manifest.</param>

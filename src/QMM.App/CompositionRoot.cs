@@ -50,6 +50,7 @@ public static class CompositionRoot
         services.AddQmmWorkshopApi();
         services.AddQmmLibrary();
         services.AddQmmInstallation();
+        services.AddQmmImport();
         services.AddQmmOperations();
         services.AddQmmGameLaunch();
         services.AddQmmPlatformGameLaunch();
@@ -62,5 +63,6 @@ public static class CompositionRoot
         services.AddQmmSettingsUi();
         services.AddQmmAppInstallation();
         services.AddQmmLibraryView();
+        services.AddQmmAppImport();
     }
 }

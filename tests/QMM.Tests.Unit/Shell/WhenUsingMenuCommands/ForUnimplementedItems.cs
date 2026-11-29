@@ -21,7 +21,7 @@ public partial class ForUnimplementedItems
     {
         var stubs = AllMenuCommands().OfType<UnavailableCommand>().ToList();
 
-        await Assert.That(stubs.Count).IsEqualTo(11);
+        await Assert.That(stubs.Count).IsEqualTo(9);
         await Assert.That(stubs.All(command => !command.CanExecute(null))).IsTrue();
     }
 
@@ -37,10 +37,11 @@ public partial class ForUnimplementedItems
     [Test]
     public async Task TheBuiltItemsAreAvailable()
     {
-        // Exit (F06); Settings, Run first-run wizard, the three Game items, Open log folder and About (F08).
+        // Exit (F06); Settings, Run first-run wizard, the three Game items, Open log folder and About (F08); Refresh
+        // (F14); Add from archive and Add folder (F16).
         var available = AllMenuCommands().Where(command => command is not UnavailableCommand).ToList();
 
-        await Assert.That(available.Count).IsEqualTo(9);
+        await Assert.That(available.Count).IsEqualTo(11);
         await Assert.That(available.All(command => command.CanExecute(null))).IsTrue();
     }
 

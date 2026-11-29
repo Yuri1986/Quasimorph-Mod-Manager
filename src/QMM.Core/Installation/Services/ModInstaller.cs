@@ -113,16 +113,23 @@ public sealed class ModInstaller : IModInstaller
         var target = _targetSelector.Select(source, manifest, mods, state);
 
         // Step 4: the duplicate check.
-        var others = mods
+        var otherMods = mods
             .Where(mod => !string.Equals(mod.Folder, target.Folder, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(mod.UniqueModName, manifest.UniqueModName, StringComparison.Ordinal))
-            .Select(mod => mod.Folder)
             .ToList();
+        var others = otherMods.Select(mod => mod.Folder).ToList();
         var resolution = DuplicateResolution.KeepBoth;
         if (others.Count > 0)
         {
             resolution = await _duplicateResolver.ResolveAsync(
-                new DuplicateConflict(manifest.UniqueModName, title, target.Folder, others),
+                new DuplicateConflict(
+                    manifest.UniqueModName,
+                    title,
+                    target.Folder,
+                    others,
+                    source.Source.IsUpdatable
+                        ? []
+                        : [.. otherMods.Where(mod => mod.Source.IsUpdatable).Select(mod => mod.Folder)]),
                 cancellationToken);
             if (resolution == DuplicateResolution.Cancel)
             {

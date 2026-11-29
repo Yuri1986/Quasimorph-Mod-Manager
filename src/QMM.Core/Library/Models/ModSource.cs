@@ -11,4 +11,11 @@ namespace QMM.Core.Library.Models;
 [JsonDerivedType(typeof(GitHubModSource), "github")]
 [JsonDerivedType(typeof(ArchiveModSource), "archive")]
 [JsonDerivedType(typeof(ManualModSource), "manual")]
-public abstract record ModSource;
+public abstract record ModSource
+{
+    /// <summary>
+    /// Whether QMM can update a mod from this source by itself (Workshop and GitHub).
+    /// </summary>
+    [JsonIgnore]
+    public virtual bool IsUpdatable => false;
+}

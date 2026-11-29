@@ -10,7 +10,7 @@ namespace QMM.App.Installation.Services;
 
 /// <summary>
 /// <see cref="IDuplicateResolver" /> that asks in a dialog: "Replace", "Keep both" or "Cancel". Closing the dialog
-/// without a button cancels.
+/// without a button cancels. When replacing would switch a Workshop or GitHub mod to an archive, the dialog says so.
 /// </summary>
 public sealed class DialogDuplicateResolver(IDialogService dialogs) : IDuplicateResolver
 {
@@ -46,6 +46,14 @@ public sealed class DialogDuplicateResolver(IDialogService dialogs) : IDuplicate
         message.AppendLine()
             .Append("Replace sends them to the trash. Keep both installs into ").Append(conflict.TargetFolder)
             .Append(" anyway and leaves the duplicate in the Problems panel.");
+        if (conflict.FoldersLosingUpdates.Count > 0)
+        {
+            message.AppendLine().AppendLine()
+                .Append("QMM updates ").Append(string.Join(", ", conflict.FoldersLosingUpdates))
+                .Append(" automatically. Replacing it switches the mod's source to this archive, which can't be updated ")
+                .Append("automatically: you'd re-import a newer archive instead.");
+        }
+
         var dialog = new MessageDialogViewModel(
             DialogKind.Question,
             "Duplicate mod",

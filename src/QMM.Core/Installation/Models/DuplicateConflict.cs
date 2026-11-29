@@ -7,8 +7,11 @@ namespace QMM.Core.Installation.Models;
 /// <param name="Title">The title of the mod being installed.</param>
 /// <param name="TargetFolder">The folder it installs into.</param>
 /// <param name="OtherFolders">The other folders with that name.</param>
+/// <param name="FoldersLosingUpdates">The other folders whose source QMM can update (Workshop, GitHub) when the new
+/// source can't (an archive): replacing them switches the mod to a source without automatic updates.</param>
 public sealed record DuplicateConflict(
     string UniqueModName,
     string Title,
     string TargetFolder,
-    IReadOnlyList<string> OtherFolders);
+    IReadOnlyList<string> OtherFolders,
+    IReadOnlyList<string> FoldersLosingUpdates);

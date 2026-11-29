@@ -231,7 +231,7 @@ Every installed mod has one **source**, recorded in state:
 | --- | --- | --- |
 | `workshop` | `workshopId` | yes, through the Steam API |
 | `github` | `owner`, `repo`, `assetPattern`, `tag`, `publishedAt`, `includePrerelease` | yes, through GitHub Releases |
-| `archive` | `fileName`, `sha256`, `importedAt` | no; re-import a newer archive |
+| `archive` | `fileName`, `sha256`, `importedAt` ("Add folder": the folder's name, no `sha256`) | no; re-import a newer archive |
 | `manual` | a folder QMM found but didn't install, with no Workshop ID in its name | no |
 
 **`UniqueModName` is the identity across sources.** If a new install from any source has the same UniqueModName as an existing folder, the install path's duplicate check runs (replace / keep both / cancel). Replacing switches the mod's source to the new one, for example from `manual` to `github`.
@@ -267,14 +267,14 @@ Used by the queue, archives, GitHub and updates. GitHub and archive installs ent
 
 An archive or an unpacked folder is extracted safely into staging, every mod inside it is found, and the selected ones go through the install path.
 
-- Pick a file with a file dialog, or drop it on the main window. `.7z` and `.rar` are rejected with "unpack it and use 'Add folder' instead".
-- **"Add folder"** (the same flow for an already-unpacked mod folder): pick a folder and treat it like the archive's extracted contents. The original folder is copied, never moved.
-- Extract to `<AppData>/staging/<guid>/`. **Protect against zip-slip:** reject any entry whose resolved path leaves the staging folder, absolute paths, and symlinks. Cap the total extracted size at 2 GB and the entry count at 50,000, and fail clearly if they're exceeded.
+- Pick a file with a file dialog, or drop it on the main window. `.7z` and `.rar` are rejected with "unpack it and use 'Add folder' instead". A dropped folder is imported like "Add folder"; several dropped items are imported one after another.
+- **"Add folder"** (the same flow for an already-unpacked mod folder): pick a folder and treat it like the archive's extracted contents. The original folder is copied, never moved, under the same caps as an archive; links inside it are skipped. Its mods are recorded with source `archive`, the folder's name as `fileName` and no `sha256`.
+- Extract to `<AppData>/staging/<guid>/`. **Protect against zip-slip:** reject any entry whose resolved path leaves the staging folder, absolute paths (a leading `/` or `\`, a drive), names containing `:` (a Windows drive or stream), and symlinks and hardlinks. A zip's names are all checked before anything is written. Cap the total extracted size at 2 GB (counted while writing, not taken from the headers) and the entry count at 50,000, and fail clearly if they're exceeded. Archives are read with `System.IO.Compression` and `System.Formats.Tar` only.
 - **Find mods inside:** every folder that contains `modmanifest.json`, at any depth, skipping nested matches inside another mod root.
   - One mod root → install it.
   - Several → show a list with checkboxes (UniqueModName and relative path) and install the selected ones. One archive can hold a mod pack.
   - None → fail with "No modmanifest.json found in \<file>".
-- **Folder name:** the sanitized UniqueModName (for example `mods/NBKRedSpy_ShowHunger`). If that name is taken by a different mod, add a suffix (`-2`).
+- **Folder name:** the sanitized UniqueModName (for example `mods/NBKRedSpy_ShowHunger`). If that name is taken by a different mod, add a suffix (`-2`, `-3`, ...). A folder of that name holding the same mod is reinstalled in place, keeping user files.
 - If the archive's UniqueModName belongs to a mod with a `workshop` or `github` source, the duplicate prompt warns that replacing it switches the source to `archive`, which can't be updated automatically.
 - Delete the staging folder afterwards, on success or failure.
 
@@ -295,7 +295,7 @@ A GitHub mod installs from an archive attached to a release, and updates follow 
   - Store each repository's `ETag` and send `If-None-Match`; GitHub doesn't count `304 Not Modified` responses against the limit.
   - On 403/429, show "GitHub rate limit reached, try again after \<reset time>" using `X-RateLimit-Reset`.
   - The optional **GitHub token** setting (a fine-grained token with no permissions, used only to raise the limit) is stored with OS protection: DPAPI on Windows, a file with `0600` permissions in `<AppData>` on Linux and macOS. Never log it.
-- **Trust notice:** the first time the user installs from GitHub or an archive, show a one-time notice that mods run code with the game's permissions, and to install only from sources they trust. Workshop items carry the same risk; this is where users are most likely to grab a random file.
+- **Trust notice:** the first time the user installs from GitHub or an archive, show a one-time notice that mods run code with the game's permissions, and to install only from sources they trust. Workshop items carry the same risk; this is where users are most likely to grab a random file. "Continue" goes on and is remembered as `trustNoticeAcknowledged: true` in `settings.json` (not a setting: it isn't in the Settings window); "Cancel" stops the install, and the notice shows again next time.
 
 ## Workshop browser
 

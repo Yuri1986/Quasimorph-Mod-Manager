@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Import.ViewModels"
+             x:Class="QMM.App.Import.Views.ModRootPickerView"
+             x:DataType="vm:ModRootPickerViewModel"
+             MinWidth="460" MaxHeight="520">
+    <DockPanel Margin="20" LastChildFill="True">
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,12" TextWrapping="Wrap"
+                   Text="{Binding Message}"
+                   AutomationProperties.AutomationId="ModRootPicker.Message" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,20,0,0"
+                    HorizontalAlignment="Right">
+            <Button Content="Install" Command="{Binding InstallCommand}" IsDefault="True" MinWidth="80"
+                    HorizontalContentAlignment="Center"
+                    AutomationProperties.AutomationId="ModRootPicker.Install" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="80"
+                    HorizontalContentAlignment="Center"
+                    AutomationProperties.AutomationId="ModRootPicker.Cancel" />
+        </StackPanel>
+        <ScrollViewer AutomationProperties.AutomationId="ModRootPicker.List">
+            <ItemsControl ItemsSource="{Binding Choices}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ModRootChoiceViewModel">
+                        <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsSelectable}" Margin="0,2"
+                                  AutomationProperties.AutomationId="{Binding AutomationId}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding RelativePath}" Opacity="0.7" />
+                                <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Foreground="#C42B1C"
+                                           IsVisible="{Binding !IsSelectable}" />
+                            </StackPanel>
+                        </CheckBox>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using QMM.App.Import.ViewModels;
 using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
 using QMM.App.Operations.ViewModels;
@@ -12,6 +13,7 @@ using QMM.Core.Logging.Services;
 using QMM.Core.Operations.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
+using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Lifetime.Services;
 using QMM.Tests.Common.Logging.Services;
@@ -112,6 +114,21 @@ public sealed class MainWindowViewModelBuilder
     public FakeFileSystem FileSystem { get; } = new();
 
     /// <summary>
+    /// The import workflow behind Add from archive, Add folder and dropping. Records the calls.
+    /// </summary>
+    public RecordingModImportWorkflow ImportWorkflow { get; } = new();
+
+    /// <summary>
+    /// The file and folder pickers of Add from archive and Add folder. Cancelled unless a test queues a path.
+    /// </summary>
+    public ScriptedFilePicker FilePicker { get; } = new();
+
+    /// <summary>
+    /// Builds the import view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
+    /// </summary>
+    public ModImportViewModel BuildImport(LibraryViewModel library) => new(ImportWorkflow, FilePicker, FileSystem, library);
+
+    /// <summary>
     /// Builds the library view model alone, over the same fakes as <see cref="Build" />.
     /// </summary>
     public LibraryViewModel BuildLibrary() =>
@@ -134,14 +151,16 @@ public sealed class MainWindowViewModelBuilder
     {
         IStatusNotes notes = new StatusNotes(Dispatcher);
         var library = BuildLibrary();
+        var import = BuildImport(library);
         return new MainWindowViewModel(
             new FileMenuViewModel(Lifetime, SettingsWindow, Wizard),
-            new ModsMenuViewModel(Markers, library),
+            new ModsMenuViewModel(Markers, library, import),
             new GameMenuViewModel(Markers, Game),
             new HelpMenuViewModel(LogSession, Folders, Dialogs, new FixedVersionProvider(), Shell),
             new SetupBannerViewModel(SettingsWindow),
             new StatusBarViewModel(notes),
             new LogPaneViewModel(LogFeed, Dispatcher),
-            library);
+            library,
+            import);
     }
 }

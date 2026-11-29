@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Abstractions;
@@ -73,7 +71,7 @@ public sealed class TargetFolderSelector : ITargetFolderSelector
         var candidate = name;
         for (var number = 2; IsTakenByAnotherMod(candidate, manifest, mods, state); number++)
         {
-            candidate = string.Create(CultureInfo.InvariantCulture, $"{name} ({number})");
+            candidate = source.GetNumberedFolderName(name, number);
         }
 
         return candidate;
