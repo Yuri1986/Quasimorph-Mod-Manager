@@ -1,0 +1,80 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
+using QMM.Core.Processes.Models;
+using QMM.Core.Settings.Models;
+using QMM.Core.SteamCmd.Models;
+using QMM.Core.SteamCmd.Services;
+using QMM.Tests.Common.Http.Services;
+using QMM.Tests.Common.Processes.Services;
+using QMM.Tests.Common.Settings.Services;
+using QMM.Tests.Common.SteamCmd.Services;
+using QMM.Tests.Common.Storage.Services;
+
+namespace QMM.Tests.Unit.SteamCmd;
+
+/// <summary>
+/// The real SteamCMD services on a fake file system, a scripted process runner and a stub HTTP handler.
+/// </summary>
+public abstract class SteamCmdTestBase
+{
+    protected SteamCmdTestBase()
+    {
+        Folder = FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-steamcmd");
+        Settings.CurrentValue = new QmmSettings { SteamCmdFolder = Folder };
+    }
+
+    protected FakeFileSystem FileSystem { get; } = new();
+
+    protected ScriptedProcessRunner Runner { get; } = new();
+
+    protected FakeSteamCmdPlatform Platform { get; init; } = new();
+
+    protected FakeSettingsMonitor Settings { get; } = new();
+
+    protected RecordingExecutableFileMarker Marker { get; } = new();
+
+    protected StubHttpMessageHandler Http { get; set; } = new();
+
+    /// <summary>
+    /// The SteamCMD folder.
+    /// </summary>
+    protected string Folder { get; }
+
+    protected static SteamCmdOptions Options { get; } = new();
+
+    /// <summary>
+    /// Queues a SteamCMD run printing <paramref name="lines" /> (with <c>{folder}</c> replaced) to standard output.
+    /// </summary>
+    protected void EnqueueRun(int exitCode, params string[] lines) =>
+        Runner.Enqueue(
+            exitCode,
+            [.. lines.Select(line => new ProcessOutputLine(ProcessOutputStream.StandardOutput, line.Replace("{folder}", Folder, StringComparison.Ordinal)))]);
+
+    protected SteamCmdProcess CreateProcess() => new(
+        Runner,
+        FileSystem,
+        Platform,
+        new SteamCmdMissingLibraryDetector(),
+        NullLogger<SteamCmdProcess>.Instance);
+
+    protected SteamCmdClient CreateClient() => new(
+        CreateProcess(),
+        new SteamCmdOutputParser(),
+        Settings,
+        Options,
+        NullLogger<SteamCmdClient>.Instance);
+
+    protected SteamCmdBootstrapper CreateBootstrapper() => new(
+        FileSystem,
+        Platform,
+        new SteamCmdArchiveDownloader(
+            new StubHttpClientFactory(Http),
+            FileSystem,
+            Platform,
+            Options,
+            NullLogger<SteamCmdArchiveDownloader>.Instance),
+        new SteamCmdArchiveExtractor(FileSystem),
+        Marker,
+        CreateProcess(),
+        NullLogger<SteamCmdBootstrapper>.Instance);
+}
