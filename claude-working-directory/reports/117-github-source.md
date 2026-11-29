@@ -28,8 +28,9 @@ Plan: `plans/117-github-source.md`. Test repository for spec test 25: `NBKRedSpy
    asked once. The runner asks again only when the pattern stops matching exactly one file.
 2. **Token buttons act immediately** rather than on Save: the token never goes through `settings.json`, and the
    Settings form's change tracking is built around it. Cancel doesn't undo a token change (spec says so).
-3. **Adding a GitHub URL still runs the Add from Workshop guard** (which needs SteamCMD), because the guard runs before
-   the dialog knows what will be typed. Running a GitHub-only queue uses the Install guard (no SteamCMD).
+3. **Guard after the Add dialog:** Add by ID/URL now guards on what was typed: `AddFromWorkshop` when any line is a
+   Workshop item, otherwise the new `AddFromGitHub` (game + mods folders, no SteamCMD). A refusal therefore comes after
+   typing, and the typed lines are lost. Running a GitHub-only queue uses the Install guard (no SteamCMD).
 4. **Update folder reuse:** a single-mod release reuses the folder state records for the same repository; mod packs
    go by folder name (`GitHubReleaseModSource.IsOnlyModOfRelease`).
 5. **`github-cache.json` and `secrets/`** added to the `<AppData>` layout (spec updated).

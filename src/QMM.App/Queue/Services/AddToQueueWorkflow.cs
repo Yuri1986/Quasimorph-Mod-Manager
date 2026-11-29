@@ -73,13 +73,16 @@ public sealed class AddToQueueWorkflow(
     /// <inheritdoc />
     public async Task<string?> AddAsync(CancellationToken cancellationToken = default)
     {
-        if (await guard.EnsureAsync(Operation.AddFromWorkshop, cancellationToken) != GuardDecision.Proceed)
+        var inputs = await dialogs.ShowDialogAsync(new AddByIdViewModel(classifier));
+        if (inputs is null || inputs.Count == 0)
         {
             return null;
         }
 
-        var inputs = await dialogs.ShowDialogAsync(new AddByIdViewModel(classifier));
-        return inputs is null || inputs.Count == 0 ? null : await AddInputsAsync(inputs, cancellationToken);
+        var operation = inputs.Any(input => input.Kind == ModInputKind.Workshop) ? Operation.AddFromWorkshop : Operation.AddFromGitHub;
+        return await guard.EnsureAsync(operation, cancellationToken) != GuardDecision.Proceed
+            ? null
+            : await AddInputsAsync(inputs, cancellationToken);
     }
 
     /// <inheritdoc />

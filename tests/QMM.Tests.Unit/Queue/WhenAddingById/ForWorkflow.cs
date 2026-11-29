@@ -13,6 +13,7 @@ using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
+using QMM.Core.Settings.Models;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Operations.Services;
 using QMM.Tests.Common.Queue.Services;
@@ -23,15 +24,40 @@ namespace QMM.Tests.Unit.Queue.WhenAddingById;
 public class ForWorkflow : AddToQueueWorkflowTestBase
 {
     [Test]
-    public async Task TheGuard_ChecksAddFromWorkshop_AndARefusalShowsNoDialog()
+    public async Task WorkshopLines_AreGuardedByAddFromWorkshop_AndARefusalQueuesNothing()
     {
         Guard.Decision = GuardDecision.Refused;
+        Type("3348894966\nhttps://github.com/NBKRedSpy/QM_SortToTabs");
 
         var notice = await Workflow.AddAsync();
 
         await Assert.That(notice).IsNull();
         await Assert.That(Guard.Requests).IsEquivalentTo([Operation.AddFromWorkshop]);
-        await Assert.That(Dialogs.Shown).IsEmpty();
+        await Assert.That(Queue.Entries).IsEmpty();
+        await Resolver.DidNotReceiveWithAnyArgs().ResolveAsync(default!, default);
+    }
+
+    [Test]
+    public async Task OnlyGitHubLines_AreGuardedByAddFromGitHub_WhichDoesNotNeedSteamCmd()
+    {
+        GitHubResolver.ResolveAsync(Arg.Any<IReadOnlyList<ClassifiedInput>>(), Arg.Any<CancellationToken>())
+            .Returns(new GitHubQueueCandidates([], []));
+        Type("https://github.com/NBKRedSpy/QM_SortToTabs");
+
+        await Workflow.AddAsync();
+
+        await Assert.That(Guard.Requests).IsEquivalentTo([Operation.AddFromGitHub]);
+        await Assert.That(new OperationRequirementsCatalogue().Get(Operation.AddFromGitHub).Settings)
+            .DoesNotContain(SettingKey.SteamCmdFolder);
+        await GitHubResolver.ReceivedWithAnyArgs(1).ResolveAsync(default!, default);
+    }
+
+    [Test]
+    public async Task ACancelledDialog_RunsNoGuard()
+    {
+        await Workflow.AddAsync();
+
+        await Assert.That(Guard.Requests).IsEmpty();
     }
 
     [Test]
