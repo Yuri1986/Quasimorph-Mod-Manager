@@ -245,6 +245,12 @@ A shared panel, visible next to the browser and in the main window.
 - Adding an ID that's already queued does nothing, with a short notice.
 - Successfully installed entries leave the queue. Failed ones stay.
 - The queue survives closing the browser window and restarting the app (`<AppData>/queue.json`).
+- **Where it sits:** a panel to the right of the library, with "Add by ID/URL...", "Clear" and "Download queue". Mods → Add by ID/URL and Mods → Download queue run the same commands. "Download queue" stays clickable with an empty queue, so the guard still explains a missing setting. Double-click (or the context menu's "Open Workshop page") opens the item's page in the system browser until the Workshop browser exists.
+- **Adding:** the Add by ID/URL dialog lists, while the user types, every line that can't be added and why; "Add" works once one line can be added. The IDs are then checked with one `GetPublishedFileDetails` call: the entry keeps the title and `time_updated`, an item Steam doesn't return or that belongs to another game isn't queued, and the dialog that follows lists every line that wasn't added with its reason. If Steam can't be reached, the items are queued without a title ("Workshop item \<id>"). GitHub URLs are recognized but not queued until GitHub support exists.
+- **Badges:** Installed when a folder in the mods folder has the entry's Workshop ID (from state or the folder name); Update available when that folder's recorded `timeUpdated` is older than the entry's; Failed when the last run failed (the error is shown under the title).
+- **Running:** "Download queue" reads the details again (title, app check, and the `time_updated` recorded as the baseline), downloads every Workshop entry in one SteamCMD call, then installs each through the install path. If the details call fails, the items are still downloaded and installed into `"<id>"` folders with an unknown baseline. Cancelling the duplicate check leaves the entry queued. A failed item keeps its error and stays; the others continue. Failures and the install path's warnings (missing dependencies, not in the load order) are shown together at the end, and the library is scanned again.
+- **`queue.json`:** a corrupt file is moved aside (see QMM's own JSON files) and the queue starts empty with a status-bar note. A file written by a newer QMM is left alone and the queue isn't saved during that run.
+- **Collections** (F13b): an ID is expanded before the items are checked, so the queue only ever holds items.
 
 ### Install path
 

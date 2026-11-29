@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Queue.ViewModels"
+             x:Class="QMM.App.Queue.Views.AddByIdView"
+             x:DataType="vm:AddByIdViewModel"
+             Width="520">
+    <DockPanel Margin="20" LastChildFill="True">
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,12" TextWrapping="Wrap"
+                   Text="{Binding Message}"
+                   AutomationProperties.AutomationId="AddById.Message" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,16,0,0"
+                    HorizontalAlignment="Right">
+            <Button Content="Add" Command="{Binding AddCommand}" MinWidth="80"
+                    HorizontalContentAlignment="Center"
+                    AutomationProperties.AutomationId="AddById.Add" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" MinWidth="80"
+                    HorizontalContentAlignment="Center"
+                    AutomationProperties.AutomationId="AddById.Cancel" />
+        </StackPanel>
+        <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="120" Margin="0,8,0,0"
+                      IsVisible="{Binding HasRejections}">
+            <ItemsControl ItemsSource="{Binding Rejections}"
+                          AutomationProperties.AutomationId="AddById.Rejections">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#C42B1C" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <TextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" Height="140"
+                 PlaceholderText="3348894966&#x0a;https://steamcommunity.com/sharedfiles/filedetails/?id=3469678797"
+                 AutomationProperties.AutomationId="AddById.Input" />
+    </DockPanel>
+</UserControl>

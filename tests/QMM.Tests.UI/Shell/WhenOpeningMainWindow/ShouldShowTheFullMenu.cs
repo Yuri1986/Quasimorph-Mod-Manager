@@ -81,8 +81,9 @@ public class ShouldShowTheFullMenu(HeadlessSession session)
         var stubs = (await ReadItems()).Where(i => i.IsStub).ToList();
 
         // Built so far: Exit (F06); Settings, Run first-run wizard, the Game items, Open log folder, About (F08); Refresh
-        // (F14); Auto-sort load order, Clean up mod list (F15); Add from archive, Add folder (F16).
-        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 13);
+        // (F14); Auto-sort load order, Clean up mod list (F15); Add from archive, Add folder (F16); Add by ID/URL,
+        // Download queue (F13).
+        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 15);
         await Assert.That(stubs.Where(i => i.IsEnabled).Select(i => i.AutomationId)).IsEmpty();
         await Assert.That(stubs.Where(i => i.ToolTip != i.StubToolTip).Select(i => i.AutomationId)).IsEmpty();
     }
@@ -99,6 +100,8 @@ public class ShouldShowTheFullMenu(HeadlessSession session)
     [Arguments("Menu.Mods.Refresh")]
     [Arguments("Menu.Mods.AddFromArchive")]
     [Arguments("Menu.Mods.AddFolder")]
+    [Arguments("Menu.Mods.AddById")]
+    [Arguments("Menu.Mods.DownloadQueue")]
     public async Task WithBuiltItemsEnabled(string automationId)
     {
         var item = (await ReadItems()).Single(i => i.AutomationId == automationId);

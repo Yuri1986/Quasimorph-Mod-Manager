@@ -1,11 +1,12 @@
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.ViewModels;
+using QMM.App.Queue.ViewModels;
 
 namespace QMM.App.Shell.ViewModels;
 
 /// <summary>
-/// View model for the main window: the menus, the setup banner, the status bar, the log pane, the library and the drop target for archives. The
-/// download queue (F13) adds its view model here.
+/// View model for the main window: the menus, the setup banner, the status bar, the log pane, the library, the
+/// download queue and the drop target for archives.
 /// </summary>
 public sealed class MainWindowViewModel(
     FileMenuViewModel fileMenu,
@@ -16,7 +17,8 @@ public sealed class MainWindowViewModel(
     StatusBarViewModel statusBar,
     LogPaneViewModel logPane,
     LibraryViewModel library,
-    ModImportViewModel import)
+    ModImportViewModel import,
+    DownloadQueueViewModel queue)
 {
     /// <summary>
     /// The window title.
@@ -67,4 +69,9 @@ public sealed class MainWindowViewModel(
     /// Imports archives and folders dropped on the window.
     /// </summary>
     public ModImportViewModel Import { get; } = import;
+
+    /// <summary>
+    /// The download queue panel.
+    /// </summary>
+    public DownloadQueueViewModel Queue { get; } = queue;
 }

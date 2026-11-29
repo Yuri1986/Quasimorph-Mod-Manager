@@ -1,0 +1,34 @@
+using QMM.App.Queue.Abstractions;
+using QMM.Core.Queue.Models;
+
+namespace QMM.Tests.Common.Queue.Services;
+
+/// <summary>
+/// An <see cref="IAddToQueueWorkflow" /> that records its calls and answers <see cref="Notice" />.
+/// </summary>
+public sealed class ScriptedAddToQueueWorkflow : IAddToQueueWorkflow
+{
+    /// <summary>
+    /// How many times <see cref="AddAsync" /> ran.
+    /// </summary>
+    public int AddCalls { get; private set; }
+
+    /// <summary>
+    /// The notice every call returns; <see langword="null" /> (the default) as if the dialog was cancelled.
+    /// </summary>
+    public string? Notice { get; set; }
+
+    /// <inheritdoc />
+    public Task<string?> AddAsync(CancellationToken cancellationToken = default)
+    {
+        AddCalls++;
+        return Task.FromResult(Notice);
+    }
+
+    /// <inheritdoc />
+    public Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default)
+    {
+        AddCalls++;
+        return Task.FromResult(Notice ?? string.Empty);
+    }
+}
