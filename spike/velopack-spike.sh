@@ -19,6 +19,7 @@ case "$rid" in
   linux-*) publish_args=(-p:IncludeNativeLibrariesForSelfExtract=true) ;;
 esac
 
+exec > >(tee "$work/log.txt") 2>&1
 section() { echo; echo "===== $* ====="; }
 
 pack() {
@@ -73,7 +74,8 @@ case "$rid" in
     section "vpk outputs: signatures"
     mkdir -p "$HOME/Applications"
     ditto -x -k "$(ls "$work"/v1/*Portable.zip | head -n1)" "$HOME/Applications"
-    app="$HOME/Applications/VelopackSpike.app"
+    app="$(find "$HOME/Applications" -maxdepth 1 -name '*.app' | head -n1)"
+    echo "app bundle: $app"
     find "$app" -maxdepth 3 | head -n 40
     codesign -dv --verbose=4 "$app" 2>&1; echo "codesign -dv exit code: $?"
     codesign --verify --deep --strict --verbose=2 "$app" 2>&1; echo "codesign --verify exit code: $?"
@@ -113,5 +115,7 @@ case "$rid" in
   linux-*) ls -la "$HOME/apps" ;;
   win-*) ls -la "$LOCALAPPDATA/VelopackSpike" "$LOCALAPPDATA/VelopackSpike/current" ;;
 esac
+section "summary"
+grep -E 'exit code|Signature=|Authority=|flags=|valid on disk|satisfies|quarantine|version=|restarted|first-run|after-update|SPIKE|Status:|fusermount' "$work/log.txt" | grep -v '^+' | head -n 80
 echo "SPIKE RESULT $rid $channel sign=$mac_sign quarantine=$quarantine: update $result"
 [ "$result" = passed ]
