@@ -80,16 +80,23 @@ public class ShouldShowTheFullMenu(HeadlessSession session)
     {
         var stubs = (await ReadItems()).Where(i => i.IsStub).ToList();
 
-        // Every item but Exit and Refresh.
-        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 2);
+        // Built so far: Exit (F06); Settings, Run first-run wizard, the Game items, Open log folder, About (F08); Refresh (F14).
+        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 9);
         await Assert.That(stubs.Where(i => i.IsEnabled).Select(i => i.AutomationId)).IsEmpty();
         await Assert.That(stubs.Where(i => i.ToolTip != i.StubToolTip).Select(i => i.AutomationId)).IsEmpty();
     }
 
     [Test]
     [Arguments("Menu.File.Exit")]
+    [Arguments("Menu.File.Settings")]
+    [Arguments("Menu.File.FirstRunWizard")]
+    [Arguments("Menu.Game.LaunchGame")]
+    [Arguments("Menu.Game.OpenModsFolder")]
+    [Arguments("Menu.Game.OpenGameDataFolder")]
+    [Arguments("Menu.Help.OpenLogFolder")]
+    [Arguments("Menu.Help.About")]
     [Arguments("Menu.Mods.Refresh")]
-    public async Task WithImplementedItemsEnabled(string automationId)
+    public async Task WithBuiltItemsEnabled(string automationId)
     {
         var item = (await ReadItems()).Single(i => i.AutomationId == automationId);
 

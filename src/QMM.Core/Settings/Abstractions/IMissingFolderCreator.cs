@@ -12,4 +12,10 @@ public interface IMissingFolderCreator
     /// </summary>
     /// <returns>The final result; when creating fails, an invalid result that says why.</returns>
     SettingValidationResult CreateFolder(SettingKey key);
+
+    /// <summary>
+    /// The same for <paramref name="settings" /> instead of the saved settings, for a form the user hasn't saved yet.
+    /// </summary>
+    /// <returns>The final result; when creating fails, an invalid result that says why.</returns>
+    SettingValidationResult CreateFolder(QmmSettings settings, SettingKey key);
 }

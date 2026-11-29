@@ -46,6 +46,8 @@ public class ShouldExitTheApp
         {
             driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(15);
 
+            // A fresh app data folder has no settings.json, so the first-run wizard opens first (F08).
+            driver.FindElement(MobileBy.AccessibilityId("Wizard.Skip")).Click();
             driver.FindElement(MobileBy.AccessibilityId("Menu.File")).Click();
             driver.FindElement(MobileBy.AccessibilityId("Menu.File.Exit")).Click();
 

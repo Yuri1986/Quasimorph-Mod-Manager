@@ -1,0 +1,74 @@
+using CommunityToolkit.Mvvm.Input;
+
+using QMM.App.Help.ViewModels;
+using QMM.Core.Logging.Models;
+using QMM.Core.Shell.Exceptions;
+using QMM.Tests.Common.Shell.Services;
+
+namespace QMM.Tests.Unit.Shell.WhenUsingMenuCommands;
+
+public class ForHelpItems
+{
+    private static readonly string LogFolder = Path.Combine(Path.GetTempPath(), "qmm-help", "logs");
+
+    [Test]
+    public async Task OpenLogFolder_OpensThisRunsLogFolder()
+    {
+        var builder = new MainWindowViewModelBuilder();
+        builder.LogSession.Target = new LogTarget(LogFolder, LogTargetStatus.Configured, null);
+
+        builder.Build().HelpMenu.OpenLogFolderCommand.Execute(null);
+
+        await Assert.That(builder.Folders.Opened).IsEquivalentTo([LogFolder]);
+    }
+
+    [Test]
+    public async Task OpenLogFolder_WithoutLogFile_SaysWhy()
+    {
+        var builder = new MainWindowViewModelBuilder();
+        builder.LogSession.Target = new LogTarget(null, LogTargetStatus.None, "No writable log folder.");
+
+        builder.Build().HelpMenu.OpenLogFolderCommand.Execute(null);
+
+        await Assert.That(builder.Folders.Opened).IsEmpty();
+        await Assert.That(builder.Dialogs.Shown.Single().Message)
+            .IsEqualTo("This run doesn't write a log file. No writable log folder.");
+    }
+
+    [Test]
+    public async Task About_ShowsVersionRepositoryAndLicense()
+    {
+        var builder = new MainWindowViewModelBuilder();
+
+        builder.Build().HelpMenu.AboutCommand.Execute(null);
+
+        var about = (AboutViewModel)builder.Dialogs.Shown.Single().ViewModel!;
+        await Assert.That(about.Title).IsEqualTo("About QMM");
+        await Assert.That(about.Version).IsEqualTo("1.2.3");
+        await Assert.That(about.RepositoryUrl.AbsoluteUri)
+            .IsEqualTo("https://github.com/Yuri1986/Quasimorph-Mod-Manager");
+        await Assert.That(AboutViewModel.License).IsEqualTo("MIT License");
+    }
+
+    [Test]
+    public async Task About_RepositoryLinkOpensTheBrowser()
+    {
+        var shell = new RecordingShellLauncher();
+        var about = new AboutViewModel("1.2.3", shell);
+
+        await ((IAsyncRelayCommand)about.OpenRepositoryCommand).ExecuteAsync(null);
+
+        await Assert.That(shell.Opened).IsEquivalentTo(["https://github.com/Yuri1986/Quasimorph-Mod-Manager"]);
+    }
+
+    [Test]
+    public async Task About_ALinkThatFailsSaysWhy()
+    {
+        var shell = new RecordingShellLauncher { Failure = new ShellLaunchException("No browser.") };
+        var about = new AboutViewModel("1.2.3", shell);
+
+        await ((IAsyncRelayCommand)about.OpenRepositoryCommand).ExecuteAsync(null);
+
+        await Assert.That(about.LinkError).IsEqualTo("No browser.");
+    }
+}

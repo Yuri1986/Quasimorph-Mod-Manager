@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Settings.ViewModels"
+             x:Class="QMM.App.Settings.Views.ToggleSettingView"
+             x:DataType="vm:ToggleSettingViewModel"
+             AutomationProperties.AutomationId="{Binding AutomationId}">
+    <StackPanel Spacing="4" Margin="24,0,0,10">
+        <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}"
+                  AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Check'}" />
+        <TextBlock Text="{Binding Reason}" IsVisible="{Binding HasReason}" TextWrapping="Wrap" Opacity="0.8"
+                   AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Reason'}" />
+    </StackPanel>
+</UserControl>

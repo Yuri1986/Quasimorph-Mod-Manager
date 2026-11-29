@@ -22,9 +22,18 @@ public sealed class MissingFolderCreator : IMissingFolderCreator
     }
 
     /// <inheritdoc />
-    public SettingValidationResult CreateFolder(SettingKey key)
+    public SettingValidationResult CreateFolder(SettingKey key) => Create(() => _validation.Validate(key)[0]);
+
+    /// <inheritdoc />
+    public SettingValidationResult CreateFolder(QmmSettings settings, SettingKey key)
     {
-        var result = _validation.Validate(key)[0];
+        ArgumentNullException.ThrowIfNull(settings);
+        return Create(() => _validation.Validate(settings, key)[0]);
+    }
+
+    private SettingValidationResult Create(Func<SettingValidationResult> validate)
+    {
+        var result = validate();
         if (result.CreatableFolder is not { } folder)
         {
             return result;
@@ -43,6 +52,6 @@ public sealed class MissingFolderCreator : IMissingFolderCreator
             };
         }
 
-        return _validation.Validate(key)[0];
+        return validate();
     }
 }

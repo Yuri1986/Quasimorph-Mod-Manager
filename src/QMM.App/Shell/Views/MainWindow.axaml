@@ -22,10 +22,10 @@
     <DockPanel>
         <Menu DockPanel.Dock="Top" AutomationProperties.AutomationId="MainMenu">
             <MenuItem Header="_File" AutomationProperties.AutomationId="Menu.File">
-                <MenuItem Header="_Settings" AutomationProperties.AutomationId="Menu.File.Settings"
-                          Command="{Binding FileMenu.OpenSettingsCommand}" ToolTip.Tip="Coming in F08" />
-                <MenuItem Header="Run first-run _wizard" AutomationProperties.AutomationId="Menu.File.FirstRunWizard"
-                          Command="{Binding FileMenu.RunFirstRunWizardCommand}" ToolTip.Tip="Coming in F08" />
+                <MenuItem Header="_Settings..." AutomationProperties.AutomationId="Menu.File.Settings"
+                          Command="{Binding FileMenu.OpenSettingsCommand}" />
+                <MenuItem Header="Run first-run _wizard..." AutomationProperties.AutomationId="Menu.File.FirstRunWizard"
+                          Command="{Binding FileMenu.RunFirstRunWizardCommand}" />
                 <Separator />
                 <MenuItem Header="E_xit" AutomationProperties.AutomationId="Menu.File.Exit"
                           Command="{Binding FileMenu.ExitCommand}" />
@@ -109,21 +109,21 @@
             </MenuItem>
             <MenuItem Header="_Game" AutomationProperties.AutomationId="Menu.Game">
                 <MenuItem Header="_Launch game" AutomationProperties.AutomationId="Menu.Game.LaunchGame"
-                          Command="{Binding GameMenu.LaunchGameCommand}" ToolTip.Tip="{Binding GameMenu.LaunchGameMarker.ToolTip, TargetNullValue='Coming in F08'}">
+                          Command="{Binding GameMenu.LaunchGameCommand}" ToolTip.Tip="{Binding GameMenu.LaunchGameMarker.ToolTip}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding GameMenu.LaunchGameMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Game.LaunchGame.Warning" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="Open _mods folder" AutomationProperties.AutomationId="Menu.Game.OpenModsFolder"
-                          Command="{Binding GameMenu.OpenModsFolderCommand}" ToolTip.Tip="{Binding GameMenu.OpenModsFolderMarker.ToolTip, TargetNullValue='Coming in F08'}">
+                          Command="{Binding GameMenu.OpenModsFolderCommand}" ToolTip.Tip="{Binding GameMenu.OpenModsFolderMarker.ToolTip}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding GameMenu.OpenModsFolderMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Game.OpenModsFolder.Warning" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="Open game _data folder" AutomationProperties.AutomationId="Menu.Game.OpenGameDataFolder"
-                          Command="{Binding GameMenu.OpenGameDataFolderCommand}" ToolTip.Tip="{Binding GameMenu.OpenGameDataFolderMarker.ToolTip, TargetNullValue='Coming in F08'}">
+                          Command="{Binding GameMenu.OpenGameDataFolderCommand}" ToolTip.Tip="{Binding GameMenu.OpenGameDataFolderMarker.ToolTip}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding GameMenu.OpenGameDataFolderMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Game.OpenGameDataFolder.Warning" />
@@ -134,10 +134,10 @@
                 <MenuItem Header="_Check for QMM updates" AutomationProperties.AutomationId="Menu.Help.CheckForQmmUpdates"
                           Command="{Binding HelpMenu.CheckForQmmUpdatesCommand}" ToolTip.Tip="Coming in F22" />
                 <MenuItem Header="Open _log folder" AutomationProperties.AutomationId="Menu.Help.OpenLogFolder"
-                          Command="{Binding HelpMenu.OpenLogFolderCommand}" ToolTip.Tip="Coming in F08" />
+                          Command="{Binding HelpMenu.OpenLogFolderCommand}" />
                 <Separator />
-                <MenuItem Header="_About" AutomationProperties.AutomationId="Menu.Help.About"
-                          Command="{Binding HelpMenu.AboutCommand}" ToolTip.Tip="Coming in F08" />
+                <MenuItem Header="_About..." AutomationProperties.AutomationId="Menu.Help.About"
+                          Command="{Binding HelpMenu.AboutCommand}" />
             </MenuItem>
         </Menu>
         <views:SetupBannerView DockPanel.Dock="Top" DataContext="{Binding SetupBanner}" />
