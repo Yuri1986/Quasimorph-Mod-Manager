@@ -9,6 +9,6 @@ Check release readiness for the version given in $ARGUMENTS (for example `1.2.0`
    cleanup leaves no diff, default tests pass.
 4. Publish once for the current RID with `-p:Version=$ARGUMENTS` and check that `QMM --version` prints exactly `$ARGUMENTS`.
 5. Read `.github/workflows/release.yml` and confirm the asset names still match docs/spec.md
-   (`QMM-<version>-win-x64.zip`, `-linux-x64.tar.gz`, `-osx-arm64.zip`, `-osx-x64.zip`, `SHA256SUMS.txt`).
+   (`QMM-<version>-win-x64.zip`, `-linux-x64.tar.gz`, `SHA256SUMS.txt`, and the Velopack assets).
 6. Run `scripts/tests/verify-release-assets.test.sh` (the release job checks the real assets with `scripts/verify-release-assets.sh`).
 7. Report go / no-go. Tagging is Jerzy's step: `git tag v$ARGUMENTS && git push origin v$ARGUMENTS`.

@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Platform.Linux.GameDetection.Services;
-using QMM.Platform.MacOS.GameDetection.Services;
 using QMM.Platform.Shared.GameDetection.Services;
 using QMM.Platform.Windows.GameDetection.Services;
 
@@ -17,7 +16,7 @@ public static class GameDetectionServiceCollectionExtensions
     /// Adds <see cref="IGameLocator" /> and <see cref="IGameDataLocator" /> for the running OS, with what they need.
     /// All are transient: they hold no state and nothing to dispose.
     /// </summary>
-    /// <exception cref="PlatformNotSupportedException">The OS isn't Windows, Linux or macOS.</exception>
+    /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmGameDetection(this IServiceCollection services)
     {
         if (OperatingSystem.IsWindows())
@@ -27,11 +26,6 @@ public static class GameDetectionServiceCollectionExtensions
             services.AddTransient<IGameLocator, WindowsGameLocator>();
             services.AddTransient<IGameDataLocator, WindowsGameDataLocator>();
         }
-        else if (OperatingSystem.IsMacOS())
-        {
-            services.AddTransient<IGameLocator, MacOSGameLocator>();
-            services.AddTransient<IGameDataLocator, MacOSGameDataLocator>();
-        }
         else if (OperatingSystem.IsLinux())
         {
             services.AddTransient<IHeroicGogLibrary, HeroicGogLibrary>();
@@ -40,7 +34,7 @@ public static class GameDetectionServiceCollectionExtensions
         }
         else
         {
-            throw new PlatformNotSupportedException("QMM runs on Windows, Linux and macOS.");
+            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
         }
 
         return services;

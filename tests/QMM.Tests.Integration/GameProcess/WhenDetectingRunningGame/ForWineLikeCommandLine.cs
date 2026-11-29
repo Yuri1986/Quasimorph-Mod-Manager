@@ -1,15 +1,12 @@
 using System.Diagnostics;
 
-using QMM.Core.GameProcess.Abstractions;
 using QMM.Core.GameProcess.Services;
 using QMM.Platform.Linux.GameProcess.Services;
-using QMM.Platform.MacOS.GameProcess.Services;
 using QMM.Platform.Shared.Processes.Services;
 
 namespace QMM.Tests.Integration.GameProcess.WhenDetectingRunningGame;
 
-// A real process whose command line holds a fake game executable, as under Wine: found through /proc on Linux and
-// through ps on macOS.
+// A real process whose command line holds a fake game executable, as under Wine: found through /proc on Linux.
 public class ForWineLikeCommandLine
 {
     [Test]
@@ -45,10 +42,8 @@ public class ForWineLikeCommandLine
         }
     }
 
-    private static IGameProcessDetector Detector() => OperatingSystem.IsMacOS()
-        ? new MacOSGameProcessDetector(new SystemRunningProcessList(), new GameProcessMatcher(), new SystemProcessRunner())
-        : new LinuxGameProcessDetector(
-            new SystemRunningProcessList(),
-            new GameProcessMatcher(),
-            new System.IO.Abstractions.FileSystem());
+    private static LinuxGameProcessDetector Detector() => new(
+        new SystemRunningProcessList(),
+        new GameProcessMatcher(),
+        new System.IO.Abstractions.FileSystem());
 }

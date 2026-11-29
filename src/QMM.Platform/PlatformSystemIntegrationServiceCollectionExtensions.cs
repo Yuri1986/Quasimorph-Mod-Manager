@@ -7,9 +7,6 @@ using QMM.Core.Trash.Abstractions;
 using QMM.Platform.Linux.GameProcess.Services;
 using QMM.Platform.Linux.Shell.Services;
 using QMM.Platform.Linux.Trash.Services;
-using QMM.Platform.MacOS.GameProcess.Services;
-using QMM.Platform.MacOS.Shell.Services;
-using QMM.Platform.MacOS.Trash.Services;
 using QMM.Platform.Shared.Processes.Services;
 using QMM.Platform.Windows.GameProcess.Services;
 using QMM.Platform.Windows.Shell.Services;
@@ -26,7 +23,7 @@ public static class PlatformSystemIntegrationServiceCollectionExtensions
     /// <summary>
     /// Adds the running OS's system trashes (in the order they are tried), game-process detector and shell opener.
     /// </summary>
-    /// <exception cref="PlatformNotSupportedException">The OS isn't Windows, Linux or macOS.</exception>
+    /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatformSystemIntegration(this IServiceCollection services)
     {
         services.AddTransient<IRunningProcessList, SystemRunningProcessList>();
@@ -37,13 +34,6 @@ public static class PlatformSystemIntegrationServiceCollectionExtensions
             services.AddTransient<IGameProcessDetector, WindowsGameProcessDetector>();
             services.AddTransient<IShellOpenCommandFactory, WindowsShellOpenCommandFactory>();
         }
-        else if (OperatingSystem.IsMacOS())
-        {
-            services.AddTransient<ISystemTrash, FinderTrash>();
-            services.AddTransient<ISystemTrash, MacOSHomeTrash>();
-            services.AddTransient<IGameProcessDetector, MacOSGameProcessDetector>();
-            services.AddTransient<IShellOpenCommandFactory, MacOSShellOpenCommandFactory>();
-        }
         else if (OperatingSystem.IsLinux())
         {
             services.AddTransient<ISystemTrash, GioTrash>();
@@ -53,7 +43,7 @@ public static class PlatformSystemIntegrationServiceCollectionExtensions
         }
         else
         {
-            throw new PlatformNotSupportedException("QMM runs on Windows, Linux and macOS.");
+            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
         }
 
         return services;

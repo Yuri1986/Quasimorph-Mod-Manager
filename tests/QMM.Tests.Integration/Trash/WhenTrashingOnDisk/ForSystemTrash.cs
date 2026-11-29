@@ -3,8 +3,6 @@ using QMM.Core.Processes.Models;
 using QMM.Core.Trash.Abstractions;
 using QMM.Core.Trash.Models;
 using QMM.Platform.Linux.Trash.Services;
-using QMM.Platform.MacOS.Trash.Services;
-using QMM.Platform.Shared.Host.Services;
 using QMM.Platform.Shared.Processes.Services;
 using QMM.Platform.Windows.Trash.Services;
 using QMM.Tests.Common.Time.Services;
@@ -33,11 +31,6 @@ public class ForSystemTrash : OnDiskTrashTestBase
         if (OperatingSystem.IsWindows())
         {
             return [new WindowsRecycleBin(new System.IO.Abstractions.FileSystem())];
-        }
-
-        if (OperatingSystem.IsMacOS())
-        {
-            return [new FinderTrash(runner), new MacOSHomeTrash(new System.IO.Abstractions.FileSystem(), new SystemEnvironment())];
         }
 
         Skip.Unless(await HasGioAsync(runner), "gio isn't installed (for example in the Docker test image).");

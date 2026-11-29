@@ -2,8 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Platform.Linux.SteamCmd.Services;
-using QMM.Platform.MacOS.SteamCmd.Services;
-using QMM.Platform.Shared.SteamCmd.Services;
 using QMM.Platform.Windows.SteamCmd.Services;
 
 namespace QMM.Platform;
@@ -16,7 +14,7 @@ public static class PlatformSteamCmdServiceCollectionExtensions
     /// <summary>
     /// Adds the <see cref="ISteamCmdPlatform" /> and <see cref="IExecutableFileMarker" /> of the running OS.
     /// </summary>
-    /// <exception cref="PlatformNotSupportedException">The OS isn't Windows, Linux or macOS.</exception>
+    /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmSteamCmdPlatform(this IServiceCollection services)
     {
         if (OperatingSystem.IsWindows())
@@ -24,19 +22,14 @@ public static class PlatformSteamCmdServiceCollectionExtensions
             services.AddTransient<ISteamCmdPlatform, WindowsSteamCmdPlatform>();
             services.AddTransient<IExecutableFileMarker, WindowsExecutableFileMarker>();
         }
-        else if (OperatingSystem.IsMacOS())
-        {
-            services.AddTransient<ISteamCmdPlatform, MacOSSteamCmdPlatform>();
-            services.AddTransient<IExecutableFileMarker, UnixExecutableFileMarker>();
-        }
         else if (OperatingSystem.IsLinux())
         {
             services.AddTransient<ISteamCmdPlatform, LinuxSteamCmdPlatform>();
-            services.AddTransient<IExecutableFileMarker, UnixExecutableFileMarker>();
+            services.AddTransient<IExecutableFileMarker, LinuxExecutableFileMarker>();
         }
         else
         {
-            throw new PlatformNotSupportedException("QMM runs on Windows, Linux and macOS.");
+            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
         }
 
         return services;

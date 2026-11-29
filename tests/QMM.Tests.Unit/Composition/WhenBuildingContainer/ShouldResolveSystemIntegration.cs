@@ -4,7 +4,6 @@ using QMM.Core.GameProcess.Abstractions;
 using QMM.Core.Shell.Abstractions;
 using QMM.Core.Trash.Abstractions;
 using QMM.Platform.Linux.Trash.Services;
-using QMM.Platform.MacOS.Trash.Services;
 using QMM.Platform.Windows.Trash.Services;
 
 namespace QMM.Tests.Unit.Composition.WhenBuildingContainer;
@@ -29,7 +28,6 @@ public class ShouldResolveSystemIntegration : ContainerTestBase
         var types = services.GetServices<ISystemTrash>().Select(trash => trash.GetType()).ToList();
 
         Type[] expected = OperatingSystem.IsWindows() ? [typeof(WindowsRecycleBin)]
-            : OperatingSystem.IsMacOS() ? [typeof(FinderTrash), typeof(MacOSHomeTrash)]
             : [typeof(GioTrash), typeof(FreedesktopHomeTrash)];
         await Assert.That(types).IsEquivalentTo(expected, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }

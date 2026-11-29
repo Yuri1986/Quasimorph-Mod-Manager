@@ -39,8 +39,8 @@ jobs:
       - name: Live tests
         run: dotnet test --solution QMM.slnx --no-build --treenode-filter "/*/*/*/*[Category=Live]" -p:AllowNoTests=true
 
-  # Appium 3 with the NovaWindows driver against the published QMM (ADR 0005). Windows only for now: the macOS
-  # (Mac2 driver) check is left for F24.
+  # Appium 3 with the NovaWindows driver against the published QMM (ADR 0005). Windows only: Linux has no Appium
+  # layer and macOS isn't a target (ADR 0009).
   e2e:
     name: E2E (windows-latest)
     if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","e2e"]'), inputs.job))
