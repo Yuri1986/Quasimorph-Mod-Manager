@@ -7,8 +7,9 @@ public interface IModFolderSwapper
 {
     /// <summary>
     /// Copies <paramref name="modRoot" /> into <c>&lt;target&gt;.qmm-tmp</c>, renames an existing target to
-    /// <c>.qmm-old</c>, renames the copy into place, copies back the files of the old folder that the new version
-    /// doesn't contain, and trashes <c>.qmm-old</c>. When a step before the final rename fails (or is cancelled), the
+    /// <c>.qmm-old</c>, renames the copy into place, copies back the config-like files (<c>.txt</c>, <c>.ini</c>,
+    /// <c>.cfg</c>, <c>.config</c>, <c>.json</c>, <c>.yaml</c>, <c>.yml</c>, <c>.toml</c>) of the old folder that the
+    /// new version doesn't contain, and trashes <c>.qmm-old</c>. When a step before the final rename fails (or is cancelled), the
     /// copy is deleted and the old folder is put back, then the exception is rethrown.
     /// </summary>
     /// <param name="modRoot">The mod's root folder; it is only read.</param>
