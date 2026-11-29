@@ -28,10 +28,15 @@
             <ListBox x:Name="QueueList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
                      IsVisible="{Binding !IsEmpty}"
                      AutomationProperties.AutomationId="Queue.List">
+                <!-- The entry's AutomationId goes on the list item, which UI Automation exposes (the Grid isn't). -->
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem" x:DataType="vm:QueueEntryViewModel">
+                        <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                    </Style>
+                </ListBox.Styles>
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:QueueEntryViewModel">
-                        <Grid ColumnDefinitions="*,Auto" Background="Transparent" ToolTip.Tip="{Binding Error}"
-                              AutomationProperties.AutomationId="{Binding AutomationId}">
+                        <Grid ColumnDefinitions="*,Auto" Background="Transparent" ToolTip.Tip="{Binding Error}">
                             <Grid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="_Open Workshop page" Command="{Binding OpenPageCommand}"

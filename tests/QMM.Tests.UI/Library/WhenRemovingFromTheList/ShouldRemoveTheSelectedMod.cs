@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.VisualTree;
 
 using QMM.Tests.Common.Headless.Services;
 
@@ -41,7 +42,7 @@ public class ShouldRemoveTheSelectedMod(HeadlessSession session)
         var (header, removed) = await session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
-            var row = library.Find<Grid>("Library.Mod.ShowHunger");
+            var row = library.Find<ListBoxItem>("Library.Mod.ShowHunger").GetVisualDescendants().OfType<Grid>().First(grid => grid.ContextMenu is not null);
             row.ContextMenu!.Open(row);
             LibraryWindow.Settle(library.Window);
             var menuItem = row.ContextMenu.Items.OfType<MenuItem>()
