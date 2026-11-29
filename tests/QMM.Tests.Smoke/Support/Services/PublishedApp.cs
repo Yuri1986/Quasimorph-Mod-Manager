@@ -39,8 +39,11 @@ public sealed class PublishedApp(IProcessRunner processRunner) : IAsyncInitializ
     /// <inheritdoc />
     public void Dispose()
     {
-        _publishFolder?.Delete(recursive: true);
-        _publishFolder = null;
+        if (_publishFolder is not null)
+        {
+            DeleteWithRetry(_publishFolder);
+            _publishFolder = null;
+        }
     }
 
     /// <inheritdoc />
@@ -72,6 +75,25 @@ public sealed class PublishedApp(IProcessRunner processRunner) : IAsyncInitializ
         }
 
         ExecutablePath = Path.Combine(_publishFolder.FullName, OperatingSystem.IsWindows() ? "QMM.exe" : "QMM");
+    }
+
+    // Windows can keep a just-exited executable open for a moment (image unmapping, antivirus scans), so the first
+    // delete may fail with an IOException even though QMM has exited.
+    private static void DeleteWithRetry(DirectoryInfo folder)
+    {
+        const int attempts = 20;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                folder.Delete(recursive: true);
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < attempts)
+            {
+                Thread.Sleep(TimeSpan.FromMilliseconds(500));
+            }
+        }
     }
 
     private static string FindRepositoryRoot()
