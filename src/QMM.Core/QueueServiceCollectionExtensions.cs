@@ -16,12 +16,14 @@ public static class QueueServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IModInputClassifier" />, <see cref="IDownloadQueue" />,
-    /// <see cref="IWorkshopQueueCandidateResolver" />, <see cref="IQueueStatusResolver" />,
+    /// <see cref="IWorkshopCollectionExpander" />, <see cref="IWorkshopQueueCandidateResolver" />,
+    /// <see cref="IQueueStatusResolver" />,
     /// <see cref="IWorkshopModSourceFactory" /> and <see cref="IDownloadQueueRunner" />.
     /// </summary>
     public static IServiceCollection AddQmmQueue(this IServiceCollection services)
     {
         services.AddTransient<IModInputClassifier, ModInputClassifier>();
+        services.AddTransient<IWorkshopCollectionExpander, WorkshopCollectionExpander>();
         services.AddTransient<IWorkshopQueueCandidateResolver, WorkshopQueueCandidateResolver>();
         services.AddTransient<IQueueStatusResolver, QueueStatusResolver>();
         services.AddTransient<IWorkshopModSourceFactory, WorkshopModSourceFactory>();
