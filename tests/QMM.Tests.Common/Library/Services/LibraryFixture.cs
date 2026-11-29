@@ -59,4 +59,19 @@ public sealed class LibraryFixture
         new ModLoadOrder(
             ["DoubleBackpackSize", "Crynano_ModConfigMenu", "blvcknwh1te_QM_MCM_IngameMenu", "ShowHunger"],
             ["ShowHunger"]));
+
+    /// <summary>
+    /// The observed case from the spec ("Enable, disable and load order") and acceptance test 9:
+    /// <c>blvcknwh1te_QM_MCM_IngameMenu</c> comes before its dependency <c>Crynano_ModConfigMenu</c> in the load order.
+    /// </summary>
+    public LibrarySnapshot ObservedMcmOrder() => Snapshot(
+        [
+            Mod("3348894966 Double Backpack Size", "DoubleBackpackSize", new WorkshopModSource(3348894966)),
+            Mod("3469678797 Mod Configuration Menu", "Crynano_ModConfigMenu", new WorkshopModSource(3469678797)),
+            Mod("blvcknwh1te_QM_MCM_IngameMenu", "blvcknwh1te_QM_MCM_IngameMenu", dependencies: ["Crynano_ModConfigMenu"]),
+            Mod("ShowHunger", "ShowHunger"),
+        ],
+        new ModLoadOrder(
+            ["DoubleBackpackSize", "blvcknwh1te_QM_MCM_IngameMenu", "Crynano_ModConfigMenu", "ShowHunger"],
+            []));
 }

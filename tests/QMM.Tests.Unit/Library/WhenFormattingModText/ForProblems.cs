@@ -34,6 +34,18 @@ public class ForProblems
     }
 
     [Test]
+    public async Task ALoadFailureNamesTheFolderTheLocalTimeAndTheReason()
+    {
+        var loggedAt = new DateTimeOffset(2026, 11, 29, 14, 2, 0, TimeSpan.Zero);
+        var local = loggedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+        var text = _formatter.FormatProblem(
+            new ModProblem(ModProblemKind.LoadFailed, ["MCM"], "Crynano_ModConfigMenu", Detail: "broken", LoggedAt: loggedAt));
+
+        await Assert.That(text).IsEqualTo($"\"MCM\" failed to load at the last game start ({local}): broken");
+    }
+
+    [Test]
     public async Task ManifestProblemsNameTheFolder()
     {
         var missing = _formatter.FormatProblem(new ModProblem(ModProblemKind.MissingManifest, ["Broken"]));

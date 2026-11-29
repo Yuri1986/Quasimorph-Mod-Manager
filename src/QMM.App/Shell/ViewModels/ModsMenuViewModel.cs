@@ -54,14 +54,14 @@ public sealed class ModsMenuViewModel(OperationMarkersViewModel markers, Library
     public ICommand SyncAllUnknownCommand { get; } = new UnavailableCommand("F18");
 
     /// <summary>
-    /// Mods → Auto-sort load order.
+    /// Mods → Auto-sort load order: puts every mod after its dependencies (guarded).
     /// </summary>
-    public ICommand AutoSortLoadOrderCommand { get; } = new UnavailableCommand("F15");
+    public ICommand AutoSortLoadOrderCommand { get; } = library.AutoSortCommand;
 
     /// <summary>
-    /// Mods → Clean up mod list.
+    /// Mods → Clean up mod list: removes the entries for mods that aren't installed (guarded).
     /// </summary>
-    public ICommand CleanUpModListCommand { get; } = new UnavailableCommand("F15");
+    public ICommand CleanUpModListCommand { get; } = library.CleanUpCommand;
 
     /// <summary>
     /// Mods → Refresh: scans the mods folder again (guarded).

@@ -1,4 +1,5 @@
 using QMM.Core.Library.Models;
+using QMM.Core.LoadFailures.Models;
 
 namespace QMM.App.Library.Abstractions;
 
@@ -27,4 +28,9 @@ public interface IModDisplayFormatter
     /// One sentence that describes <paramref name="problem" />.
     /// </summary>
     string FormatProblem(ModProblem problem);
+
+    /// <summary>
+    /// The text shown next to a mod that failed to load: the log's time (local) and the reason.
+    /// </summary>
+    string FormatLoadFailure(ModLoadFailure failure, DateTimeOffset loggedAt);
 }

@@ -87,14 +87,14 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem Header="Auto-sort _load order" AutomationProperties.AutomationId="Menu.Mods.AutoSortLoadOrder"
-                          Command="{Binding ModsMenu.AutoSortLoadOrderCommand}" ToolTip.Tip="{Binding ModsMenu.AutoSortLoadOrderMarker.ToolTip, TargetNullValue='Coming in F15'}">
+                          Command="{Binding ModsMenu.AutoSortLoadOrderCommand}" ToolTip.Tip="{Binding ModsMenu.AutoSortLoadOrderMarker.ToolTip, TargetNullValue='Put every mod after its dependencies'}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AutoSortLoadOrderMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.AutoSortLoadOrder.Warning" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="Clean up mod _list" AutomationProperties.AutomationId="Menu.Mods.CleanUpModList"
-                          Command="{Binding ModsMenu.CleanUpModListCommand}" ToolTip.Tip="{Binding ModsMenu.CleanUpModListMarker.ToolTip, TargetNullValue='Coming in F15'}">
+                          Command="{Binding ModsMenu.CleanUpModListCommand}" ToolTip.Tip="{Binding ModsMenu.CleanUpModListMarker.ToolTip, TargetNullValue='Remove entries for mods that are no longer installed'}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.CleanUpModListMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.CleanUpModList.Warning" />

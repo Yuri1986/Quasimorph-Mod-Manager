@@ -50,6 +50,7 @@ public static class CompositionRoot
         services.AddQmmSteamCmd();
         services.AddQmmWorkshopApi();
         services.AddQmmLibrary();
+        services.AddQmmLoadOrder();
         services.AddQmmInstallation();
         services.AddQmmImport();
         services.AddQmmOperations();

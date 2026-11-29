@@ -1,0 +1,38 @@
+using System.Text.RegularExpressions;
+
+using QMM.Core.LoadFailures.Abstractions;
+using QMM.Core.LoadFailures.Models;
+
+namespace QMM.Core.LoadFailures.Services;
+
+/// <summary>
+/// <see cref="IPlayerLogParser" /> for lines such as
+/// <c>Failed init mod in Mods\MCM directory, reason: System.IO.FileNotFoundException: ...</c>. The folder may be
+/// preceded by a path, use either slash and any case of <c>Mods</c> (the folder is <c>mods</c> on disk).
+/// </summary>
+public sealed partial class PlayerLogParser : IPlayerLogParser
+{
+    /// <inheritdoc />
+    public IReadOnlyList<ModLoadFailure> Parse(TextReader log)
+    {
+        ArgumentNullException.ThrowIfNull(log);
+
+        var failures = new List<ModLoadFailure>();
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (log.ReadLine() is { } line)
+        {
+            var match = FailureLine().Match(line);
+            if (match.Success && folders.Add(match.Groups["folder"].Value))
+            {
+                failures.Add(new ModLoadFailure(match.Groups["folder"].Value, match.Groups["reason"].Value.Trim()));
+            }
+        }
+
+        return failures;
+    }
+
+    [GeneratedRegex(
+        @"Failed init mod in (?:.*[\\/])?mods[\\/](?<folder>.+?)[\\/]? directory, reason:(?<reason>.*)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FailureLine();
+}

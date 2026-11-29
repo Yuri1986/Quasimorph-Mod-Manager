@@ -3,6 +3,7 @@ using System.Globalization;
 using QMM.App.Library.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
+using QMM.Core.LoadFailures.Models;
 
 namespace QMM.App.Library.Services;
 
@@ -73,7 +74,20 @@ public sealed class ModDisplayFormatter(IModSourceDetector sourceDetector) : IMo
                 $"{problem.UniqueModName} (\"{folder}\") needs {problem.Dependency}, which no enabled mod provides.",
             ModProblemKind.LoadsBeforeDependency =>
                 $"{problem.UniqueModName} (\"{folder}\") loads before its dependency {problem.Dependency}.",
+            ModProblemKind.LoadFailed =>
+                $"\"{folder}\" failed to load at the last game start ({FormatLogTime(problem.LoggedAt)}): {problem.Detail}",
             _ => throw new ArgumentOutOfRangeException(nameof(problem), problem.Kind, "Unknown problem kind."),
         };
     }
+
+    /// <inheritdoc />
+    public string FormatLoadFailure(ModLoadFailure failure, DateTimeOffset loggedAt)
+    {
+        ArgumentNullException.ThrowIfNull(failure);
+
+        return $"Failed to load at the last game start ({FormatLogTime(loggedAt)}): {failure.Reason}";
+    }
+
+    private static string FormatLogTime(DateTimeOffset? loggedAt) =>
+        loggedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "unknown time";
 }

@@ -422,12 +422,19 @@ Unknown arguments are ignored.
 Enabled state and load order are written to the game's own `modprefs.json`, with a backup before every write.
 
 - **Enable/disable:** a checkbox per mod. It adds the mod's UniqueModName to `Disabled`, or removes it. The folder stays where it is.
-- **Load order:** a drag-and-drop list that writes `Order`.
+- **Load order:** a drag-and-drop list that writes `Order`. The library list is that list: mods in `Order` first, by position, then installed mods missing from `Order`, then folders without a manifest (each by folder name). Drop a row on another to move it there (after the target when dragged down, before it when dragged up). Keyboard and accessible alternative: the row's context menu **Move up / Move down**, and Alt+Up / Alt+Down on the selected row. Copies of a duplicate share one `Order` entry and move together. A mod missing from `Order` joins it when moved.
+- Enable/disable and reorder update the list in place (selection kept) and re-check the Problems panel. A click refused by the guard, or one that fails, changes nothing and leaves the checkbox as it was. When the load order wasn't known at the last scan, the click scans again instead of guessing.
 - **"Auto-sort":** a stable topological sort that puts every mod after all of its `Dependencies` and otherwise keeps the current order. Report cycles instead of guessing.
+  - It works on a fresh scan and the current file. The entry that comes first and has all its dependencies placed goes next, so a mod only moves when a dependency forces it. Installed mods missing from `Order` are appended before sorting; entries for mods that aren't installed keep their place; dependencies on names that aren't in the list are ignored (the Problems panel reports them). Copies of a duplicate contribute all their dependencies.
+  - **Cycles:** nothing is written, and an error dialog lists each cycle as a path (`A → B → A`, "→" reads "depends on"; a mod that lists itself is `A → A`).
+  - An order that already fits is not rewritten, and a message says so.
 - **Observed case:** `blvcknwh1te_QM_MCM_IngameMenu` comes before `Crynano_ModConfigMenu` in `Order`, and the log shows it failing to load the assembly `MCM, Version=1.7.1.0`. The cause may be the order, or an outdated manual `MCM` folder.
 - **Load-failure panel:** parse `Player.log` for `Failed init mod in Mods\<folder>` lines and show them next to the affected mod, with the log's timestamp (the log comes from the last game launch).
+  - The timestamp is the file's last write time, because Unity's log lines carry none. The reason is the first line after `reason:`; one entry per folder. The folder may follow a path, either slash and any case of `Mods`; it is matched to mod folders case-insensitively.
+  - A failure shows as a ⚠ in the mod's Status cell (tooltip: time and reason) and as a Problems entry.
+  - Every scan reads `Player.log` when the load-failure panel's settings are valid, silently otherwise (like the startup scan). The Problems panel's **Check Player.log** button reads it again through the guard, and says when there is no log or no failure. An unreadable log doesn't stop a scan (logged as a warning).
 - **Writing `modprefs.json`:** keep a timestamped backup (`modprefs.json.qmm-<yyyyMMdd-HHmmss>.bak`, UTC, `_1`, `_2` appended on a clash, keep the last 10), then write atomically (temp file, then replace). Keep unknown keys. A write that changes nothing is skipped (no backup).
-- Remove `Order`/`Disabled` entries whose mod no longer exists only when the user clicks "Clean up", never automatically.
+- Remove `Order`/`Disabled` entries whose mod no longer exists only when the user clicks "Clean up", never automatically. It works on a fresh scan, a message lists the removed names, and it refuses when the scan finds no mods at all (a missing or unplugged mods folder must not empty the load order).
 
 ## Remove
 
