@@ -111,15 +111,15 @@ Each detector returns candidates, and the user confirms them. A candidate is a f
 **Game folder:**
 
 - **Windows:** registry `HKLM\SOFTWARE\WOW6432Node\GOG.com\Games\1429058266`, value `path` (GOG Galaxy and the offline installers write it). Also check `HKLM\SOFTWARE\GOG.com\Games\1429058266`, then common folders on every ready fixed drive (`<drive>:\GOG\Quasimorph`, `<drive>:\GOG Games\Quasimorph`, `<drive>:\Program Files (x86)\GOG Galaxy\Games\Quasimorph`) and `%ProgramFiles(x86)%\GOG Galaxy\Games\Quasimorph`.
-- **Linux:** the Heroic launcher's GOG library (`$XDG_CONFIG_HOME/heroic/gog_store/installed.json`, default `~/.config/heroic/...`; also the Flatpak location `~/.var/app/com.heroicgameslauncher.hgl/config/heroic/...`). Find the entry with app name `1429058266` (`appName`) and read its install path (`install_path`). The file may be an object with an `installed` array or a bare array. Also check `~/Games/Heroic/Quasimorph` and `~/GOG Games/Quasimorph`. Lutris and Bottles: manual setup only.
+- **Linux:** the Heroic launcher's GOG library (`$XDG_CONFIG_HOME/heroic/gog_store/installed.json`, default `~/.config/heroic/...`; also the Flatpak location `~/.var/app/com.heroicgameslauncher.hgl/config/heroic/...`). The file is an object with an `installed` array; find the entry with app name `1429058266` (`appName`) and read its install path (`install_path`). A bare array is accepted too, to be lenient. Also check `~/Games/Heroic/Quasimorph` and `~/GOG Games/Quasimorph`. Lutris and Bottles: manual setup only.
 - **macOS:** `/Applications/Quasimorph.app` and `~/Applications`. **Unverified:** confirm that a macOS build exists at all. If it doesn't, macOS only matters as a host for Windows builds run through CrossOver or Wine, and the folder is set manually.
 
 **Game data folder:**
 
 - **Windows:** `%USERPROFILE%\AppData\LocalLow\Magnum Scriptum LTD\Quasimorph` (verified).
-- **Linux under Wine or Proton** (the likely case for a GOG copy): `<winePrefix>/drive_c/users/<user>/AppData/LocalLow/Magnum Scriptum LTD/Quasimorph`. Get `winePrefix` from Heroic's per-game config (`<heroic config>/GamesConfig/1429058266.json`, key `winePrefix` under `1429058266` or at the root; native and Flatpak), then search `drive_c/users/*/` (Proton uses `steamuser`, and keeps the Wine prefix in `<winePrefix>/pfx/`, which is searched too).
+- **Linux under Wine or Proton** (the likely case for a GOG copy): `<winePrefix>/drive_c/users/<user>/AppData/LocalLow/Magnum Scriptum LTD/Quasimorph`. Get `winePrefix` from Heroic's per-game config (`<heroic config>/GamesConfig/1429058266.json`, key `winePrefix` under `1429058266` or at the root; native and Flatpak), then search `drive_c/users/*/` (Proton uses `steamuser`, and usually keeps the Wine prefix in `<winePrefix>/pfx/`, but not always, so both are searched). `wineVersion.type` is `wine` or `proton`; QMM doesn't need it.
 - **Linux or macOS with a native build** (if one exists): Unity's default, `$XDG_CONFIG_HOME/unity3d/Magnum Scriptum LTD/Quasimorph` (default `~/.config/unity3d/...`) and `~/Library/Application Support/Magnum Scriptum LTD/Quasimorph`.
-- The Heroic file names and keys above come from memory, not from a real Linux setup. **Verify them on a real Heroic install**, and treat a detection failure as "ask the user", never as an error.
+- The Heroic file names, keys and nesting above were checked on 2026-11-29 (F25) against the code of ludusavi 0.31.0, a save-backup tool that reads real Heroic installs. They have not been checked on a real Linux machine yet: `scripts/collect-heroic-info.sh` (read-only) collects what is needed when one is available. A detection failure means "ask the user", never an error.
 
 ### First-run wizard
 
