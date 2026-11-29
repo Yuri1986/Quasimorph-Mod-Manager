@@ -1,4 +1,5 @@
 using System.Net;
+
 using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Unit.GitHub.WhenReadingRelease;

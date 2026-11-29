@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+
 using QMM.Core.Secrets.Abstractions;
 using QMM.Platform.Linux.Secrets.Services;
 using QMM.Platform.Windows.Secrets.Services;

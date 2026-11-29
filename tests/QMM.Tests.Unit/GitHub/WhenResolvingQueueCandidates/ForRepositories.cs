@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
+
 using NSubstitute;
+
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;

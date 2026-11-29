@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+
 using QMM.App.GitHub.Services;
 using QMM.App.GitHub.ViewModels;
 using QMM.App.GitHub.Views;

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+
 using QMM.Core.GitHub.Models;
 using QMM.Tests.Common.GitHub.Services;
 

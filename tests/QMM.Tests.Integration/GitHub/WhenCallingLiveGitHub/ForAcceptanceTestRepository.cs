@@ -1,0 +1,40 @@
+using System.IO.Abstractions;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+
+using QMM.Core;
+using QMM.Core.GitHub.Models;
+using QMM.Core.GitHub.Services;
+using QMM.Tests.Common.GitHub.Services;
+
+namespace QMM.Tests.Integration.GitHub.WhenCallingLiveGitHub;
+
+/// <summary>
+/// Reads the real release of the repository Jerzy picked for spec acceptance test 25, so the nightly run notices when
+/// GitHub's answer or the repository's release files change shape.
+/// </summary>
+[Category("Live")]
+public class ForAcceptanceTestRepository
+{
+    [Test]
+    public async Task ItsLatestReleaseHasOneArchiveQmmCanInstall()
+    {
+        var services = new ServiceCollection();
+        services.AddQmmCore();
+        services.AddSingleton<IFileSystem, FileSystem>();
+        await using var provider = services.BuildServiceProvider();
+        var client = new GitHubReleaseClient(
+            provider.GetRequiredService<IHttpClientFactory>(),
+            new InMemoryGitHubResponseCache(),
+            new FakeGitHubTokenStore(),
+            new GitHubApiOptions(),
+            NullLogger<GitHubReleaseClient>.Instance);
+
+        var lookup = await client.GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, includePrerelease: false);
+
+        await Assert.That(lookup.IsSuccess).IsTrue();
+        var selection = new GitHubAssetSelector().Select(lookup.Release!, null);
+        await Assert.That(selection.Asset).IsNotNull();
+    }
+}

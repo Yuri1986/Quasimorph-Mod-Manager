@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
+
 using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Tests.Common.GitHub.Services;
@@ -35,6 +37,9 @@ public abstract class ReleaseClientTestBase
     protected FakeGitHubTokenStore Token { get; } = new();
 
     protected GitHubReleaseClient Client { get; }
+
+    [After(Test)]
+    public void DisposeHandler() => Handler.Dispose();
 
     protected void Answer(Func<HttpRequestMessage, HttpResponseMessage> answer) => _answers.Enqueue(answer);
 

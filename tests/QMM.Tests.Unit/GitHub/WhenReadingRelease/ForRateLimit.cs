@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+
 using QMM.Core.GitHub.Models;
 
 namespace QMM.Tests.Unit.GitHub.WhenReadingRelease;

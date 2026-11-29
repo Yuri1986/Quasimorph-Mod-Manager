@@ -2,7 +2,9 @@ using System.IO.Abstractions;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
+
 using Microsoft.Extensions.Logging;
+
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Secrets.Abstractions;
 
@@ -48,7 +50,10 @@ public sealed class WindowsSecretStore(IFileSystem fileSystem, IAppDataPaths pat
         var temp = file + ".tmp";
         fileSystem.File.WriteAllBytes(temp, ProtectedData.Protect(Encoding.UTF8.GetBytes(value), Entropy, DataProtectionScope.CurrentUser));
         fileSystem.File.Move(temp, file, overwrite: true);
-        logger.LogInformation("Stored the secret {SecretName}", name);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Stored the secret {SecretName}", name);
+        }
     }
 
     /// <inheritdoc />
@@ -58,7 +63,10 @@ public sealed class WindowsSecretStore(IFileSystem fileSystem, IAppDataPaths pat
         if (fileSystem.File.Exists(file))
         {
             fileSystem.File.Delete(file);
-            logger.LogInformation("Deleted the secret {SecretName}", name);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Deleted the secret {SecretName}", name);
+            }
         }
     }
 

@@ -1,7 +1,10 @@
 using System.IO.Abstractions.TestingHelpers;
+
 using Microsoft.Extensions.Logging.Abstractions;
+
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Exceptions;
 using QMM.Core.GitHub.Models;

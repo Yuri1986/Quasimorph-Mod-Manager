@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+
 using Microsoft.Extensions.Logging;
+
 using QMM.App.Dialogs.Abstractions;
 using QMM.Core.GitHub.Abstractions;
 
@@ -72,7 +74,10 @@ public sealed partial class GitHubTokenViewModel : ObservableObject
         try
         {
             change();
-            _logger.LogInformation("{TokenChange}", done);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("{TokenChange}", done);
+            }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

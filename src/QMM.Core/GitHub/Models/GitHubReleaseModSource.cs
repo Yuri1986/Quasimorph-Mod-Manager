@@ -1,4 +1,5 @@
 using System.Globalization;
+
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Library.Models;
 

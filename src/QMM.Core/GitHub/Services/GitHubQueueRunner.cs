@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO.Abstractions;
+
 using Microsoft.Extensions.Logging;
+
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Exceptions;
 using QMM.Core.GitHub.Models;
@@ -136,24 +138,15 @@ public sealed class GitHubQueueRunner(
     private async Task<GitHubDownloadTarget?> ChooseTargetAsync(string name, GitHubModSource source, GitHubRelease release)
     {
         var selection = selector.Select(release, source.AssetPattern);
-        if (selection.Asset is { } asset)
-        {
-            return selector.ForAsset(asset);
-        }
-
-        if (selection.UseZipball && release.ZipballUrl is not null)
-        {
-            return selector.ForZipball(source.Repo, release);
-        }
-
-        if (selection.Candidates.Count > 1)
-        {
-            return await choices.ChooseAssetAsync(name, release, selection.Candidates) is { } chosen
+        return selection.Asset is { } asset
+            ? selector.ForAsset(asset)
+            : selection.UseZipball && release.ZipballUrl is not null
+            ? selector.ForZipball(source.Repo, release)
+            : selection.Candidates.Count > 1
+            ? await choices.ChooseAssetAsync(name, release, selection.Candidates) is { } chosen
                 ? selector.ForAsset(chosen)
-                : null;
-        }
-
-        return release.ZipballUrl is not null && await choices.ConfirmZipballAsync(name, release)
+                : null
+            : release.ZipballUrl is not null && await choices.ConfirmZipballAsync(name, release)
             ? selector.ForZipball(source.Repo, release)
             : null;
     }

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+
 using QMM.App.Dialogs.ViewModels;
 using QMM.Core.GitHub.Models;
 

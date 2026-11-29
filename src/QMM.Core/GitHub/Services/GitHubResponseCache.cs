@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;

@@ -1,4 +1,5 @@
 using System.Text.Json;
+
 using QMM.Core.GitHub.Models;
 
 namespace QMM.Tests.Common.GitHub.Services;
@@ -8,7 +9,7 @@ namespace QMM.Tests.Common.GitHub.Services;
 /// </summary>
 public sealed class GitHubReleaseBuilder
 {
-    private readonly List<GitHubReleaseAsset> _assets = [];
+    private readonly List<string> _assets = [];
     private string _tag = "v1.0.0";
     private DateTimeOffset? _publishedAt = new(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
     private bool _draft;
@@ -65,14 +66,7 @@ public sealed class GitHubReleaseBuilder
     /// </summary>
     public GitHubReleaseBuilder Assets(params string[] names)
     {
-        foreach (var name in names)
-        {
-            _assets.Add(new GitHubReleaseAsset(
-                name,
-                new Uri($"https://github.com/{_repository}/releases/download/{_tag}/{name}"),
-                1234));
-        }
-
+        _assets.AddRange(names);
         return this;
     }
 
@@ -87,7 +81,10 @@ public sealed class GitHubReleaseBuilder
         _draft ? null : _publishedAt,
         new Uri($"https://github.com/{_repository}/releases/tag/{_tag}"),
         new Uri($"https://api.github.com/repos/{_repository}/zipball/{_tag}"),
-        [.. _assets]);
+        [.. _assets.Select(name => new GitHubReleaseAsset(
+            name,
+            new Uri($"https://github.com/{_repository}/releases/download/{_tag}/{name}"),
+            1234))]);
 
     /// <summary>
     /// The release as the REST API's JSON.

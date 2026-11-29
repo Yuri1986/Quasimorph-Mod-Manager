@@ -1,4 +1,5 @@
 using System.Net;
+
 using QMM.Core.GitHub.Models;
 using QMM.Tests.Common.GitHub.Services;
 
