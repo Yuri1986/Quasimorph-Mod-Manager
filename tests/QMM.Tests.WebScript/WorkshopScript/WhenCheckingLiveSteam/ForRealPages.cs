@@ -45,15 +45,24 @@ public class ForRealPages : IAsyncDisposable
         await Assert.That(await _page.Page.EvaluateAsync<int>(NestedTilesScript)).IsEqualTo(0);
     }
 
+    // On 2026-11-29 Steam sometimes served a new React detail page (hashed class names, no #RequiredItems or
+    // .game_area_purchase_game) instead of the classic one. The script supports only the classic page, so the check
+    // loads the page up to three times and fails only when the classic page never comes, which means the React page
+    // has rolled out and the script needs new selectors.
     [Test]
     public async Task ADetailPage_HidesSubscribe_AndReportsItsRequiredItems()
     {
-        await _page.LoadAsync(ItemWithRequiredItems, fixture: null);
+        var classic = false;
+        for (var attempt = 0; attempt < 3 && !classic; attempt++)
+        {
+            await _page.DisposeAsync();
+            await _page.LoadAsync(ItemWithRequiredItems, fixture: null);
+            classic = await _page.Page.Locator(".game_area_purchase_game, #RequiredItems").CountAsync() > 0;
+        }
 
+        await Assert.That(classic).IsTrue().Because("Steam served only its new React detail page, which the script doesn't support yet");
         var message = await _page.WaitForMessageAsync(WorkshopPageMessage.RequiredItemsType, PageTimeout);
-
         await Assertions.Expect(_page.Page.Locator("#qmm-banner")).ToBeVisibleAsync();
-        await Assert.That(await _page.Page.Locator(".game_area_purchase_game, #SubscribeItemBtn").CountAsync()).IsGreaterThan(0);
         await Assertions.Expect(_page.Page.Locator(".game_area_purchase_game, #SubscribeItemBtn").First).ToBeHiddenAsync();
         await Assert.That(message!.RequiredItems!.Select(item => item.Id))
             .IsEquivalentTo([3732022272UL, 3776322157UL, 3782563603UL]);

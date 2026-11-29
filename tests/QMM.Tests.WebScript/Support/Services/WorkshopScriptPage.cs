@@ -121,13 +121,16 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
     }
 
     /// <inheritdoc />
+    /// <remarks>The page can be loaded again afterwards.</remarks>
     public async ValueTask DisposeAsync()
     {
         if (_browser is not null)
         {
             await _browser.DisposeAsync();
+            _browser = null;
         }
 
         _playwright?.Dispose();
+        _playwright = null;
     }
 }

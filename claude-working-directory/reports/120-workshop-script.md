@@ -29,6 +29,11 @@ script depends on.
   different `.Panel`s. The first version would have drawn two badges per item there. The tile rule now takes the
   smallest ancestor that holds every link to the item. The browse fixture now has that structure, and the live tests
   check that no tile is nested in another tile of the same item.
+- **A second detail page:** one run got a new React detail page (hashed class names, header with an
+  "Install Steam" link, no `#RequiredItems`, no `.game_area_purchase_game`); the next nine loads were the classic page
+  again, so Steam seems to be testing it. On it the script finds no Required items and can't hide Subscribe; the
+  toolbar still works. The live check now retries up to three loads and fails only when the classic page never comes
+  (the rollout signal). Supporting the React page needs its markup, which the dump test prints when it is served.
 - The fixtures follow the live structure but are still hand-written (invented titles, no Steam text), as CLAUDE.md
   asks.
 
