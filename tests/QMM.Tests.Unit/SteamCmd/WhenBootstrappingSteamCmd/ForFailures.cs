@@ -31,9 +31,10 @@ public sealed class ForFailures : BootstrapTestBase
     }
 
     [Test]
-    public async Task ANonZeroExitOfTheFirstRunFails()
+    public async Task TwoNonZeroExitsFail()
     {
         ServeArchive(SteamCmdLikeArchive());
+        EnqueueRun(7, "Update complete, launching...");
         EnqueueRun(8, "Something went wrong");
 
         var result = await BootstrapAsync();

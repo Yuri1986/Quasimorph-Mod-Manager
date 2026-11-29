@@ -10,8 +10,9 @@ namespace QMM.Core.SteamCmd.Services;
 
 /// <summary>
 /// <see cref="ISteamCmdBootstrapper" />: download, extract, mark executable, then <c>steamcmd +quit</c>. The archive
-/// is downloaded into the SteamCMD folder and deleted afterwards. Only an exit code of 0 from the first run counts as
-/// installed, and a missing-library failure carries the OS's hint.
+/// is downloaded into the SteamCMD folder and deleted afterwards. SteamCMD gets a second
+/// <c>+quit</c> run when the first one doesn't exit with 0 (steamcmd.exe exits with 7 after updating itself); only an
+/// exit code of 0 counts as installed, and a missing-library failure carries the OS's hint.
 /// </summary>
 public sealed class SteamCmdBootstrapper(
     IFileSystem fileSystem,
@@ -90,8 +91,19 @@ public sealed class SteamCmdBootstrapper(
 
         if (run.ExitCode != 0)
         {
-            logger.LogError("SteamCMD's first run exited with code {ExitCode}", run.ExitCode);
-            return Failed($"SteamCMD's first update failed (exit code {run.ExitCode}). Its output is in the log.");
+            // steamcmd.exe ends its self-update with exit code 7 and needs a second start (seen on windows-latest).
+            logger.LogWarning("SteamCMD's first run exited with code {ExitCode}; running it once more", run.ExitCode);
+            run = await steamCmd.RunAsync(folder, ["+quit"], null, cancellationToken).ConfigureAwait(false);
+            if (run.Problem is not null)
+            {
+                return new SteamCmdBootstrapResult(run.Problem);
+            }
+
+            if (run.ExitCode != 0)
+            {
+                logger.LogError("SteamCMD's second run exited with code {ExitCode}", run.ExitCode);
+                return Failed($"SteamCMD's first update failed (exit code {run.ExitCode}). Its output is in the log.");
+            }
         }
 
         if (logger.IsEnabled(LogLevel.Information))
