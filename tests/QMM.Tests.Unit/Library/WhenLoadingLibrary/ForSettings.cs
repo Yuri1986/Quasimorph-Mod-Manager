@@ -77,7 +77,7 @@ public class ForSettings : LibraryTestBase
         _settings.ModsFolder = ModsFolder;
         CreateMod("MCM", "Crynano_ModConfigMenu");
         _modPrefs.LoadAsync(Arg.Any<CancellationToken>())
-            .ThrowsAsync(new ModPrefsUnreadableException("not JSON") { Path = "modprefs.json" });
+            .ThrowsAsync(new ModPrefsUnreadableException("modprefs.json", "not JSON"));
 
         var snapshot = await CreateLoader().LoadAsync();
 
