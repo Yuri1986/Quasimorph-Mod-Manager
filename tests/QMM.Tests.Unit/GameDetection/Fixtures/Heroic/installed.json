@@ -1,0 +1,26 @@
+{
+  "installed": [
+    {
+      "platform": "windows",
+      "executable": "",
+      "install_path": "{{OTHER_PATH}}",
+      "install_size": "1.1 GiB",
+      "is_dlc": false,
+      "version": "1.0",
+      "appName": "1207658924",
+      "installedWithDLCs": false,
+      "language": "en-US"
+    },
+    {
+      "platform": "windows",
+      "executable": "",
+      "install_path": "{{INSTALL_PATH}}",
+      "install_size": "3.2 GiB",
+      "is_dlc": false,
+      "version": "0.9",
+      "appName": "1429058266",
+      "installedWithDLCs": false,
+      "language": "en-US"
+    }
+  ]
+}

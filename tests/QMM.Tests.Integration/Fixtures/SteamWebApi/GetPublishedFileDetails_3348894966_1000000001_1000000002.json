@@ -1,0 +1,40 @@
+{
+  "response": {
+    "result": 1,
+    "resultcount": 3,
+    "publishedfiledetails": [
+      {
+        "publishedfileid": "3348894966",
+        "result": 1,
+        "creator_app_id": 2059170,
+        "consumer_app_id": 2059170,
+        "filename": "",
+        "file_size": "48213",
+        "preview_url": "https://steamuserimages-a.akamaihd.net/ugc/placeholder/3348894966/",
+        "title": "Double Backpack Size",
+        "time_created": 1727000000,
+        "time_updated": 1730000000,
+        "visibility": 0,
+        "banned": 0
+      },
+      {
+        "publishedfileid": "1000000001",
+        "result": 1,
+        "creator_app_id": 294100,
+        "consumer_app_id": 294100,
+        "filename": "",
+        "file_size": "1024",
+        "preview_url": "",
+        "title": "Item for another game",
+        "time_created": 1600000000,
+        "time_updated": 1600000000,
+        "visibility": 0,
+        "banned": 0
+      },
+      {
+        "publishedfileid": "1000000002",
+        "result": 9
+      }
+    ]
+  }
+}

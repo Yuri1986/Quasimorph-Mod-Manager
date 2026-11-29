@@ -1,0 +1,13 @@
+{
+  "1429058266": {
+    "autoInstallDxvk": true,
+    "winePrefix": "{{WINE_PREFIX}}",
+    "wineVersion": {
+      "bin": "",
+      "name": "Wine-GE",
+      "type": "wine"
+    }
+  },
+  "version": "v0",
+  "explicit": true
+}

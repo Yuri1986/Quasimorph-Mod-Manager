@@ -1,0 +1,15 @@
+using Avalonia.Controls.ApplicationLifetimes;
+
+using QMM.App.Lifetime.Abstractions;
+
+namespace QMM.App.Lifetime.Services;
+
+/// <summary>
+/// <see cref="IApplicationLifetimeService" /> on top of Avalonia's classic desktop lifetime.
+/// </summary>
+public sealed class DesktopApplicationLifetimeService(IClassicDesktopStyleApplicationLifetime lifetime)
+    : IApplicationLifetimeService
+{
+    /// <inheritdoc />
+    public void Shutdown(int exitCode = 0) => lifetime.Shutdown(exitCode);
+}

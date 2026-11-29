@@ -1,0 +1,57 @@
+using Avalonia.Controls.ApplicationLifetimes;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using QMM.App.Startup.Models;
+using QMM.Core;
+using QMM.Platform;
+
+namespace QMM.App;
+
+/// <summary>
+/// The single place where QMM's services are composed. Each feature registers its services through its own
+/// <c>AddQmmXxx()</c> extension method, one line here per feature.
+/// </summary>
+public static class CompositionRoot
+{
+    /// <summary>
+    /// Builds the service provider for a desktop run.
+    /// </summary>
+    public static ServiceProvider Build(StartupOptions options, IClassicDesktopStyleApplicationLifetime lifetime)
+    {
+        var services = new ServiceCollection();
+        Register(services, options, lifetime);
+
+        return services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true,
+        });
+    }
+
+    /// <summary>
+    /// Adds every feature's services to <paramref name="services" />, one line per feature.
+    /// </summary>
+    public static void Register(
+        IServiceCollection services,
+        StartupOptions options,
+        IClassicDesktopStyleApplicationLifetime lifetime)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        services.AddQmmCore();
+        services.AddQmmPlatform();
+        services.AddQmmAppData(options.AppDataPath);
+        services.AddQmmGameDetection();
+        services.AddQmmSystemIntegration();
+        services.AddQmmPlatformSystemIntegration();
+        services.AddQmmSettings(options.SettingArguments);
+        services.AddQmmSteamCmdPlatform();
+        services.AddQmmWorkshopApi();
+        services.AddQmmLibrary();
+        services.AddQmmLogging();
+        services.AddQmmPlatformLogging();
+        services.AddQmmAppLogging();
+        services.AddQmmAppShell(options, lifetime);
+    }
+}

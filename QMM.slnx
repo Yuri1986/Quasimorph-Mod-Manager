@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/QMM.App/QMM.App.csproj" />
+    <Project Path="src/QMM.Core/QMM.Core.csproj" />
+    <Project Path="src/QMM.Platform/QMM.Platform.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/QMM.Tests.Common/QMM.Tests.Common.csproj" />
+    <Project Path="tests/QMM.Tests.E2E/QMM.Tests.E2E.csproj" />
+    <Project Path="tests/QMM.Tests.Integration/QMM.Tests.Integration.csproj" />
+    <Project Path="tests/QMM.Tests.Smoke/QMM.Tests.Smoke.csproj" />
+    <Project Path="tests/QMM.Tests.UI/QMM.Tests.UI.csproj" />
+    <Project Path="tests/QMM.Tests.Unit/QMM.Tests.Unit.csproj" />
+    <Project Path="tests/QMM.Tests.WebScript/QMM.Tests.WebScript.csproj" />
+  </Folder>
+</Solution>

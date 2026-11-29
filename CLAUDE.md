@@ -1,0 +1,224 @@
+# QMM — Engineering rules (CLAUDE.md)
+
+Nov 29, 2026 · @Jerzy
+
+This document is the content of `CLAUDE.md` at the repository root: the binding engineering rules for Claude Code. The product behaviour lives in the companion doc, *QMM — Product spec* (`docs/spec.md`).
+
+## About QMM
+
+QMM is a cross-platform (Windows, Linux, macOS) Avalonia app that installs and updates Quasimorph mods from the Steam Workshop (through SteamCMD), from GitHub and from local archives, for non-Steam copies of the game.
+
+- **Product spec:** `docs/spec.md` (stack, verified facts, features, platform details, acceptance tests). Read the sections relevant to your task before changing behaviour, and update the spec in the same change when behaviour changes.
+- **Working files:** put plans in `claude-working-directory/plans/`, reports in `claude-working-directory/reports/`, and throwaway output in `claude-working-directory/scratch/` (git-ignored).
+- **Approved by Jerzy (2026-11-29):** the folder structure below, and the free UI-testing tool set (TUnit, Avalonia.Headless, Playwright, Appium with the Mac2 and NovaWindows drivers, WinAppDriver as the fallback).
+
+## Repository and solution
+
+The code lives in **https://github.com/Yuri1986/Quasimorph-Mod-Manager** as one `QMM.slnx` solution that opens in JetBrains Rider.
+
+- Default branch `main`. Work on feature branches with pull requests.
+- **Worktrees:** each feature branch gets its own `git worktree` folder. The main folder (the first entry of `git worktree list`) always stays on `main` and is only fast-forwarded. After a branch's pull request is merged, run the `close-worktree` skill (`.claude/skills/close-worktree/`): it removes the worktree folder and its branch, and fast-forwards the main folder to the newest pushed `main`.
+- **Solution: `QMM.slnx`** (the XML solution format, and the .NET 10 default). Commit the team-shared Rider settings file that Rider creates next to the solution (`QMM.slnx.DotSettings`). Don't commit `.idea/` user files.
+- Don't add a `.sln` without Jerzy's approval. `dotnet format` and `dotnet test` work directly on `QMM.slnx`.
+- Use central package management (`Directory.Packages.props`), a shared `Directory.Build.props`, and a `global.json` that pins the .NET 10 SDK.
+
+## Folder structure
+
+The four required top-level folders are `.claude`, `claude-working-directory`, `src` and `tests`. Approved by Jerzy on 2026-11-29.
+
+```
+/
+├─ .claude/                         Claude Code project config (committed)
+│  ├─ settings.json                 permissions + hooks (see below)
+│  ├─ commands/                     slash commands: cleanup.md, test-all.md, test-linux.md, release-check.md
+│  ├─ hooks/                        hook scripts: cleanup-changed-file.ps1 / .sh
+│  └─ skills/                       project skills, e.g. close-worktree (after a merge)
+├─ claude-working-directory/        Claude's working files
+│  ├─ plans/                        implementation plans, one per feature (committed)
+│  ├─ reports/                      test/cleanup/investigation reports worth keeping (committed)
+│  └─ scratch/                      throwaway files, downloads, temp output (git-ignored)
+├─ src/
+│  ├─ QMM.Core/                     domain + services and every interface: mods, sources, installer, prefs, updates. No UI, no OS calls.
+│  ├─ QMM.Platform/                 implementations of Core's ITrash, IGameLocator, ... One top folder per OS (+ Shared/).
+│  └─ QMM.App/                      Avalonia MVVM, per concern: <Concern>/Views, ViewModels, Services, ...; Assets/workshop.js,
+│                                   composition root (Program.cs, App.axaml)
+├─ tests/
+│  ├─ QMM.Tests.Common/             fakes (IFileSystem, IClock, HTTP), builders, the TUnit + Avalonia headless helper
+│  ├─ QMM.Tests.Unit/
+│  ├─ QMM.Tests.Integration/        + Fixtures/ (sample mods, archives, recorded API responses)
+│  ├─ QMM.Tests.Smoke/
+│  ├─ QMM.Tests.UI/                 headless Avalonia + golden screenshots per OS
+│  ├─ QMM.Tests.WebScript/          Playwright + trimmed Steam page fixtures
+│  └─ QMM.Tests.E2E/                Appium (Windows, macOS), nightly
+├─ docker/
+│  ├─ linux-test.Dockerfile
+│  └─ compose.yaml
+├─ docs/
+│  ├─ spec.md                       full product spec (features, verified facts, acceptance tests)
+│  ├─ solid-exceptions.md
+│  └─ decisions/                    short ADRs for notable choices
+├─ scripts/                         cleanup.ps1/.sh, test-linux.ps1/.sh, install-git-hooks.ps1/.sh
+├─ .github/workflows/               ci.yml (PR: 3-OS matrix), nightly.yml (Live + E2E + Steam markup check), release.yml
+├─ CLAUDE.md                        short: engineering rules + pointer to docs/spec.md
+├─ QMM.slnx  QMM.slnx.DotSettings
+├─ Directory.Build.props  Directory.Packages.props  global.json
+├─ .editorconfig                    `dotnet new editorconfig`, unchanged
+├─ .gitignore  .gitattributes       gitattributes: `* text=auto eol=lf`, `*.ps1 eol=crlf`
+└─ README.md  LICENSE
+```
+
+- **`.claude/settings.json` hook:** a `PostToolUse` hook on `Edit|Write|MultiEdit` runs `.claude/hooks/cleanup-changed-file` for `.cs` files (`dotnet format` on that file). Cleanup then happens automatically instead of relying on the agent remembering. CI still checks it.
+- `claude-working-directory/scratch/` is in `.gitignore`. `plans/` and `reports/` are committed, so the reasoning behind changes stays in history.
+
+### Folders inside projects (Jerzy, 2026-11-29)
+
+Namespaces always match folders (the default `.editorconfig` rule `dotnet_style_namespace_match_folder`).
+
+**`src` projects** are split by concern (`AppData/`, `Storage/`, `Processes/`, ...). Each concern folder holds only the subfolders it needs:
+
+- `Abstractions/`: interfaces.
+- `Models/`: DTOs, records, enums, options and data-store classes.
+- `Services/`: service classes (implementations).
+- `Exceptions/`: exception types.
+
+Project-wide files stay at the project root: the `AddQmmXxx()` registration extensions, constants such as `ProductInfo`, and in QMM.App the entry point, `App.axaml` and the composition root.
+
+- **QMM.Core** declares every interface, including those implemented per OS, because Core can't reference Platform.
+- **QMM.Platform** is split by OS first: `Windows/`, `Linux/`, `MacOS/`, and `Shared/` for code that runs unchanged on every OS. Inside each, the concern structure repeats as needed, for example `Linux/AppData/Services/LinuxAppDataLocation.cs`.
+- **QMM.App** is MVVM. Each concern folder adds `Views/` and `ViewModels/` next to the folders above, for example `Shell/Views/MainWindow.axaml` and `Shell/ViewModels/MainWindowViewModel.cs`.
+- **QMM.Tests.Common** has no tests, so it follows the `src` layout (`Storage/Services/FakeFileSystem.cs`).
+
+**Test projects** are split by concern, then by scenario, using `When...` / `For...` / `Should...` folders and classes:
+
+- `<Concern>/When<Something happens>/For<Subject or case>.cs`, whose test methods state the expected outcome, or
+- `<Concern>/When<Something happens>/Should<Outcome>.cs` (or a further `For.../Should....cs` level), whichever groups more tests together.
+- Examples: `Storage/WhenLoadingJsonFile/ForCorruptFile.cs`, `Time/WhenReadingSystemClock/ShouldReturnCurrentUtcTime.cs`.
+- Test classes in different folders may share a name (`ForCorruptFile` under loading and saving); the namespace keeps them apart.
+- Shared test data and base classes sit in the concern folder (`Storage/SampleDocument.cs`, `Storage/JsonFileStoreTestBase.cs`). Non-test helpers of a test project go under `Support/` with the `src` layout (`Support/Services/PublishedApp.cs`).
+
+## Machine-agnostic code
+
+Code, tests, scripts, docs and committed configuration must work on any machine and must not describe a particular one. The repository is public.
+
+- No absolute paths, drive letters, user names, home folders or machine names. Derive paths from settings, game detection, well-known OS folders (`Environment.GetFolderPath`, XDG variables), the repository root or temp folders.
+- No assumptions about locale, language, time zone, path separator, line endings or case sensitivity of the file system. Use `Path.Combine`, invariant culture for parsing and formatting machine data, and UTC for stored times.
+- Examples in docs use placeholders (`<game folder>`, `<main folder>`), never a real person's paths, installs or mod lists.
+- Tests create what they need in temp folders and never depend on files outside the repository, unless they are `[Category("Live")]`.
+- Machine-specific values (local paths, tokens) go in git-ignored files such as `.claude/settings.local.json` or `claude-working-directory/scratch/`.
+
+## Code style: default .editorconfig, strictly enforced
+
+The `.editorconfig` stays exactly as `dotnet new editorconfig` creates it, and CI fails on every rule in it down to `suggestion` level.
+
+- Generate it with **`dotnet new editorconfig`** and commit it **unchanged**. Don't edit its rules or severities without Jerzy's approval.
+- The defaults set most style rules to `suggestion` or `silent`, which on their own would never fail a build. "Strictly enforced" therefore means:
+  - `Directory.Build.props`: `EnforceCodeStyleInBuild=true`, `TreatWarningsAsErrors=true`, `AnalysisLevel=latest`, `Nullable=enable`, `GenerateDocumentationFile=true` (IDE0005, unused usings, needs it). Suppress CS1591 (missing XML docs) unless Jerzy wants docs everywhere.
+  - CI runs **`dotnet format --verify-no-changes --severity info`**, which fails the build on every `.editorconfig` rule down to `suggestion` level, without changing the file.
+- Every change must pass both locally before it's pushed.
+
+## Code cleanup with dotnet format, mandatory for every C# file
+
+Every `.cs` file goes through `dotnet format`, and CI rejects any file that would still change. Only free and open-source tools are used, so JetBrains' ReSharper command-line tools (free, but proprietary) are not part of the toolchain (Jerzy, 2026-11-29; see `docs/decisions/0004-cleanup-with-dotnet-format.md`).
+
+- **After creating or changing any `.cs` file, run:** `dotnet format QMM.slnx --severity info --include <changed files>`. The `.claude` hook does this automatically.
+- `dotnet format` reads `.editorconfig`, which stays unchanged. Rider also reads `.editorconfig`; if Rider's own cleanup ever disagrees with `dotnet format`, settle it in `QMM.slnx.DotSettings`, never in `.editorconfig`, and tell Jerzy which setting was added. `dotnet format` is the arbiter.
+- **CI check:** run `dotnet format QMM.slnx --severity info` on the whole solution, then `git diff --exit-code`. Any diff fails the build.
+- Provide `scripts/cleanup.ps1` and `scripts/cleanup.sh` that run it, plus an optional git pre-commit hook installer.
+
+## SOLID, with exceptions only by Jerzy's permission
+
+All code follows SOLID. Any exception needs Jerzy's approval before the code is written.
+
+- **S — single responsibility:** one reason to change per class. Views hold no logic. View models orchestrate. Services do one job (`SteamCmdClient`, `WorkshopApiClient`, `GitHubReleaseClient`, `ModInstaller`, `ModPrefsStore`, `ArchiveExtractor`, ...).
+- **O — open/closed:** new mod sources are added by implementing `IModSource` (Workshop, GitHub, Archive) without editing the installer. Per-OS behaviour is added through `IPlatform*` implementations.
+- **L — Liskov substitution:** every implementation honours its interface contract. No `NotSupportedException` in a subtype where callers expect behaviour.
+- **I — interface segregation:** small interfaces (`ITrash`, `IGameProcessDetector`, `IGameLocator`, `IClock`, `IFileSystem`), not one big `IPlatform`.
+- **D — dependency inversion:** everything depends on abstractions and is composed in one composition root (`Microsoft.Extensions.DependencyInjection`). No `new` of services inside other services, and no static state. Wrap the file system, time, HTTP and processes behind interfaces so they can be tested.
+
+**Minimize static classes.** Whatever an injected class can do is done by a class registered in the IoC container and injected through its interface, so it can be replaced in tests. Static classes and static members are allowed only for:
+
+- the entry point (`Program`) and the composition root, which create the container;
+- constants and `static readonly` values with no behaviour (for example `ProductInfo`);
+- extension methods that only adapt syntax and hold no logic worth replacing;
+- statics a framework requires (for example Avalonia's `BuildAvaloniaApp`, or the headless test app builder).
+
+Where code runs before the container exists (argument parsing in `Program`), use an instance of the interface's implementation directly rather than a static helper. Any other static class is a SOLID exception and needs Jerzy's approval.
+
+**Service lifetimes** (Jerzy, 2026-11-29). Choose by what the class holds:
+
+- **Transient:** classes with no shared state and nothing to dispose (`SystemClock`, `JsonFileStore<T>`, view models, wrappers around static OS APIs). This is the default.
+- **Singleton:** classes that hold shared state (settings, caches, values computed once such as the version or `<AppData>` paths, queues) or a disposable resource (anything `IDisposable` / `IAsyncDisposable`, clients, streams, watchers, timers). A disposable is never transient, because disposing it per resolve is costly and a transient disposable resolved from the root is only disposed when the app exits.
+- Objects created outside the container are registered as instances (`services.AddSingleton(instance)`, for example the parsed startup options or Avalonia's application lifetime); the container doesn't dispose them.
+- HTTP goes through `IHttpClientFactory` (a singleton that pools handlers). A singleton API client takes the factory and calls `CreateClient` per request instead of keeping one `HttpClient`, so handler rotation (DNS changes) keeps working.
+- Scoped isn't used (the desktop app has no scopes).
+- `CompositionRootTests` fails when a QMM type that implements `IDisposable` or `IAsyncDisposable` is registered as transient.
+
+**One type per file** (Jerzy, 2026-11-29). Each class, record, struct, interface and enum lives in its own file named after it. The only exception is a private nested type used solely by its containing class (and only ever going to be).
+
+**Exceptions:** when a SOLID principle can't reasonably be followed, **stop and ask Jerzy before writing the code.** Give the class, the principle, why, and the alternative considered. Record each approved exception in `docs/solid-exceptions.md` (date, class, principle, reason, "approved by Jerzy") and mention its entry in a code comment on the class. Unapproved violations aren't merged.
+
+Avalonia code-behind that only wires the view to its view model (`InitializeComponent`, needed event hookups) is not an exception.
+
+## Logging
+
+Every class that logs gets an `ILogger<T>` injected (`Microsoft.Extensions.Logging`). The behaviour (folder, one file per start, size limit, retention, settings) is in the spec's "Logging" section.
+
+- No static loggers: no Serilog `Log.Logger`, no static `ILogger` fields. Serilog is configured in the composition root with `new LoggerConfiguration()` and handed to `AddSerilog(logger, dispose: true)`.
+- Use message templates with named placeholders (`"Installed {ModFolder}"`), never string interpolation, so entries stay structured (CA2254 checks this).
+- Levels: `Debug` for detail useful only when diagnosing, `Information` for user-visible actions and their results (install, update, remove, settings changes), `Warning` for recoverable problems (a network check failed, a selector found nothing), `Error` for a failed operation, `Critical` for a crash.
+- Log an exception once, where it is handled, with the exception object as the first argument. Don't log and rethrow.
+- Never log secrets (the GitHub token, cookies, authorization headers). Paths and mod names are fine.
+- Tests assert on logging through a fake logger (`FakeLogger` from `Microsoft.Extensions.Diagnostics.Testing`, MIT) or NSubstitute, never by reading log files, except integration tests of the file sink, rollover and retention, which use a temp folder.
+
+## Tests: TUnit
+
+All automated tests use TUnit, split into unit, integration and smoke projects, and every bug fix comes with a test that fails without it.
+
+- Framework: **TUnit**, on Microsoft.Testing.Platform. Assertions with `TUnit.Assertions`. Mocks with NSubstitute (or hand-written fakes).
+- **Unit** (`QMM.Tests.Unit`): Core and view models, with no I/O. Fakes for `IFileSystem`, `IClock`, HTTP (`HttpMessageHandler` stubs) and processes. Most tests live here: manifest parsing, folder naming and sanitizing, ID detection, topological sort, update comparison, asset-pattern matching, zip-slip checks, settings validation, the guard.
+- **Integration** (`QMM.Tests.Integration`): a real file system in temp folders (safe swap, rollback, trash fallback, `modprefs.json` backups), real archive extraction, and a recorded-HTTP replay for the Steam and GitHub APIs. Tests that need live network or a real SteamCMD carry `[Category("Live")]`, are excluded by default, and run nightly in CI.
+- **Smoke** (`QMM.Tests.Smoke`): the published binary for each RID starts, shows the main window with an empty temporary app-data folder and no game (headless), and exits cleanly. It also runs `--version`. These run on every release build, before assets are uploaded.
+- Coverage is reported (Microsoft.Testing.Extensions.CodeCoverage) but not gated.
+
+## Cross-platform testing
+
+Linux is tested in Docker, macOS and Windows on GitHub Actions runners, and all three must pass before a merge.
+
+- **Linux, with Docker:** `docker/linux-test.Dockerfile` based on the .NET 10 SDK image, adding Xvfb, WebKitGTK, and SteamCMD's 32-bit libraries (`lib32gcc-s1`). `docker compose run tests` runs unit, integration, headless UI and smoke tests on Linux. This works locally on Windows with Docker Desktop, and CI uses the same image.
+- **macOS can't be tested in Docker.** Docker only runs Linux (and Windows) containers, and macOS can't legally or technically run in a container. Use **GitHub Actions `macos-latest` runners** instead (free for public repositories), running the same test projects.
+- **Windows:** GitHub Actions `windows-latest`.
+
+## UI testing
+
+UI is tested in four layers, cheapest first. View model and headless tests cover most behaviour.
+
+1. **View model tests** (unit, TUnit): commands, guard dialogs, wizard state, queue logic, update-dialog selection. MVVM makes this the main layer. Dialogs go through an `IDialogService`, so they're asserted, not shown.
+2. **Headless Avalonia tests** (`QMM.Tests.UI`, TUnit + `Avalonia.Headless`): real views and bindings rendered without a display. Simulate clicks and keystrokes, and assert on the visual tree. Avalonia's official adapters exist only for xUnit and NUnit, so write a small TUnit helper around `HeadlessUnitTestSession` (start the session once per assembly and dispatch each test onto its UI thread). Add Skia-rendered screenshot comparisons for a few key screens, with golden images per OS and a pixel tolerance. The native web view can't run headless, so these tests use a fake `IWorkshopWebView`.
+3. **Workshop script tests** (`QMM.Tests.WebScript`, Playwright for .NET): load `Assets/workshop.js` into real Chromium and WebKit pages built from **trimmed snapshots** of Steam's hub, browse and detail pages (structure only, no third-party descriptions or images, so the repository doesn't redistribute Steam content). Assert on the badges, the hidden Subscribe buttons, the MutationObserver re-run, and the posted messages. A **weekly live job** runs the same assertions against the real Steam pages and opens a GitHub issue when Steam's markup changes.
+4. **End-to-end with a real window** (`QMM.Tests.E2E`, Appium, which Avalonia's docs recommend for this): five or so critical flows on Windows (and macOS through the Mac2 driver), nightly, not on every pull request: first-run wizard, add by ID and install into a temp game folder, enable/disable, open the browser and queue a mod from the real Workshop. Linux gets no Appium layer (its desktop automation is poor); layers 1–3 run there in Docker.
+
+Give every interactive control an `AutomationProperties.AutomationId`. Layers 2 and 4 use it to find controls, and it also helps accessibility.
+
+**Tooling is free and open source only** (approved by Jerzy, 2026-11-29). No paid tools (Ranorex, TestComplete, Squish and similar) without his approval.
+
+| Layer | Tool | License |
+| --- | --- | --- |
+| All | TUnit, NSubstitute | MIT, BSD-3 |
+| 2 | Avalonia.Headless (part of Avalonia) | MIT |
+| 3 | Microsoft.Playwright for .NET (Chromium + WebKit) | Apache-2.0 |
+| 4 | Appium 3 server | Apache-2.0 |
+| 4, macOS | `appium-mac2-driver` (needs Xcode, free) | Apache-2.0 |
+| 4, Windows | `appium-novawindows-driver`; fallback WinAppDriver (free, no longer developed), which Avalonia's docs use | Open source / free |
+| CI | GitHub Actions on a public repository | Free |
+
+NovaWindows isn't documented for Avalonia, so F23 proved it in a spike: it finds and clicks QMM's menu items by AutomationId on `windows-latest`, including items in a submenu popup (`docs/decisions/0005-windows-e2e-driver.md`). WinAppDriver stays the fallback if a later flow hits a NovaWindows limitation.
+
+## Definition of done (every change)
+
+- [ ] Builds on Windows, Linux and macOS with zero warnings.
+- [ ] `dotnet format --verify-no-changes --severity info` passes.
+- [ ] A cleanup run produces no diff.
+- [ ] New code has tests.
+- [ ] No unapproved SOLID exception.
+- [ ] Service lifetimes follow the rule above (transient only without shared state or disposables); one type per file.
+- [ ] `docs/spec.md` is updated if behaviour changed.

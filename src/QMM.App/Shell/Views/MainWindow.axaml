@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:QMM.App.Shell.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
+        x:Class="QMM.App.Shell.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Title}"
+        Icon="avares://QMM/Assets/QMM.ico"
+        Width="1000" Height="650"
+        AutomationProperties.AutomationId="MainWindow">
+    <DockPanel>
+        <Menu DockPanel.Dock="Top" AutomationProperties.AutomationId="MainMenu">
+            <MenuItem Header="_File" AutomationProperties.AutomationId="Menu.File">
+                <MenuItem Header="_Settings" AutomationProperties.AutomationId="Menu.File.Settings" />
+                <MenuItem Header="Run first-run _wizard" AutomationProperties.AutomationId="Menu.File.FirstRunWizard" />
+                <Separator />
+                <MenuItem Header="E_xit" AutomationProperties.AutomationId="Menu.File.Exit" Command="{Binding ExitCommand}" />
+            </MenuItem>
+            <MenuItem Header="_Mods" AutomationProperties.AutomationId="Menu.Mods">
+                <MenuItem Header="Add by _ID/URL..." AutomationProperties.AutomationId="Menu.Mods.AddById" />
+                <MenuItem Header="Add from _archive..." AutomationProperties.AutomationId="Menu.Mods.AddFromArchive" />
+                <MenuItem Header="Add _folder..." AutomationProperties.AutomationId="Menu.Mods.AddFolder" />
+                <Separator />
+                <MenuItem Header="Open _Workshop browser" AutomationProperties.AutomationId="Menu.Mods.OpenWorkshopBrowser" />
+                <MenuItem Header="Download _queue" AutomationProperties.AutomationId="Menu.Mods.DownloadQueue" />
+                <Separator />
+                <MenuItem Header="_Check for mod updates" AutomationProperties.AutomationId="Menu.Mods.CheckForModUpdates" />
+                <MenuItem Header="_Update all" AutomationProperties.AutomationId="Menu.Mods.UpdateAll" />
+                <MenuItem Header="_Sync all unknown" AutomationProperties.AutomationId="Menu.Mods.SyncAllUnknown" />
+                <Separator />
+                <MenuItem Header="Auto-sort _load order" AutomationProperties.AutomationId="Menu.Mods.AutoSortLoadOrder" />
+                <MenuItem Header="Clean up mod _list" AutomationProperties.AutomationId="Menu.Mods.CleanUpModList" />
+                <MenuItem Header="_Refresh" AutomationProperties.AutomationId="Menu.Mods.Refresh" />
+            </MenuItem>
+            <MenuItem Header="_Game" AutomationProperties.AutomationId="Menu.Game">
+                <MenuItem Header="_Launch game" AutomationProperties.AutomationId="Menu.Game.LaunchGame" />
+                <MenuItem Header="Open _mods folder" AutomationProperties.AutomationId="Menu.Game.OpenModsFolder" />
+                <MenuItem Header="Open game _data folder" AutomationProperties.AutomationId="Menu.Game.OpenGameDataFolder" />
+            </MenuItem>
+            <MenuItem Header="_Help" AutomationProperties.AutomationId="Menu.Help">
+                <MenuItem Header="_Check for QMM updates" AutomationProperties.AutomationId="Menu.Help.CheckForQmmUpdates" />
+                <MenuItem Header="Open _log folder" AutomationProperties.AutomationId="Menu.Help.OpenLogFolder" />
+                <Separator />
+                <MenuItem Header="_About" AutomationProperties.AutomationId="Menu.Help.About" />
+            </MenuItem>
+        </Menu>
+        <Panel />
+    </DockPanel>
+</Window>

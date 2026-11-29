@@ -1,0 +1,102 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "0 3 * * *"   # every night, 03:00 UTC: Live + E2E
+    - cron: "0 4 * * 1"   # Mondays, 04:00 UTC: Steam markup check
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Which job to run
+        type: choice
+        options: [all, live, e2e, steam-markup-check]
+        default: all
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  live:
+    name: Live tests (${{ matrix.os }})
+    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","live"]'), inputs.job))
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build QMM.slnx
+      # AllowNoTests: projects without Live tests select nothing, which is fine here.
+      - name: Live tests
+        run: dotnet test --solution QMM.slnx --no-build --treenode-filter "/*/*/*/*[Category=Live]" -p:AllowNoTests=true
+
+  # Appium 3 with the NovaWindows driver against the published QMM (ADR 0005). Windows only for now: the macOS
+  # (Mac2 driver) check is left for F24.
+  e2e:
+    name: E2E (windows-latest)
+    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","e2e"]'), inputs.job))
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      QMM_E2E_APP: ${{ github.workspace }}\publish\QMM.exe
+      QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
+      QMM_E2E_AUTOMATION_NAME: NovaWindows
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install Appium 3 and the NovaWindows driver
+        run: |
+          npm install --global appium@3
+          appium driver install --source=npm appium-novawindows-driver@1.5.0
+          appium driver list --installed
+
+      - name: Publish QMM
+        run: dotnet publish src/QMM.App/QMM.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+
+      - name: Start the Appium server
+        shell: pwsh
+        run: |
+          Start-Process -FilePath pwsh -WindowStyle Hidden `
+            -ArgumentList '-NoProfile', '-Command', 'appium --address 127.0.0.1 --port 4723 --log-timestamp *> appium.log'
+          foreach ($attempt in 1..60) {
+            try { Invoke-RestMethod "$env:QMM_E2E_APPIUM_URL/status" | Out-Null; Write-Host 'Appium is up'; exit 0 }
+            catch { Start-Sleep -Seconds 2 }
+          }
+          Get-Content appium.log -ErrorAction SilentlyContinue
+          throw 'Appium did not start within 2 minutes'
+
+      - name: E2E tests (explicit)
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[Category=E2E]" --minimum-expected-tests 1
+
+      - name: Upload the Appium log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: appium-log
+          path: appium.log
+          if-no-files-found: ignore
+
+  steam-markup-check:
+    name: Weekly Steam markup check (placeholder)
+    if: github.event.schedule == '0 4 * * 1' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","steam-markup-check"]'), inputs.job))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: |
+          echo "TODO: run the WebScript assertions against the live Steam Workshop pages"
+          echo "and open a GitHub issue when Steam's markup changes (see CLAUDE.md, UI testing layer 3)."

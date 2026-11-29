@@ -1,0 +1,84 @@
+using System.IO.Abstractions;
+
+using Microsoft.Extensions.Logging;
+
+using QMM.Core.GameDetection.Models;
+using QMM.Platform.Shared.GameDetection.Models;
+
+namespace QMM.Platform.Shared.GameDetection.Services;
+
+/// <summary>
+/// Runs a locator's sources in order and keeps the proposed folders that exist, without duplicates. A source that
+/// throws is logged as one warning and contributes nothing, so detection never surfaces an exception to the user.
+/// </summary>
+public abstract class FolderLocatorBase(IFileSystem fileSystem, ILogger logger)
+{
+    /// <summary>
+    /// How paths are compared when removing duplicates: case-insensitive on Windows, ordinal elsewhere.
+    /// </summary>
+    protected virtual StringComparer PathComparer => StringComparer.Ordinal;
+
+    /// <summary>
+    /// The file system the locator checks folders on.
+    /// </summary>
+    protected IFileSystem FileSystem { get; } = fileSystem;
+
+    /// <summary>
+    /// Wraps a synchronous source.
+    /// </summary>
+    protected static CandidateSource Source(string name, Func<IEnumerable<DetectedFolder>> find) =>
+        new(name, _ => Task.FromResult(find()));
+
+    /// <summary>
+    /// Runs <paramref name="sources" /> in order and returns the existing folders they propose.
+    /// </summary>
+    protected async Task<IReadOnlyList<DetectedFolder>> CollectAsync(
+        IEnumerable<CandidateSource> sources,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+
+        var seen = new HashSet<string>(PathComparer);
+        var found = new List<DetectedFolder>();
+        foreach (var source in sources)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            IEnumerable<DetectedFolder> proposed;
+            try
+            {
+                proposed = [.. (await source.FindAsync(cancellationToken).ConfigureAwait(false))];
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogWarning(exception, "Game detection source {Source} failed", source.Name);
+                continue;
+            }
+
+            foreach (var candidate in proposed)
+            {
+                if (TryNormalize(candidate.Path) is { } path && FileSystem.Directory.Exists(path) && seen.Add(path))
+                {
+                    if (logger.IsEnabled(LogLevel.Debug))
+                    {
+                        logger.LogDebug("Detected {Folder} from {Source}", path, candidate.Source);
+                    }
+
+                    found.Add(candidate with { Path = path });
+                }
+            }
+        }
+
+        return found;
+    }
+
+    private string? TryNormalize(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !FileSystem.Path.IsPathFullyQualified(path))
+        {
+            return null;
+        }
+
+        var full = FileSystem.Path.GetFullPath(path);
+        return FileSystem.Path.GetPathRoot(full) == full ? full : FileSystem.Path.TrimEndingDirectorySeparator(full);
+    }
+}

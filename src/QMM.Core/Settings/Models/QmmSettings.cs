@@ -1,0 +1,85 @@
+namespace QMM.Core.Settings.Models;
+
+/// <summary>
+/// The effective settings: compiled-in defaults, overridden by <c>&lt;AppData&gt;/settings.json</c>, then by
+/// <c>QMM_</c> environment variables, then by <c>--Name=value</c> command-line arguments. Read it through
+/// <c>IOptionsMonitor&lt;QmmSettings&gt;</c>; values may be invalid, so check them with the validators. The GitHub
+/// token isn't here (see <see cref="SettingKey.GitHubToken" />).
+/// </summary>
+public sealed class QmmSettings
+{
+    /// <summary>
+    /// The game folder, or empty when not set.
+    /// </summary>
+    public string? GameFolder { get; set; }
+
+    /// <summary>
+    /// The mods folder override. Empty means derived from the game folder (<c>&lt;game&gt;/mods</c>).
+    /// </summary>
+    public string? ModsFolder { get; set; }
+
+    /// <summary>
+    /// The folder holding <c>modprefs.json</c> and <c>Player.log</c>, or empty when not set.
+    /// </summary>
+    public string? GameDataFolder { get; set; }
+
+    /// <summary>
+    /// QMM's own SteamCMD folder.
+    /// </summary>
+    public string? SteamCmdFolder { get; set; }
+
+    /// <summary>
+    /// The process names the "game running" guard looks for.
+    /// </summary>
+    public IReadOnlyList<string> GameProcessNames { get; set; } = [];
+
+    /// <summary>
+    /// The command "Launch game" runs. Empty means the game executable on Windows and macOS.
+    /// </summary>
+    public string? LaunchCommand { get; set; }
+
+    /// <summary>
+    /// How new installs name their folder.
+    /// </summary>
+    public ModFolderNaming ModFolderNaming { get; set; }
+
+    /// <summary>
+    /// Check for a newer QMM at startup.
+    /// </summary>
+    public bool CheckQmmUpdatesOnStartup { get; set; }
+
+    /// <summary>
+    /// Check for mod updates at startup.
+    /// </summary>
+    public bool CheckModUpdatesOnStartup { get; set; }
+
+    /// <summary>
+    /// Offer QMM pre-releases as updates.
+    /// </summary>
+    public bool IncludeQmmPreReleases { get; set; }
+
+    /// <summary>
+    /// The page the Workshop browser opens first.
+    /// </summary>
+    public string? WorkshopStartPage { get; set; }
+
+    /// <summary>
+    /// Where log files go.
+    /// </summary>
+    public string? LogFolder { get; set; }
+
+    /// <summary>
+    /// The size at which a log file is continued in the next one.
+    /// </summary>
+    public long LogFileSizeLimitBytes { get; set; }
+
+    /// <summary>
+    /// How long log files are kept.
+    /// </summary>
+    public int LogRetentionDays { get; set; }
+
+    /// <summary>
+    /// The minimum level written to the log.
+    /// </summary>
+    public LogLevelSetting LogLevel { get; set; }
+}

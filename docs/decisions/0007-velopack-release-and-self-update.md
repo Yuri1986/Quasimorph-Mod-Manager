@@ -1,0 +1,39 @@
+# 0007 — Velopack as the main install and self-update method
+
+- Date: 2026-11-29
+- Status: accepted by Jerzy (F21 thread, PR #8); details confirmed by the F28 spike
+
+## Context
+
+The spec's original self-update (F22) downloaded a plain archive, checked it against `SHA256SUMS.txt` and swapped the
+running executable (`.old` rename) on Windows and Linux, and only revealed the new bundle on macOS. Jerzy asked for an
+installer on Windows; a machine-wide MSI conflicts with an in-place swap (Program Files isn't writable, and Windows
+Installer owns the files it installed).
+
+Velopack (MIT, actively released, 1.2.161 in Sep 2026) builds a per-user Windows `Setup.exe` (no admin, Start-menu and
+uninstall entries) plus a self-updating portable zip, a Linux AppImage (with a `.desktop` entry), and a macOS `.app`
+/ `.pkg`, and updates from GitHub Releases with delta packages.
+
+## Decision
+
+- Velopack is the first-choice, supported install and update method.
+- Other packages (the plain archives F21 builds) stay available. QMM tells their users about a new version and opens
+  the release page; they update by hand.
+- F22 shrinks to: detect the install kind, use Velopack's update manager behind a QMM interface, and notify-only for
+  manual copies. F22's own download, checksum check and file swap are dropped.
+- A spike (F28) comes before F22 and settles the open points below.
+
+## Open points for F28
+
+- macOS: Velopack's docs say signing and notarization are required and don't cover ad-hoc signing. No community
+  report either way was found. If install and update don't work with an ad-hoc signature, macOS stays manual
+  (notify only), which matches its "best effort" status.
+- Linux: AppImage only, which needs FUSE on some systems (osu!, also shipped with Velopack, hit "fusermount:
+  Permission denied" on Gentoo). The plain tar.gz stays as the fallback.
+- Pre-releases: channels or the GitHub source's pre-release switch.
+- Asset names, channels per RID, and whether `--updated-from` is still needed.
+
+## Consequences
+
+- One more dependency on a project maintained mostly by one person; the plain archives are the fallback if it stalls.
+- The spec's asset list grows by Velopack's files, and acceptance test 19 tests the Velopack path.

@@ -1,0 +1,36 @@
+# Linux tests in Docker:  docker compose -f docker/compose.yaml run --rm tests
+# The repository is mounted read-only at /repo and copied to /work without bin/obj, so build output from the
+# host (for example Windows) never mixes with the container's. Test reports are copied back to
+# claude-working-directory/scratch/linux-test-results/.
+name: qmm
+
+services:
+  tests:
+    build:
+      context: ..
+      dockerfile: docker/linux-test.Dockerfile
+    image: qmm-linux-test:local
+    volumes:
+      - ..:/repo
+      - nuget-cache:/root/.nuget/packages
+    environment:
+      QMM_CHROMIUM_EXECUTABLE: ${QMM_CHROMIUM_EXECUTABLE:-}
+    command:
+      - bash
+      - -euo
+      - pipefail
+      - -c
+      - |
+        tar -C /repo --exclude=./.git --exclude='*/bin' --exclude='*/obj' --exclude=./TestResults \
+          --exclude=./claude-working-directory/scratch -cf - . | tar -C /work -xf -
+        cd /work
+        dotnet build QMM.slnx
+        status=0
+        xvfb-run -a dotnet test --solution QMM.slnx --no-build \
+          --treenode-filter "/*/*/*/*[(Category!=Live)&(Category!=E2E)]" || status=$$?
+        mkdir -p /repo/claude-working-directory/scratch/linux-test-results
+        cp -r TestResults/. /repo/claude-working-directory/scratch/linux-test-results/ 2>/dev/null || true
+        exit $$status
+
+volumes:
+  nuget-cache:

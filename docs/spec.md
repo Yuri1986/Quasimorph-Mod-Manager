@@ -1,0 +1,512 @@
+# QMM — Product spec
+
+Nov 29, 2026 · @Jerzy
+
+QMM is a cross-platform desktop app that downloads Quasimorph mods (Steam Workshop through SteamCMD, GitHub releases, local archives), installs them into a non-Steam (GOG) copy of the game, manages load order and enabled state, and keeps mods and itself up to date. This doc is `docs/spec.md`. Build the whole app in one go from it. The engineering rules (code style, cleanup, SOLID, tests, folder structure) are in the companion doc, *QMM — Engineering rules* (`CLAUDE.md`).
+
+## Stack
+
+- **C# / .NET 10 (LTS), Avalonia UI 12.x**, MVVM with `CommunityToolkit.Mvvm`.
+- **Targets:** Windows (`win-x64`), Linux (`linux-x64`), macOS (`osx-arm64`, `osx-x64`). Windows and Linux are required; macOS is best effort. Every target is published as a single self-contained file. On macOS that file goes inside a `QMM.app` bundle (decided by Jerzy, 2026-11-29), because a bare executable can't be opened from Finder like a normal app.
+- **Web view** for the Workshop browser: `Avalonia.Controls.WebView` (`NativeWebView`), which uses WebView2 on Windows, WKWebView on macOS, and WPE WebKit or WebKitGTK on Linux.
+  - **Use version 12.x.** Avalonia made the WebView open source in Avalonia 12. The 11.x packages require a paid Avalonia Accelerate license, so never reference an 11.x version.
+  - Put the web view behind an `IWorkshopWebView` interface anyway, so a Linux-specific problem can be fixed by swapping the implementation (the community MIT package `NativeWebView` is the known alternative).
+- `System.Text.Json` and `HttpClient`. No other dependencies without a reason.
+- **Logging:** `Microsoft.Extensions.Logging` with Serilog's file sink (`Serilog.Extensions.Logging`, `Serilog.Sinks.File`, Apache-2.0), because it already does size limits, rolling and retention. See Logging.
+- **All platform-specific code** (paths, trash, process detection, SteamCMD flavour, opening a file manager) lives behind interfaces in `QMM.Platform`, with one implementation per OS. The rest of the code never checks `OperatingSystem.IsWindows()` itself.
+
+## Verified facts
+
+Checked on a Windows GOG install on 2026-11-29: anonymous SteamCMD downloads work for Quasimorph, and the game identifies mods by the `UniqueModName` in each manifest.
+
+| Fact | Value |
+| --- | --- |
+| Steam app ID | `2059170` |
+| GOG product ID | `1429058266` (from `goggame-1429058266.info` in the install folder) |
+| Game folder (GOG, Windows) | `<game folder>` (contains `Quasimorph.exe`, `Quasimorph_Data\`, `mods\`) |
+| Where mods load from | `<game>\mods` only |
+| SteamCMD output | `<steamcmd>/steamapps/workshop/content/2059170/<id>/` |
+
+- **Anonymous SteamCMD Workshop downloads work. No Steam login is needed.** `steamcmd +login anonymous +workshop_download_item 2059170 3348894966 +quit` returns `Success`.
+- **Mod layout:** each mod is one folder directly under `mods/`, with `modmanifest.json` at its root. The Workshop download already has this layout, so copy the folder contents as is.
+- **SteamCMD's download folder is named by Workshop ID only** (`.../content/2059170/<id>/`). It carries no title.
+- **The game accepts any mod folder name.** Folders named `MCM`, `ShowHunger` and `3781456854 Upgradeable Backpacks` all load (from `Player.log`). QMM chooses the folder name in `mods/`.
+- **Existing mods often come from an external source, not SteamCMD.** In the install checked, most folders use `"<workshopId> <Title>"` and the rest use plain names (`MCM`, `QM_CentralManagement`, ...). QMM adopts them as existing installs; they are not the layout QMM produces.
+- The game's log calls the folder `Mods\` while it's `mods` on disk. **Find the mods folder case-insensitively** (this matters on Linux).
+- Mods may contain `thumbnail.png`, subfolders, `.pdb` files, a bundled `0Harmony.dll`, and even stray `.idea/` or `src/` folders. Copy everything.
+
+### Manifest
+
+All fields seen so far:
+
+```json
+{ "UniqueModName": "MagnumUpgradePlanner",
+  "Assemblies": ["MagnumUpgradePlanner.dll"],
+  "Dependencies": ["Crynano_ModConfigMenu"],
+  "SteamTags": ["Utility", "1.0"],
+  "RoomPresetNamespaceSlot": "0" }
+```
+
+`Dependencies` lists other mods' **UniqueModName** values, **not** Workshop IDs. Treat unknown fields as optional and ignore them.
+
+### Game data folder: modprefs.json and Player.log
+
+On Windows this is `%USERPROFILE%\AppData\LocalLow\Magnum Scriptum LTD\Quasimorph\` (Unity's `persistentDataPath`).
+
+```json
+{ "Order": ["ItemIntelligence", "NBKRedSpy_RedsOptionalTweaks", "...", "Crynano_QM_ImporterAPI"],
+  "Disabled": [] }
+```
+
+- Both lists contain **UniqueModName** values, not folder names or IDs.
+- **`Order` is the load order.** In `Player.log`, the game's "Mods list" (`Mod <UniqueModName> loaded.`) follows `Order` exactly.
+- **`Disabled` is the game's native disable list.**
+- `Player.log` records load failures, for example: `Failed init mod in Mods\<folder> directory, reason: System.IO.FileNotFoundException: Could not load file or assembly 'MCM, Version=1.7.1.0' ...`
+- The same folder holds save files (`slot_*.dat`). **Never touch anything there except `modprefs.json`.**
+- **Still unknown:** what the game does when `mods/` contains a mod that isn't in `Order`. It probably appends it. Check this during testing, and don't rely on either behaviour: QMM writes new mods into `Order` itself.
+
+## Settings, auto-detection and first run
+
+Paths are auto-detected where possible. A first-run wizard asks for the rest, and any operation whose settings are missing or invalid refuses to run and shows an error dialog.
+
+### Settings
+
+Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each setting has a validator. "Required by" lists the features that refuse to run without it.
+
+- `settings.json` is the only settings file the user edits, through the Settings window. QMM ships **no `appsettings.json` next to the executable**: self-update replaces that folder, and it is often read-only.
+- Code reads settings with `Microsoft.Extensions.Configuration` and `IOptionsMonitor<T>`, layered with later sources winning: defaults compiled into the app, then `<AppData>/settings.json`, then environment variables prefixed `QMM_` (tests and CI), then the command line.
+- Settings beyond the table (for example Serilog sinks or output templates) are not configurable.
+- Configuration keys are the setting names in PascalCase without spaces (`GameFolder`, `LogRetentionDays`; case-insensitive, so the camelCase keys of `settings.json` match). An environment variable overrides one as `QMM_<Key>` (`__` separates list items: `QMM_GameProcessNames__0`), and a command-line argument as `--<Key>=<value>`.
+- `settings.json` holds only what the user set; everything else falls back to the default. A list in the file replaces the default list as a whole. Keys QMM doesn't know are kept on save and are never used as settings. A value of the wrong type (for example `"logRetentionDays": "abc"`) makes the file unreadable, so it is handled like any unreadable file (see QMM's own JSON files): moved aside, defaults apply, and the UI says so.
+- Environment and command-line overrides apply to the current run only and are never written to `settings.json`.
+- Path settings must be absolute. Each validator's reason names the setting and the path, for example "Mods folder: \<path\> doesn't exist".
+- **Game folder** counts as valid with `Quasimorph_Data/` plus `Quasimorph.exe` (the GOG Windows build, also under Wine or Proton) or `Quasimorph.x86_64` (a native Linux build, if one exists), or with a `Quasimorph.app` bundle (macOS, unverified).
+- An empty **Mods folder** means derived from the game folder. An empty **Launch command** means "run the game executable" on Windows and macOS.
+- The **GitHub token** is never stored in `settings.json`; it gets protected storage (F17). A `gitHubToken` key in the file is treated as unknown.
+
+| Setting | Auto-detect / default | Valid when | Required by |
+| --- | --- | --- | --- |
+| **Game folder** | yes (see below) | contains `Quasimorph.exe` (or a platform equivalent) and `Quasimorph_Data/` | everything that touches mods |
+| **Mods folder** | derived: `<game>/mods`, matched case-insensitively; can be overridden | exists and is writable; offer to create it if missing | scan, install, update, remove |
+| **Game data folder** | yes (see below) | contains `modprefs.json` or `Player.log` | enable/disable, load order, auto-sort, load-failure panel |
+| **SteamCMD folder** | `<AppData>/steamcmd`, bootstrapped by QMM | contains a working SteamCMD (`steamcmd.exe` / `steamcmd.sh`) | add, update, download queue |
+| **Game process names** | `Quasimorph.exe`, `Quasimorph` | not empty | the "game running" guard |
+| **Launch command** | Windows/macOS: the game executable; Linux: empty | optional | "Launch game" only |
+| Mod folder naming | `"<id> <Title>"`, or `"<id>"` | — | new installs only |
+| GitHub token | empty | optional | raises the GitHub rate limit |
+| Check for QMM updates on startup | on | — | — |
+| Check for mod updates on startup | on | — | — |
+| Include QMM pre-releases | off | — | — |
+| Workshop browser start page | the Quasimorph hub URL | a `steamcommunity.com` URL | — |
+| Log folder | `<AppData>/logs` | exists and is writable, or can be created | — |
+| Log file size limit (bytes) | `10485760` (10 MB) | 1 MB to 1 GB | — |
+| Log retention (days) | `14` | 1 to 365 | — |
+| Log level | `Information` | `Debug`, `Information`, `Warning` or `Error` | — |
+
+### Auto-detection
+
+Each detector returns candidates, and the user confirms them. A candidate is a folder that exists; detectors don't validate it further (the settings validators do). Candidates come most reliable source first, without duplicates, each tagged with where it came from. A source that fails (unreadable registry, malformed Heroic file) is logged as one warning and contributes nothing: detection never shows an error, it just finds fewer candidates.
+
+**Game folder:**
+
+- **Windows:** registry `HKLM\SOFTWARE\WOW6432Node\GOG.com\Games\1429058266`, value `path` (GOG Galaxy and the offline installers write it). Also check `HKLM\SOFTWARE\GOG.com\Games\1429058266`, then common folders on every ready fixed drive (`<drive>:\GOG\Quasimorph`, `<drive>:\GOG Games\Quasimorph`, `<drive>:\Program Files (x86)\GOG Galaxy\Games\Quasimorph`) and `%ProgramFiles(x86)%\GOG Galaxy\Games\Quasimorph`.
+- **Linux:** the Heroic launcher's GOG library (`$XDG_CONFIG_HOME/heroic/gog_store/installed.json`, default `~/.config/heroic/...`; also the Flatpak location `~/.var/app/com.heroicgameslauncher.hgl/config/heroic/...`). Find the entry with app name `1429058266` (`appName`) and read its install path (`install_path`). The file may be an object with an `installed` array or a bare array. Also check `~/Games/Heroic/Quasimorph` and `~/GOG Games/Quasimorph`. Lutris and Bottles: manual setup only.
+- **macOS:** `/Applications/Quasimorph.app` and `~/Applications`. **Unverified:** confirm that a macOS build exists at all. If it doesn't, macOS only matters as a host for Windows builds run through CrossOver or Wine, and the folder is set manually.
+
+**Game data folder:**
+
+- **Windows:** `%USERPROFILE%\AppData\LocalLow\Magnum Scriptum LTD\Quasimorph` (verified).
+- **Linux under Wine or Proton** (the likely case for a GOG copy): `<winePrefix>/drive_c/users/<user>/AppData/LocalLow/Magnum Scriptum LTD/Quasimorph`. Get `winePrefix` from Heroic's per-game config (`<heroic config>/GamesConfig/1429058266.json`, key `winePrefix` under `1429058266` or at the root; native and Flatpak), then search `drive_c/users/*/` (Proton uses `steamuser`, and keeps the Wine prefix in `<winePrefix>/pfx/`, which is searched too).
+- **Linux or macOS with a native build** (if one exists): Unity's default, `$XDG_CONFIG_HOME/unity3d/Magnum Scriptum LTD/Quasimorph` (default `~/.config/unity3d/...`) and `~/Library/Application Support/Magnum Scriptum LTD/Quasimorph`.
+- The Heroic file names and keys above come from memory, not from a real Linux setup. **Verify them on a real Heroic install**, and treat a detection failure as "ask the user", never as an error.
+
+### First-run wizard
+
+Shown when `settings.json` doesn't exist, or when a required setting is invalid at startup. It can be reopened from Settings.
+
+1. Run every detector. Show each setting with its detected value and a status: ✓ valid / ⚠ several candidates (pick one) / ✗ not found.
+2. Each setting has a folder picker and a "Detect again" button. Validate live as the user types or picks.
+3. A SteamCMD step offers to download it now, with progress.
+4. **"Finish"** saves the settings. **"Skip for now"** is allowed and saves whatever is valid. The app opens with the missing settings marked.
+
+### Guard: refuse to run without the settings a feature needs
+
+- Each operation (scan, install, update, enable/disable, reorder, remove, download queue, launch, the load-failure panel) declares the settings it needs.
+- **Before every run** (not just at startup, because a drive can be unplugged or a folder deleted), validate those settings. If any is missing or invalid:
+  - **Don't start the operation.** Change nothing.
+  - Show an **error dialog** listing each failing setting with the reason (for example "Game data folder: not set" or "Mods folder: <game folder>\\mods doesn't exist"), with **"Open settings"** and **"Close"** buttons.
+- Commands whose settings are invalid stay enabled, so the user gets the explanation when they click, but they show a ⚠ marker and a tooltip.
+- The main window shows a banner while any required setting is invalid: "Setup incomplete: \<list>. \[Open settings\]".
+- Implementation: one `IOperationGuard.EnsureAsync(params SettingKey[])`, used by every command. No ad hoc checks scattered around.
+
+## Platform specifics
+
+Each row is an interface in `QMM.Platform` with one implementation per OS.
+
+| Concern | Windows | Linux | macOS |
+| --- | --- | --- | --- |
+| App data (`<AppData>`) | `%LOCALAPPDATA%\QMM` | `$XDG_DATA_HOME/qmm` (default `~/.local/share/qmm`) | `~/Library/Application Support/QMM` |
+| SteamCMD download | `https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip` → `steamcmd.exe` | `.../steamcmd_linux.tar.gz` → `steamcmd.sh` | `.../steamcmd_osx.tar.gz` → `steamcmd.sh` |
+| Trash | Recycle Bin (`SHFileOperationW` with `FOF_ALLOWUNDO`, silent, no error UI; network and other drives without a Recycle Bin are refused up front, and `FOF_WANTNUKEWARNING` makes Windows ask before a permanent delete) | freedesktop Trash spec: try `gio trash`, otherwise `$XDG_DATA_HOME/Trash/files` + `info/*.trashinfo` (home trash only) | Finder via `osascript` (with Put Back), otherwise a move into `~/.Trash` |
+| Game running | process `Quasimorph` (from `Quasimorph.exe`) | native process `Quasimorph`, or any `/proc/*/cmdline` containing `Quasimorph.exe` (Wine/Proton) | process `Quasimorph`, or `Quasimorph.exe` in the process arguments (CrossOver/Wine) |
+| Open folder / URL | `explorer` (its exit code is ignored) | `xdg-open` | `open` |
+
+- **Linux SteamCMD** needs 32-bit libraries. If the first run fails with a missing-library error, show the distro hint (`lib32gcc-s1` on Debian/Ubuntu, `glibc.i686 libstdc++.i686` on Fedora) instead of a raw stack trace.
+- **Trash fallback:** if trashing fails, move the folder to `<AppData>/trash/<timestamp>/` (UTC, `yyyyMMddTHHmmssfffZ`, `-2`, `-3` on a clash) and tell the user where it went, with the reason the system trash failed. Across volumes the item is copied first and the original deleted only after the copy succeeded. Never hard-delete.
+- **Game process matching:** a process name matches a "Game process names" value ignoring case and a trailing `.exe`. Command lines (Linux `/proc/*/cmdline`, macOS `ps` arguments) are searched only for values that end in `.exe`, as a whole file name (after the start, a space, `/` or `\`, and before the end or a space), so `grep Quasimorph` isn't the game.
+- **Open URL:** only absolute `http` and `https` addresses are opened. The opener isn't waited on for more than 3 seconds: an exit with an error code in that time is reported; still running counts as opened.
+- **Folder names:** sanitize Windows-invalid characters on every OS (`<>:"/\|?*`, control characters, trailing dots and spaces), so mods folders stay portable. Keep Unicode such as the `—` in existing titles. Each invalid character becomes a space, runs of spaces collapse to one, and a Windows device name (`CON`, `NUL`, `COM1`, ...) gets a `_` appended to its stem. The 60-character title limit counts text elements, so an emoji or accented letter is never cut in half.
+- Use `Path.Combine` everywhere. Never put `\` in path string literals.
+- **`<AppData>` layout:** `settings.json`, `state.json`, `queue.json`, `logs/`, `staging/`, `trash/`, `update/`, `webview/`, `steamcmd/`. `--app-data <folder>` moves all of them (a relative folder is resolved against the current folder). On Linux, a relative `XDG_DATA_HOME` is ignored, as the XDG Base Directory spec requires. QMM creates each folder when it first needs it.
+
+### QMM's own JSON files
+
+`settings.json`, `state.json` and `queue.json` share one format and one store.
+
+- A JSON object whose first property is `schemaVersion` (currently `1`), followed by the content in camelCase.
+- **Atomic save:** write a temporary file next to the target, flush it to disk, then replace the target. A crash during a save leaves the previous file intact, and the temporary file is removed when the save fails.
+- **Older `schemaVersion`:** migrated in memory on load, one step per version; the file is rewritten in the new format on the next save.
+- **Newer `schemaVersion`** (written by a newer QMM): refused with "Update QMM to use it". The file is neither changed nor overwritten by a later save.
+- **Unreadable file** (invalid JSON, not an object, missing or invalid `schemaVersion`, wrong content): renamed to `<name>.corrupt-<yyyyMMddTHHmmssZ>` (UTC; `_1`, `_2` appended on a clash) and reported with that path, so it is never overwritten silently. The caller then decides what to show (for example, settings fall back to defaults and say so).
+
+## Library view (main window)
+
+The main window lists every folder in the mods folder with its source, status and problems.
+
+- Scan the mods folder on startup and on refresh, reading each folder's `modmanifest.json`. Show: thumbnail, title, UniqueModName, **source** (Workshop / GitHub / Archive / Manual, with its ID or `owner/repo`), enabled state, load position, status, and dependencies.
+- **Workshop ID detection**, in this order: (1) QMM state, (2) folder name matching `^(\d{6,12})( |$)`, which covers both `"<id> <Title>"` and a plain `"<id>"` (ASCII digits only). Mods with no ID are shown as "Manual". They aren't updatable, but are still checked for dependencies and duplicates.
+- **Status:** Up to date / Update available / Unknown baseline / Removed from Workshop / Release missing (GitHub) / Pinned (GitHub) / Not updatable (archive, manual) / Disabled.
+- **Problems panel:**
+  - a missing dependency (a UniqueModName that no enabled mod provides)
+  - a **duplicate UniqueModName** across folders, for example a manual `MCM` plus a Workshop copy of Mod Configuration Menu (ID `3469678797`, UniqueModName `Crynano_ModConfigMenu`); offer to keep one
+  - a mod that loads before one of its dependencies
+  - a folder with no manifest, or an invalid one
+  - load failures from `Player.log`
+
+## Adding mods
+
+Mods come from four sources: Steam Workshop, GitHub, a local archive, and existing folders that QMM adopts. Remote sources (Workshop and GitHub) feed one download queue, and nothing downloads until the user clicks "Download queue". A local archive installs straight away, through the same install path.
+
+- **By ID or URL:** one text box that accepts, several at a time (newline or comma separated), Workshop IDs and URLs, and GitHub URLs (`https://github.com/<owner>/<repo>`, `.../releases`, `.../releases/tag/<tag>`). Each line is classified by its pattern and queued as the matching source. Anything else is rejected with a reason.
+- **Workshop browser:** see its section.
+- **Collections:** if an ID is a collection, expand it to its children (see Steam Web API). Offer "Add all" or "Add missing only".
+- **From archive:** see its section. Also triggered by dropping a file on the main window.
+
+### Mod sources and identity
+
+Every installed mod has one **source**, recorded in state:
+
+| Source | Recorded fields | Updatable |
+| --- | --- | --- |
+| `workshop` | `workshopId` | yes, through the Steam API |
+| `github` | `owner`, `repo`, `assetPattern`, `tag`, `publishedAt`, `includePrerelease` | yes, through GitHub Releases |
+| `archive` | `fileName`, `sha256`, `importedAt` | no; re-import a newer archive |
+| `manual` | a folder QMM found but didn't install, with no Workshop ID in its name | no |
+
+**`UniqueModName` is the identity across sources.** If a new install from any source has the same UniqueModName as an existing folder, the install path's duplicate check runs (replace / keep both / cancel). Replacing switches the mod's source to the new one, for example from `manual` to `github`.
+
+### Download queue
+
+A shared panel, visible next to the browser and in the main window.
+
+- Each entry shows the title, the ID (or `owner/repo` with a GitHub icon) and a status badge: **Queued** / **Installed** (UniqueModName or ID already in mods) / **Update available** / **Failed** (with the error).
+- Actions: remove an entry (context menu), double-click to open its page in the browser, "Clear", and "Download queue".
+- Adding an ID that's already queued does nothing, with a short notice.
+- Successfully installed entries leave the queue. Failed ones stay.
+- The queue survives closing the browser window and restarting the app (`<AppData>/queue.json`).
+
+### Install path
+
+Used by the queue, archives, GitHub and updates. GitHub and archive installs enter at step 2 with their staging folder as the source; their target folder name is the sanitized UniqueModName (see their section). Step 3 applies to Workshop items.
+
+1. **Download:** one batched SteamCMD call for all Workshop items. Each item's source is the path from its `Success. Downloaded item <id> to "<path>"` line (`<steamcmd>/steamapps/workshop/content/2059170/<id>/`).
+2. **Find the mod root:** the source folder if it has `modmanifest.json`. If it doesn't, but it has exactly one subfolder with `modmanifest.json`, use that subfolder (some authors wrap their upload in an extra folder). Otherwise fail the item with "no modmanifest.json". Read and validate the manifest.
+3. **Choose the target folder name** under `mods/`, in this order:
+   1. **Already tracked** in QMM state → reuse its recorded folder, even if the Workshop title has changed since. Never rename an installed mod's folder during an update.
+   2. **Adopt an existing install:** a folder whose name matches `^<id>( |$)`, or failing that a folder whose manifest has the same UniqueModName and no other Workshop ID → reuse that folder and start tracking it.
+   3. **New install** → `"<id> <sanitized title>"`, with the title from `GetPublishedFileDetails`, truncated to 60 characters. Fall back to plain `"<id>"` if the title is empty or the API call failed. The "Mod folder naming" setting controls this step only.
+4. **Duplicate check:** if another folder (not the target) has the same UniqueModName, ask: replace that folder / keep both / cancel. Keep both = install anyway and leave the conflict in the Problems panel.
+5. **Copy** the mod root's contents into the target with the safe swap (see Rules), keeping the user's own files. Copy into a staging folder **inside the mods folder** (`<target>.qmm-tmp`), not straight from the SteamCMD folder, so the final step is a same-volume rename. SteamCMD's folder and the mods folder are usually on different drives.
+6. **Record state:** folder, title, UniqueModName, source, `timeUpdated` (from the same API response used for the check), and `installedAt`.
+7. **Load order:** append the UniqueModName to `Order` in `modprefs.json` if it isn't there yet. If the game data folder isn't set, warn that the mod isn't in the load order, but still install it.
+8. **Dependencies:** if one is missing, warn, and offer the mod's Required items (see Workshop browser) for queueing.
+9. **Clean up:** delete the item from SteamCMD's workshop folder only after step 6 succeeds, so it doesn't keep a second copy of every mod.
+
+## From archive (.zip, .tar.gz, .tgz)
+
+An archive or an unpacked folder is extracted safely into staging, every mod inside it is found, and the selected ones go through the install path.
+
+- Pick a file with a file dialog, or drop it on the main window. `.7z` and `.rar` are rejected with "unpack it and use 'Add folder' instead".
+- **"Add folder"** (the same flow for an already-unpacked mod folder): pick a folder and treat it like the archive's extracted contents. The original folder is copied, never moved.
+- Extract to `<AppData>/staging/<guid>/`. **Protect against zip-slip:** reject any entry whose resolved path leaves the staging folder, absolute paths, and symlinks. Cap the total extracted size at 2 GB and the entry count at 50,000, and fail clearly if they're exceeded.
+- **Find mods inside:** every folder that contains `modmanifest.json`, at any depth, skipping nested matches inside another mod root.
+  - One mod root → install it.
+  - Several → show a list with checkboxes (UniqueModName and relative path) and install the selected ones. One archive can hold a mod pack.
+  - None → fail with "No modmanifest.json found in \<file>".
+- **Folder name:** the sanitized UniqueModName (for example `mods/NBKRedSpy_ShowHunger`). If that name is taken by a different mod, add a suffix (`-2`).
+- If the archive's UniqueModName belongs to a mod with a `workshop` or `github` source, the duplicate prompt warns that replacing it switches the source to `archive`, which can't be updated automatically.
+- Delete the staging folder afterwards, on success or failure.
+
+## From GitHub
+
+A GitHub mod installs from an archive attached to a release, and updates follow new releases; repositories with only source code usually can't be installed.
+
+- **Accepted input:** `https://github.com/<owner>/<repo>` (latest release), `.../releases` (latest release), and `.../releases/tag/<tag>` (that release, **pinned**: no updates offered unless the user unpins it).
+- **Resolve:** `GET https://api.github.com/repos/<owner>/<repo>/releases/latest` (or `/releases/tags/<tag>`). Skip drafts. Pre-releases only when the per-mod option is on.
+- **Pick the asset:** among the release assets, take the archives (`.zip`, `.tar.gz`, `.tgz`).
+  - Exactly one → use it.
+  - Several → ask once, and remember the choice as `assetPattern`: the asset name with its version numbers turned into a wildcard (`MyMod-1.4.2.zip` → `MyMod-*.zip`). Updates use the pattern automatically, and ask again only if it matches zero assets or more than one.
+  - **None** → offer the repository's source archive (`zipball_url`), with a warning: most mod repositories hold source code that needs building, so this only works when the repository contains a built mod (a `modmanifest.json` next to the DLLs). If the zipball has no `modmanifest.json`, fail with exactly that explanation.
+- **Download** with `HttpClient` (follow redirects to `objects.githubusercontent.com`), with progress, into `<AppData>/staging/`, then run the same steps as an archive (zip-slip protection, finding the mod roots, the multiple-roots list).
+- **Folder name:** the sanitized UniqueModName, as for archives.
+- **Queue entries** show a GitHub icon, `owner/repo`, the tag, and the asset name.
+- **Rate limits:** anonymous GitHub API calls are limited to 60 per hour per IP, and the self-update check shares that budget.
+  - Store each repository's `ETag` and send `If-None-Match`; GitHub doesn't count `304 Not Modified` responses against the limit.
+  - On 403/429, show "GitHub rate limit reached, try again after \<reset time>" using `X-RateLimit-Reset`.
+  - The optional **GitHub token** setting (a fine-grained token with no permissions, used only to raise the limit) is stored with OS protection: DPAPI on Windows, a file with `0600` permissions in `<AppData>` on Linux and macOS. Never log it.
+- **Trust notice:** the first time the user installs from GitHub or an archive, show a one-time notice that mods run code with the game's permissions, and to install only from sources they trust. Workshop items carry the same risk; this is where users are most likely to grab a random file.
+
+## Workshop browser
+
+An embedded browser on the Quasimorph Workshop where the toolbar "Add to queue" button always works and in-page badges are an optional layer. It reimplements RimSort's approach (studied 2026-11-29; see Reference) on Avalonia's web view. Don't port RimSort's code.
+
+### Window and navigation
+
+- **Window:** the web view, a toolbar (Back, Forward, Reload, Home, address bar, "Browse all", **"Add to queue"**), and the download queue panel docked on the right.
+- **Persistent profile** in `<AppData>/webview/`, so Steam cookies, age gates and language settings persist. No Steam login is needed to browse.
+- **Start page:** `https://steamcommunity.com/app/2059170/workshop/`. "Browse all": `https://steamcommunity.com/workshop/browse/?appid=2059170`.
+- **Navigation restriction:** only `steamcommunity.com` loads inside the browser. Other links open in the system browser. Load new-window requests in the same view. Cancel downloads started by the browser itself.
+- **Page mode**, from the URL: *detail* (`/sharedfiles/filedetails/?id=<id>` or `/workshop/filedetails/?id=`), *browse* (`/workshop/browse/` with `appid=2059170`), *hub* (`/app/2059170/workshop`), *other*. Take the ID from the `id=(\d+)` query parameter.
+- Steam changes the URL with the History API. Use the web view's URL-changed event if it fires for same-document navigation; otherwise have the script report `location.href` after each `pushState`, `replaceState` or `popstate`.
+
+### Toolbar "Add to queue" (the primary path)
+
+- Enabled whenever the current URL has an ID.
+- Before adding, call `GetPublishedFileDetails` and confirm `consumer_app_id == 2059170`. Detect collections with `GetCollectionDetails`.
+- It uses only the URL and the Web API, so it keeps working when Steam changes its HTML.
+
+### In-page badges (a convenience layer that may break)
+
+- **One script,** kept in an editable file `Assets/workshop.js`, so a fix after a Steam redesign needs no C# change. Inject it when each document is created if the web view supports that; **otherwise run it after each navigation completes** and from the URL-changed handler. The script must be safe to run more than once (it checks a flag before setting itself up).
+- **Browse and hub pages:** find item links with `a[href*="filedetails/?id="]`, take the ID with `/id=(\d+)/`, find the tile (`.workshopItem`, `[data-publishedfileid]`, or the closest `.Panel` ancestor on the React hub), and add a badge: "Add" / "✓ Installed" / "– Queued".
+- **Detail pages:** a banner at the top ("Installed" / "Queued" / "Add to queue").
+- **Hide Steam's Subscribe buttons** (`.general_btn.subscribe`, `.subscribeCollection`, `.game_area_purchase_game`) and the "Install Steam" header button with an injected `<style>` rule, not by deleting them, so the hiding survives re-renders.
+- **Re-renders:** a `MutationObserver` on `body`, debounced to 500 ms, ignoring mutations caused by its own badges (a re-entrancy flag).
+- **JS → C#:** a JSON message `{type:"add"|"remove"|"url", id, title, url}` through the web view's message channel (`invokeCSharpAction` / `WebMessageReceived`). Validate the ID with `^\d{6,12}$`. Use the title only for display.
+- **C# → JS:** after each navigation and each change to the queue or library, run `window.qmmSetState(<json>)` with `{installed:[ids], queued:[ids]}`, and the script redraws its badges.
+- If the script finds no tiles on a browse page (selectors broken), log one warning. The toolbar button still works.
+
+### Required items and Linux
+
+- **Required items (dependencies by ID):** detail pages list "Required items" that link to other Workshop items. Find that section by inspecting the live page for the selector (don't guess it). When a mod is added, offer to queue its required items that aren't installed. This fills the gap that `modmanifest.json` lists dependencies only by UniqueModName.
+- **Linux:** if no web view engine is installed (no WPE WebKit or WebKitGTK), the browser window explains which packages to install. Add by ID or URL keeps working.
+
+## Startup sequence
+
+At every start QMM checks settings, then its own updates, then mod updates, without blocking the UI.
+
+1. **Settings check:** the first-run wizard or the setup banner.
+2. **QMM self-update check.** If the user accepts, QMM updates and restarts, and the remaining steps run after the restart.
+3. **Mod update check.** Skip it silently if the mods folder setting is invalid (the banner already explains why).
+
+At startup, network failures in steps 2 and 3 are **quiet**: log them and show a small status-bar note ("Couldn't check for updates: offline"). A check started from the menu shows failures in an error dialog. Both startup checks can be turned off in Settings (default on).
+
+## Mod updates
+
+Outdated Workshop and GitHub mods appear in one startup dialog where the user updates all, some or none, and the same check is available from the menu at any time.
+
+- **Workshop check:** one batched `GetPublishedFileDetails` call for every mod with a known Workshop ID. A mod is outdated when the remote `time_updated` is newer than the stored baseline.
+- **GitHub check:** one releases request per repository (with `ETag`) in the same pass. A mod is outdated when the newest eligible release's `published_at` is later than the stored one **and** its tag differs. Pinned GitHub mods are skipped.
+- `archive` and `manual` mods are never checked.
+- **Startup dialog:** shown only if at least one mod is outdated. Each outdated mod has a checkbox (all ticked by default), its title, source, installed date, update date, and a link to its change notes (Workshop: `https://steamcommunity.com/sharedfiles/filedetails/changelog/<id>`; GitHub: the release page). Buttons: **"Update selected"**, **"Update all"**, **"Not now"**. Nothing is remembered: the next startup checks again.
+- **Unknown baseline** (installed before QMM, or by hand with a Workshop-ID folder name): **not** in the startup dialog, which would otherwise list every pre-existing mod on every start. These mods show the "Unknown baseline" status in the library, with a "Sync" button per mod and a "Sync all unknown" action that reinstalls them and records the baseline.
+- **Manual check:** **Mods → Check for mod updates** opens the same dialog, or says "All mods are up to date". The library also offers "Update" on each outdated mod, plus **Mods → Update all**.
+- Updating uses the install path and needs the mods folder and SteamCMD settings, with the game not running (the usual guards).
+
+## QMM self-update
+
+QMM checks GitHub Releases for a newer version of itself and offers "Update now" or "Later". **Velopack** (MIT) is the main, supported install and update method (decided by Jerzy, 2026-11-29; `docs/decisions/0007-velopack-release-and-self-update.md`). Copies installed any other way only tell the user about the new version; the user updates them by hand.
+
+- **Repository:** a build-time constant in one place, `UpdateRepository = "Yuri1986/Quasimorph-Mod-Manager"` (https://github.com/Yuri1986/Quasimorph-Mod-Manager).
+- **Two install kinds,** decided at startup by asking Velopack whether the running copy was installed by Velopack:
+  - **Velopack-installed** (Windows `Setup.exe` or Velopack's portable zip, the Linux AppImage, and macOS if F28 proves it works there without an Apple Developer ID): Velopack checks the GitHub Release feed, downloads (delta packages where available), verifies, applies and restarts. QMM shows the prompt and progress; it doesn't download or swap files itself.
+  - **Manual** (the plain archives below): **notify only.** QMM checks the GitHub API, shows the prompt with the release notes, and "Update now" opens the release page in the system browser. Nothing is replaced in place.
+- **Check (manual copies):** `GET https://api.github.com/repos/<owner>/<repo>/releases/latest` (or `/releases` when pre-releases are included), unauthenticated, with a `User-Agent` header. Compare the release tag (`v1.2.3`, SemVer) with the running assembly's informational version. Ignore drafts. A 403/429 from the 60-per-hour anonymous limit is a failed check, not a crash.
+- **Startup prompt** (only when a newer version exists): "QMM \<new> is available (you have \<current>)", the release notes (the release `body`, as Markdown or plain text), and **"Update now"** / **"Later"**. "Later" just closes it; the next startup asks again.
+- **Manual check:** **Help → Check for QMM updates** runs the same check and prompt, or says "You're on the latest version (\<current>)".
+- **Release assets** (built by CI, see Release pipeline): the Velopack files (installer, packages and feed; names set by F28) and the plain archives `QMM-<version>-win-x64.zip`, `QMM-<version>-linux-x64.tar.gz`, `QMM-<version>-osx-arm64.zip`, `QMM-<version>-osx-x64.zip` (each macOS zip holds `QMM.app`), plus `SHA256SUMS.txt` over all of them.
+- **Pre-releases:** a setting chooses whether pre-releases count as updates. How Velopack maps this (channels or its GitHub source's pre-release switch) is settled in F28.
+- After a Velopack update restart, show "Updated to \<version>" once.
+- Run the self-update only while no other operation is in progress (a download, install or prefs write); otherwise disable "Update now" with a tooltip.
+- Settings, state, queue and webview profile live in `<AppData>`, so they survive an update and a switch between install kinds. Every JSON file QMM owns starts with `schemaVersion: 1`, and a future format change migrates on load.
+- **Open until F28:** whether Velopack installs and updates an ad-hoc signed macOS app; if not, macOS stays a manual install (the plain `QMM.app` zip, notify only).
+
+## Release pipeline
+
+`.github/workflows/release.yml` turns a version tag into a GitHub Release with all four platform builds and their checksums. F21 builds the plain archives below; F28 adds the Velopack packages (the main install method) to the same release.
+
+- **Trigger:** a pushed tag `v*.*.*`. Tags with a `-` suffix (`v1.3.0-beta.1`) become pre-releases.
+- **Dry run:** pull requests that change the release files (`release.yml`, `scripts/package-macos.sh`, `scripts/verify-release-assets.sh`, `scripts/tests/`, `src/QMM.App/Packaging/`) and manual runs (`workflow_dispatch`) do everything except creating the release, with the version `0.0.0-dryrun.<run number>`. The assets stay downloadable as workflow artifacts.
+- **Build matrix:** `win-x64` (windows-latest), `linux-x64` (ubuntu-latest), `osx-arm64` (macos-latest) and `osx-x64` (macos-15-intel, so its smoke test runs natively), each `dotnet publish -c Release -r <rid> --self-contained -p:PublishSingleFile=true -p:Version=<tag without v>`. Windows and Linux add `-p:IncludeNativeLibrariesForSelfExtract=true`, so Avalonia's native libraries (Skia, HarfBuzz) are inside the one file and the .NET host extracts them on first start (to `DOTNET_BUNDLE_EXTRACT_BASE_DIR`, by default under the user's temp or home folder); without it the asset would hold an executable that can't start.
+- **macOS bundle** (`scripts/package-macos.sh`): the single-file output (the `QMM` executable plus Avalonia's native `.dylib` files) goes into `QMM.app/Contents/MacOS/`, `Info.plist` (template in `src/QMM.App/Packaging/MacOS/`, bundle ID `io.github.yuri1986.qmm`, `CFBundleShortVersionString` = the version without its pre-release suffix) into `Contents/`, and `QMM.icns` into `Contents/Resources/`. The bundle is ad-hoc signed (`codesign --force --deep --sign -`) and zipped with `ditto --keepParent`, which keeps the signature and puts `QMM.app` at the top of the zip. Single-file keeps every file in `Contents/MacOS/` a Mach-O binary, which `codesign` signs cleanly. Notarization needs a paid Apple developer account and is out of scope; on first launch users allow it in System Settings → Privacy & Security → "Open Anyway".
+- **App icon:** `src/QMM.App/Assets/QMM.ico` is embedded in `QMM.exe` and used as the window icon on every OS; `QMM.icns` is the macOS bundle icon. Both are placeholders until a real icon is designed.
+- **Smoke tests** run on each runner against the unpacked asset (for macOS, the bundle's `Contents/MacOS/QMM` after `codesign --verify`), and `--version` must print exactly the version.
+- `SHA256SUMS.txt` (`sha256sum` format) is generated over all assets, then `scripts/verify-release-assets.sh` checks that exactly the asset names above are present and that every checksum verifies. Only then is the release created with `gh release create` and all files attached.
+- The informational version embedded in the build must equal the tag, so the update comparison works.
+
+## Command line
+
+| Switch | Effect |
+| --- | --- |
+| `--version` | Print the version (SemVer) and exit with code 0, without opening a window. |
+| `--app-data <folder>` | Use `<folder>` instead of the platform `<AppData>` (portable use, tests). |
+| `--exit-after-startup` | Close as soon as the main window has opened; the smoke tests use it. |
+| `--updated-from <version>` | Reserved; F28 decides whether the Velopack restart still needs it (see QMM self-update). |
+| `--<Setting>=<value>` | Override a setting for this run, for example `--LogLevel=Debug` (see Settings). Never saved. |
+
+Unknown arguments are ignored.
+
+## Application menu
+
+| Menu | Items |
+| --- | --- |
+| File | Settings, Run first-run wizard, Exit |
+| Mods | Add by ID/URL, Add from archive, Add folder, Open Workshop browser, Download queue, Check for mod updates, Update all, Sync all unknown, Auto-sort load order, Clean up mod list, Refresh |
+| Game | Launch game, Open mods folder, Open game data folder |
+| Help | Check for QMM updates, Open log folder, About (version, repository link, license) |
+
+## Enable, disable and load order
+
+Enabled state and load order are written to the game's own `modprefs.json`, with a backup before every write.
+
+- **Enable/disable:** a checkbox per mod. It adds the mod's UniqueModName to `Disabled`, or removes it. The folder stays where it is.
+- **Load order:** a drag-and-drop list that writes `Order`.
+- **"Auto-sort":** a stable topological sort that puts every mod after all of its `Dependencies` and otherwise keeps the current order. Report cycles instead of guessing.
+- **Observed case:** `blvcknwh1te_QM_MCM_IngameMenu` comes before `Crynano_ModConfigMenu` in `Order`, and the log shows it failing to load the assembly `MCM, Version=1.7.1.0`. The cause may be the order, or an outdated manual `MCM` folder.
+- **Load-failure panel:** parse `Player.log` for `Failed init mod in Mods\<folder>` lines and show them next to the affected mod, with the log's timestamp (the log comes from the last game launch).
+- **Writing `modprefs.json`:** keep a timestamped backup (`modprefs.json.qmm-<yyyyMMdd-HHmmss>.bak`, keep the last 10), then write atomically (temp file, then replace). Keep unknown keys.
+- Remove `Order`/`Disabled` entries whose mod no longer exists only when the user clicks "Clean up", never automatically.
+
+## Remove
+
+- Send the folder to the platform trash (see Platform specifics) and remove its UniqueModName from `Order` and `Disabled`.
+- Works for manual mods too, after confirmation.
+
+## Settings window
+
+- Every setting from the Settings table, with a folder picker, live validation, "Detect again", and "Run first-run wizard".
+- Buttons: "Open mods folder", "Open game data folder", "Open Workshop page" for the selected mod, "Launch game".
+
+## Log pane
+
+- Stream SteamCMD output and app actions live. The same entries go to the log file (see Logging).
+
+## Logging
+
+QMM writes one log file per start into the log folder, starts a new file when the size limit is reached, and deletes files older than the retention time.
+
+- **Folder:** the Log folder setting, default `<AppData>/logs`. Not the working folder or the executable's folder: the working folder depends on how QMM was launched, and the executable's folder is often read-only (Program Files, a signed macOS app bundle). `--app-data` moves the default with the rest of `<AppData>`.
+- **One file per start**, named by the UTC start time: `qmm-<yyyyMMdd>T<HHmmss>Z.log`. A bug report then needs exactly one file, and two QMM instances never share a file.
+- **Size limit:** when the file reaches the Log file size limit, logging continues in `qmm-<start>_001.log`, `_002`, and so on.
+- **Retention:** at startup, delete `qmm-*.log` files in the log folder whose last write is older than the retention time. Never delete the current run's files or any file that doesn't match the pattern.
+- **Each entry:** timestamp in ISO 8601 with UTC offset (local time), level, source (logger category), message, and exception with stack trace.
+- **First entries of each file:** QMM version, OS and version, RID, .NET version, and the effective settings, with the GitHub token shown only as set or not set. They are written whatever the log level, followed by a warning if the log folder fell back or `settings.json` couldn't be used.
+- **Unhandled exceptions** (UI thread, background tasks, the process) are logged as `Error` or `Critical`, and the log is flushed before the process exits.
+- **Never log secrets:** the GitHub token, cookies from the Workshop browser profile, or authorization headers.
+- **Fallback:** if the log folder can't be created or written, log to `<AppData>/logs` and show a status-bar note. If that fails too, run without a log file; logging never stops QMM from starting.
+- **Applying changes:** a new log level applies at once; a new folder or size limit applies from the next start.
+- **Log pane feed:** the same entries also go to an in-memory feed that keeps the last 1000 for the log pane.
+- Help → Open log folder opens the folder in the platform file manager.
+
+## SteamCMD
+
+- QMM has **its own** copy (default `<AppData>/steamcmd`). **Don't reuse RimSort's** instance.
+- **Bootstrap:** download the platform archive (see Platform specifics), extract it, mark `steamcmd.sh` executable on Linux and macOS, and run `steamcmd +quit` once to let it update itself.
+- Always use `+login anonymous`. **Never ask for or store Steam credentials.**
+- Batch downloads into one call: `+login anonymous +workshop_download_item 2059170 A +workshop_download_item 2059170 B ... +quit`.
+- SteamCMD prints localized text in the system language. Match only the stable English result lines, `Success. Downloaded item <id> to "<path>"` and `ERROR! Download item <id> failed (<reason>)`. Treat a missing result line as a failure. Use the `<path>` from the success line, not a constructed one.
+
+## Steam Web API (no key required)
+
+- **Details:** `POST https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/` with form data `itemcount=N&publishedfileids[0]=..&publishedfileids[1]=..`. Use `result` (1 = OK), `title`, `time_updated`, `file_size`, `consumer_app_id` (reject anything that isn't 2059170) and `preview_url`.
+- **Collections:** `POST https://api.steampowered.com/ISteamRemoteStorage/GetCollectionDetails/v1/` with `collectioncount=1&publishedfileids[0]=<id>`. The children are in `children[].publishedfileid`.
+- **Collections:** child entries with `filetype` 2 are nested collections; they're reported separately and not expanded automatically. An ID that Steam knows but that has no children is "not a collection".
+- Batch at most 100 IDs per call, after dropping duplicate IDs. Steam sends 64-bit numbers (`publishedfileid`, `file_size`) as strings; accept strings and numbers.
+- **Timeout and retry:** each attempt has a 30-second timeout. Network errors, timeouts, HTTP 5xx and 429 are retried once after 1 second. Other HTTP errors and unreadable answers are not retried. If any batch still fails, the whole call fails.
+- **Errors are results, not exceptions:** a failed call returns a typed error (network, timeout, HTTP status, invalid response) that the UI shows instead of crashing. Each item gets its own status: OK, unavailable (Steam's per-item `result` isn't 1, or the item is missing from the answer) or wrong app. Only the user's own cancellation throws.
+
+## Rules
+
+1. **State:** `<AppData>/state.json`, never inside the mods folder. One entry per installed mod, keyed by its folder name: `folder`, `title`, `uniqueModName`, `source` (see Mod sources and identity), `timeUpdated` (Workshop; null means unknown baseline), and `installedAt`. `source` is an object whose `kind` is `workshop`, `github`, `archive` or `manual`, with that kind's fields (for example `{ "kind": "workshop", "workshopId": 3348894966 }`). Folder keys match case-insensitively. A corrupt `state.json` is moved aside and detection falls back to folder names; an entry without a `source` is ignored. The library scan skips leftover `.qmm-tmp`/`.qmm-old` folders.
+2. **Safe swap:** copy into `<mods>/<folder>.qmm-tmp`, rename the old folder to `.qmm-old`, rename the tmp folder into place, then trash `.qmm-old`. If any step fails, roll back. Clean up leftover `.qmm-tmp`/`.qmm-old` folders on startup.
+3. **Keep user files:** files inside a mod folder that the new version doesn't contain (for example `config.txt`, `config.ini`) are copied back after the swap, and logged.
+4. **Never touch files outside** the mods folder, `<AppData>`, and the single file `modprefs.json`. Only read `Player.log`.
+5. **Game-running guard:** if the game is running, refuse to install, update, enable/disable, reorder or remove, with an error dialog, the same as for missing settings.
+6. **Settings guard:** every command goes through `IOperationGuard` (see Settings).
+7. Every long operation is async, cancellable and shows progress. The UI never freezes.
+
+## Not in scope
+
+- Uploading to the Workshop, and Steam login.
+- Building mods from source code.
+- Code signing (Authenticode, Apple Developer ID, notarization). Installers and delta updates come from Velopack (see QMM self-update); nothing beyond what Velopack builds.
+
+## Reference: RimSort
+
+RimSort ([github.com/RimSort/RimSort](https://github.com/RimSort/RimSort), GPL-3.0, Python/Qt) is a RimWorld mod manager with a SteamCMD wrapper and a Workshop browser. **Don't copy its code:** this project is C#, and copied code would also make QMM GPL-3.0. Reading it for design ideas is fine.
+
+Its Workshop browser design, studied on 2026-11-29:
+
+- `app/utils/steam/steambrowser/browser.py`: an embedded browser with a persistent profile. It classifies pages by URL (browse/hub/detail), removes Subscribe buttons, puts an "Add to list" button in the toolbar for detail and collection pages, and expands collections through `GetCollectionDetails`, falling back to scraping the HTML. It offers "Add All" or "Add Missing".
+- `app/utils/steam/steambrowser/js_bridge.py`: a JS-to-host bridge with `add_mod_from_js(id, title)`, `remove_mod_from_js(id)` and `on_url_changed(url)`.
+- `setup_web_channel_script.js`: badges on tiles, a MutationObserver with a 500 ms debounce, and a `pushState` wrapper. The host pushes the installed and queued ID sets into the page.
+
+## Acceptance tests
+
+The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on Windows; test 15 needs a real Linux machine with Heroic.
+
+**Settings and setup**
+
+1. **Fresh Windows run:** on a machine with a GOG install and existing mods, the wizard detects the game folder (from the GOG registry key) and the LocalLow game data folder. SteamCMD bootstraps. After Finish, every existing mod is listed. The `"<id> <Title>"` mods show their IDs; `MCM` and the others show as Manual.
+2. **Skip the wizard** with no game data folder set. Install still works and warns about the load order. Enable/disable, reorder, auto-sort and the load-failure panel each show the error dialog naming "Game data folder", and change nothing.
+3. Set the mods folder to a path that doesn't exist. Install, update and remove each show the error dialog and change nothing. The banner shows.
+4. Delete the SteamCMD folder while QMM is running. "Download queue" shows the error dialog with "Open settings".
+
+**Mods**
+
+5. Add `3348894966` (Double Backpack Size). It installs as `mods/3348894966 Double Backpack Size/`, is appended to `Order`, and **the backpack is bigger in-game**.
+6. Add `3469678797` (Mod Configuration Menu). The duplicate warning for `Crynano_ModConfigMenu` against the manual `MCM` folder appears.
+7. Set `timeUpdated` in state.json to an old value → "Update available" → Update reinstalls the mod. A `config.txt` in the mod survives the update.
+8. Disable a mod → its UniqueModName is in `Disabled`, a backup exists, and in-game the mod is off. Enable it again → it's back.
+9. Auto-sort moves `Crynano_ModConfigMenu` before `blvcknwh1te_QM_MCM_IngameMenu`.
+10. Remove sends the folder to the trash and removes the mod from `Order` and `Disabled`.
+11. With the game running, install, update, enable/disable, reorder and remove are blocked by the error dialog.
+
+**Browser**
+
+12. Open the hub, and tiles show badges. Click "Add" on two mods, and they appear in the queue as "Queued". Installed mods show ✓. On a detail page the toolbar "Add to queue" works, and Steam's Subscribe button is hidden. "Download queue" installs both mods.
+13. Rename `Assets/workshop.js` so it fails to load. The browser still works, and the toolbar "Add to queue" still adds mods.
+14. Add a collection URL, and the "Add all / Add missing only" choice appears.
+
+**Linux** (a real Linux machine with Heroic)
+
+15. The wizard detects the Heroic install and the Wine-prefix game data folder, or asks cleanly when detection fails. SteamCMD bootstraps (or shows the 32-bit library hint). Install, trash and the game-running guard work with the game under Wine.
+
+**Updates**
+
+16. Set a mod's `timeUpdated` to an old value and restart: the startup dialog lists only that mod, ticked. "Not now" closes it. **Mods → Check for mod updates** shows it again, and "Update selected" updates it.
+17. Unknown-baseline mods don't appear in the startup dialog. "Sync all unknown" gives them baselines, and they then show "Up to date".
+18. Run with no network: startup shows only the status-bar note and no dialogs. A manual check shows an error dialog.
+19. **Self-update:** publish `v0.1.0` and `v0.1.1` from CI to the real repository. Install 0.1.0 with the Velopack installer, run it, and accept the prompt: it updates, restarts as 0.1.1, shows "Updated to 0.1.1", and keeps all settings. Run a plain-archive 0.1.0: the prompt appears, and "Update now" opens the release page without changing any file.
+20. Refuse the self-update prompt: the app continues to the mod update check, and **Help → Check for QMM updates** offers it again.
+
+**Archives and GitHub**
+
+21. Zip one of the existing mod folders (for example `ShowHunger`), remove it from `mods/`, and drop the zip on the window. It installs as `mods/NBKRedSpy_ShowHunger` with source `archive`, and the duplicate check doesn't fire.
+22. A zip holding two mod folders → the selection list appears, and both install.
+23. A crafted zip with a `../evil.txt` entry is rejected, and nothing is written outside staging.
+24. A zip with no `modmanifest.json` fails with the clear message, and staging is cleaned up.
+25. Pick a real Quasimorph mod repository on GitHub that publishes release archives (**open question: which one?**). Add its URL, and it shows in the queue with a GitHub icon. "Download queue" installs it with source `github`. Edit the stored `publishedAt` back in state.json, and the startup dialog offers the update.
+26. A repository with several archive assets asks once. The next update uses the remembered pattern without asking.
+27. A repository with no release archives offers the zipball. If the zipball holds source code only, it fails with the "needs building" explanation.
+28. A pinned `.../releases/tag/<tag>` install isn't offered updates.

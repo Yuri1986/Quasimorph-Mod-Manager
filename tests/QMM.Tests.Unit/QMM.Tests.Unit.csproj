@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>QMM.Tests.Unit</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\QMM.Core\QMM.Core.csproj" />
+    <ProjectReference Include="..\..\src\QMM.App\QMM.App.csproj" />
+    <ProjectReference Include="..\QMM.Tests.Common\QMM.Tests.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Heroic files written from the spec, unverified until F25 (see GameDetection/Fixtures/README.md). -->
+    <EmbeddedResource Include="GameDetection\Fixtures\Heroic\*.json" LogicalName="Heroic.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

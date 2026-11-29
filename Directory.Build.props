@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591 (missing XML docs) is suppressed as CLAUDE.md allows; IDE0005 needs the documentation file. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Version>0.0.0-dev</Version>
+    <!-- The informational version must equal the release tag (self-update compares it), so no +commit suffix. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Authors>Yuri1986</Authors>
+    <Product>QMM</Product>
+    <Copyright>Copyright (c) 2026 Yuri1986</Copyright>
+  </PropertyGroup>
+</Project>

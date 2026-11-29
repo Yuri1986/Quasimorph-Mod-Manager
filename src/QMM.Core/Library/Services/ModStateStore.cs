@@ -1,0 +1,127 @@
+using Microsoft.Extensions.Logging;
+
+using QMM.Core.AppData.Abstractions;
+using QMM.Core.Library.Abstractions;
+using QMM.Core.Library.Models;
+using QMM.Core.Storage.Abstractions;
+using QMM.Core.Storage.Exceptions;
+
+namespace QMM.Core.Library.Services;
+
+/// <summary>
+/// <see cref="IModStateStore" /> on <see cref="IJsonFileStore{T}" />. A lock serializes the read-modify-write of
+/// <see cref="SetAsync" /> and <see cref="RemoveAsync" />, so concurrent installs don't lose each other's entries.
+/// Singleton: it owns that lock (a disposable).
+/// </summary>
+public sealed class ModStateStore : IModStateStore, IDisposable
+{
+    private readonly IJsonFileStore<ModStateDocument> _store;
+    private readonly IAppDataPaths _paths;
+    private readonly ILogger<ModStateStore> _logger;
+    private readonly SemaphoreSlim _lock = new(1, 1);
+
+    public ModStateStore(IJsonFileStore<ModStateDocument> store, IAppDataPaths paths, ILogger<ModStateStore> logger)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        _store = store;
+        _paths = paths;
+        _logger = logger;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<string, ModStateEntry>> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        await _lock.WaitAsync(cancellationToken);
+        try
+        {
+            return await ReadAsync(cancellationToken);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task SetAsync(ModStateEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entry.Folder, nameof(entry));
+
+        await UpdateAsync(entries => entries[entry.Folder] = entry, cancellationToken);
+        if (_logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug("Recorded state for {ModFolder}", entry.Folder);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task RemoveAsync(string folder, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+
+        await UpdateAsync(entries => entries.Remove(folder), cancellationToken);
+        if (_logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug("Removed state for {ModFolder}", folder);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _lock.Dispose();
+
+    private async Task UpdateAsync(Action<Dictionary<string, ModStateEntry>> change, CancellationToken cancellationToken)
+    {
+        await _lock.WaitAsync(cancellationToken);
+        try
+        {
+            var entries = await ReadAsync(cancellationToken);
+            change(entries);
+            await _store.SaveAsync(_paths.StateFile, new ModStateDocument(entries), cancellationToken);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private async Task<Dictionary<string, ModStateEntry>> ReadAsync(CancellationToken cancellationToken)
+    {
+        var entries = new Dictionary<string, ModStateEntry>(StringComparer.OrdinalIgnoreCase);
+        ModStateDocument? document;
+        try
+        {
+            document = await _store.LoadAsync(_paths.StateFile, cancellationToken);
+        }
+        catch (JsonFileCorruptException exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "state.json was unreadable and was moved to {BackupPath}; mods are detected from their folder names",
+                exception.BackupPath);
+            return entries;
+        }
+
+        foreach (var (folder, entry) in document?.Mods ?? new Dictionary<string, ModStateEntry>())
+        {
+            // state.json can be edited by hand: the key is the folder name, and an entry without a source is dropped.
+            if (string.IsNullOrWhiteSpace(folder) || entry?.Source is null)
+            {
+                _logger.LogWarning("Ignored an incomplete state.json entry for {ModFolder}", folder);
+                continue;
+            }
+
+            entries[folder] = entry with
+            {
+                Folder = folder,
+                Title = string.IsNullOrWhiteSpace(entry.Title) ? folder : entry.Title,
+                UniqueModName = entry.UniqueModName ?? string.Empty,
+            };
+        }
+
+        return entries;
+    }
+}

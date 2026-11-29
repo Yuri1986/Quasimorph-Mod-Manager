@@ -1,0 +1,18 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'QMM.Tests.Common'">
+    <IsPackable>false</IsPackable>
+    <!--
+      TUnit exits with code 8 when a filter selects no tests. That's expected for the E2E project in a default run
+      (its tests are [Explicit]) and for every project in a category-only run such as nightly Live
+      (pass -p:AllowNoTests=true). Everywhere else, zero tests stays a failure.
+    -->
+    <TestingPlatformCommandLineArguments Condition="'$(AllowNoTests)' == 'true' or '$(MSBuildProjectName)' == 'QMM.Tests.E2E'">$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'QMM.Tests.Common'">
+    <!-- Coverage is reported (dotnet test ... coverage) but not gated. -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+  </ItemGroup>
+</Project>

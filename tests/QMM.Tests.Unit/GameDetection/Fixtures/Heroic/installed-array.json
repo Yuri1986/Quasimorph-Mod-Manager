@@ -1,0 +1,8 @@
+[
+  {
+    "platform": "windows",
+    "install_path": "{{INSTALL_PATH}}",
+    "is_dlc": false,
+    "appName": "1429058266"
+  }
+]

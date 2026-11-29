@@ -1,0 +1,50 @@
+using QMM.Core.AppData.Abstractions;
+using QMM.Core.Settings.Abstractions;
+using QMM.Core.Settings.Models;
+
+namespace QMM.Core.Settings.Services;
+
+/// <summary>
+/// The defaults from the spec's settings table. The SteamCMD and log folders lie in <c>&lt;AppData&gt;</c>.
+/// </summary>
+public sealed class SettingsDefaults : ISettingsDefaults
+{
+    /// <summary>
+    /// The Quasimorph Workshop hub, the default Workshop browser start page.
+    /// </summary>
+    public const string WorkshopHubUrl = "https://steamcommunity.com/app/2059170/workshop/";
+
+    /// <summary>
+    /// 10 MB.
+    /// </summary>
+    public const long LogFileSizeLimitBytes = 10 * 1024 * 1024;
+
+    /// <summary>
+    /// Two weeks.
+    /// </summary>
+    public const int LogRetentionDays = 14;
+
+    private readonly IAppDataPaths _paths;
+
+    public SettingsDefaults(IAppDataPaths paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        _paths = paths;
+    }
+
+    /// <inheritdoc />
+    public SettingsFile Create() => new()
+    {
+        SteamCmdFolder = _paths.SteamCmdFolder,
+        GameProcessNames = ["Quasimorph.exe", "Quasimorph"],
+        ModFolderNaming = ModFolderNaming.IdAndTitle,
+        CheckQmmUpdatesOnStartup = true,
+        CheckModUpdatesOnStartup = true,
+        IncludeQmmPreReleases = false,
+        WorkshopStartPage = WorkshopHubUrl,
+        LogFolder = _paths.LogsFolder,
+        LogFileSizeLimitBytes = LogFileSizeLimitBytes,
+        LogRetentionDays = LogRetentionDays,
+        LogLevel = LogLevelSetting.Information,
+    };
+}

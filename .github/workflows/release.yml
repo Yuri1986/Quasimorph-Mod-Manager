@@ -1,0 +1,195 @@
+name: Release
+
+# A pushed tag v*.*.* builds, packages, smoke-tests and publishes a GitHub Release.
+# Pull requests that touch the release files, and manual runs, do the same as a dry run: everything except the
+# release itself, with the version 0.0.0-dryrun.<run number>. The assets stay downloadable as workflow artifacts.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/package-macos.sh
+      - scripts/verify-release-assets.sh
+      - scripts/tests/**
+      - src/QMM.App/Packaging/**
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  IS_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version from the tag (or a dry-run version)
+        id: version
+        run: |
+          if [ "$IS_RELEASE" = "true" ]; then version="${GITHUB_REF_NAME#v}"; else version="0.0.0-dryrun.${GITHUB_RUN_NUMBER}"; fi
+          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$version' is not a SemVer version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+
+      - name: Script tests
+        run: scripts/tests/verify-release-assets.test.sh
+
+  publish:
+    name: Publish ${{ matrix.rid }}
+    needs: version
+    strategy:
+      # A real release stops at the first failure; a dry run reports every RID.
+      fail-fast: ${{ github.event_name == 'push' }}
+      matrix:
+        include:
+          # Windows and Linux ship one file, so the native libraries (Skia, HarfBuzz, ...) go inside it and are
+          # extracted on first start. On macOS they stay next to QMM inside the signed bundle.
+          - rid: win-x64
+            os: windows-latest
+            publish-args: -p:IncludeNativeLibrariesForSelfExtract=true
+          - rid: linux-x64
+            os: ubuntu-latest
+            publish-args: -p:IncludeNativeLibrariesForSelfExtract=true
+          - rid: osx-arm64
+            os: macos-latest
+            publish-args: ""
+          # An Intel runner, so the x64 bundle is smoke-tested natively rather than under Rosetta.
+          - rid: osx-x64
+            os: macos-15-intel
+            publish-args: ""
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Single-file on every OS; on macOS the single file goes inside QMM.app (see docs/spec.md, Release pipeline).
+      - name: Publish
+        shell: bash
+        run: >
+          dotnet publish src/QMM.App/QMM.App.csproj -c Release -r "$RID"
+          --self-contained -p:PublishSingleFile=true -p:Version="$VERSION" ${{ matrix.publish-args }}
+          -o "publish/$RID"
+
+      - name: Package
+        shell: bash
+        run: |
+          name="QMM-$VERSION-$RID"
+          mkdir -p dist
+          case "$RUNNER_OS" in
+            Windows) (cd "publish/$RID" && 7z a -tzip "../../dist/$name.zip" QMM.exe > /dev/null) ;;
+            Linux) (cd "publish/$RID" && chmod +x QMM && tar -czf "../../dist/$name.tar.gz" QMM) ;;
+            macOS) scripts/package-macos.sh "publish/$RID" "$VERSION" "$RID" dist ;;
+          esac
+          ls -l dist
+
+      # The smoke tests run against the unpacked asset, so they cover the packaging too.
+      - name: Unpack the asset
+        id: unpack
+        shell: bash
+        run: |
+          target="$RUNNER_TEMP/unpacked"
+          mkdir -p "$target"
+          case "$RUNNER_OS" in
+            Windows)
+              7z x "dist/QMM-$VERSION-$RID.zip" -o"$target" > /dev/null
+              exe="$target/QMM.exe" ;;
+            Linux)
+              tar -xzf "dist/QMM-$VERSION-$RID.tar.gz" -C "$target"
+              exe="$target/QMM" ;;
+            macOS)
+              ditto -x -k "dist/QMM-$VERSION-$RID.zip" "$target"
+              codesign --verify --deep --strict --verbose=2 "$target/QMM.app"
+              plutil -p "$target/QMM.app/Contents/Info.plist"
+              test -f "$target/QMM.app/Contents/Resources/QMM.icns"
+              exe="$target/QMM.app/Contents/MacOS/QMM" ;;
+          esac
+          test -x "$exe"
+          echo "exe=$exe" >> "$GITHUB_OUTPUT"
+
+      - name: Install Xvfb (Linux smoke tests)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libfontconfig1 libice6 libsm6
+
+      - name: Smoke tests against the packaged app
+        shell: bash
+        env:
+          QMM_SMOKE_APP: ${{ steps.unpack.outputs.exe }}
+        run: |
+          version_output="$("$QMM_SMOKE_APP" --version | tr -d '\r')"
+          if [ "$version_output" != "$VERSION" ]; then
+            echo "::error::--version printed '$version_output', expected '$VERSION'"
+            exit 1
+          fi
+          if [ "$RUNNER_OS" = "Linux" ]; then prefix="xvfb-run -a"; else prefix=""; fi
+          $prefix dotnet test --project tests/QMM.Tests.Smoke
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: asset-${{ matrix.rid }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release (dry run unless a tag)
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: asset-*
+          path: dist
+          merge-multiple: true
+
+      - name: SHA256SUMS.txt
+        working-directory: dist
+        run: sha256sum QMM-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Verify asset names and checksums
+        run: scripts/verify-release-assets.sh dist "$VERSION"
+
+      - name: Upload the checksums (dry run)
+        if: env.IS_RELEASE != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: sha256sums
+          path: dist/SHA256SUMS.txt
+
+      - name: Create the release
+        if: env.IS_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "QMM $VERSION" --generate-notes $prerelease

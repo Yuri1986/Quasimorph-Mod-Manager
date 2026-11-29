@@ -1,0 +1,56 @@
+using QMM.Core.AppData.Models;
+using QMM.Core.AppData.Services;
+using QMM.Core.Trash.Services;
+using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.Storage.Services;
+using QMM.Tests.Common.Time.Services;
+
+namespace QMM.Tests.Unit.Trash;
+
+/// <summary>
+/// Shared setup for the trash tests: an in-memory file system with a mods folder and an <c>&lt;AppData&gt;</c> folder.
+/// </summary>
+public abstract class TrashTestBase
+{
+    /// <summary>
+    /// The fallback folder name at <see cref="FakeClock.DefaultStart" />.
+    /// </summary>
+    protected const string DefaultStamp = "20260102T030405000Z";
+
+    protected TrashTestBase()
+    {
+        Root = FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-trash");
+        ModsFolder = FileSystem.Path.Combine(Root, "mods");
+        Paths = new AppDataPaths(
+            new AppDataOptions(FileSystem.Path.Combine(Root, "appdata")),
+            new FixedAppDataLocation(Root));
+        FileSystem.Directory.CreateDirectory(ModsFolder);
+    }
+
+    protected FakeFileSystem FileSystem { get; } = new();
+
+    protected FakeClock Clock { get; } = new();
+
+    protected string Root { get; }
+
+    protected string ModsFolder { get; }
+
+    protected AppDataPaths Paths { get; }
+
+    protected AppDataTrashFallback Fallback => new(FileSystem, Clock, Paths);
+
+    /// <summary>
+    /// Creates <c>mods/&lt;name&gt;</c> with a manifest and a nested file, and returns its path.
+    /// </summary>
+    protected string CreateModFolder(string name)
+    {
+        var folder = FileSystem.Path.Combine(ModsFolder, name);
+        FileSystem.Directory.CreateDirectory(FileSystem.Path.Combine(folder, "data"));
+        FileSystem.File.WriteAllText(FileSystem.Path.Combine(folder, "modmanifest.json"), "{}");
+        FileSystem.File.WriteAllText(FileSystem.Path.Combine(folder, "data", "items.txt"), "items");
+        return folder;
+    }
+
+    protected string FallbackPath(params string[] parts) =>
+        FileSystem.Path.Combine([Paths.TrashFolder, .. parts]);
+}

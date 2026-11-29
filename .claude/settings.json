@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(dotnet restore:*)",
+      "Bash(dotnet build:*)",
+      "Bash(dotnet test:*)",
+      "Bash(dotnet run:*)",
+      "Bash(dotnet format:*)",
+      "Bash(dotnet publish:*)",
+      "Bash(dotnet --info)",
+      "Bash(dotnet --list-sdks)",
+      "Bash(dotnet sln:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(git switch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git fetch:*)",
+      "Bash(git pull --ff-only:*)",
+      "Bash(git worktree list:*)",
+      "Bash(git worktree add:*)",
+      "Bash(docker compose:*)",
+      "Bash(scripts/cleanup.sh:*)",
+      "Bash(scripts/test-linux.sh:*)",
+      "Bash(pwsh -NoProfile -File scripts/*)",
+      "Bash(bash .claude/skills/close-worktree/close-worktree.sh:*)",
+      "Bash(pwsh -NoProfile -File .claude/skills/close-worktree/close-worktree.ps1:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(rm -rf /:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/secrets/**)",
+      "Edit(.editorconfig)",
+      "Write(.editorconfig)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ \"$OS\" = \"Windows_NT\" ] && command -v pwsh >/dev/null 2>&1; then pwsh -NoProfile -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/cleanup-changed-file.ps1\"; else bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/cleanup-changed-file.sh\"; fi",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

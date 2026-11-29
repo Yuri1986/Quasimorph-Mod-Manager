@@ -1,0 +1,45 @@
+# 0005 — Windows E2E driver: Appium 3 with NovaWindows
+
+- Date: 2026-11-29
+- Status: proposed in F23 (`plans/123-e2e-spike.md`); accepted when Jerzy merges it
+
+## Context
+
+CLAUDE.md layer 4 uses Appium for end-to-end tests against a real QMM window. On Windows the candidates were
+`appium-novawindows-driver` (open source, maintained, no developer mode, but not documented for Avalonia) and
+WinAppDriver (free, used in Avalonia's docs, but no longer developed and needs developer mode). CLAUDE.md asked for a
+spike before choosing.
+
+## Spike
+
+`QMM.Tests.E2E/Shell/WhenClickingExitInFileMenu/ShouldExitTheApp` on GitHub Actions `windows-latest`:
+
+1. Publish QMM self-contained, single-file, `win-x64`.
+2. Appium 3 with `appium-novawindows-driver` 1.5.0, Node 22.
+3. Open a session with `platformName: Windows`, `automationName: NovaWindows`, `app: QMM.exe`,
+   `appArguments: --app-data <temp>`.
+4. Find `Menu.File` by accessibility id (UIA `AutomationId`, set through `AutomationProperties.AutomationId`), click
+   it; find `Menu.File.Exit`, which lives in the submenu's popup window, click it.
+5. Assert the QMM process exits within 30 s.
+
+Result: green on the first run (nightly workflow, `workflow_dispatch`, run 46285104727): 1 test, 1 passed, about
+45 s for the test step and about 4.5 minutes for the whole job, most of it installing Appium and publishing.
+
+## Decision
+
+- **Use Appium 3 with `appium-novawindows-driver` for Windows E2E tests.** WinAppDriver isn't needed; CLAUDE.md's
+  tool table stays as it is, with WinAppDriver as the fallback.
+- The driver version is pinned in `nightly.yml` (`@1.5.0`) so a driver release can't break the nightly run silently;
+  bump it on purpose.
+- The test reads `QMM_E2E_APP`, `QMM_E2E_APPIUM_URL` and `QMM_E2E_AUTOMATION_NAME` from the environment, so switching
+  to WinAppDriver later is a workflow change (`QMM_E2E_AUTOMATION_NAME: Windows` with the `appium-windows-driver`),
+  not a code change.
+
+## Consequences
+
+- Avalonia's popups (menus) are reachable from the app session without a desktop-root session, as far as this spike
+  shows. Dialog windows, the native web view (WebView2) and drag-and-drop are untested; F24 finds out.
+- Tests must stay `[Explicit]`, `[Category("E2E")]` and `[RunOn(OS.Windows)]` until macOS is added.
+- **macOS (Mac2 driver) wasn't tried** (optional in the F23 brief). The E2E job now runs on Windows only; the old
+  placeholder ran on macOS too. F24 decides whether to add the Mac2 check.
+- Not verifiable in the Linux cloud container: the only evidence is the GitHub Actions run.

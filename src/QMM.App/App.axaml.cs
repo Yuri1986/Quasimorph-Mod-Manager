@@ -1,0 +1,43 @@
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using QMM.App.Logging.Abstractions;
+using QMM.App.Shell.Views;
+using QMM.App.Startup.Models;
+using QMM.App.Startup.Services;
+using QMM.Core.Logging.Abstractions;
+
+namespace QMM.App;
+
+public partial class App(StartupOptions options) : Application
+{
+    // Needed by the XAML runtime loader and the designer.
+    public App() : this(StartupOptions.Default)
+    {
+    }
+
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var services = CompositionRoot.Build(options, desktop);
+            services.GetRequiredService<IUnhandledExceptionLogger>().Attach();
+            services.GetRequiredService<ILoggingStartup>().Run();
+            var window = services.GetRequiredService<MainWindow>();
+            desktop.MainWindow = window;
+            desktop.Exit += (_, _) => services.Dispose();
+
+            if (options.ExitAfterStartup)
+            {
+                services.GetRequiredService<ExitAfterStartupBehavior>().Attach(window);
+            }
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+}
