@@ -54,23 +54,40 @@ public sealed class WorkshopApiClient(
         ulong id,
         CancellationToken cancellationToken = default)
     {
-        var result = await transport.PostAsync<SteamResponseEnvelope<CollectionDetailsResponse>>(
-                SteamWebApiPaths.CollectionDetails,
-                BuildForm("collectioncount", [id]),
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (!result.IsSuccess)
+        var result = await GetCollectionsAsync([id], cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess ? new(result.Value.Single()) : new(result.Error);
+    }
+
+    /// <inheritdoc />
+    public async Task<WorkshopApiResult<IReadOnlyList<WorkshopCollectionLookup>>> GetCollectionsAsync(
+        IEnumerable<ulong> ids,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+
+        var lookups = new List<WorkshopCollectionLookup>();
+        foreach (var batch in ids.Distinct().Chunk(options.MaxBatchSize))
         {
-            return new(result.Error);
+            var result = await transport.PostAsync<SteamResponseEnvelope<CollectionDetailsResponse>>(
+                    SteamWebApiPaths.CollectionDetails,
+                    BuildForm("collectioncount", batch),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (!result.IsSuccess)
+            {
+                return new(result.Error);
+            }
+
+            if (result.Value.Response is not { Result: SteamOk } response)
+            {
+                return new(RequestRejected(result.Value.Response?.Result));
+            }
+
+            var entries = IndexById(response.CollectionDetails, entry => entry.PublishedFileId);
+            lookups.AddRange(batch.Select(id => ToCollection(id, entries.GetValueOrDefault(id))));
         }
 
-        if (result.Value.Response is not { Result: SteamOk } response)
-        {
-            return new(RequestRejected(result.Value.Response?.Result));
-        }
-
-        var entry = IndexById(response.CollectionDetails, e => e.PublishedFileId).GetValueOrDefault(id);
-        return new(ToCollection(id, entry));
+        return new(lookups);
     }
 
     private static List<KeyValuePair<string, string>> BuildForm(string countField, ulong[] ids)
