@@ -53,6 +53,10 @@ jobs:
             ~/Library/Caches/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('Directory.Packages.props') }}
 
+      - name: Script tests
+        if: runner.os == 'Linux'
+        run: scripts/tests/collect-heroic-info.test.sh
+
       # The same packages the Docker image adds: Xvfb for the smoke tests (a real window), WebKitGTK for the Linux
       # web view, lib32gcc-s1 for SteamCMD, and the X11/font libraries Avalonia needs.
       - name: Install Linux test packages
