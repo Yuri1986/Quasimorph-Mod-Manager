@@ -2,14 +2,14 @@ name: Nightly
 
 on:
   schedule:
-    - cron: "0 3 * * *"   # every night, 03:00 UTC: Live + E2E
+    - cron: "0 3 * * *"   # every night, 03:00 UTC: Live + E2E + Linux tests in Docker
     - cron: "0 4 * * 1"   # Mondays, 04:00 UTC: Steam markup check
   workflow_dispatch:
     inputs:
       job:
         description: Which job to run
         type: choice
-        options: [all, live, e2e, steam-markup-check]
+        options: [all, live, e2e, linux-docker, steam-markup-check]
         default: all
 
 permissions:
@@ -90,6 +90,11 @@ jobs:
           name: appium-log
           path: appium.log
           if-no-files-found: ignore
+
+  # PR CI runs Linux natively (ADR 0008); this runs the same tests in the Docker test image.
+  linux-docker:
+    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","linux-docker"]'), inputs.job))
+    uses: ./.github/workflows/linux-docker.yml
 
   steam-markup-check:
     name: Weekly Steam markup check (placeholder)
