@@ -1,0 +1,144 @@
+using System.IO.Abstractions;
+
+using Microsoft.Extensions.Logging.Abstractions;
+
+using QMM.Core.AppData.Models;
+using QMM.Core.AppData.Services;
+using QMM.Core.Installation.Services;
+using QMM.Core.Library.Models;
+using QMM.Core.Library.Services;
+using QMM.Core.ModPrefs.Services;
+using QMM.Core.Removal.Services;
+using QMM.Core.Settings.Services;
+using QMM.Core.Storage.Services;
+using QMM.Core.Trash.Services;
+using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.Settings.Services;
+using QMM.Tests.Common.Time.Services;
+using QMM.Tests.Common.Trash.Services;
+
+namespace QMM.Tests.Common.Installation.Services;
+
+/// <summary>
+/// The real install pipeline (installer, remover, leftover cleaner, state and <c>modprefs.json</c> stores) on any
+/// <see cref="IFileSystem" />, with a game folder, a game data folder, an <c>&lt;AppData&gt;</c> folder and a staging
+/// folder under the given root. The system trash deletes what it is given and records it.
+/// </summary>
+public sealed class InstallPipeline : IDisposable
+{
+    public InstallPipeline(IFileSystem fileSystem, string root)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        FileSystem = fileSystem;
+        GameFolder = fileSystem.Path.Combine(root, "game");
+        ModsFolder = fileSystem.Path.Combine(GameFolder, "mods");
+        GameDataFolder = fileSystem.Path.Combine(root, "game-data");
+        StagingFolder = fileSystem.Path.Combine(root, "staging");
+        fileSystem.Directory.CreateDirectory(ModsFolder);
+        fileSystem.Directory.CreateDirectory(GameDataFolder);
+        fileSystem.Directory.CreateDirectory(StagingFolder);
+        Settings.CurrentValue = new() { GameFolder = GameFolder, GameDataFolder = GameDataFolder };
+
+        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
+        SystemTrash = new FakeSystemTrash("test trash", fileSystem);
+        var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths), fileSystem);
+        var parser = new ModManifestParser();
+        StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, []), paths, NullLogger<ModStateStore>.Instance);
+        ModPrefs = new ModPrefsStore(fileSystem, Clock, Settings, NullLogger<ModPrefsStore>.Instance);
+        var scanner = new ModScanner(fileSystem, parser, new ModSourceDetector(), StateStore, NullLogger<ModScanner>.Instance);
+        var modsFolderResolver = new ModsFolderResolver(fileSystem);
+        Swapper = new ModFolderSwapper(fileSystem, trash, NullLogger<ModFolderSwapper>.Instance);
+        Installer = new ModInstaller(
+            fileSystem,
+            Clock,
+            Settings,
+            modsFolderResolver,
+            new ModRootLocator(fileSystem, parser),
+            scanner,
+            StateStore,
+            new TargetFolderSelector(new FolderNameSanitizer()),
+            DuplicateResolver,
+            Swapper,
+            trash,
+            ModPrefs,
+            NullLogger<ModInstaller>.Instance);
+        Remover = new ModRemover(fileSystem, Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, NullLogger<ModRemover>.Instance);
+        Cleaner = new InstallLeftoverCleaner(fileSystem, trash, NullLogger<InstallLeftoverCleaner>.Instance);
+    }
+
+    public IFileSystem FileSystem { get; }
+
+    public FakeClock Clock { get; } = new();
+
+    public FakeSettingsMonitor Settings { get; } = new();
+
+    public ScriptedDuplicateResolver DuplicateResolver { get; } = new();
+
+    public FakeSystemTrash SystemTrash { get; }
+
+    public string GameFolder { get; }
+
+    public string ModsFolder { get; }
+
+    public string GameDataFolder { get; }
+
+    public string StagingFolder { get; }
+
+    public string ModPrefsFile => FileSystem.Path.Combine(GameDataFolder, ModPrefsStore.FileName);
+
+    public ModStateStore StateStore { get; }
+
+    public ModPrefsStore ModPrefs { get; }
+
+    public ModFolderSwapper Swapper { get; }
+
+    public ModInstaller Installer { get; }
+
+    public ModRemover Remover { get; }
+
+    public InstallLeftoverCleaner Cleaner { get; }
+
+    /// <summary>
+    /// Creates a mod folder at <paramref name="folder" /> (absolute) with a manifest and the given extra files
+    /// (relative path → content), and returns it.
+    /// </summary>
+    public string WriteMod(string folder, string uniqueModName, IReadOnlyDictionary<string, string>? files = null, params string[] dependencies)
+    {
+        FileSystem.Directory.CreateDirectory(folder);
+        var dependencyList = string.Join(", ", dependencies.Select(dependency => $"\"{dependency}\""));
+        FileSystem.File.WriteAllText(
+            FileSystem.Path.Combine(folder, "modmanifest.json"),
+            $$"""{ "UniqueModName": "{{uniqueModName}}", "Dependencies": [{{dependencyList}}] }""");
+        foreach (var (relative, content) in files ?? new Dictionary<string, string>())
+        {
+            var path = FileSystem.Path.Combine(folder, relative);
+            FileSystem.Directory.CreateDirectory(FileSystem.Path.GetDirectoryName(path)!);
+            FileSystem.File.WriteAllText(path, content);
+        }
+
+        return folder;
+    }
+
+    /// <summary>
+    /// Stages a mod under the staging folder as <paramref name="name" /> and returns its source.
+    /// </summary>
+    public FakeModSource Stage(string name, string uniqueModName, string title = "", ulong? workshopId = null, IReadOnlyDictionary<string, string>? files = null, params string[] dependencies) =>
+        new(FileSystem, WriteMod(FileSystem.Path.Combine(StagingFolder, name), uniqueModName, files, dependencies), title, workshopId);
+
+    /// <summary>
+    /// Creates a mod folder in the mods folder and returns its path.
+    /// </summary>
+    public string InstallManually(string folder, string uniqueModName, IReadOnlyDictionary<string, string>? files = null) =>
+        WriteMod(FileSystem.Path.Combine(ModsFolder, folder), uniqueModName, files);
+
+    /// <summary>
+    /// Writes <c>modprefs.json</c> with the given content.
+    /// </summary>
+    public void WriteModPrefs(string json) => FileSystem.File.WriteAllText(ModPrefsFile, json);
+
+    public void Dispose()
+    {
+        StateStore.Dispose();
+        ModPrefs.Dispose();
+    }
+}

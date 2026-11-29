@@ -251,12 +251,12 @@ Used by the queue, archives, GitHub and updates. GitHub and archive installs ent
 2. **Find the mod root:** the source folder if it has `modmanifest.json`. If it doesn't, but it has exactly one subfolder with `modmanifest.json`, use that subfolder (some authors wrap their upload in an extra folder). Otherwise fail the item with "no modmanifest.json". Read and validate the manifest.
 3. **Choose the target folder name** under `mods/`, in this order:
    1. **Already tracked** in QMM state → reuse its recorded folder, even if the Workshop title has changed since. Never rename an installed mod's folder during an update.
-   2. **Adopt an existing install:** a folder whose name matches `^<id>( |$)`, or failing that a folder whose manifest has the same UniqueModName and no other Workshop ID → reuse that folder and start tracking it.
-   3. **New install** → `"<id> <sanitized title>"`, with the title from `GetPublishedFileDetails`, truncated to 60 characters. Fall back to plain `"<id>"` if the title is empty or the API call failed. The "Mod folder naming" setting controls this step only.
-4. **Duplicate check:** if another folder (not the target) has the same UniqueModName, ask: replace that folder / keep both / cancel. Keep both = install anyway and leave the conflict in the Problems panel.
+   2. **Adopt an existing install:** an untracked folder whose name matches `^<id>( |$)`, or failing that an untracked manual folder (no Workshop ID in its name) whose manifest has the same UniqueModName → reuse that folder and start tracking it. GitHub and archive installs don't adopt by UniqueModName; such a folder goes to the duplicate check.
+   3. **New install** → `"<id> <sanitized title>"`, with the title from `GetPublishedFileDetails`, truncated to 60 characters. Fall back to plain `"<id>"` if the title is empty or the API call failed. The "Mod folder naming" setting controls this step only. If a folder of that name holds the same UniqueModName, the mod is reinstalled into it (keeping user files); if it holds a different mod, `" (2)"`, `" (3)"`, ... is appended.
+4. **Duplicate check:** if another folder (not the target) has the same UniqueModName, ask: replace that folder / keep both / cancel. Replace = install into the target, then send the other folders to the trash and drop their state. Keep both = install anyway and leave the conflict in the Problems panel. Cancel = change nothing.
 5. **Copy** the mod root's contents into the target with the safe swap (see Rules), keeping the user's own files. Copy into a staging folder **inside the mods folder** (`<target>.qmm-tmp`), not straight from the SteamCMD folder, so the final step is a same-volume rename. SteamCMD's folder and the mods folder are usually on different drives.
 6. **Record state:** folder, title, UniqueModName, source, `timeUpdated` (from the same API response used for the check), and `installedAt`.
-7. **Load order:** append the UniqueModName to `Order` in `modprefs.json` if it isn't there yet. If the game data folder isn't set, warn that the mod isn't in the load order, but still install it.
+7. **Load order:** append the UniqueModName to `Order` in `modprefs.json` if it isn't there yet. If the game data folder isn't set, or `modprefs.json` can't be read, warn that the mod isn't in the load order, but still install it (an unreadable `modprefs.json` is never rewritten).
 8. **Dependencies:** if one is missing, warn, and offer the mod's Required items (see Workshop browser) for queueing.
 9. **Clean up:** delete the item from SteamCMD's workshop folder only after step 6 succeeds, so it doesn't keep a second copy of every mod.
 
@@ -422,13 +422,15 @@ Enabled state and load order are written to the game's own `modprefs.json`, with
 - **"Auto-sort":** a stable topological sort that puts every mod after all of its `Dependencies` and otherwise keeps the current order. Report cycles instead of guessing.
 - **Observed case:** `blvcknwh1te_QM_MCM_IngameMenu` comes before `Crynano_ModConfigMenu` in `Order`, and the log shows it failing to load the assembly `MCM, Version=1.7.1.0`. The cause may be the order, or an outdated manual `MCM` folder.
 - **Load-failure panel:** parse `Player.log` for `Failed init mod in Mods\<folder>` lines and show them next to the affected mod, with the log's timestamp (the log comes from the last game launch).
-- **Writing `modprefs.json`:** keep a timestamped backup (`modprefs.json.qmm-<yyyyMMdd-HHmmss>.bak`, keep the last 10), then write atomically (temp file, then replace). Keep unknown keys.
+- **Writing `modprefs.json`:** keep a timestamped backup (`modprefs.json.qmm-<yyyyMMdd-HHmmss>.bak`, UTC, `_1`, `_2` appended on a clash, keep the last 10), then write atomically (temp file, then replace). Keep unknown keys. A write that changes nothing is skipped (no backup).
 - Remove `Order`/`Disabled` entries whose mod no longer exists only when the user clicks "Clean up", never automatically.
 
 ## Remove
 
 - Send the folder to the platform trash (see Platform specifics) and remove its UniqueModName from `Order` and `Disabled`.
 - Works for manual mods too, after confirmation.
+- `modprefs.json` is left alone when the game data folder isn't set, or when another remaining folder has the same UniqueModName (the game still loads that copy).
+- Remove is a per-mod command in the library view (and the Problems panel's "keep one"), not an item of the Mods menu.
 
 ## Settings window
 
@@ -479,7 +481,7 @@ QMM writes one log file per start into the log folder, starts a new file when th
 ## Rules
 
 1. **State:** `<AppData>/state.json`, never inside the mods folder. One entry per installed mod, keyed by its folder name: `folder`, `title`, `uniqueModName`, `source` (see Mod sources and identity), `timeUpdated` (Workshop; null means unknown baseline), and `installedAt`. `source` is an object whose `kind` is `workshop`, `github`, `archive` or `manual`, with that kind's fields (for example `{ "kind": "workshop", "workshopId": 3348894966 }`). Folder keys match case-insensitively. A corrupt `state.json` is moved aside and detection falls back to folder names; an entry without a `source` is ignored. The library scan skips leftover `.qmm-tmp`/`.qmm-old` folders.
-2. **Safe swap:** copy into `<mods>/<folder>.qmm-tmp`, rename the old folder to `.qmm-old`, rename the tmp folder into place, then trash `.qmm-old`. If any step fails, roll back. Clean up leftover `.qmm-tmp`/`.qmm-old` folders on startup.
+2. **Safe swap:** copy into `<mods>/<folder>.qmm-tmp`, rename the old folder to `.qmm-old`, rename the tmp folder into place, then trash `.qmm-old`. If any step fails, roll back. Clean up leftover `.qmm-tmp`/`.qmm-old` folders on startup: delete `.qmm-tmp`, trash a `.qmm-old` whose mod folder exists, and rename a `.qmm-old` whose mod folder is missing back into place.
 3. **Keep user files:** files inside a mod folder that the new version doesn't contain (for example `config.txt`, `config.ini`) are copied back after the swap, and logged.
 4. **Never touch files outside** the mods folder, `<AppData>`, and the single file `modprefs.json`. Only read `Player.log`.
 5. **Game-running guard:** if the game is running, refuse to install, update, enable/disable, reorder or remove, with an error dialog, the same as for missing settings.
