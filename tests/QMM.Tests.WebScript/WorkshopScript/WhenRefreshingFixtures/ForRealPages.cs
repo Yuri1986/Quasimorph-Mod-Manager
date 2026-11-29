@@ -41,6 +41,34 @@ public class ForRealPages : IAsyncDisposable
         }
         """;
 
+    // For Steam's React detail page: scrolls to the end, then reports the buttons, the elements whose text mentions
+    // Required items, Subscribe or dependencies, links to other items, and where the required IDs appear in scripts.
+    private const string ReactDetailScript = """
+        async () => {
+          window.scrollTo(0, document.body.scrollHeight);
+          await new Promise(r => setTimeout(r, 8000));
+          const cut = (html, max) => html && html.length > max ? html.slice(0, max) + ' …[cut]' : html;
+          const outer = (el, max) => el ? cut(el.outerHTML.replace(/\s+/g, ' ').replace(/<svg.*?<\/svg>/g, '<svg/>'), max) : '(none)';
+          const own = (location.search.match(/[?&]id=(\d+)/) || [])[1];
+          const leaves = pattern => [...document.querySelectorAll('body *')]
+            .filter(el => pattern.test(el.textContent) && ![...el.children].some(c => pattern.test(c.textContent)));
+          const other = [...document.querySelectorAll('a[href*="id="]')].filter(a => own && !a.href.includes(own));
+          const ids = ['3732022272', '3776322157', '3782563603'];
+          const inScripts = [...document.scripts].map(s => s.textContent).filter(t => ids.some(id => t.includes(id)));
+          const inAttrs = [...document.querySelectorAll('*')].filter(el => [...el.attributes].some(a => ids.some(id => a.value.includes(id))));
+          return [
+            'react variant: ' + (document.querySelectorAll('.game_area_purchase_game, #RequiredItems').length === 0),
+            'buttons: ' + [...document.querySelectorAll('button, [role=button]')].slice(0, 25).map(b => outer(b, 200)).join('\n  '),
+            'required/dependency text: ' + leaves(/required|dependenc/i).slice(0, 6).map(el => outer(el.parentElement && el.parentElement.parentElement || el, 1500)).join('\n  '),
+            'subscribe text: ' + leaves(/subscribe/i).slice(0, 6).map(el => outer(el.parentElement || el, 800)).join('\n  '),
+            'links with other ids: ' + other.slice(0, 10).map(a => outer(a, 300)).join('\n  '),
+            'required ids in scripts: ' + inScripts.length + ' ' + inScripts.map(t => { const i = t.indexOf(ids[0]); return cut(t.slice(Math.max(0, i - 600), i + 600), 1300); }).join('\n  '),
+            'required ids in attributes: ' + inAttrs.slice(0, 5).map(el => outer(el, 600)).join('\n  '),
+            'body text: ' + cut(document.body.innerText.replace(/\s+/g, ' '), 3000),
+          ].join('\n');
+        }
+        """;
+
     private readonly WorkshopScriptPage _page = new("chromium");
 
     [Test]
@@ -58,6 +86,19 @@ public class ForRealPages : IAsyncDisposable
 
         var dump = await _page.DumpAsync(url, DumpScript);
         Console.WriteLine($"===== {page}: {url}{Environment.NewLine}{dump}");
+
+        await Assert.That(dump).IsNotEmpty();
+    }
+
+    [Test]
+    public async Task PrintsTheReactDetailPage()
+    {
+        var dump = string.Empty;
+        for (var attempt = 1; attempt <= 6 && !dump.StartsWith("react variant: true", StringComparison.Ordinal); attempt++)
+        {
+            dump = await _page.DumpAsync(ItemWithRequiredItems, ReactDetailScript, TimeSpan.FromSeconds(2));
+            Console.WriteLine($"===== react detail, attempt {attempt}{Environment.NewLine}{dump}");
+        }
 
         await Assert.That(dump).IsNotEmpty();
     }
