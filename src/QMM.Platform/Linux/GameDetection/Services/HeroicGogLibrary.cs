@@ -14,9 +14,10 @@ namespace QMM.Platform.Linux.GameDetection.Services;
 /// default <c>~/.config/heroic</c>) and the Flatpak one (<c>~/.var/app/com.heroicgameslauncher.hgl/config/heroic</c>).
 /// </summary>
 /// <remarks>
-/// The file names and keys come from the spec, which wrote them from memory. They are unverified until F25 checks
-/// them on a real Heroic install, so parsing is lenient: <c>installed.json</c> may be an object with an
-/// <c>installed</c> array or a bare array, and <c>winePrefix</c> may sit under the app name or at the root.
+/// F25 checked the file names and keys against code that reads real Heroic installs (ludusavi 0.31.0): an object
+/// with an <c>installed</c> array of entries with <c>appName</c> and <c>install_path</c>, and <c>winePrefix</c> under
+/// the app name. They are not yet checked on a real machine, so parsing stays lenient: a bare array and a root-level
+/// <c>winePrefix</c> are accepted too.
 /// </remarks>
 public sealed class HeroicGogLibrary(
     IFileSystem fileSystem,

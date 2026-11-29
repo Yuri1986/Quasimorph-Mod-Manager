@@ -3,7 +3,7 @@ using QMM.Platform.Linux.GameDetection.Services;
 
 namespace QMM.Tests.Unit.GameDetection.WhenLocatingGameOnLinux;
 
-// Spec acceptance test 15 (detection part), on fixtures written from the spec (unverified until F25).
+// Spec acceptance test 15 (detection part), on fixtures checked against ludusavi's Heroic reader (F25).
 public class ForHeroicLibrary : HeroicTestBase
 {
     [Test]
