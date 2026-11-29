@@ -57,6 +57,19 @@ public class ForValidationService : SettingsTestBase
     }
 
     [Test]
+    public async Task EverySettingHasADisplayName()
+    {
+        using var services = BuildServices();
+        var validation = services.GetRequiredService<ISettingsValidationService>();
+
+        var names = Enum.GetValues<SettingKey>().Select(validation.GetDisplayName).ToList();
+
+        await Assert.That(names.All(name => !string.IsNullOrWhiteSpace(name))).IsTrue();
+        await Assert.That(names.Distinct().Count()).IsEqualTo(names.Count);
+        await Assert.That(validation.GetDisplayName(SettingKey.GameDataFolder)).IsEqualTo("Game data folder");
+    }
+
+    [Test]
     public async Task MissingValidator_IsRefused()
     {
         var monitor = Substitute.For<IOptionsMonitor<QmmSettings>>();
@@ -71,7 +84,7 @@ public class ForValidationService : SettingsTestBase
         var monitor = Substitute.For<IOptionsMonitor<QmmSettings>>();
         ISettingValidator[] validators =
         [
-            .. Enum.GetValues<SettingKey>().Select(key => new NoRuleSettingValidator(key)),
+            .. Enum.GetValues<SettingKey>().Select(key => new NoRuleSettingValidator(key, key.ToString())),
             new LogLevelValidator(),
         ];
 

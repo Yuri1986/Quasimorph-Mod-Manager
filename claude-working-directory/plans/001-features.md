@@ -50,7 +50,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | F04 | Game and game-data detection | F01 | M | 1, 15 (partly) | ☐☑ |
 | F05 | Trash, process detection, shell open | F01 | M | 10, 11, 15 (partly) | ☑ |
 | F06 | App shell | F03 | M | — | ☑ |
-| F07 | Operation guard | F02, F05, F06 | S | 2, 3, 4, 11 (mechanism) | ☐ |
+| F07 | Operation guard | F02, F05, F06 | S | 2, 3, 4, 11 (mechanism) | ☑ |
 | F08 | Settings window, first-run wizard, Game and Help menus | F04, F07 | L | 1, 2 | ☐ |
 | F09 | Library core | F01, F02 | M | 1 (detection part) | ☑ |
 | F10 | Install pipeline, modprefs store, Remove | F05, F07, F09 | L | 7 (keep user files), 10 | ☐ |

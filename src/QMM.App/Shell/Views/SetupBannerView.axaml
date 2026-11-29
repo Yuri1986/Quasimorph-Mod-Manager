@@ -10,8 +10,6 @@
             <Button DockPanel.Dock="Right"
                     Content="Open settings"
                     Command="{Binding OpenSettingsCommand}"
-                    ToolTip.Tip="Coming in F08"
-                    ToolTip.ShowOnDisabled="True"
                     AutomationProperties.AutomationId="SetupBanner.OpenSettings" />
             <TextBlock Text="{Binding Text}"
                        Foreground="#3B2E00"

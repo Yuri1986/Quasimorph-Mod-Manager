@@ -11,7 +11,7 @@ public sealed class LogLevelValidator : SettingValidatorBase
     public override SettingKey Key => SettingKey.LogLevel;
 
     /// <inheritdoc />
-    protected override string DisplayName => "Log level";
+    public override string DisplayName => "Log level";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

@@ -1,13 +1,15 @@
 using System.Windows.Input;
 
+using QMM.App.Operations.ViewModels;
 using QMM.App.Shell.Models;
+using QMM.Core.Operations.Models;
 
 namespace QMM.App.Shell.ViewModels;
 
 /// <summary>
-/// The Mods menu's commands.
+/// The Mods menu's commands, and the ⚠ marker of each item that runs a guarded operation.
 /// </summary>
-public sealed class ModsMenuViewModel
+public sealed class ModsMenuViewModel(OperationMarkersViewModel markers)
 {
     /// <summary>
     /// Mods → Add by ID/URL.
@@ -63,4 +65,54 @@ public sealed class ModsMenuViewModel
     /// Mods → Refresh.
     /// </summary>
     public ICommand RefreshCommand { get; } = new UnavailableCommand("F14");
+
+    /// <summary>
+    /// The marker of <see cref="AddByIdCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel AddByIdMarker { get; } = markers[Operation.AddFromWorkshop];
+
+    /// <summary>
+    /// The marker of <see cref="AddFromArchiveCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel AddFromArchiveMarker { get; } = markers[Operation.Install];
+
+    /// <summary>
+    /// The marker of <see cref="AddFolderCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel AddFolderMarker { get; } = markers[Operation.Install];
+
+    /// <summary>
+    /// The marker of <see cref="ShowDownloadQueueCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel ShowDownloadQueueMarker { get; } = markers[Operation.DownloadQueue];
+
+    /// <summary>
+    /// The marker of <see cref="CheckForModUpdatesCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel CheckForModUpdatesMarker { get; } = markers[Operation.CheckForModUpdates];
+
+    /// <summary>
+    /// The marker of <see cref="UpdateAllCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel UpdateAllMarker { get; } = markers[Operation.Update];
+
+    /// <summary>
+    /// The marker of <see cref="SyncAllUnknownCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel SyncAllUnknownMarker { get; } = markers[Operation.SyncUnknown];
+
+    /// <summary>
+    /// The marker of <see cref="AutoSortLoadOrderCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel AutoSortLoadOrderMarker { get; } = markers[Operation.Reorder];
+
+    /// <summary>
+    /// The marker of <see cref="CleanUpModListCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel CleanUpModListMarker { get; } = markers[Operation.CleanUpModList];
+
+    /// <summary>
+    /// The marker of <see cref="RefreshCommand" />.
+    /// </summary>
+    public OperationMarkerViewModel RefreshMarker { get; } = markers[Operation.Scan];
 }

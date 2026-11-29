@@ -11,10 +11,8 @@ public abstract class SettingValidatorBase : ISettingValidator
     /// <inheritdoc />
     public abstract SettingKey Key { get; }
 
-    /// <summary>
-    /// The name the user sees, for example "Mods folder".
-    /// </summary>
-    protected abstract string DisplayName { get; }
+    /// <inheritdoc />
+    public abstract string DisplayName { get; }
 
     /// <inheritdoc />
     public abstract SettingValidationResult Validate(QmmSettings settings);

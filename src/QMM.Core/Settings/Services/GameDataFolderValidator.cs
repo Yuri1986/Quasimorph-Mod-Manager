@@ -13,7 +13,7 @@ public sealed class GameDataFolderValidator(IFileSystem fileSystem) : FolderSett
     public override SettingKey Key => SettingKey.GameDataFolder;
 
     /// <inheritdoc />
-    protected override string DisplayName => "Game data folder";
+    public override string DisplayName => "Game data folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

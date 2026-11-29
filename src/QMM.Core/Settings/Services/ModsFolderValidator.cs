@@ -27,7 +27,7 @@ public sealed class ModsFolderValidator : FolderSettingValidatorBase
     public override SettingKey Key => SettingKey.ModsFolder;
 
     /// <inheritdoc />
-    protected override string DisplayName => "Mods folder";
+    public override string DisplayName => "Mods folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

@@ -16,7 +16,7 @@ public sealed class GameFolderValidator(IFileSystem fileSystem) : FolderSettingV
     public override SettingKey Key => SettingKey.GameFolder;
 
     /// <inheritdoc />
-    protected override string DisplayName => "Game folder";
+    public override string DisplayName => "Game folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

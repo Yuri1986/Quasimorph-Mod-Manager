@@ -23,7 +23,7 @@ public sealed class LogFileSizeLimitValidator : SettingValidatorBase
     public override SettingKey Key => SettingKey.LogFileSizeLimitBytes;
 
     /// <inheritdoc />
-    protected override string DisplayName => "Log file size limit";
+    public override string DisplayName => "Log file size limit";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)
