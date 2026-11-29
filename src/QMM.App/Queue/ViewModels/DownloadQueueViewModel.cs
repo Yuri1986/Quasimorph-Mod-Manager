@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,6 +9,7 @@ using QMM.App.Library.ViewModels;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Threading.Abstractions;
+using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Shell.Abstractions;
@@ -19,7 +19,7 @@ namespace QMM.App.Queue.ViewModels;
 
 /// <summary>
 /// The download queue panel in the main window (spec "Download queue"): each entry with its badge, Remove from the
-/// context menu, double-click to open the item's page, "Clear", "Download queue", and Add by ID/URL. The badges follow
+/// context menu, double-click to open the item's page in the Workshop browser, "Clear", "Download queue", and Add by ID/URL. The badges follow
 /// the library, so a mod installed or refreshed elsewhere shows as Installed. Register it as a singleton (shared
 /// state, used by the Mods menu and the panel, and it subscribes to the queue and the library).
 /// </summary>
@@ -35,10 +35,11 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private readonly IDownloadQueueWorkflow _downloadWorkflow;
     private readonly IQueueStatusResolver _statuses;
     private readonly LibraryViewModel _library;
-    private readonly IShellLauncher _shell;
-    private readonly IDialogService _dialogs;
+    private readonly IWorkshopBrowserOpener _browser;
     private readonly IStatusNotes _notes;
     private readonly IUiDispatcher _dispatcher;
+    private readonly IShellLauncher _shell;
+    private readonly IDialogService _dialogs;
     private bool _rebuildPending;
 
     public DownloadQueueViewModel(
@@ -47,20 +48,22 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         IDownloadQueueWorkflow downloadWorkflow,
         IQueueStatusResolver statuses,
         LibraryViewModel library,
-        IShellLauncher shell,
-        IDialogService dialogs,
+        IWorkshopBrowserOpener browser,
         IStatusNotes notes,
-        IUiDispatcher dispatcher)
+        IUiDispatcher dispatcher,
+        IShellLauncher shell,
+        IDialogService dialogs)
     {
         _queue = queue;
         _addWorkflow = addWorkflow;
         _downloadWorkflow = downloadWorkflow;
         _statuses = statuses;
         _library = library;
-        _shell = shell;
-        _dialogs = dialogs;
+        _browser = browser;
         _notes = notes;
         _dispatcher = dispatcher;
+        _shell = shell;
+        _dialogs = dialogs;
 
         AddByIdCommand = new AsyncRelayCommand(AddByIdAsync, () => !IsBusy);
         DownloadCommand = new AsyncRelayCommand(DownloadAsync, () => !IsBusy);
@@ -135,7 +138,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     public IAsyncRelayCommand<QueueEntryViewModel> RemoveCommand { get; }
 
     /// <summary>
-    /// Opens an entry's Workshop page in the system browser (double-click; the Workshop browser replaces it with F19).
+    /// Opens an entry's Workshop page in the Workshop browser (double-click, and the context menu).
     /// </summary>
     public IAsyncRelayCommand<QueueEntryViewModel> OpenPageCommand { get; }
 
@@ -156,9 +159,6 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private static Uri GitHubPage(GitHubModSource source) =>
         new($"https://github.com/{Uri.EscapeDataString(source.Owner)}/{Uri.EscapeDataString(source.Repo)}/releases"
             + (source.Pinned ? $"/tag/{string.Join('/', source.Tag.Split('/').Select(Uri.EscapeDataString))}" : string.Empty));
-
-    private static Uri WorkshopPage(ulong id) =>
-        new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}"));
 
     /// <inheritdoc />
     public void Dispose()
@@ -227,24 +227,25 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
 
     private async Task OpenPageAsync(QueueEntryViewModel? entry)
     {
-        var page = entry?.Entry.Source switch
+        switch (entry?.Entry.Source)
         {
-            GitHubModSource gitHub => GitHubPage(gitHub),
-            WorkshopModSource workshop => WorkshopPage(workshop.WorkshopId),
-            _ => null,
-        };
-        if (page is null)
-        {
-            return;
-        }
+            case WorkshopModSource workshop:
+                _browser.ShowItem(workshop.WorkshopId);
+                break;
+            case GitHubModSource gitHub:
+                // GitHub pages open in the system browser; the Workshop browser only shows steamcommunity.com.
+                try
+                {
+                    await _shell.OpenUrlAsync(GitHubPage(gitHub), CancellationToken.None);
+                }
+                catch (ShellLaunchException exception)
+                {
+                    await _dialogs.ShowErrorAsync(OpenPageErrorTitle, exception.Message, ["Close"]);
+                }
 
-        try
-        {
-            await _shell.OpenUrlAsync(page, CancellationToken.None);
-        }
-        catch (ShellLaunchException exception)
-        {
-            await _dialogs.ShowErrorAsync(OpenPageErrorTitle, exception.Message, ["Close"]);
+                break;
+            default:
+                break;
         }
     }
 

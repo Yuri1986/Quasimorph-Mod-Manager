@@ -91,7 +91,7 @@ public sealed class QueueEntryViewModel
     public IAsyncRelayCommand<QueueEntryViewModel> RemoveCommand { get; }
 
     /// <summary>
-    /// Opens the item's page.
+    /// Opens the item's page in the Workshop browser.
     /// </summary>
     public IAsyncRelayCommand<QueueEntryViewModel> OpenPageCommand { get; }
 }

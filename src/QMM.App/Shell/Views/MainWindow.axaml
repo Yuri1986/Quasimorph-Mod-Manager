@@ -56,7 +56,7 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem Header="Open _Workshop browser" AutomationProperties.AutomationId="Menu.Mods.OpenWorkshopBrowser"
-                          Command="{Binding ModsMenu.OpenWorkshopBrowserCommand}" ToolTip.Tip="Coming in F19" />
+                          Command="{Binding ModsMenu.OpenWorkshopBrowserCommand}" ToolTip.Tip="Browse the Quasimorph Workshop and add mods to the download queue" />
                 <MenuItem Header="Download _queue" AutomationProperties.AutomationId="Menu.Mods.DownloadQueue"
                           Command="{Binding ModsMenu.ShowDownloadQueueCommand}" ToolTip.Tip="{Binding ModsMenu.ShowDownloadQueueMarker.ToolTip, TargetNullValue='Download and install the queued mods'}">
                     <MenuItem.Icon>

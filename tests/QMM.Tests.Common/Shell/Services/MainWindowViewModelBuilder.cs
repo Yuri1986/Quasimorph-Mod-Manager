@@ -31,6 +31,7 @@ using QMM.Tests.Common.Setup.Services;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Threading.Services;
 using QMM.Tests.Common.Versioning.Services;
+using QMM.Tests.Common.WorkshopBrowser.Services;
 
 namespace QMM.Tests.Common.Shell.Services;
 
@@ -157,10 +158,15 @@ public sealed class MainWindowViewModelBuilder
     public ScriptedDownloadQueueWorkflow DownloadQueue { get; } = new();
 
     /// <summary>
+    /// The Workshop browser opened by Mods → Open Workshop browser and the queue panel's double-click. Records the calls.
+    /// </summary>
+    public RecordingWorkshopBrowserOpener Browser { get; } = new();
+
+    /// <summary>
     /// Builds the queue panel's view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
     /// </summary>
     public DownloadQueueViewModel BuildQueue(LibraryViewModel library, IStatusNotes notes) =>
-        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Shell, Dialogs, notes, Dispatcher);
+        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Browser, notes, Dispatcher, Shell, Dialogs);
 
     /// <summary>
     /// Builds the import view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
@@ -208,7 +214,7 @@ public sealed class MainWindowViewModelBuilder
         var queue = BuildQueue(library, notes);
         return new MainWindowViewModel(
             new FileMenuViewModel(Lifetime, SettingsWindow, Wizard),
-            new ModsMenuViewModel(Markers, library, import, queue),
+            new ModsMenuViewModel(Markers, library, import, queue, Browser),
             new GameMenuViewModel(Markers, Game),
             new HelpMenuViewModel(LogSession, Folders, Dialogs, new FixedVersionProvider(), Shell),
             new SetupBannerViewModel(SettingsWindow),
