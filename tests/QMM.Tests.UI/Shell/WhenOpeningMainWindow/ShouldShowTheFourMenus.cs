@@ -2,10 +2,9 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 
-using QMM.App.Lifetime.Abstractions;
-using QMM.App.Shell.ViewModels;
 using QMM.App.Shell.Views;
 using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.Common.Shell.Services;
 
 namespace QMM.Tests.UI.Shell.WhenOpeningMainWindow;
 
@@ -17,7 +16,7 @@ public class ShouldShowTheFourMenus(HeadlessSession session)
     {
         var headers = await session.Dispatch(() =>
         {
-            var window = new MainWindow { DataContext = new MainWindowViewModel(new NoOpLifetime()) };
+            var window = new MainWindow { DataContext = new MainWindowViewModelBuilder().Build() };
             window.Show();
 
             var menu = window.GetLogicalDescendants()
@@ -32,12 +31,5 @@ public class ShouldShowTheFourMenus(HeadlessSession session)
         });
 
         await Assert.That(headers).IsEquivalentTo(["Menu.File", "Menu.Mods", "Menu.Game", "Menu.Help"]);
-    }
-
-    private sealed class NoOpLifetime : IApplicationLifetimeService
-    {
-        public void Shutdown(int exitCode = 0)
-        {
-        }
     }
 }

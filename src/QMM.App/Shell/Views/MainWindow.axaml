@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:QMM.App.Shell.ViewModels"
+        xmlns:views="using:QMM.App.Shell.Views"
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
         x:Class="QMM.App.Shell.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -10,42 +11,79 @@
         Icon="avares://QMM/Assets/QMM.ico"
         Width="1000" Height="650"
         AutomationProperties.AutomationId="MainWindow">
+    <Window.Styles>
+        <!-- Unimplemented items are disabled; their tooltip names the feature that builds them. -->
+        <Style Selector="MenuItem">
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+        </Style>
+    </Window.Styles>
     <DockPanel>
         <Menu DockPanel.Dock="Top" AutomationProperties.AutomationId="MainMenu">
             <MenuItem Header="_File" AutomationProperties.AutomationId="Menu.File">
-                <MenuItem Header="_Settings" AutomationProperties.AutomationId="Menu.File.Settings" />
-                <MenuItem Header="Run first-run _wizard" AutomationProperties.AutomationId="Menu.File.FirstRunWizard" />
+                <MenuItem Header="_Settings" AutomationProperties.AutomationId="Menu.File.Settings"
+                          Command="{Binding FileMenu.OpenSettingsCommand}" ToolTip.Tip="Coming in F08" />
+                <MenuItem Header="Run first-run _wizard" AutomationProperties.AutomationId="Menu.File.FirstRunWizard"
+                          Command="{Binding FileMenu.RunFirstRunWizardCommand}" ToolTip.Tip="Coming in F08" />
                 <Separator />
-                <MenuItem Header="E_xit" AutomationProperties.AutomationId="Menu.File.Exit" Command="{Binding ExitCommand}" />
+                <MenuItem Header="E_xit" AutomationProperties.AutomationId="Menu.File.Exit"
+                          Command="{Binding FileMenu.ExitCommand}" />
             </MenuItem>
             <MenuItem Header="_Mods" AutomationProperties.AutomationId="Menu.Mods">
-                <MenuItem Header="Add by _ID/URL..." AutomationProperties.AutomationId="Menu.Mods.AddById" />
-                <MenuItem Header="Add from _archive..." AutomationProperties.AutomationId="Menu.Mods.AddFromArchive" />
-                <MenuItem Header="Add _folder..." AutomationProperties.AutomationId="Menu.Mods.AddFolder" />
+                <MenuItem Header="Add by _ID/URL..." AutomationProperties.AutomationId="Menu.Mods.AddById"
+                          Command="{Binding ModsMenu.AddByIdCommand}" ToolTip.Tip="Coming in F13" />
+                <MenuItem Header="Add from _archive..." AutomationProperties.AutomationId="Menu.Mods.AddFromArchive"
+                          Command="{Binding ModsMenu.AddFromArchiveCommand}" ToolTip.Tip="Coming in F16" />
+                <MenuItem Header="Add _folder..." AutomationProperties.AutomationId="Menu.Mods.AddFolder"
+                          Command="{Binding ModsMenu.AddFolderCommand}" ToolTip.Tip="Coming in F16" />
                 <Separator />
-                <MenuItem Header="Open _Workshop browser" AutomationProperties.AutomationId="Menu.Mods.OpenWorkshopBrowser" />
-                <MenuItem Header="Download _queue" AutomationProperties.AutomationId="Menu.Mods.DownloadQueue" />
+                <MenuItem Header="Open _Workshop browser" AutomationProperties.AutomationId="Menu.Mods.OpenWorkshopBrowser"
+                          Command="{Binding ModsMenu.OpenWorkshopBrowserCommand}" ToolTip.Tip="Coming in F19" />
+                <MenuItem Header="Download _queue" AutomationProperties.AutomationId="Menu.Mods.DownloadQueue"
+                          Command="{Binding ModsMenu.ShowDownloadQueueCommand}" ToolTip.Tip="Coming in F13" />
                 <Separator />
-                <MenuItem Header="_Check for mod updates" AutomationProperties.AutomationId="Menu.Mods.CheckForModUpdates" />
-                <MenuItem Header="_Update all" AutomationProperties.AutomationId="Menu.Mods.UpdateAll" />
-                <MenuItem Header="_Sync all unknown" AutomationProperties.AutomationId="Menu.Mods.SyncAllUnknown" />
+                <MenuItem Header="_Check for mod updates" AutomationProperties.AutomationId="Menu.Mods.CheckForModUpdates"
+                          Command="{Binding ModsMenu.CheckForModUpdatesCommand}" ToolTip.Tip="Coming in F18" />
+                <MenuItem Header="_Update all" AutomationProperties.AutomationId="Menu.Mods.UpdateAll"
+                          Command="{Binding ModsMenu.UpdateAllCommand}" ToolTip.Tip="Coming in F18" />
+                <MenuItem Header="_Sync all unknown" AutomationProperties.AutomationId="Menu.Mods.SyncAllUnknown"
+                          Command="{Binding ModsMenu.SyncAllUnknownCommand}" ToolTip.Tip="Coming in F18" />
                 <Separator />
-                <MenuItem Header="Auto-sort _load order" AutomationProperties.AutomationId="Menu.Mods.AutoSortLoadOrder" />
-                <MenuItem Header="Clean up mod _list" AutomationProperties.AutomationId="Menu.Mods.CleanUpModList" />
-                <MenuItem Header="_Refresh" AutomationProperties.AutomationId="Menu.Mods.Refresh" />
+                <MenuItem Header="Auto-sort _load order" AutomationProperties.AutomationId="Menu.Mods.AutoSortLoadOrder"
+                          Command="{Binding ModsMenu.AutoSortLoadOrderCommand}" ToolTip.Tip="Coming in F15" />
+                <MenuItem Header="Clean up mod _list" AutomationProperties.AutomationId="Menu.Mods.CleanUpModList"
+                          Command="{Binding ModsMenu.CleanUpModListCommand}" ToolTip.Tip="Coming in F15" />
+                <MenuItem Header="_Refresh" AutomationProperties.AutomationId="Menu.Mods.Refresh"
+                          Command="{Binding ModsMenu.RefreshCommand}" ToolTip.Tip="Coming in F14" />
             </MenuItem>
             <MenuItem Header="_Game" AutomationProperties.AutomationId="Menu.Game">
-                <MenuItem Header="_Launch game" AutomationProperties.AutomationId="Menu.Game.LaunchGame" />
-                <MenuItem Header="Open _mods folder" AutomationProperties.AutomationId="Menu.Game.OpenModsFolder" />
-                <MenuItem Header="Open game _data folder" AutomationProperties.AutomationId="Menu.Game.OpenGameDataFolder" />
+                <MenuItem Header="_Launch game" AutomationProperties.AutomationId="Menu.Game.LaunchGame"
+                          Command="{Binding GameMenu.LaunchGameCommand}" ToolTip.Tip="Coming in F08" />
+                <MenuItem Header="Open _mods folder" AutomationProperties.AutomationId="Menu.Game.OpenModsFolder"
+                          Command="{Binding GameMenu.OpenModsFolderCommand}" ToolTip.Tip="Coming in F08" />
+                <MenuItem Header="Open game _data folder" AutomationProperties.AutomationId="Menu.Game.OpenGameDataFolder"
+                          Command="{Binding GameMenu.OpenGameDataFolderCommand}" ToolTip.Tip="Coming in F08" />
             </MenuItem>
             <MenuItem Header="_Help" AutomationProperties.AutomationId="Menu.Help">
-                <MenuItem Header="_Check for QMM updates" AutomationProperties.AutomationId="Menu.Help.CheckForQmmUpdates" />
-                <MenuItem Header="Open _log folder" AutomationProperties.AutomationId="Menu.Help.OpenLogFolder" />
+                <MenuItem Header="_Check for QMM updates" AutomationProperties.AutomationId="Menu.Help.CheckForQmmUpdates"
+                          Command="{Binding HelpMenu.CheckForQmmUpdatesCommand}" ToolTip.Tip="Coming in F22" />
+                <MenuItem Header="Open _log folder" AutomationProperties.AutomationId="Menu.Help.OpenLogFolder"
+                          Command="{Binding HelpMenu.OpenLogFolderCommand}" ToolTip.Tip="Coming in F08" />
                 <Separator />
-                <MenuItem Header="_About" AutomationProperties.AutomationId="Menu.Help.About" />
+                <MenuItem Header="_About" AutomationProperties.AutomationId="Menu.Help.About"
+                          Command="{Binding HelpMenu.AboutCommand}" ToolTip.Tip="Coming in F08" />
             </MenuItem>
         </Menu>
-        <Panel />
+        <views:SetupBannerView DockPanel.Dock="Top" DataContext="{Binding SetupBanner}" />
+        <views:StatusBarView DockPanel.Dock="Bottom" DataContext="{Binding StatusBar}" />
+        <Grid RowDefinitions="*,Auto,180">
+            <!-- Placeholder for the library (F14) and the download queue (F13). -->
+            <Panel Grid.Row="0" AutomationProperties.AutomationId="MainContent">
+                <TextBlock Text="The mod library will appear here."
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" />
+            </Panel>
+            <GridSplitter Grid.Row="1" Height="4" ResizeDirection="Rows"
+                          AutomationProperties.AutomationId="LogPane.Splitter" />
+            <views:LogPaneView Grid.Row="2" DataContext="{Binding LogPane}" />
+        </Grid>
     </DockPanel>
 </Window>
