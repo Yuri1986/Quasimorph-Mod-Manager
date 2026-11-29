@@ -97,8 +97,9 @@ jobs:
     if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","linux-docker"]'), inputs.job))
     uses: ./.github/workflows/linux-docker.yml
 
-  # CLAUDE.md "UI testing" layer 3: the Workshop script's assertions against the real Steam pages. A failure opens one
-  # issue (or comments on the open one), so a Steam markup change is noticed before users report missing badges.
+  # CLAUDE.md "UI testing" layer 3: the Workshop script's assertions against the real Steam pages. A scheduled failure
+  # opens one issue (or comments on the open one), so a Steam markup change is noticed before users report missing
+  # badges. The log also prints the markup the script depends on (WhenRefreshingFixtures), to compare the fixtures.
   steam-markup-check:
     name: Weekly Steam markup check
     if: github.event.schedule == '0 4 * * 1' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","steam-markup-check"]'), inputs.job))
@@ -125,7 +126,7 @@ jobs:
         run: >
           dotnet test --project tests/QMM.Tests.WebScript --no-build
           --treenode-filter "/*/*/*/*[Category=SteamMarkup]" --minimum-expected-tests 1
-          --report-trx --results-directory TestResults
+          --report-trx --results-directory TestResults --output Detailed
 
       - name: Upload test results
         if: always()
@@ -135,8 +136,9 @@ jobs:
           path: TestResults/
           if-no-files-found: ignore
 
+      # Scheduled runs only: a manual run reports to whoever started it.
       - name: Open an issue
-        if: failure() && steps.markup.outcome == 'failure'
+        if: failure() && steps.markup.outcome == 'failure' && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

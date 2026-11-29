@@ -45,11 +45,7 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
         Skip.When(
             browserName == "webkit" && Environment.GetEnvironmentVariable("QMM_SKIP_WEBKIT") == "1",
             "QMM_SKIP_WEBKIT=1: WebKit isn't installed on this machine.");
-        _playwright = await Playwright.CreateAsync();
-        var type = browserName == "webkit" ? _playwright.Webkit : _playwright.Chromium;
-        _browser = await type.LaunchAsync(new EnvironmentBrowserLaunchOptionsProvider(browserName).Create());
-        Page = await _browser.NewPageAsync();
-        await Page.AddInitScriptAsync(BridgeScript);
+        await OpenAsync();
         if (fixture is not null)
         {
             var html = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
@@ -60,6 +56,18 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
 
         await Page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
         await RunScriptAsync();
+    }
+
+    /// <summary>
+    /// Opens the real page at <paramref name="url" />, waits for it to settle, and returns what
+    /// <paramref name="function" /> (a JavaScript function returning a string) reports, without running the script.
+    /// </summary>
+    public async Task<string> DumpAsync(string url, string function)
+    {
+        await OpenAsync();
+        await Page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.Load });
+        await Page.WaitForTimeoutAsync(3000);
+        return await Page.EvaluateAsync<string>(function);
     }
 
     /// <summary>
@@ -101,6 +109,15 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
         while (DateTime.UtcNow < deadline);
 
         return null;
+    }
+
+    private async Task OpenAsync()
+    {
+        _playwright = await Playwright.CreateAsync();
+        var type = browserName == "webkit" ? _playwright.Webkit : _playwright.Chromium;
+        _browser = await type.LaunchAsync(new EnvironmentBrowserLaunchOptionsProvider(browserName).Create());
+        Page = await _browser.NewPageAsync();
+        await Page.AddInitScriptAsync(BridgeScript);
     }
 
     /// <inheritdoc />
