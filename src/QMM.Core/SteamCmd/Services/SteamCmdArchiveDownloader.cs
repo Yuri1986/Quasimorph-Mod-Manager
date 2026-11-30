@@ -10,7 +10,8 @@ namespace QMM.Core.SteamCmd.Services;
 
 /// <summary>
 /// <see cref="ISteamCmdArchiveDownloader" /> on the named HTTP client. Reports progress from the
-/// <c>Content-Length</c> header; a partly written file is deleted when the download fails or is cancelled.
+/// <c>Content-Length</c> header, and fails when fewer or more bytes arrive than it announced; a partly written file is
+/// deleted when the download fails or is cancelled.
 /// </summary>
 public sealed class SteamCmdArchiveDownloader(
     IHttpClientFactory httpClientFactory,
@@ -62,6 +63,12 @@ public sealed class SteamCmdArchiveDownloader(
                         await target.WriteAsync(buffer.AsMemory(0, read), timeout.Token).ConfigureAwait(false);
                         received += read;
                         progress?.Report(total > 0 ? Math.Min(1.0, (double)received / total.Value) : null);
+                    }
+
+                    if (total is { } expected && received != expected)
+                    {
+                        throw new HttpRequestException(
+                            $"the download ended after {received} of {expected} bytes");
                     }
                 }
             }

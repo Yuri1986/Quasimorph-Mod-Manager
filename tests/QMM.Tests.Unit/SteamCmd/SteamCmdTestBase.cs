@@ -74,7 +74,16 @@ public abstract class SteamCmdTestBase
             Options,
             NullLogger<SteamCmdArchiveDownloader>.Instance),
         new SteamCmdArchiveExtractor(FileSystem),
+        new SteamCmdArchiveVerifier(FileSystem),
         Marker,
-        CreateProcess(),
+        CreateSelfUpdater(),
         NullLogger<SteamCmdBootstrapper>.Instance);
+
+    protected SteamCmdSelfUpdater CreateSelfUpdater() => new(CreateProcess(), NullLogger<SteamCmdSelfUpdater>.Instance);
+
+    protected SteamCmdHealthChecker CreateHealthChecker() => new(
+        FileSystem,
+        Platform,
+        CreateSelfUpdater(),
+        NullLogger<SteamCmdHealthChecker>.Instance);
 }
