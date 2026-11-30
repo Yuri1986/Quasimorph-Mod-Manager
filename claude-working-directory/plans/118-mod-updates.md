@@ -22,7 +22,8 @@ without blocking the window.
     baseline; GitHub when the tag differs **and** the release was published later (or the stored date is unknown).
   - `ModUpdateChecker` (`IModUpdateChecker`): Workshop details in one batched call (unknown baselines skipped,
     removed items marked Removed from Workshop); GitHub latest release per `owner/repo` + prerelease flag, pinned
-    mods skipped, 404 marks Release missing, a rate limit stops the remaining GitHub checks. Errors are collected,
+    mods skipped, 404 marks Release missing. On a rate limit the menu checks ask through `IGitHubRateLimitPrompt`
+    (Wait (mm:ss) / Stop now); the startup check and Stop now end the remaining GitHub checks. Errors are collected,
     never thrown.
   - `ModUpdater` (`IModUpdater`): reinstalls through the two installers. Workshop details are read again for this
     run, and a failure there means no reinstall (so a baseline is never written from stale data).

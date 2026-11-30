@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.ModUpdates.ViewModels"
+             x:Class="QMM.App.ModUpdates.Views.GitHubRateLimitDialogView"
+             x:DataType="vm:GitHubRateLimitDialogViewModel"
+             Width="460">
+    <StackPanel Margin="20" Spacing="20">
+        <TextBlock TextWrapping="Wrap" Text="{Binding Message}"
+                   AutomationProperties.AutomationId="GitHubRateLimit.Message" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="{Binding WaitText}" Command="{Binding WaitCommand}" IsDefault="True" MinWidth="110"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Close this and go on checking when the limit resets"
+                    AutomationProperties.AutomationId="GitHubRateLimit.Wait" />
+            <Button Content="Stop now" Command="{Binding StopCommand}" IsCancel="True"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Skip the remaining GitHub mods in this check"
+                    AutomationProperties.AutomationId="GitHubRateLimit.Stop" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

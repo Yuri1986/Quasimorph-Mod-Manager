@@ -18,7 +18,7 @@ F18 is implemented as planned. Main (F20, F24) is merged in.
 - **GitHub outdated** = tag differs and the release was published later than the stored date (or that date is
   unknown). Acceptance test 25 now edits both `publishedAt` and the tag.
 - **Workshop details failure during Update or Sync** = no reinstall, reported as a failure.
-- **GitHub rate limit** stops the remaining GitHub checks of that run; the error says so once.
+- **GitHub rate limit** (changed after Jerzy's review): the menu checks show a prompt with **Wait (mm:ss)**, counting down to the reset, and **Stop now**. Wait goes on with the remaining GitHub mods after the reset; Stop now stops them and reports the limit once. The quiet startup check doesn't ask and stops, as before. `GitHubRateLimitDialogViewModel` counts down on an injected `TimeProvider` (tests use `FakeTimeProvider`, new test package `Microsoft.Extensions.TimeProvider.Testing`, MIT).
 - **Update all** checks first and updates everything found without showing the dialog.
 - **Sync all unknown** asks for confirmation first.
 - The trust notice is not shown again when updating an already installed GitHub mod.

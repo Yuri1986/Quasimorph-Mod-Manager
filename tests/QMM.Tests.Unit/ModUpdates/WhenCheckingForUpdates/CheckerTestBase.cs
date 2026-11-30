@@ -22,7 +22,7 @@ public abstract class CheckerTestBase
 
     protected CheckerTestBase()
     {
-        Checker = new ModUpdateChecker(Workshop, GitHub, new ModVersionComparer(), NullLogger<ModUpdateChecker>.Instance);
+        Checker = new ModUpdateChecker(Workshop, GitHub, new ModVersionComparer(), RateLimitPrompt, NullLogger<ModUpdateChecker>.Instance);
         Workshop.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>()).Returns(call =>
             ApiError is { } error
                 ? new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(error)
@@ -37,6 +37,8 @@ public abstract class CheckerTestBase
     protected IWorkshopApiClient Workshop { get; } = Substitute.For<IWorkshopApiClient>();
 
     protected IGitHubReleaseClient GitHub { get; } = Substitute.For<IGitHubReleaseClient>();
+
+    protected IGitHubRateLimitPrompt RateLimitPrompt { get; } = Substitute.For<IGitHubRateLimitPrompt>();
 
     protected ModUpdateChecker Checker { get; }
 
@@ -67,7 +69,17 @@ public abstract class CheckerTestBase
         GitHub.GetReleaseAsync("owner", repo, null, false, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
             new GitHubRelease(tag, tag, false, false, publishedAt, new Uri($"https://github.com/owner/{repo}/releases/tag/{tag}"), null, [])));
 
-    protected void ReleaseError(string repo, GitHubApiErrorKind kind, string message) =>
+    protected void ReleaseError(string repo, GitHubApiErrorKind kind, string message, DateTimeOffset? resetAt = null) =>
         GitHub.GetReleaseAsync("owner", repo, null, false, Arg.Any<CancellationToken>())
-            .Returns(GitHubReleaseLookup.Failed(new GitHubApiError(kind, message)));
+            .Returns(GitHubReleaseLookup.Failed(new GitHubApiError(kind, message, resetAt)));
+
+    /// <summary>
+    /// The first request for <paramref name="repo" /> hits the rate limit (resetting at <paramref name="resetAt" />);
+    /// the next one finds <paramref name="tag" />.
+    /// </summary>
+    protected void RateLimitedThenRelease(string repo, DateTimeOffset resetAt, string tag, DateTimeOffset publishedAt) =>
+        GitHub.GetReleaseAsync("owner", repo, null, false, Arg.Any<CancellationToken>()).Returns(
+            GitHubReleaseLookup.Failed(new GitHubApiError(GitHubApiErrorKind.RateLimited, "GitHub rate limit reached.", resetAt)),
+            GitHubReleaseLookup.Found(new GitHubRelease(
+                tag, tag, false, false, publishedAt, new Uri($"https://github.com/owner/{repo}/releases/tag/{tag}"), null, [])));
 }

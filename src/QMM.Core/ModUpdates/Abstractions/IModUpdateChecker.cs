@@ -14,6 +14,14 @@ public interface IModUpdateChecker
     /// Checks <paramref name="mods" />. A source that can't be asked (Steam offline, a GitHub rate limit) is reported
     /// in <see cref="ModUpdateCheckResult.Errors" />; the other sources are still checked.
     /// </summary>
+    /// <param name="mods">The installed mods.</param>
+    /// <param name="askOnRateLimit">When GitHub's rate limit runs out and GitHub said when it resets: ask through
+    /// <c>IGitHubRateLimitPrompt</c> whether to wait for the reset and go on, instead of stopping the GitHub checks.
+    /// The menu commands ask; the quiet startup check doesn't.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
-    Task<ModUpdateCheckResult> CheckAsync(IReadOnlyList<InstalledMod> mods, CancellationToken cancellationToken = default);
+    Task<ModUpdateCheckResult> CheckAsync(
+        IReadOnlyList<InstalledMod> mods,
+        bool askOnRateLimit = false,
+        CancellationToken cancellationToken = default);
 }

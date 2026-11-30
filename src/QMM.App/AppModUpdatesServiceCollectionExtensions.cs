@@ -6,6 +6,7 @@ using QMM.App.ModUpdates.ViewModels;
 using QMM.App.ModUpdates.Views;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Services;
+using QMM.Core.GitHub.Abstractions;
 
 namespace QMM.App;
 
@@ -17,7 +18,8 @@ namespace QMM.App;
 public static class AppModUpdatesServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IModUpdateWorkflow" />, <see cref="IModUpdatePrompt" />, the dialog's view,
+    /// Adds <see cref="IModUpdateWorkflow" />, <see cref="IModUpdatePrompt" />, <see cref="IGitHubRateLimitPrompt" />,
+    /// both dialogs' views,
     /// <see cref="ModUpdatesViewModel" />, <see cref="IStartupSequence" /> and a placeholder
     /// <see cref="IStartupSelfUpdateCheck" /> (F22 replaces it). Needs <c>AddQmmModUpdates</c>, <c>AddQmmLibrary</c>,
     /// <c>AddQmmDialogs</c>, <c>AddQmmOperationGuard</c>, <c>AddQmmAppShell</c> and <c>AddQmmLibraryView</c>.
@@ -30,6 +32,8 @@ public static class AppModUpdatesServiceCollectionExtensions
         // Singleton: shared state (the busy flag and the step), used by the menu, the rows and the status bar.
         services.AddSingleton<ModUpdatesViewModel>();
         services.AddQmmView<ModUpdatesDialogViewModel, ModUpdatesDialogView>();
+        services.AddTransient<IGitHubRateLimitPrompt, DialogGitHubRateLimitPrompt>();
+        services.AddQmmView<GitHubRateLimitDialogViewModel, GitHubRateLimitDialogView>();
         services.AddTransient<IStartupSelfUpdateCheck, NoStartupSelfUpdateCheck>();
         services.AddTransient<IStartupSequence, StartupSequence>();
         return services;

@@ -43,7 +43,7 @@ public abstract class WorkflowTestBase
             Notes,
             RefreshRequests,
             NullLogger<ModUpdateWorkflow>.Instance);
-        Checker.CheckAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<CancellationToken>())
+        Checker.CheckAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(_ => CheckResult);
         Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(call => new ModUpdateResult([.. call.Arg<IReadOnlyList<InstalledMod>>().Select(mod => mod.Folder)], [], [], []));

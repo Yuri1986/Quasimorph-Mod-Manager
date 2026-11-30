@@ -7,6 +7,7 @@ using NSubstitute;
 
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Models;
@@ -157,6 +158,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
             Substitute.For<IWorkshopApiClient>(),
             Client,
             new ModVersionComparer(),
+            Substitute.For<IGitHubRateLimitPrompt>(),
             NullLogger<ModUpdateChecker>.Instance).CheckAsync(mods);
 
         var update = check.Updates.Single();
@@ -189,6 +191,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
             Substitute.For<IWorkshopApiClient>(),
             Client,
             new ModVersionComparer(),
+            Substitute.For<IGitHubRateLimitPrompt>(),
             NullLogger<ModUpdateChecker>.Instance).CheckAsync([mod]);
 
         await Assert.That(check.Updates).IsEmpty();

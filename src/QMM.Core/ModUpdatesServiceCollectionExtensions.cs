@@ -7,7 +7,8 @@ namespace QMM.Core;
 
 /// <summary>
 /// Registers mod updates (F18): the version rules, the update check, the remembered check results and the updater.
-/// Needs <c>AddQmmWorkshopApi()</c>, <c>AddQmmQueue()</c> and <c>AddQmmGitHub()</c>.
+/// Needs <c>AddQmmWorkshopApi()</c>, <c>AddQmmQueue()</c> and <c>AddQmmGitHub()</c>, and an <c>IGitHubRateLimitPrompt</c>
+/// (the app registers the dialog).
 /// </summary>
 public static class ModUpdatesServiceCollectionExtensions
 {

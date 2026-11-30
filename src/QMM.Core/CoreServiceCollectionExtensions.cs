@@ -23,11 +23,13 @@ namespace QMM.Core;
 public static class CoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the clock, version, user agent, named HTTP client and the JSON file store.
+    /// Adds the clock, the time provider, version, user agent, named HTTP client and the JSON file store.
     /// </summary>
     public static IServiceCollection AddQmmCore(this IServiceCollection services)
     {
         services.AddTransient<IClock, SystemClock>();
+        // Timers and delays (countdowns); the system instance is shared and needs no disposing.
+        services.AddSingleton(TimeProvider.System);
         // Singletons: both compute a value once (shared state).
         services.AddSingleton<IVersionProvider, AssemblyVersionProvider>();
         services.AddSingleton<IUserAgent, UserAgent>();
