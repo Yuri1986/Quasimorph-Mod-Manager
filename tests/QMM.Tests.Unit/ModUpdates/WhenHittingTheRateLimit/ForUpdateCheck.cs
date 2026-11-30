@@ -16,7 +16,7 @@ public class ForUpdateCheck : CheckerTestBase
         Release("Second", "v2", Baseline.AddDays(2));
         RateLimitPrompt.WaitForResetAsync(ResetAt, Arg.Any<CancellationToken>()).Returns(true);
 
-        var result = await Checker.CheckAsync([GitHubMod("First", "First"), GitHubMod("Second", "Second")], askOnRateLimit: true);
+        var result = await Checker.CheckAsync([GitHubMod("First", "First"), GitHubMod("Second", "Second")]);
 
         await Assert.That(result.Errors).IsEmpty();
         await Assert.That(result.Updates.Select(update => update.Mod.Folder)).IsEquivalentTo(["First", "Second"]);
@@ -30,7 +30,7 @@ public class ForUpdateCheck : CheckerTestBase
         Release("Second", "v2", Baseline.AddDays(2));
         RateLimitPrompt.WaitForResetAsync(ResetAt, Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await Checker.CheckAsync([GitHubMod("First", "First"), GitHubMod("Second", "Second")], askOnRateLimit: true);
+        var result = await Checker.CheckAsync([GitHubMod("First", "First"), GitHubMod("Second", "Second")]);
 
         await Assert.That(result.Errors).IsEquivalentTo(["owner/First: GitHub rate limit reached, try again after 14:05."]);
         await GitHub.Received(1).GetReleaseAsync("owner", "First", null, false, Arg.Any<CancellationToken>());
@@ -38,22 +38,11 @@ public class ForUpdateCheck : CheckerTestBase
     }
 
     [Test]
-    public async Task TheQuietCheck_DoesNotAsk()
-    {
-        ReleaseError("First", GitHubApiErrorKind.RateLimited, "GitHub rate limit reached.", ResetAt);
-
-        var result = await Checker.CheckAsync([GitHubMod("First", "First")]);
-
-        await Assert.That(result.Errors.Count).IsEqualTo(1);
-        await RateLimitPrompt.DidNotReceiveWithAnyArgs().WaitForResetAsync(default, default);
-    }
-
-    [Test]
     public async Task WithoutAResetTime_ItDoesNotAsk()
     {
         ReleaseError("First", GitHubApiErrorKind.RateLimited, "GitHub rate limit reached.");
 
-        var result = await Checker.CheckAsync([GitHubMod("First", "First")], askOnRateLimit: true);
+        var result = await Checker.CheckAsync([GitHubMod("First", "First")]);
 
         await Assert.That(result.Errors.Count).IsEqualTo(1);
         await RateLimitPrompt.DidNotReceiveWithAnyArgs().WaitForResetAsync(default, default);
@@ -65,7 +54,7 @@ public class ForUpdateCheck : CheckerTestBase
         ReleaseError("First", GitHubApiErrorKind.RateLimited, "GitHub rate limit reached.", ResetAt);
         RateLimitPrompt.WaitForResetAsync(ResetAt, Arg.Any<CancellationToken>()).Returns(true, false);
 
-        var result = await Checker.CheckAsync([GitHubMod("First", "First")], askOnRateLimit: true);
+        var result = await Checker.CheckAsync([GitHubMod("First", "First")]);
 
         await Assert.That(result.Errors.Count).IsEqualTo(1);
         await RateLimitPrompt.Received(2).WaitForResetAsync(ResetAt, Arg.Any<CancellationToken>());

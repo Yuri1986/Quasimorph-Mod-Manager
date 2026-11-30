@@ -12,14 +12,6 @@ namespace QMM.Tests.Unit.ModUpdates.WhenRunningUpdateCommands;
 public class ForMenuCommands : WorkflowTestBase
 {
     [Test]
-    public async Task CheckForModUpdates_AsksAboutARateLimit()
-    {
-        await Workflow.CheckAsync();
-
-        await Checker.Received(1).CheckAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), true, Arg.Any<CancellationToken>());
-    }
-
-    [Test]
     public async Task AcceptanceTestEighteen_AFailedCheckFromTheMenu_ShowsAnErrorDialog()
     {
         CheckResult = Failed("Couldn't reach Steam: offline");

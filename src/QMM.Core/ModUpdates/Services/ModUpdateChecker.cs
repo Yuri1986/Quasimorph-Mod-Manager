@@ -31,7 +31,6 @@ public sealed class ModUpdateChecker(
     /// <inheritdoc />
     public async Task<ModUpdateCheckResult> CheckAsync(
         IReadOnlyList<InstalledMod> mods,
-        bool askOnRateLimit = false,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mods);
@@ -40,7 +39,7 @@ public sealed class ModUpdateChecker(
         var titles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var errors = new List<string>();
         await CheckWorkshopAsync(mods, versions, titles, errors, cancellationToken);
-        await CheckGitHubAsync(mods, versions, errors, askOnRateLimit, cancellationToken);
+        await CheckGitHubAsync(mods, versions, errors, cancellationToken);
 
         var updates = mods
             .Where(mod => versions.TryGetValue(mod.Folder, out var remote) && comparer.IsOutdated(mod, remote))
@@ -108,7 +107,6 @@ public sealed class ModUpdateChecker(
         IReadOnlyList<InstalledMod> mods,
         Dictionary<string, RemoteModVersion> versions,
         List<string> errors,
-        bool askOnRateLimit,
         CancellationToken cancellationToken)
     {
         // A mod pack's mods share one repository, so each repository is asked once.
@@ -120,8 +118,7 @@ public sealed class ModUpdateChecker(
             var source = (GitHubModSource)repository.First().Source;
             var name = $"{source.Owner}/{source.Repo}";
             var lookup = await gitHub.GetReleaseAsync(source.Owner, source.Repo, null, source.IncludePrerelease, cancellationToken);
-            while (askOnRateLimit
-                && lookup is { IsSuccess: false, Error: { Kind: GitHubApiErrorKind.RateLimited, ResetAt: { } resetAt } }
+            while (lookup is { IsSuccess: false, Error: { Kind: GitHubApiErrorKind.RateLimited, ResetAt: { } resetAt } }
                 && await rateLimitPrompt.WaitForResetAsync(resetAt, cancellationToken))
             {
                 if (logger.IsEnabled(LogLevel.Information))

@@ -25,14 +25,6 @@ public class ForStartupCheck : WorkflowTestBase
     }
 
     [Test]
-    public async Task ARateLimit_IsNotAskedAbout()
-    {
-        await Workflow.CheckOnStartupAsync();
-
-        await Checker.Received(1).CheckAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), false, Arg.Any<CancellationToken>());
-    }
-
-    [Test]
     public async Task NothingOutdated_ShowsNoDialog()
     {
         await Workflow.CheckOnStartupAsync();

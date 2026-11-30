@@ -223,7 +223,7 @@ public sealed class ModUpdateWorkflow(
             {
                 progress?.Report("Checking for mod updates");
                 var snapshot = await loader.LoadAsync(cancellationToken);
-                result = await checker.CheckAsync(snapshot.Mods, askOnRateLimit: loud, cancellationToken);
+                result = await checker.CheckAsync(snapshot.Mods, cancellationToken);
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
