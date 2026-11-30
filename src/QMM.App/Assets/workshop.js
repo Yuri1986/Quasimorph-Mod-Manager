@@ -6,9 +6,9 @@
 // banner go missing, but the toolbar "Add to queue" keeps working. Edit the selectors below after a Steam redesign;
 // no C# change is needed.
 //
-// The first line is the script's version. Raise it with every change. A copy saved as <AppData>/workshop.js replaces
-// this file only when its version is higher (the AppImage keeps this file read-only); an equal or lower version, or
-// a copy without the line, is ignored and logged as a warning.
+// The first line is the script's version. Raise it with every change (CI checks this on pull requests). A copy saved
+// as <AppData>/workshop.js replaces this file only when its version is higher (the AppImage keeps this file
+// read-only); an equal or lower version, or a copy without the line, is ignored and logged as a warning.
 //
 // Messages to QMM go through the web view's invokeCSharpAction as JSON:
 //   {type:"add", id, title, url}      the user clicked "Add" on a tile or "Add to queue" on the banner
