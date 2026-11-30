@@ -64,6 +64,4 @@ Jerzy pushes a tag.** Everything before the tag can be repeated as often as need
 
 ## Known gaps
 
-- Velopack copies show "This release has no release notes": `vpk pack` gets no notes, and the GitHub notes are only
-  generated when the release is created. Manual copies show the GitHub notes.
 - No delta packages yet: every update downloads the full package (spec, Release pipeline).

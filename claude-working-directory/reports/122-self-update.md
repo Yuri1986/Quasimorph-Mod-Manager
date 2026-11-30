@@ -70,3 +70,9 @@ Jerzy asked for an RC1 process and about users without GitHub.
 - Users without GitHub: the token was always optional. New tests run the notify-only check through the real release
   client with no token: no `Authorization` header, the cached `ETag` is sent on the next start, and a used-up
   anonymous limit is a failed check.
+
+## Follow-up (2026-11-30): release notes for Velopack copies
+
+Jerzy approved closing the gap: `VelopackSelfUpdateService` now reads the notes from the GitHub release of tag
+`v<version>` (through `IGitHubReleaseClient`, cached with its `ETag`) when the package has none, which is always the
+case with today's `release.yml`. A failed request leaves the offer without notes; it never fails the check.
