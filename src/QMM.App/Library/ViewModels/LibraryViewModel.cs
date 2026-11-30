@@ -7,9 +7,11 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.Abstractions;
+using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Removal.Abstractions;
+using QMM.App.Threading.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Abstractions;
@@ -17,6 +19,7 @@ using QMM.Core.LoadFailures.Models;
 using QMM.Core.LoadOrder.Abstractions;
 using QMM.Core.LoadOrder.Models;
 using QMM.Core.ModPrefs.Exceptions;
+using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Models;
 
@@ -43,6 +46,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     private readonly IOperationTracker _tracker;
     private readonly IModRemovalWorkflow _removal;
     private readonly IDialogService _dialogs;
+    private readonly IModUpdateStatusCache _updateStatuses;
+    private readonly ILibraryRefreshRequests _refreshRequests;
+    private readonly ModUpdatesViewModel _updates;
+    private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<LibraryViewModel> _logger;
 
     private IReadOnlyList<InstalledMod> _mods = [];
@@ -63,6 +70,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         IOperationTracker tracker,
         IModRemovalWorkflow removal,
         IDialogService dialogs,
+        IModUpdateStatusCache updateStatuses,
+        ILibraryRefreshRequests refreshRequests,
+        ModUpdatesViewModel updates,
+        IUiDispatcher dispatcher,
         ILogger<LibraryViewModel> logger)
     {
         _loader = loader;
@@ -77,11 +88,17 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         _tracker = tracker;
         _removal = removal;
         _dialogs = dialogs;
+        _updateStatuses = updateStatuses;
+        _refreshRequests = refreshRequests;
+        _updates = updates;
+        _dispatcher = dispatcher;
         _logger = logger;
         RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsScanning);
         AutoSortCommand = new AsyncRelayCommand(AutoSortAsync);
         CleanUpCommand = new AsyncRelayCommand(CleanUpAsync);
         CheckLoadFailuresCommand = new AsyncRelayCommand(CheckLoadFailuresAsync);
+        _updateStatuses.Changed += OnUpdateStatusesChanged;
+        _refreshRequests.Requested += OnRefreshRequested;
     }
 
     /// <summary>
@@ -203,6 +220,20 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     }
 
     /// <inheritdoc />
+    public Task UpdateAsync(ModRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return _updates.UpdateAsync(row.Mod);
+    }
+
+    /// <inheritdoc />
+    public Task SyncAsync(ModRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return _updates.SyncAsync(row.Mod);
+    }
+
+    /// <inheritdoc />
     public Task MoveUpAsync(ModRowViewModel row) => MoveNextToNeighbourAsync(row, -1);
 
     /// <inheritdoc />
@@ -221,9 +252,27 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     }
 
     /// <summary>
-    /// Releases the rows' thumbnails.
+    /// Releases the rows' thumbnails and stops listening to update checks and refresh requests.
     /// </summary>
-    public void Dispose() => ClearMods();
+    public void Dispose()
+    {
+        _updateStatuses.Changed -= OnUpdateStatusesChanged;
+        _refreshRequests.Requested -= OnRefreshRequested;
+        ClearMods();
+    }
+
+    // A finished update check changes the rows' statuses in place.
+    private void OnUpdateStatusesChanged(object? sender, EventArgs e) => _dispatcher.Post(() =>
+    {
+        foreach (var row in Mods)
+        {
+            UpdateLoadState(row);
+        }
+    });
+
+    // An update or sync changed the mods folder; its operation already passed the guard.
+    private void OnRefreshRequested(object? sender, EventArgs e) =>
+        _dispatcher.Post(() => _ = ScanAsync(CancellationToken.None));
 
     private async Task RefreshAsync()
     {

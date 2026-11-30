@@ -18,10 +18,10 @@
             <Setter Property="Margin" Value="4,0" />
         </Style>
     </UserControl.Styles>
-    <!-- Columns: thumbnail, title, UniqueModName, source, enabled, position, status, dependencies. -->
+    <!-- Columns: thumbnail, title, UniqueModName, source, enabled, position, status (with Update / Sync), dependencies. -->
     <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
         <Grid Grid.Row="0" Margin="8,6,8,2"
-              ColumnDefinitions="32,2*,2*,170,70,36,130,2*"
+              ColumnDefinitions="32,2*,2*,170,70,36,190,2*"
               AutomationProperties.AutomationId="Library.Header">
             <TextBlock Grid.Column="1" Classes="header" Text="Title" />
             <TextBlock Grid.Column="2" Classes="header" Text="UniqueModName" />
@@ -52,13 +52,19 @@
                 </ListBox.KeyBindings>
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ModRowViewModel">
-                        <Grid ColumnDefinitions="32,2*,2*,170,70,36,130,2*" Height="26" Background="Transparent">
+                        <Grid ColumnDefinitions="32,2*,2*,170,70,36,190,2*" Height="26" Background="Transparent">
                             <Grid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="Move _up" InputGesture="Alt+Up" Command="{Binding MoveUpCommand}"
                                               AutomationProperties.AutomationId="Library.Mod.MoveUp" />
                                     <MenuItem Header="Move _down" InputGesture="Alt+Down" Command="{Binding MoveDownCommand}"
                                               AutomationProperties.AutomationId="Library.Mod.MoveDown" />
+                                    <MenuItem Header="_Update" Command="{Binding UpdateCommand}"
+                                              IsVisible="{Binding CanUpdate}"
+                                              AutomationProperties.AutomationId="Library.Mod.UpdateMenu" />
+                                    <MenuItem Header="_Sync" Command="{Binding SyncCommand}"
+                                              IsVisible="{Binding CanSync}"
+                                              AutomationProperties.AutomationId="Library.Mod.SyncMenu" />
                                     <Separator />
                                     <MenuItem Header="_Remove..." InputGesture="Delete" Command="{Binding RemoveCommand}"
                                               AutomationProperties.AutomationId="Library.Mod.Remove" />
@@ -80,6 +86,16 @@
                                 <TextBlock DockPanel.Dock="Left" Classes="cell" Text="⚠" Foreground="#C42B1C"
                                            IsVisible="{Binding HasLoadFailure}" ToolTip.Tip="{Binding LoadFailure}"
                                            AutomationProperties.AutomationId="Library.Mod.LoadFailure" />
+                                <Button DockPanel.Dock="Right" Content="Update" Padding="6,0" Margin="2,1"
+                                        VerticalAlignment="Center" FontSize="12"
+                                        Command="{Binding UpdateCommand}" IsVisible="{Binding CanUpdate}"
+                                        ToolTip.Tip="Download and install the newer version"
+                                        AutomationProperties.AutomationId="{Binding UpdateAutomationId}" />
+                                <Button DockPanel.Dock="Right" Content="Sync" Padding="6,0" Margin="2,1"
+                                        VerticalAlignment="Center" FontSize="12"
+                                        Command="{Binding SyncCommand}" IsVisible="{Binding CanSync}"
+                                        ToolTip.Tip="Reinstall from the Workshop so QMM knows which version is installed"
+                                        AutomationProperties.AutomationId="{Binding SyncAutomationId}" />
                                 <TextBlock Classes="cell" Text="{Binding StatusText}" />
                             </DockPanel>
                             <TextBlock Grid.Column="7" Classes="cell" Text="{Binding Dependencies}"

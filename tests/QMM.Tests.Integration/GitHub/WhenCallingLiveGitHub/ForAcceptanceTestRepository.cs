@@ -1,4 +1,5 @@
 using System.IO.Abstractions;
+using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -36,5 +37,10 @@ public class ForAcceptanceTestRepository
         await Assert.That(lookup.IsSuccess).IsTrue();
         var selection = new GitHubAssetSelector().Select(lookup.Release!, null);
         await Assert.That(selection.Asset).IsNotNull();
+
+        // The recorded fixture used by the offline tests names the same file.
+        var fixture = JsonSerializer.Deserialize<GitHubRelease>(
+            await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "GitHub", "NBKRedSpy_QM_SortToTabs_latest.json")))!;
+        await Assert.That(selection.Asset!.Name).IsEqualTo(fixture.Assets.Single().Name);
     }
 }

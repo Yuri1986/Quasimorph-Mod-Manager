@@ -4,9 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.ViewModels;
+using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Operations.ViewModels;
 using QMM.App.Queue.ViewModels;
-using QMM.App.Shell.Models;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.Core.Operations.Models;
 
@@ -20,6 +20,7 @@ public sealed class ModsMenuViewModel(
     LibraryViewModel library,
     ModImportViewModel import,
     DownloadQueueViewModel queue,
+    ModUpdatesViewModel updates,
     IWorkshopBrowserOpener browser)
 {
     /// <summary>
@@ -48,19 +49,19 @@ public sealed class ModsMenuViewModel(
     public ICommand ShowDownloadQueueCommand { get; } = queue.DownloadCommand;
 
     /// <summary>
-    /// Mods → Check for mod updates.
+    /// Mods → Check for mod updates (guarded).
     /// </summary>
-    public ICommand CheckForModUpdatesCommand { get; } = new UnavailableCommand("F18");
+    public ICommand CheckForModUpdatesCommand { get; } = updates.CheckCommand;
 
     /// <summary>
-    /// Mods → Update all.
+    /// Mods → Update all (guarded).
     /// </summary>
-    public ICommand UpdateAllCommand { get; } = new UnavailableCommand("F18");
+    public ICommand UpdateAllCommand { get; } = updates.UpdateAllCommand;
 
     /// <summary>
-    /// Mods → Sync all unknown.
+    /// Mods → Sync all unknown (guarded).
     /// </summary>
-    public ICommand SyncAllUnknownCommand { get; } = new UnavailableCommand("F18");
+    public ICommand SyncAllUnknownCommand { get; } = updates.SyncAllUnknownCommand;
 
     /// <summary>
     /// Mods → Auto-sort load order: puts every mod after its dependencies (guarded).

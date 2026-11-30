@@ -27,6 +27,8 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
         ToggleEnabledCommand = new AsyncRelayCommand(() => actions.ToggleEnabledAsync(this));
         MoveUpCommand = new AsyncRelayCommand(() => actions.MoveUpAsync(this));
         MoveDownCommand = new AsyncRelayCommand(() => actions.MoveDownAsync(this));
+        UpdateCommand = new AsyncRelayCommand(() => actions.UpdateAsync(this), () => CanUpdate);
+        SyncCommand = new AsyncRelayCommand(() => actions.SyncAsync(this), () => CanSync);
         RemoveCommand = new AsyncRelayCommand(() => actions.RemoveAsync(this));
     }
 
@@ -69,7 +71,29 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
     /// The status.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanUpdate), nameof(CanSync))]
+    [NotifyCanExecuteChangedFor(nameof(UpdateCommand), nameof(SyncCommand))]
     public partial ModStatus Status { get; private set; }
+
+    /// <summary>
+    /// Whether the row offers "Update" (a newer version was found).
+    /// </summary>
+    public bool CanUpdate => Status == ModStatus.UpdateAvailable;
+
+    /// <summary>
+    /// Whether the row offers "Sync" (a Workshop mod with an unknown baseline).
+    /// </summary>
+    public bool CanSync => Status == ModStatus.UnknownBaseline;
+
+    /// <summary>
+    /// The Update button's AutomationId, <c>Library.Mod.Update.&lt;folder&gt;</c>.
+    /// </summary>
+    public string UpdateAutomationId => $"Library.Mod.Update.{Mod.Folder}";
+
+    /// <summary>
+    /// The Sync button's AutomationId, <c>Library.Mod.Sync.&lt;folder&gt;</c>.
+    /// </summary>
+    public string SyncAutomationId => $"Library.Mod.Sync.{Mod.Folder}";
 
     /// <summary>
     /// The status as text.
@@ -134,6 +158,16 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
     /// Moves the mod one place later in the load order (guarded).
     /// </summary>
     public IAsyncRelayCommand MoveDownCommand { get; }
+
+    /// <summary>
+    /// Updates the mod (guarded); available while <see cref="CanUpdate" />.
+    /// </summary>
+    public IAsyncRelayCommand UpdateCommand { get; }
+
+    /// <summary>
+    /// Reinstalls the mod so it gets a baseline (guarded); available while <see cref="CanSync" />.
+    /// </summary>
+    public IAsyncRelayCommand SyncCommand { get; }
 
     /// <summary>
     /// Sends the mod's folder to the trash and takes it out of the load order (guarded and confirmed).

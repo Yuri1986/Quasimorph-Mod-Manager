@@ -1,9 +1,8 @@
 namespace QMM.Core.Library.Models;
 
 /// <summary>
-/// A mod's status in the library (spec: "Library view"). F14 sets <see cref="UpToDate" />,
-/// <see cref="UnknownBaseline" />, <see cref="NotUpdatable" /> and <see cref="Disabled" />; the update check (F18) and
-/// the GitHub source (F17) set the others.
+/// A mod's status in the library (spec: "Library view"). The update-related values come from the last update check
+/// (F18).
 /// </summary>
 public enum ModStatus
 {

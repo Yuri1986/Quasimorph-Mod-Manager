@@ -1,0 +1,43 @@
+using QMM.Core.Library.Models;
+
+namespace QMM.App.ModUpdates.Abstractions;
+
+/// <summary>
+/// The mod update commands (spec "Mod updates" and "Startup sequence", step 3): the startup check, Mods → Check for mod
+/// updates, Mods → Update all, Mods → Sync all unknown, and each library row's Update and Sync. Each runs its operation
+/// through the guard and the operation tracker, and asks the library to scan again after mods changed. One runs at a
+/// time; a call made while another runs returns at once.
+/// </summary>
+public interface IModUpdateWorkflow
+{
+    /// <summary>
+    /// The startup check: skipped silently when the check's settings are invalid (the setup banner explains why).
+    /// Failures are quiet (logged, plus a status-bar note), and the dialog shows only when a mod is outdated.
+    /// </summary>
+    Task CheckOnStartupAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Mods → Check for mod updates: the same dialog, or "All mods are up to date". Failures show an error dialog.
+    /// </summary>
+    Task CheckAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Mods → Update all: checks, then updates every outdated mod without asking which.
+    /// </summary>
+    Task UpdateAllAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A row's Update: reinstalls <paramref name="mods" /> (the Update operation).
+    /// </summary>
+    Task UpdateAsync(IReadOnlyList<InstalledMod> mods, IProgress<string>? progress = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A row's Sync: reinstalls <paramref name="mods" /> so they get a baseline (the Sync unknown operation).
+    /// </summary>
+    Task SyncAsync(IReadOnlyList<InstalledMod> mods, IProgress<string>? progress = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Mods → Sync all unknown: confirms, then reinstalls every Workshop mod with an unknown baseline.
+    /// </summary>
+    Task SyncAllUnknownAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
+}

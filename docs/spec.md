@@ -154,7 +154,7 @@ Shown when `settings.json` doesn't exist, or when a required setting is invalid 
 | Download queue | Game folder, Mods folder, SteamCMD folder | yes |
 | Check for mod updates | Game folder, Mods folder | no |
 | Update (Update all) | Game folder, Mods folder, SteamCMD folder | yes |
-| Sync unknown (Sync all unknown) | Game folder, Mods folder | no |
+| Sync unknown (Sync all unknown) | Game folder, Mods folder, SteamCMD folder | yes (it reinstalls) |
 | Enable/disable | Game folder, Mods folder, Game data folder | yes |
 | Reorder (Auto-sort load order) | Game folder, Mods folder, Game data folder | yes |
 | Clean up mod list | Game folder, Mods folder, Game data folder | yes |
@@ -355,7 +355,11 @@ At every start QMM checks settings, then its own updates, then mod updates, with
 2. **QMM self-update check.** If the user accepts, QMM updates and restarts, and the remaining steps run after the restart.
 3. **Mod update check.** Skip it silently if the mods folder setting is invalid (the banner already explains why).
 
-At startup, network failures in steps 2 and 3 are **quiet**: log them and show a small status-bar note ("Couldn't check for updates: offline"). A check started from the menu shows failures in an error dialog. Both startup checks can be turned off in Settings (default on).
+At startup, network failures in steps 2 and 3 are **quiet**: log them and show a small status-bar note ("Couldn't check for mod updates: Couldn't reach Steam: ..."). A check started from the menu shows failures in an error dialog. Both startup checks can be turned off in Settings (default on).
+
+- The steps run one after another on the UI thread once the main window is open, each awaiting the previous one, so the window stays responsive. The settings are read after the wizard, so switches changed there count. `--exit-after-startup` (smoke tests) skips the whole sequence.
+- Step 2 is a hook (`IStartupSelfUpdateCheck`) that finds nothing until QMM's self-update (F22) replaces it. When it reports that QMM is restarting, step 3 is left for the restarted copy.
+- A later successful check removes the startup note.
 
 ## Mod updates
 
@@ -368,6 +372,12 @@ Outdated Workshop and GitHub mods appear in one startup dialog where the user up
 - **Unknown baseline** (installed before QMM, or by hand with a Workshop-ID folder name): **not** in the startup dialog, which would otherwise list every pre-existing mod on every start. These mods show the "Unknown baseline" status in the library, with a "Sync" button per mod and a "Sync all unknown" action that reinstalls them and records the baseline.
 - **Manual check:** **Mods → Check for mod updates** opens the same dialog, or says "All mods are up to date". The library also offers "Update" on each outdated mod, plus **Mods → Update all**.
 - Updating uses the install path and needs the mods folder and SteamCMD settings, with the game not running (the usual guards).
+- **Statuses:** the library shows what the last check found, kept in memory until the next one: Update available (with an "Update" button and context-menu item), Removed from Workshop (Steam no longer returns the item, or it belongs to another game), Release missing (GitHub answers 404 for the repository's latest release), and Up to date. Pinned GitHub mods show Pinned without a check. A mod whose source couldn't be asked keeps what an earlier check found. Disabled still wins over every other status.
+- **Check details:** a mod pack's mods share one GitHub request. A GitHub rate limit during any update check (at startup, **Check for mod updates** or **Update all**) shows a prompt: "GitHub's rate limit is used up ... resets at \<HH:mm>" with **Wait (mm:ss)**, counting down to `X-RateLimit-Reset`, and **Stop now**. Wait (or letting the countdown run out) closes the prompt, waits for the reset in the background and goes on with the same repository; Stop now (or closing the prompt) stops the remaining GitHub requests of that check and reports the limit once. Without a reset time from GitHub the check stops as well. The prompt mentions that a GitHub token raises the limit. A failed Steam call doesn't stop the GitHub checks, and the other way round.
+- **Updating:** Workshop mods are updated together: one `GetPublishedFileDetails` call (whose `time_updated` becomes the new baseline), one SteamCMD call, then each item into its own folder (install path step 3.1, or 3.2 for an untracked `"<id> ..."` folder). If the details call fails, no Workshop mod is reinstalled, because its baseline would be lost; each is reported as failed. GitHub mods are updated one repository at a time with the repository's remembered asset pattern (asking only when it no longer picks one file); the trust notice isn't shown again. Failures and warnings are shown together at the end, and the library is scanned again.
+- **Mods → Update all** checks, then updates every outdated mod without showing the dialog (it says "All mods are up to date" when there is nothing to do). It is guarded by the Update operation.
+- **Sync** (per row) and **Sync all unknown** reinstall Workshop mods with an unknown baseline through the same update path, so they need SteamCMD and the game closed (the Sync unknown operation). "Sync all unknown" first asks for confirmation with the number of mods.
+- Only one update command runs at a time (the startup check, the menu items and the rows' buttons); a second one started meanwhile does nothing.
 
 ## QMM self-update
 
@@ -582,7 +592,7 @@ The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on W
 22. A zip holding two mod folders → the selection list appears, and both install.
 23. A crafted zip with a `../evil.txt` entry is rejected, and nothing is written outside staging.
 24. A zip with no `modmanifest.json` fails with the clear message, and staging is cleaned up.
-25. Use `https://github.com/NBKRedSpy/QM_SortToTabs` (picked by Jerzy, 2026-11-29; it publishes one release archive). Add its URL, and it shows in the queue with a GitHub icon. "Download queue" installs it with source `github`. Edit the stored `publishedAt` back in state.json, and the startup dialog offers the update.
+25. Use `https://github.com/NBKRedSpy/QM_SortToTabs` (picked by Jerzy, 2026-11-29; it publishes one release archive). Add its URL, and it shows in the queue with a GitHub icon. "Download queue" installs it with source `github`. Edit the stored `publishedAt` and `tag` back in state.json (an update needs a later release **and** another tag, see Mod updates), and the startup dialog offers the update.
 26. A repository with several archive assets asks once. The next update uses the remembered pattern without asking.
 27. A repository with no release archives offers the zipball. If the zipball holds source code only, it fails with the "needs building" explanation.
 28. A pinned `.../releases/tag/<tag>` install isn't offered updates.

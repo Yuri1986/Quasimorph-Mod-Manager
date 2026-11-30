@@ -66,21 +66,21 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem Header="_Check for mod updates" AutomationProperties.AutomationId="Menu.Mods.CheckForModUpdates"
-                          Command="{Binding ModsMenu.CheckForModUpdatesCommand}" ToolTip.Tip="{Binding ModsMenu.CheckForModUpdatesMarker.ToolTip, TargetNullValue='Coming in F18'}">
+                          Command="{Binding ModsMenu.CheckForModUpdatesCommand}" ToolTip.Tip="{Binding ModsMenu.CheckForModUpdatesMarker.ToolTip}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.CheckForModUpdatesMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.CheckForModUpdates.Warning" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="_Update all" AutomationProperties.AutomationId="Menu.Mods.UpdateAll"
-                          Command="{Binding ModsMenu.UpdateAllCommand}" ToolTip.Tip="{Binding ModsMenu.UpdateAllMarker.ToolTip, TargetNullValue='Coming in F18'}">
+                          Command="{Binding ModsMenu.UpdateAllCommand}" ToolTip.Tip="{Binding ModsMenu.UpdateAllMarker.ToolTip}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.UpdateAllMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.UpdateAll.Warning" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="_Sync all unknown" AutomationProperties.AutomationId="Menu.Mods.SyncAllUnknown"
-                          Command="{Binding ModsMenu.SyncAllUnknownCommand}" ToolTip.Tip="{Binding ModsMenu.SyncAllUnknownMarker.ToolTip, TargetNullValue='Coming in F18'}">
+                          Command="{Binding ModsMenu.SyncAllUnknownCommand}" ToolTip.Tip="{Binding ModsMenu.SyncAllUnknownMarker.ToolTip}">
                     <MenuItem.Icon>
                         <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.SyncAllUnknownMarker.HasWarning}"
                                    AutomationProperties.AutomationId="Menu.Mods.SyncAllUnknown.Warning" />

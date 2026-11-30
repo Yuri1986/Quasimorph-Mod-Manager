@@ -38,7 +38,7 @@ public class ForEveryOperation
 
         await Assert.That(closed).IsEquivalentTo(
         [
-            Operation.Install, Operation.DownloadQueue, Operation.Update, Operation.EnableDisable,
+            Operation.Install, Operation.DownloadQueue, Operation.Update, Operation.SyncUnknown, Operation.EnableDisable,
             Operation.Reorder, Operation.CleanUpModList, Operation.Remove,
         ]);
     }

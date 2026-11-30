@@ -17,8 +17,8 @@ public static class GitHubServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the release client and its answer cache, the asset selector, the downloader, the token store (which
-    /// replaces the settings' placeholder <see cref="IGitHubTokenStatus" />), the queue candidate resolver and the
-    /// queue runner.
+    /// replaces the settings' placeholder <see cref="IGitHubTokenStatus" />), the queue candidate resolver, the
+    /// release installer and the queue runner.
     /// </summary>
     public static IServiceCollection AddQmmGitHub(this IServiceCollection services)
     {
@@ -32,6 +32,7 @@ public static class GitHubServiceCollectionExtensions
         services.AddTransient<IGitHubAssetSelector, GitHubAssetSelector>();
         services.AddTransient<IGitHubDownloader, GitHubDownloader>();
         services.AddTransient<IGitHubQueueCandidateResolver, GitHubQueueCandidateResolver>();
+        services.AddTransient<IGitHubReleaseInstaller, GitHubReleaseInstaller>();
         services.AddTransient<IGitHubQueueRunner, GitHubQueueRunner>();
         return services;
     }

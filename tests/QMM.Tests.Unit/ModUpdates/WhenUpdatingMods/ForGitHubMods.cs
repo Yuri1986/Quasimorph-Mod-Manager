@@ -1,0 +1,68 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
+using NSubstitute;
+
+using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Models;
+using QMM.Core.Installation.Models;
+using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Services;
+using QMM.Core.Workshop.Abstractions;
+using QMM.Core.WorkshopApi.Abstractions;
+using QMM.Tests.Common.Library.Services;
+
+namespace QMM.Tests.Unit.ModUpdates.WhenUpdatingMods;
+
+public class ForGitHubMods
+{
+    private readonly LibraryFixture _fixture = new();
+    private readonly IGitHubReleaseInstaller _gitHub = Substitute.For<IGitHubReleaseInstaller>();
+    private readonly ModUpdater _updater;
+
+    public ForGitHubMods()
+    {
+        _updater = new ModUpdater(
+            Substitute.For<IWorkshopApiClient>(),
+            Substitute.For<IWorkshopItemsInstaller>(),
+            _gitHub,
+            NullLogger<ModUpdater>.Instance);
+        _gitHub.InstallAsync(Arg.Any<GitHubModSource>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(new GitHubInstallOutcome(InstallOutcomeStatus.Installed, ["Mod"], null, ["a warning"], "v2"));
+    }
+
+    private InstalledMod Mod(string folder, string repo, bool pinned = false) =>
+        _fixture.Mod(folder, folder, new GitHubModSource("owner", repo, "*.zip", "v1", null, false, pinned));
+
+    [Test]
+    public async Task EachRepository_IsInstalledOnce_WithItsRecordedSource()
+    {
+        var first = Mod("ModA", "Pack");
+
+        var result = await _updater.UpdateAsync([first, Mod("ModB", "Pack"), Mod("Other", "Other")]);
+
+        await Assert.That(result.Updated).IsEquivalentTo(["ModA, ModB", "Other"]);
+        await Assert.That(result.Warnings).IsEquivalentTo(["a warning", "a warning"]);
+        await _gitHub.Received(1).InstallAsync((GitHubModSource)first.Source, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await _gitHub.Received(2).InstallAsync(Arg.Any<GitHubModSource>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task APinnedMod_IsSkipped()
+    {
+        var result = await _updater.UpdateAsync([Mod("Pinned", "Pinned", pinned: true)]);
+
+        await Assert.That(result.Updated).IsEmpty();
+        await _gitHub.DidNotReceiveWithAnyArgs().InstallAsync(default!, default, default);
+    }
+
+    [Test]
+    public async Task AFailedRelease_IsReportedWithItsReason()
+    {
+        _gitHub.InstallAsync(Arg.Any<GitHubModSource>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(GitHubInstallOutcome.Failed("GitHub rate limit reached, try again after 14:05."));
+
+        var result = await _updater.UpdateAsync([Mod("ModA", "Repo")]);
+
+        await Assert.That(result.Failures.Single().Error).IsEqualTo("GitHub rate limit reached, try again after 14:05.");
+    }
+}

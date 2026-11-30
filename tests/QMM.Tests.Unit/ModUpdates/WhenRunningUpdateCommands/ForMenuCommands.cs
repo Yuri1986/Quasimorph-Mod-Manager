@@ -1,0 +1,139 @@
+using NSubstitute;
+
+using QMM.App.Dialogs.Models;
+using QMM.App.ModUpdates.Services;
+using QMM.App.Operations.Models;
+using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Models;
+using QMM.Core.Operations.Models;
+
+namespace QMM.Tests.Unit.ModUpdates.WhenRunningUpdateCommands;
+
+public class ForMenuCommands : WorkflowTestBase
+{
+    [Test]
+    public async Task AcceptanceTestEighteen_AFailedCheckFromTheMenu_ShowsAnErrorDialog()
+    {
+        CheckResult = Failed("Couldn't reach Steam: offline");
+
+        await Workflow.CheckAsync();
+
+        var dialog = Dialogs.Shown.Single();
+        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
+        await Assert.That(dialog.Title).IsEqualTo(ModUpdateWorkflow.CheckFailedTitle);
+        await Assert.That(dialog.Message).Contains("Couldn't reach Steam: offline");
+        await Assert.That(Notes.Notes).IsEmpty();
+    }
+
+    [Test]
+    public async Task NothingOutdated_SaysAllModsAreUpToDate()
+    {
+        await Workflow.CheckAsync();
+
+        await Assert.That(Dialogs.Shown.Single().Message).IsEqualTo(ModUpdateWorkflow.UpToDateMessage);
+        await Assert.That(Guard.Requests).IsEquivalentTo([Operation.CheckForModUpdates]);
+    }
+
+    [Test]
+    public async Task AcceptanceTestSixteen_TheMenuCheckShowsTheDialogAgain_AndUpdateSelectedUpdates()
+    {
+        var outdated = WorkshopMod(1000001, Baseline);
+        CheckResult = Found(Outdated(outdated));
+        Prompt.ChooseAsync(Arg.Any<IReadOnlyList<ModUpdateCandidate>>()).Returns(call => call.Arg<IReadOnlyList<ModUpdateCandidate>>());
+
+        await Workflow.CheckAsync();
+
+        await Updater.Received(1).UpdateAsync(
+            Arg.Is<IReadOnlyList<InstalledMod>>(mods => mods.Single() == outdated),
+            Arg.Any<IProgress<string>?>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ARefusedGuard_ChecksNothing()
+    {
+        Guard.Decision = GuardDecision.Refused;
+
+        await Workflow.CheckAsync();
+
+        await Checker.DidNotReceiveWithAnyArgs().CheckAsync(default!, default);
+    }
+
+    [Test]
+    public async Task UpdateAll_UpdatesEveryOutdatedMod_WithoutTheDialog()
+    {
+        var first = WorkshopMod(1000001, Baseline);
+        var second = WorkshopMod(1000002, Baseline);
+        CheckResult = Found(Outdated(first), Outdated(second));
+
+        await Workflow.UpdateAllAsync();
+
+        await Prompt.DidNotReceiveWithAnyArgs().ChooseAsync(default!);
+        await Assert.That(Guard.Requests).IsEquivalentTo([Operation.Update]);
+        await Updater.Received(1).UpdateAsync(
+            Arg.Is<IReadOnlyList<InstalledMod>>(mods => mods.Count == 2),
+            Arg.Any<IProgress<string>?>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AFailedUpdate_IsShownInAnErrorDialog()
+    {
+        Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(new ModUpdateResult([], [new ModUpdateFailure("Mod", "It was removed from the Workshop.")], [], []));
+
+        await Workflow.UpdateAsync([WorkshopMod(1000001, Baseline)]);
+
+        await Assert.That(Dialogs.Shown.Single().Kind).IsEqualTo(DialogKind.Error);
+        await Assert.That(Dialogs.Shown.Single().Message).Contains("It was removed from the Workshop.");
+        await Assert.That(RefreshCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task AcceptanceTestSeventeen_SyncAllUnknown_ReinstallsOnlyTheUnknownBaselines_AfterConfirming()
+    {
+        var unknown = WorkshopMod(1000001, null);
+        Loader.Snapshot = new LibrarySnapshot([unknown, WorkshopMod(1000002, Baseline), Fixture.Mod("MCM", "MCM")], null, []);
+        Dialogs.Answer(true);
+
+        await Workflow.SyncAllUnknownAsync();
+
+        await Assert.That(Guard.Requests).IsEquivalentTo([Operation.SyncUnknown]);
+        await Updater.Received(1).UpdateAsync(
+            Arg.Is<IReadOnlyList<InstalledMod>>(mods => mods.Single() == unknown),
+            Arg.Any<IProgress<string>?>(),
+            Arg.Any<CancellationToken>());
+        await Assert.That(RefreshCount).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task SyncAllUnknown_CancelledAtTheQuestion_ChangesNothing()
+    {
+        Loader.Snapshot = new LibrarySnapshot([WorkshopMod(1000001, null)], null, []);
+        Dialogs.Answer(false);
+
+        await Workflow.SyncAllUnknownAsync();
+
+        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default);
+    }
+
+    [Test]
+    public async Task SyncAllUnknown_WithNoUnknownBaseline_SaysSo()
+    {
+        Loader.Snapshot = new LibrarySnapshot([WorkshopMod(1000001, Baseline)], null, []);
+
+        await Workflow.SyncAllUnknownAsync();
+
+        await Assert.That(Dialogs.Shown.Single().Kind).IsEqualTo(DialogKind.Information);
+        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default);
+    }
+
+    [Test]
+    public async Task ARowsSync_UsesTheSyncUnknownGuard()
+    {
+        await Workflow.SyncAsync([WorkshopMod(1000001, null)]);
+
+        await Assert.That(Guard.Requests).IsEquivalentTo([Operation.SyncUnknown]);
+        await Updater.ReceivedWithAnyArgs(1).UpdateAsync(default!, default, default);
+    }
+}

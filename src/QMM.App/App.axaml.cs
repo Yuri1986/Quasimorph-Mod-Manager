@@ -9,9 +9,9 @@ using QMM.App.Library.ViewModels;
 using QMM.App.Logging.Abstractions;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Queue.ViewModels;
-using QMM.App.Setup.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Views;
+using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Models;
 using QMM.App.Startup.Services;
 using QMM.Core.Logging.Abstractions;
@@ -51,7 +51,7 @@ public partial class App(StartupOptions options) : Application
             }
             else
             {
-                window.Opened += async (_, _) => await services.GetRequiredService<IFirstRunCheck>().RunAsync();
+                window.Opened += async (_, _) => await services.GetRequiredService<IStartupSequence>().RunAsync();
             }
         }
 

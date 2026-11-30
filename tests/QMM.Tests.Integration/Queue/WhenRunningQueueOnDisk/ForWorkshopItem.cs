@@ -54,9 +54,11 @@ public class ForWorkshopItem : OnDiskInstallTestBase
         var runner = new DownloadQueueRunner(
             queue,
             api,
-            steamCmdClient,
-            new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
-            Pipeline.Installer,
+            new WorkshopItemsInstaller(
+                steamCmdClient,
+                new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
+                Pipeline.Installer,
+                NullLogger<WorkshopItemsInstaller>.Instance),
             NullLogger<DownloadQueueRunner>.Instance);
 
         var result = await runner.RunAsync();
