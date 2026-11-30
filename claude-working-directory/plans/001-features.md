@@ -62,7 +62,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | F14 | Library view and Problems panel | F07, F09, F10 | M | 1, 6 | ☑ |
 | F15 | Enable/disable, load order, auto-sort, load failures | F10, F14 | M | 2, 8, 9 | ☑ |
 | F16 | Archive and folder import | F10 | M | 21–24 | ☑ |
-| F17 | GitHub source | F13, F16 | L | 25–28 (install part) | ☐ |
+| F17 | GitHub source | F13, F16 | L | 25–28 (install part) | ◐ in review |
 | F18 | Mod updates and startup sequence | F13, F17 | L | 7, 16, 17, 18, 25, 28 | ☐ |
 | F19 | Workshop browser window | F13 | M | 12 (toolbar part), 13 | ◐ in review |
 | F20 | Workshop page script | F19 | L | 12 | ☐ |
@@ -86,7 +86,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | CI speed-ups after the repo goes public | F26 |
 | ~~Native macOS build of Quasimorph: unverified~~ | Closed: no native build, macOS dropped (ADR 0009) |
 | Game behaviour with a mod missing from `Order` | F10 writes `Order` itself; F27 observes and records it in the spec |
-| GitHub repo for acceptance test 25 | F17 proposes candidates; Jerzy picks |
+| ~~GitHub repo for acceptance test 25~~ | Closed: `NBKRedSpy/QM_SortToTabs` (Jerzy, 2026-11-29) |
 | "Required items" selector on Steam detail pages | F20 (inspect the live page, don't guess) |
 
 ---

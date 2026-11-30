@@ -4,6 +4,7 @@ using NSubstitute;
 
 using QMM.App.Queue.Services;
 using QMM.App.Queue.ViewModels;
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Operations.Services;
@@ -32,6 +33,7 @@ public abstract class AddToQueueWorkflowTestBase
             new ModInputClassifier(),
             Expander,
             Resolver,
+            GitHubResolver,
             Queue,
             Library,
             new OperationTracker(),
@@ -50,6 +52,8 @@ public abstract class AddToQueueWorkflowTestBase
     protected IWorkshopCollectionExpander Expander { get; } = Substitute.For<IWorkshopCollectionExpander>();
 
     protected IWorkshopQueueCandidateResolver Resolver { get; } = Substitute.For<IWorkshopQueueCandidateResolver>();
+
+    protected IGitHubQueueCandidateResolver GitHubResolver { get; } = Substitute.For<IGitHubQueueCandidateResolver>();
 
     protected FakeDownloadQueue Queue { get; } = new();
 

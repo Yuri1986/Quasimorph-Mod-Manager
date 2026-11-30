@@ -30,7 +30,6 @@ public class ForTypedText
         await Assert.That(_dialog.Rejections).IsEquivalentTo(
         [
             $"nope: {ModInputClassifier.UnknownReason}",
-            $"https://github.com/owner/repo: {ModInputClassifier.GitHubNotYetReason}",
         ]);
     }
 

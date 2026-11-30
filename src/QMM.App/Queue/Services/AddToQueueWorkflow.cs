@@ -9,6 +9,7 @@ using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Queue.ViewModels;
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Operations.Abstractions;
@@ -20,9 +21,10 @@ namespace QMM.App.Queue.Services;
 
 /// <summary>
 /// <see cref="IAddToQueueWorkflow" /> on the operation guard, <see cref="AddByIdViewModel" />,
-/// <see cref="IWorkshopCollectionExpander" />, <see cref="IWorkshopQueueCandidateResolver" /> and
-/// <see cref="IDownloadQueue" />. Collections are expanded first, with an "Add missing only" / "Add all" choice per
-/// collection, so only items reach the resolver and the queue.
+/// <see cref="IWorkshopCollectionExpander" />, <see cref="IWorkshopQueueCandidateResolver" />,
+/// <see cref="IGitHubQueueCandidateResolver" /> and <see cref="IDownloadQueue" />. Collections are expanded first, with
+/// an "Add missing only" / "Add all" choice per collection, so only items reach the resolver and the queue. GitHub
+/// repositories are resolved after the Workshop items.
 /// </summary>
 public sealed class AddToQueueWorkflow(
     IOperationGuard guard,
@@ -30,6 +32,7 @@ public sealed class AddToQueueWorkflow(
     IModInputClassifier classifier,
     IWorkshopCollectionExpander expander,
     IWorkshopQueueCandidateResolver resolver,
+    IGitHubQueueCandidateResolver gitHubResolver,
     IDownloadQueue queue,
     ILibraryLoader library,
     IOperationTracker tracker,
@@ -70,13 +73,16 @@ public sealed class AddToQueueWorkflow(
     /// <inheritdoc />
     public async Task<string?> AddAsync(CancellationToken cancellationToken = default)
     {
-        if (await guard.EnsureAsync(Operation.AddFromWorkshop, cancellationToken) != GuardDecision.Proceed)
+        var inputs = await dialogs.ShowDialogAsync(new AddByIdViewModel(classifier));
+        if (inputs is null || inputs.Count == 0)
         {
             return null;
         }
 
-        var inputs = await dialogs.ShowDialogAsync(new AddByIdViewModel(classifier));
-        return inputs is null || inputs.Count == 0 ? null : await AddInputsAsync(inputs, cancellationToken);
+        var operation = inputs.Any(input => input.Kind == ModInputKind.Workshop) ? Operation.AddFromWorkshop : Operation.AddFromGitHub;
+        return await guard.EnsureAsync(operation, cancellationToken) != GuardDecision.Proceed
+            ? null
+            : await AddInputsAsync(inputs, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -84,7 +90,7 @@ public sealed class AddToQueueWorkflow(
     {
         ArgumentNullException.ThrowIfNull(inputs);
         var rejected = inputs
-            .Where(input => input.Kind != ModInputKind.Workshop)
+            .Where(input => input.Kind == ModInputKind.Rejected)
             .Select(input => new RejectedInput(input.Text, input.Reason ?? string.Empty))
             .ToList();
         var ids = inputs.Where(input => input.Kind == ModInputKind.Workshop).Select(input => input.WorkshopId!.Value).ToList();
@@ -124,16 +130,7 @@ public sealed class AddToQueueWorkflow(
                 {
                     var candidates = await resolver.ResolveAsync(itemIds, cancellationToken);
                     rejected.AddRange(candidates.Rejected);
-                    var result = await queue.AddAsync(candidates.Entries, cancellationToken);
-                    if (result.Added.Count > 0)
-                    {
-                        notices.Add($"Added {result.Added.Count} to the queue: {Titles(result.Added)}.");
-                    }
-
-                    if (result.AlreadyQueued.Count > 0)
-                    {
-                        notices.Add($"Already queued: {Titles(result.AlreadyQueued)}.");
-                    }
+                    AddNotices(await queue.AddAsync(candidates.Entries, cancellationToken), notices);
 
                     if (candidates.Warning is not null)
                     {
@@ -146,6 +143,17 @@ public sealed class AddToQueueWorkflow(
                 {
                     notices.Add(expansion.Warning);
                 }
+            }
+        }
+
+        var repositories = inputs.Where(input => input.Kind == ModInputKind.GitHub).ToList();
+        if (repositories.Count > 0)
+        {
+            using (tracker.Begin($"Adding {repositories.Count} GitHub repositories to the download queue"))
+            {
+                var candidates = await gitHubResolver.ResolveAsync(repositories, cancellationToken);
+                rejected.AddRange(candidates.Rejected);
+                AddNotices(await queue.AddAsync(candidates.Entries, cancellationToken), notices);
             }
         }
 
@@ -163,6 +171,19 @@ public sealed class AddToQueueWorkflow(
         }
 
         return string.Join(" ", notices);
+    }
+
+    private static void AddNotices(QueueAddResult result, List<string> notices)
+    {
+        if (result.Added.Count > 0)
+        {
+            notices.Add($"Added {result.Added.Count} to the queue: {Titles(result.Added)}.");
+        }
+
+        if (result.AlreadyQueued.Count > 0)
+        {
+            notices.Add($"Already queued: {Titles(result.AlreadyQueued)}.");
+        }
     }
 
     private static string Titles(IReadOnlyList<QueueEntry> entries) =>

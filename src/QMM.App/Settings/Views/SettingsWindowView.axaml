@@ -48,8 +48,19 @@
                 <steamcmd:SteamCmdDownloadView DataContext="{Binding SteamCmdDownload}" />
                 <StackPanel Spacing="4" Margin="0,0,0,10" AutomationProperties.AutomationId="Setting.GitHubToken">
                     <TextBlock Text="GitHub token" FontWeight="SemiBold" />
-                    <TextBlock Margin="24,0,0,0" Text="{Binding GitHubTokenStatus}"
+                    <TextBlock Margin="24,0,0,0" Text="{Binding GitHubToken.Status}"
                                AutomationProperties.AutomationId="Setting.GitHubToken.Status" />
+                    <TextBlock Margin="24,0,0,0" Opacity="0.8" TextWrapping="Wrap"
+                               Text="Optional: a fine-grained token with no permissions raises GitHub's rate limit. It is stored protected, never in settings.json, and applies at once." />
+                    <StackPanel Margin="24,0,0,0" Orientation="Horizontal" Spacing="6">
+                        <TextBox Width="280" PasswordChar="•" Text="{Binding GitHubToken.NewToken}"
+                                 PlaceholderText="Paste a new token"
+                                 AutomationProperties.AutomationId="Setting.GitHubToken.NewToken" />
+                        <Button Content="Set token" Command="{Binding GitHubToken.SetCommand}"
+                                AutomationProperties.AutomationId="Setting.GitHubToken.Set" />
+                        <Button Content="Clear token" Command="{Binding GitHubToken.ClearCommand}"
+                                AutomationProperties.AutomationId="Setting.GitHubToken.Clear" />
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

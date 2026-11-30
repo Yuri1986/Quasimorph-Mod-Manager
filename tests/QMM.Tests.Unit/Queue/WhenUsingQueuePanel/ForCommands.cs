@@ -100,7 +100,7 @@ public class ForCommands
         await panel.DownloadCommand.ExecuteAsync(null);
 
         await Assert.That(_builder.DownloadQueue.RunCalls).IsEqualTo(1);
-        await Assert.That(panel.Notice).IsEqualTo("The queue has no Workshop mods to download.");
+        await Assert.That(panel.Notice).IsEqualTo("The queue has nothing to download.");
     }
 
     [Test]
@@ -152,6 +152,39 @@ public class ForCommands
         panel.OpenPageCommand.Execute(panel.Entries.Single());
 
         await Assert.That(_builder.Browser.Items).IsEquivalentTo([3348894966UL]);
+    }
+
+    [Test]
+    public async Task OpenPage_OpensAGitHubEntrysReleasePage_InTheSystemBrowser()
+    {
+        _builder.Queue.With(
+            new QueueEntry(new GitHubModSource("o", "r", "Mod-*.zip", "v1.0", null, false), "r", null, FakeClock.DefaultStart),
+            new QueueEntry(new GitHubModSource("o", "p", "Mod-*.zip", "release/2", null, false, Pinned: true), "p", null, FakeClock.DefaultStart));
+        var panel = await LoadedPanel();
+
+        await panel.Entries[0].OpenPageCommand.ExecuteAsync(panel.Entries[0]);
+        await panel.Entries[1].OpenPageCommand.ExecuteAsync(panel.Entries[1]);
+
+        await Assert.That(_builder.Shell.Opened).IsEquivalentTo(
+            ["https://github.com/o/r/releases", "https://github.com/o/p/releases/tag/release/2"]);
+        await Assert.That(_builder.Browser.Items).IsEmpty();
+    }
+
+    [Test]
+    public async Task AGitHubRow_ShowsOwnerRepoTagAndAsset_WithTheGitHubIcon()
+    {
+        _builder.Queue.With(new QueueEntry(
+            new GitHubModSource("NBKRedSpy", "QM_SortToTabs", "QM_SortToTabs.zip", "v1.5.2", null, false, Pinned: true),
+            "QM_SortToTabs",
+            null,
+            FakeClock.DefaultStart,
+            AssetName: "QM_SortToTabs.zip"));
+        var panel = await LoadedPanel();
+
+        var row = panel.Entries.Single();
+        await Assert.That(row.IsGitHub).IsTrue();
+        await Assert.That(row.IdText).IsEqualTo("NBKRedSpy/QM_SortToTabs · v1.5.2 (pinned) · QM_SortToTabs.zip");
+        await Assert.That(row.AutomationId).IsEqualTo("Queue.Entry.NBKRedSpy/QM_SortToTabs");
     }
 
     [Test]
