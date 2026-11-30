@@ -54,7 +54,19 @@ jobs:
 
       - name: Script tests
         if: runner.os == 'Linux'
-        run: scripts/tests/collect-heroic-info.test.sh
+        run: |
+          scripts/tests/collect-heroic-info.test.sh
+          scripts/tests/check-workshop-script-version.test.sh
+
+      # An <AppData>/workshop.js copy replaces the bundled script only when its version is higher (spec "In-page
+      # badges"), so a pull request that changes the script must raise the version on its first line.
+      - name: Workshop script version check
+        if: runner.os == 'Linux' && github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          scripts/check-workshop-script-version.sh "$BASE_SHA"
 
       # The same packages the Docker image adds: Xvfb for the smoke tests (a real window), WebKitGTK for the Linux
       # web view, lib32gcc-s1 for SteamCMD, and the X11/font libraries Avalonia needs.
