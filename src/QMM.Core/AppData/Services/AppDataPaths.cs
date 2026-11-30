@@ -48,4 +48,7 @@ public sealed class AppDataPaths : IAppDataPaths
 
     /// <inheritdoc />
     public string SteamCmdFolder => Path.Combine(Root, "steamcmd");
+
+    /// <inheritdoc />
+    public string WorkshopScriptFile => Path.Combine(Root, "workshop.js");
 }

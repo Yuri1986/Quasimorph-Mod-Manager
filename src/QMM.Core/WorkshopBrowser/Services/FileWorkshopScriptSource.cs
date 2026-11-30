@@ -1,22 +1,103 @@
 using System.IO.Abstractions;
 
+using Microsoft.Extensions.Logging;
+
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.WorkshopBrowser.Abstractions;
 using QMM.Core.WorkshopBrowser.Models;
 
 namespace QMM.Core.WorkshopBrowser.Services;
 
 /// <summary>
-/// <see cref="IWorkshopScriptSource" /> that reads the file at <see cref="WorkshopScriptLocation" /> each time, so an
-/// edited script takes effect on the next page without restarting QMM.
+/// <see cref="IWorkshopScriptSource" /> that reads the bundled script at <see cref="WorkshopScriptLocation" /> and the
+/// copy at <see cref="IAppDataPaths.WorkshopScriptFile" /> each time, so an edited script takes effect on the next page
+/// without restarting QMM. The copy wins only when its version line (<see cref="IWorkshopScriptVersionReader" />) is
+/// higher than the bundled script's, so a stale copy never masks a fix that ships in a release. Which file is used,
+/// and why a copy is ignored, is logged once per change. Register it as a singleton: it remembers what it last logged.
 /// </summary>
-public sealed class FileWorkshopScriptSource(IFileSystem fileSystem, WorkshopScriptLocation location) : IWorkshopScriptSource
+public sealed class FileWorkshopScriptSource(
+    IFileSystem fileSystem,
+    WorkshopScriptLocation location,
+    IAppDataPaths paths,
+    IWorkshopScriptVersionReader versions,
+    ILogger<FileWorkshopScriptSource> logger) : IWorkshopScriptSource
 {
+    private readonly IFileSystem _fileSystem = fileSystem;
+    private readonly WorkshopScriptLocation _location = location;
+    private readonly IAppDataPaths _paths = paths;
+    private readonly IWorkshopScriptVersionReader _versions = versions;
+    private readonly ILogger<FileWorkshopScriptSource> _logger = logger;
+    private string? _lastLogged;
+
     /// <inheritdoc />
     public async Task<string?> ReadAsync(CancellationToken cancellationToken = default)
     {
+        var bundledPath = _location.Path;
+        var bundled = await TryReadAsync(bundledPath, cancellationToken);
+        var copyPath = _paths.WorkshopScriptFile;
+        var copy = await TryReadAsync(copyPath, cancellationToken);
+        var bundledVersion = bundled is null ? null : _versions.ReadVersion(bundled);
+        if (copy is null)
+        {
+            if (bundled is not null && ShouldLog($"bundled:{bundledVersion}") && _logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Using the bundled Workshop page script {ScriptPath} (version {Version})", bundledPath, bundledVersion);
+            }
+
+            return bundled;
+        }
+
+        var copyVersion = _versions.ReadVersion(copy);
+        if (copyVersion is null)
+        {
+            if (ShouldLog($"unversioned:{bundledVersion}"))
+            {
+                _logger.LogWarning(
+                    "Ignored the Workshop page script {CopyPath}: its first line isn't \"// qmm-workshop-script: <version>\"; using {ScriptPath} (version {Version})",
+                    copyPath,
+                    bundledPath,
+                    bundledVersion);
+            }
+
+            return bundled;
+        }
+
+        // A bundled script without a version line counts as older than any versioned copy.
+        if (bundled is not null && bundledVersion >= copyVersion)
+        {
+            if (ShouldLog($"older:{copyVersion}:{bundledVersion}"))
+            {
+                _logger.LogWarning(
+                    "Ignored the Workshop page script {CopyPath} (version {CopyVersion}): it isn't newer than {ScriptPath} (version {Version})",
+                    copyPath,
+                    copyVersion,
+                    bundledPath,
+                    bundledVersion);
+            }
+
+            return bundled;
+        }
+
+        if (ShouldLog($"copy:{copyVersion}:{bundledVersion}") && _logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Using the Workshop page script {CopyPath} (version {CopyVersion}) instead of {ScriptPath} (version {Version})",
+                copyPath,
+                copyVersion,
+                bundledPath,
+                bundledVersion);
+        }
+
+        return copy;
+    }
+
+    private bool ShouldLog(string choice) => Interlocked.Exchange(ref _lastLogged, choice) != choice;
+
+    private async Task<string?> TryReadAsync(string path, CancellationToken cancellationToken)
+    {
         try
         {
-            var script = await fileSystem.File.ReadAllTextAsync(location.Path, cancellationToken);
+            var script = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken);
             return string.IsNullOrWhiteSpace(script) ? null : script;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

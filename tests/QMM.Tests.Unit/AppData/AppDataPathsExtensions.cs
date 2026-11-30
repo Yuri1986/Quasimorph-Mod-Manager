@@ -14,5 +14,6 @@ public static class AppDataPathsExtensions
     [
         paths.SettingsFile, paths.StateFile, paths.QueueFile, paths.LogsFolder, paths.StagingFolder,
         paths.TrashFolder, paths.UpdateFolder, paths.WebViewFolder, paths.SteamCmdFolder,
+        paths.WorkshopScriptFile,
     ];
 }

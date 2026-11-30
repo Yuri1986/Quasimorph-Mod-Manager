@@ -103,14 +103,23 @@ jobs:
   # CLAUDE.md "UI testing" layer 3: the Workshop script's assertions against the real Steam pages. A scheduled failure
   # opens one issue (or comments on the open one), so a Steam markup change is noticed before users report missing
   # badges. The log also prints the markup the script depends on (WhenRefreshingFixtures), to compare the fixtures.
+  # When Steam rate-limits the runner, the detail page check skips instead of failing; three scheduled skips in a row
+  # open a separate issue (issue 20), so a throttled runner can't hide a markup change week after week. The streak is
+  # read from earlier runs' step results through the Actions API, so it needs no cache, variable or extra token.
   steam-markup-check:
     name: Weekly Steam markup check
     if: github.event.schedule == '0 4 * * 1' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","steam-markup-check"]'), inputs.job))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      actions: read
       contents: read
       issues: write
+    env:
+      MARKUP_JOB: Weekly Steam markup check
+      SKIP_STEP: Rate limited (detail page check skipped)
+      SKIP_ISSUE_TITLE: "Steam markup check skipped 3 weeks in a row: Steam rate-limits the runner"
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -144,7 +153,6 @@ jobs:
         if: failure() && steps.markup.outcome == 'failure' && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Steam Workshop markup changed: the page script's checks failed"
           body="The weekly Steam markup check failed: $RUN_URL
@@ -155,4 +163,67 @@ jobs:
             gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Failed again: $RUN_URL"
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
+
+      # The detail page test skips (TRX outcome NotExecuted) when Steam keeps answering "too many requests".
+      - name: Check for a rate-limit skip
+        id: skip
+        if: always() && steps.markup.outcome == 'success'
+        shell: python3 {0}
+        run: |
+          import glob, os, xml.etree.ElementTree as ET
+          skipped = any(
+              result.get("outcome") == "NotExecuted"
+              for path in glob.glob("TestResults/**/*.trx", recursive=True)
+              for result in ET.parse(path).iter()
+              if result.tag.endswith("UnitTestResult")
+              and "ADetailPage_HidesSubscribe_AndReportsItsRequiredItems" in result.get("testName", ""))
+          print(f"Detail page check skipped: {skipped}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"skipped={'true' if skipped else 'false'}\n")
+
+      # Later runs count the streak from this step's result, so keep its name in SKIP_STEP.
+      - name: Rate limited (detail page check skipped)
+        if: steps.skip.outputs.skipped == 'true'
+        run: echo "::warning::Steam answered the detail page with its 'too many requests' page every time; the check was skipped."
+
+      # Scheduled runs only. Counts this skip plus the skips of the previous scheduled runs of this job, newest first,
+      # until one ran without skipping. Runs where the job didn't run (the nightly schedule) don't count; a failed or older run (without
+      # the skip step) ends the streak.
+      - name: Open an issue after 3 skips in a row
+        if: steps.skip.outputs.skipped == 'true' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$SKIP_ISSUE_TITLE\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Skipped again: $RUN_URL"
+            exit 0
+          fi
+          streak=1
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=schedule&status=completed&per_page=40" \
+                         --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id"); do
+            step=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+              --jq ".jobs[] | select(.name == env.MARKUP_JOB and (.conclusion == \"success\" or .conclusion == \"failure\")) | ([.steps[] | select(.name == env.SKIP_STEP) | .conclusion][0] // \"none\")")
+            [ -z "$step" ] && continue
+            [ "$step" != "success" ] && break
+            streak=$((streak + 1))
+            [ "$streak" -ge 3 ] && break
+          done
+          echo "Scheduled skips in a row: $streak"
+          if [ "$streak" -ge 3 ]; then
+            body="The weekly Steam markup check skipped its detail page test 3 times in a row, because Steam answered with its \"too many requests\" page every time. The latest run: $RUN_URL
+
+          While the runner stays throttled, a Steam markup change to the detail page (Subscribe button, Required items) goes unnoticed. Run the job by hand (Actions, Nightly, Run workflow, job steam-markup-check) or check the page in the app. This issue closes itself after the next scheduled run that isn't rate limited."
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$SKIP_ISSUE_TITLE" --body "$body"
+          fi
+
+      - name: Close the skip issue
+        if: steps.skip.outputs.skipped == 'false' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$SKIP_ISSUE_TITLE\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "The check ran without a rate limit: $RUN_URL"
           fi

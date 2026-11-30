@@ -13,9 +13,9 @@ public static class WorkshopBrowserServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IWorkshopPageClassifier" />, <see cref="IWorkshopNavigationPolicy" /> and
-    /// <see cref="IWorkshopPageMessageParser" />, <see cref="IWorkshopPageStateScript" /> and
-    /// <see cref="IWorkshopScriptSource" />. The script source needs a <c>WorkshopScriptLocation</c>, which the app
-    /// registers.
+    /// <see cref="IWorkshopPageMessageParser" />, <see cref="IWorkshopPageStateScript" />,
+    /// <see cref="IWorkshopScriptVersionReader" /> and <see cref="IWorkshopScriptSource" />. The script source needs a
+    /// <c>WorkshopScriptLocation</c>, which the app registers, and <c>AddQmmAppData</c>.
     /// </summary>
     public static IServiceCollection AddQmmWorkshopBrowser(this IServiceCollection services)
     {
@@ -24,8 +24,10 @@ public static class WorkshopBrowserServiceCollectionExtensions
         services.AddTransient<IWorkshopNavigationPolicy, WorkshopNavigationPolicy>();
         services.AddTransient<IWorkshopPageMessageParser, WorkshopPageMessageParser>();
         services.AddTransient<IWorkshopPageStateScript, WorkshopPageStateScript>();
-        // Transient: it reads the file on each call, so an edited script is used without a restart.
-        services.AddTransient<IWorkshopScriptSource, FileWorkshopScriptSource>();
+        services.AddTransient<IWorkshopScriptVersionReader, WorkshopScriptVersionReader>();
+        // Singleton: it remembers which script it last logged. It still reads the files on each call, so an edited
+        // script is used without a restart.
+        services.AddSingleton<IWorkshopScriptSource, FileWorkshopScriptSource>();
         return services;
     }
 }
