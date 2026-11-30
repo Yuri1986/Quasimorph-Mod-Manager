@@ -15,6 +15,7 @@ services:
       - nuget-cache:/root/.nuget/packages
     environment:
       QMM_CHROMIUM_EXECUTABLE: ${QMM_CHROMIUM_EXECUTABLE:-}
+      QMM_SKIP_WEBKIT: ${QMM_SKIP_WEBKIT:-}
     command:
       - bash
       - -euo

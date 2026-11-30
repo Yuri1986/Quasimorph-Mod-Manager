@@ -32,12 +32,12 @@ public class ShouldListEveryMod(HeadlessSession session)
             window.UpdateLayout();
 
             var result = window.GetVisualDescendants()
-                .OfType<Grid>()
-                .Select(grid => (Id: AutomationProperties.GetAutomationId(grid), Grid: grid))
+                .OfType<ListBoxItem>()
+                .Select(row => (Id: AutomationProperties.GetAutomationId(row), Row: row))
                 .Where(item => item.Id?.StartsWith("Library.Mod.", StringComparison.Ordinal) == true)
                 .ToDictionary(
                     item => item.Id!,
-                    item => item.Grid.GetVisualDescendants()
+                    item => item.Row.GetVisualDescendants()
                         .OfType<TextBlock>()
                         .Where(text => text.Classes.Contains("cell") && text.IsVisible)
                         .Select(text => text.Text ?? string.Empty)

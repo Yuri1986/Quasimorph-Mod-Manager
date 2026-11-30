@@ -1,0 +1,242 @@
+using System.Diagnostics;
+
+using OpenQA.Selenium;
+using OpenQA.Selenium.Appium;
+using OpenQA.Selenium.Appium.Windows;
+using OpenQA.Selenium.Interactions;
+
+using QMM.Tests.E2E.Support.Models;
+
+namespace QMM.Tests.E2E.Support.Services;
+
+/// <summary>
+/// One published QMM started through Appium with its own <c>--app-data</c> folder (ADR 0005), and the steps the flows
+/// take on it: find by <c>AutomationId</c>, click, type, press keys, and wait for a condition. Waits poll instead of
+/// using the driver's implicit wait, so a missing element fails with a message that names it and any dialog QMM shows.
+/// Disposing ends the session and kills what QMM left running.
+/// </summary>
+public sealed class QmmSession : IDisposable
+{
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
+
+    private readonly WindowsDriver _driver;
+
+    public QmmSession(E2ESettings settings, string appDataFolder)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var processName = Path.GetFileNameWithoutExtension(settings.AppPath);
+        var runningBefore = ProcessIdsOf(processName);
+        var options = new AppiumOptions
+        {
+            PlatformName = "Windows",
+            AutomationName = settings.AutomationName,
+            App = settings.AppPath,
+        };
+        options.AddAdditionalAppiumOption("appArguments", $"--app-data \"{appDataFolder}\"");
+
+        _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
+        _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+        ProcessIds = [.. ProcessIdsOf(processName).Except(runningBefore)];
+    }
+
+    /// <summary>
+    /// The QMM processes this session started.
+    /// </summary>
+    public IReadOnlyList<int> ProcessIds { get; }
+
+    /// <summary>
+    /// Waits for the element with <paramref name="automationId" /> in any of QMM's windows.
+    /// </summary>
+    /// <exception cref="TimeoutException">When it doesn't appear in time.</exception>
+    public async Task<AppiumElement> FindAsync(string automationId, TimeSpan? timeout = null)
+    {
+        AppiumElement? found = null;
+        await WaitUntilAsync(() => (found = TryFind(automationId)) is not null, $"{automationId} to appear", timeout);
+        return found!;
+    }
+
+    /// <summary>
+    /// The element with <paramref name="automationId" />, or <see langword="null" /> when no window shows it now.
+    /// </summary>
+    public AppiumElement? TryFind(string automationId)
+    {
+        var inCurrentWindow = FindHere(automationId);
+        if (inCurrentWindow is not null)
+        {
+            return inCurrentWindow;
+        }
+
+        // Owned windows (dialogs, the Workshop browser) are normally found from the main window; switch to each
+        // top-level window in case one isn't.
+        try
+        {
+            var current = _driver.CurrentWindowHandle;
+            foreach (var handle in _driver.WindowHandles.Where(handle => handle != current))
+            {
+                _driver.SwitchTo().Window(handle);
+                if (FindHere(automationId) is { } inOtherWindow)
+                {
+                    return inOtherWindow;
+                }
+            }
+        }
+        catch (WebDriverException)
+        {
+            // A window closed while switching; the next poll tries again.
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Waits for the element and clicks it.
+    /// </summary>
+    public async Task ClickAsync(string automationId, TimeSpan? timeout = null) =>
+        (await FindAsync(automationId, timeout)).Click();
+
+    /// <summary>
+    /// Clicks the element <paramref name="fromLeft" /> pixels from its left edge, on its vertical centre, for example
+    /// to select a library row without hitting its check box.
+    /// </summary>
+    public async Task ClickNearLeftEdgeAsync(string automationId, int fromLeft)
+    {
+        var element = await FindAsync(automationId);
+        new Actions(_driver)
+            .MoveToElement(element, (-element.Size.Width / 2) + fromLeft, 0)
+            .Click()
+            .Perform();
+    }
+
+    /// <summary>
+    /// Replaces the text of a text box.
+    /// </summary>
+    public async Task TypeAsync(string automationId, string text)
+    {
+        var element = await FindAsync(automationId);
+        element.Click();
+        element.Clear();
+        element.SendKeys(text);
+    }
+
+    /// <summary>
+    /// Presses keys on whatever has the keyboard focus, for example <see cref="Keys.Enter" />.
+    /// </summary>
+    public void PressKeys(string keys) => new Actions(_driver).SendKeys(keys).Perform();
+
+    /// <summary>
+    /// Waits for <paramref name="condition" />. A timeout names <paramref name="description" /> and the message of any
+    /// dialog QMM shows, which usually says what went wrong.
+    /// </summary>
+    /// <exception cref="TimeoutException">When the condition isn't met in time.</exception>
+    public async Task WaitUntilAsync(Func<bool> condition, string description, TimeSpan? timeout = null)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+
+        var stopwatch = Stopwatch.StartNew();
+        var limit = timeout ?? DefaultTimeout;
+        while (!condition())
+        {
+            if (stopwatch.Elapsed > limit)
+            {
+                var dialog = OpenDialogMessage();
+                throw new TimeoutException(
+                    $"Waited {limit.TotalSeconds:0} s for {description}."
+                        + (dialog is null ? string.Empty : $" QMM shows a dialog: \"{dialog}\""));
+            }
+
+            await Task.Delay(PollInterval);
+        }
+    }
+
+    /// <summary>
+    /// The text of the message dialog QMM shows now, or <see langword="null" /> when none is open.
+    /// </summary>
+    public string? OpenDialogMessage()
+    {
+        try
+        {
+            return FindHere("Dialog.Message")?.Text;
+        }
+        catch (WebDriverException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Waits for every QMM process this session started to exit.
+    /// </summary>
+    /// <returns><see langword="false" /> when one is still running after <paramref name="timeout" />.</returns>
+    public async Task<bool> WaitForExitAsync(TimeSpan timeout)
+    {
+        using var cancellation = new CancellationTokenSource(timeout);
+        try
+        {
+            foreach (var id in ProcessIds)
+            {
+                using var process = TryGetProcess(id);
+                if (process is not null)
+                {
+                    await process.WaitForExitAsync(cancellation.Token);
+                }
+            }
+
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            _driver.Quit();
+        }
+        catch (WebDriverException)
+        {
+            // The app may already have gone, so ending the session can report that its window is missing.
+        }
+
+        foreach (var id in ProcessIds)
+        {
+            using var process = TryGetProcess(id);
+            if (process is { HasExited: false })
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(TimeSpan.FromSeconds(10));
+            }
+        }
+    }
+
+    private static List<int> ProcessIdsOf(string processName) =>
+        [.. Process.GetProcessesByName(processName).Select(process => process.Id)];
+
+    private static Process? TryGetProcess(int id)
+    {
+        try
+        {
+            return Process.GetProcessById(id);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private AppiumElement? FindHere(string automationId)
+    {
+        try
+        {
+            return _driver.FindElements(MobileBy.AccessibilityId(automationId)).FirstOrDefault();
+        }
+        catch (WebDriverException)
+        {
+            return null;
+        }
+    }
+}

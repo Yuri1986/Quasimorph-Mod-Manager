@@ -66,7 +66,7 @@ public class ShouldWriteFromTheList(HeadlessSession session)
         var (order, shown) = await session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
-            var target = library.CentreOf(library.Find<Grid>($"Library.Mod.{Backpack}"));
+            var target = library.CentreOf(library.Find<ListBoxItem>($"Library.Mod.{Backpack}"));
             var data = new DataTransfer();
             data.Add(DataTransferItem.Create(LibraryView.ModFolderFormat, "ShowHunger"));
             library.Window.DragDrop(target, RawDragEventType.DragEnter, data, DragDropEffects.Move, RawInputModifiers.None);

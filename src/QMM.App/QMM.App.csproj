@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\QMM.ico" />
+    <!-- The Workshop page script stays an editable file next to the executable (spec "In-page badges"). -->
+    <Content Include="Assets\workshop.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

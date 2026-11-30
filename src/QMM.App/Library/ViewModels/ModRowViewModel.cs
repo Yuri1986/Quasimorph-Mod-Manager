@@ -29,6 +29,7 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
         MoveDownCommand = new AsyncRelayCommand(() => actions.MoveDownAsync(this));
         UpdateCommand = new AsyncRelayCommand(() => actions.UpdateAsync(this), () => CanUpdate);
         SyncCommand = new AsyncRelayCommand(() => actions.SyncAsync(this), () => CanSync);
+        RemoveCommand = new AsyncRelayCommand(() => actions.RemoveAsync(this));
     }
 
     /// <summary>
@@ -167,6 +168,11 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
     /// Reinstalls the mod so it gets a baseline (guarded); available while <see cref="CanSync" />.
     /// </summary>
     public IAsyncRelayCommand SyncCommand { get; }
+
+    /// <summary>
+    /// Sends the mod's folder to the trash and takes it out of the load order (guarded and confirmed).
+    /// </summary>
+    public IAsyncRelayCommand RemoveCommand { get; }
 
     /// <summary>
     /// Shows the mod's state in the game's load order.

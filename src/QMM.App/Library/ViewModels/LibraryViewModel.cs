@@ -239,6 +239,18 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     /// <inheritdoc />
     public Task MoveDownAsync(ModRowViewModel row) => MoveNextToNeighbourAsync(row, 1);
 
+    /// <inheritdoc />
+    public async Task RemoveAsync(ModRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        // The removal workflow guards, confirms and reports; a removed folder needs a fresh scan.
+        if (await _removal.RemoveAsync(row.Mod))
+        {
+            await ScanAsync(CancellationToken.None);
+        }
+    }
+
     /// <summary>
     /// Releases the rows' thumbnails and stops listening to update checks and refresh requests.
     /// </summary>
