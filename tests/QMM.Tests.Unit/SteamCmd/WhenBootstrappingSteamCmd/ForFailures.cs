@@ -77,6 +77,42 @@ public sealed class ForFailures : BootstrapTestBase
     }
 
     [Test]
+    public async Task ADownloadShorterThanItsContentLengthFails()
+    {
+        var archive = SteamCmdLikeArchive();
+        Http = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(archive[..10]) { Headers = { ContentLength = archive.Length } },
+        });
+
+        var result = await BootstrapAsync();
+
+        await Assert.That(result.Problem!.Message)
+            .IsEqualTo($"SteamCMD couldn't be downloaded: the download ended after 10 of {archive.Length} bytes");
+        await Assert.That(Runner.Requests).IsEmpty();
+        await Assert.That(FileSystem.Directory.GetFiles(Folder)).IsEmpty();
+    }
+
+    [Test]
+    public async Task ADamagedDownloadLeavesAnInstalledSteamCmdAlone()
+    {
+        var steamCmd = FileSystem.Path.Combine(Folder, "steamcmd.sh");
+        FileSystem.Directory.CreateDirectory(Folder);
+        FileSystem.File.WriteAllText(steamCmd, "working");
+        var whole = new TestArchiveBuilder()
+            .File("steamcmd.sh", "#!/bin/bash", executable: true)
+            .File("linux32/steamcmd", new string('x', 20000), executable: true)
+            .ToTarGz();
+        ServeArchive(whole[..(whole.Length / 2)]);
+
+        var result = await BootstrapAsync();
+
+        await Assert.That(result.Problem!.Message).StartsWith("The SteamCMD archive is damaged");
+        await Assert.That(FileSystem.File.ReadAllText(steamCmd)).IsEqualTo("working");
+        await Assert.That(FileSystem.Directory.Exists(FileSystem.Path.Combine(Folder, "linux32"))).IsFalse();
+    }
+
+    [Test]
     public async Task ARelativeFolderIsRefused()
     {
         var result = await BootstrapAsync("steamcmd");

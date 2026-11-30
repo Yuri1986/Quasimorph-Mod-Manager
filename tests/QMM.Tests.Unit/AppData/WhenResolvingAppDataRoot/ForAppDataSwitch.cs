@@ -47,6 +47,7 @@ public class ForAppDataSwitch
             Path.Combine(overrideRoot, "update"),
             Path.Combine(overrideRoot, "webview"),
             Path.Combine(overrideRoot, "steamcmd"),
+            Path.Combine(overrideRoot, "workshop.js"),
         ]);
     }
 

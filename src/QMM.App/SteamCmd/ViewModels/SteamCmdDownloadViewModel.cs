@@ -11,17 +11,20 @@ using QMM.Core.SteamCmd.Models;
 namespace QMM.App.SteamCmd.ViewModels;
 
 /// <summary>
-/// "Download SteamCMD" in the first-run wizard and the Settings window: installs SteamCMD into the folder in the
-/// form's SteamCMD box (or the default <c>&lt;AppData&gt;/steamcmd</c> when the box is empty), with progress,
-/// cancellation and the problem in words when it fails.
+/// "Download SteamCMD" and "Check SteamCMD" in the first-run wizard and the Settings window. Download installs (or
+/// reinstalls over) SteamCMD in the folder in the form's SteamCMD box, or the default <c>&lt;AppData&gt;/steamcmd</c>
+/// when the box is empty; Check starts the SteamCMD already there to prove it runs. Both show progress, can be
+/// cancelled and give the problem in words when they fail.
 /// </summary>
 public sealed partial class SteamCmdDownloadViewModel : ObservableObject
 {
     private readonly ISteamCmdBootstrapper _bootstrapper;
+    private readonly ISteamCmdHealthChecker _healthChecker;
     private readonly IAppDataPaths _paths;
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<SteamCmdDownloadViewModel> _logger;
     private readonly AsyncRelayCommand _downloadCommand;
+    private readonly AsyncRelayCommand _checkCommand;
     private readonly RelayCommand _cancelCommand;
     private Func<string> _folderSource = () => string.Empty;
     private CancellationTokenSource? _cancellation;
@@ -32,20 +35,24 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
     /// </summary>
     public SteamCmdDownloadViewModel(
         ISteamCmdBootstrapper bootstrapper,
+        ISteamCmdHealthChecker healthChecker,
         IAppDataPaths paths,
         IUiDispatcher dispatcher,
         ILogger<SteamCmdDownloadViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(bootstrapper);
+        ArgumentNullException.ThrowIfNull(healthChecker);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(logger);
 
         _bootstrapper = bootstrapper;
+        _healthChecker = healthChecker;
         _paths = paths;
         _dispatcher = dispatcher;
         _logger = logger;
         _downloadCommand = new AsyncRelayCommand(DownloadAsync, () => !IsRunning);
+        _checkCommand = new AsyncRelayCommand(CheckAsync, () => !IsRunning);
         _cancelCommand = new RelayCommand(() => _cancellation?.Cancel(), () => IsRunning);
     }
 
@@ -60,12 +67,17 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
     public IAsyncRelayCommand DownloadCommand => _downloadCommand;
 
     /// <summary>
-    /// Stops a running download.
+    /// "Check SteamCMD": starts the SteamCMD in the folder to see that it runs.
+    /// </summary>
+    public IAsyncRelayCommand CheckCommand => _checkCommand;
+
+    /// <summary>
+    /// Stops a running download or check.
     /// </summary>
     public IRelayCommand CancelCommand => _cancelCommand;
 
     /// <summary>
-    /// Whether a download is running.
+    /// Whether a download or check is running.
     /// </summary>
     public bool IsRunning
     {
@@ -75,6 +87,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
             if (SetProperty(ref field, value))
             {
                 _downloadCommand.NotifyCanExecuteChanged();
+                _checkCommand.NotifyCanExecuteChanged();
                 _cancelCommand.NotifyCanExecuteChanged();
             }
         }
@@ -93,7 +106,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
     public partial bool IsProgressIndeterminate { get; private set; }
 
     /// <summary>
-    /// What is happening, what happened, or why it failed; <see langword="null" /> before the first download.
+    /// What is happening, what happened, or why it failed; <see langword="null" /> before the first download or check.
     /// </summary>
     public string? Status
     {
@@ -113,7 +126,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
     public bool HasStatus => Status is not null;
 
     /// <summary>
-    /// Whether the last download failed.
+    /// Whether the last download or check failed.
     /// </summary>
     [ObservableProperty]
     public partial bool HasFailed { get; private set; }
@@ -130,8 +143,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
 
     private async Task DownloadAsync()
     {
-        var text = _folderSource().Trim();
-        var folder = text.Length > 0 ? text : _paths.SteamCmdFolder;
+        var folder = CurrentFolder();
         var run = ++_run;
         using var cancellation = new CancellationTokenSource();
         _cancellation = cancellation;
@@ -169,11 +181,55 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
         }
     }
 
+    private async Task CheckAsync()
+    {
+        var folder = CurrentFolder();
+        ++_run;
+        using var cancellation = new CancellationTokenSource();
+        _cancellation = cancellation;
+        IsRunning = true;
+        HasFailed = false;
+        IsProgressIndeterminate = true;
+        Status = "Starting SteamCMD; it may update itself first, which can take a few minutes...";
+        try
+        {
+            var result = await _healthChecker.CheckAsync(folder, cancellation.Token);
+            if (result.Problem is { } problem)
+            {
+                HasFailed = true;
+                Status = problem.FullText;
+            }
+            else
+            {
+                Status = $"SteamCMD in {folder} works.";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("SteamCMD check cancelled");
+            Status = "Check cancelled.";
+        }
+        finally
+        {
+            _cancellation = null;
+            IsRunning = false;
+            IsProgressIndeterminate = false;
+            ProgressPercent = 0;
+        }
+    }
+
+    private string CurrentFolder()
+    {
+        var text = _folderSource().Trim();
+        return text.Length > 0 ? text : _paths.SteamCmdFolder;
+    }
+
     private void Show(SteamCmdBootstrapProgress progress)
     {
         Status = progress.Stage switch
         {
             SteamCmdBootstrapStage.Downloading => "Downloading SteamCMD...",
+            SteamCmdBootstrapStage.Verifying => "Checking the download...",
             SteamCmdBootstrapStage.Extracting => "Extracting SteamCMD...",
             _ => "SteamCMD is updating itself; this can take a few minutes...",
         };

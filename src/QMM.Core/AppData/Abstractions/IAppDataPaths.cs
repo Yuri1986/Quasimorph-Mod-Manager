@@ -55,4 +55,10 @@ public interface IAppDataPaths
     /// <c>&lt;AppData&gt;/steamcmd</c>: the default SteamCMD folder.
     /// </summary>
     string SteamCmdFolder { get; }
+
+    /// <summary>
+    /// <c>&lt;AppData&gt;/workshop.js</c>: an optional copy of the Workshop page script, used instead of the bundled one
+    /// when its version is higher.
+    /// </summary>
+    string WorkshopScriptFile { get; }
 }

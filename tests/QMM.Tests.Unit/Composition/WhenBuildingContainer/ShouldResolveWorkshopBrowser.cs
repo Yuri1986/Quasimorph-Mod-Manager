@@ -25,6 +25,9 @@ public class ShouldResolveWorkshopBrowser : ContainerTestBase
         await Assert.That(services.GetRequiredService<IWorkshopBrowserOpener>()).IsTypeOf<WorkshopBrowserOpener>();
         await Assert.That(services.GetRequiredService<IWorkshopPageStateScript>()).IsNotNull();
         await Assert.That(services.GetRequiredService<IWorkshopScriptSource>()).IsTypeOf<FileWorkshopScriptSource>();
+        await Assert.That(services.GetRequiredService<IWorkshopScriptSource>())
+            .IsSameReferenceAs(services.GetRequiredService<IWorkshopScriptSource>());
+        await Assert.That(services.GetRequiredService<IWorkshopScriptVersionReader>()).IsTypeOf<WorkshopScriptVersionReader>();
         await Assert.That(services.GetRequiredService<WorkshopScriptLocation>().Path)
             .EndsWith(Path.Combine("Assets", "workshop.js"));
         await Assert.That(services.GetRequiredService<IWorkshopPageScriptHost>())

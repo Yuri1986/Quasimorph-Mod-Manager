@@ -9,18 +9,19 @@ using QMM.Core.SteamCmd.Models;
 namespace QMM.Core.SteamCmd.Services;
 
 /// <summary>
-/// <see cref="ISteamCmdBootstrapper" />: download, extract, mark executable, then <c>steamcmd +quit</c>. The archive
-/// is downloaded into the SteamCMD folder and deleted afterwards. SteamCMD gets a second
-/// <c>+quit</c> run when the first one doesn't exit with 0 (steamcmd.exe exits with 7 after updating itself); only an
-/// exit code of 0 counts as installed, and a missing-library failure carries the OS's hint.
+/// <see cref="ISteamCmdBootstrapper" />: download, verify, extract, mark executable, then <c>steamcmd +quit</c>
+/// through <see cref="ISteamCmdSelfUpdater" />. The archive is downloaded into the SteamCMD folder and deleted
+/// afterwards; it is verified before anything is extracted, so a bad download leaves an existing SteamCMD untouched.
+/// Only an exit code of 0 counts as installed, and a missing-library failure carries the OS's hint.
 /// </summary>
 public sealed class SteamCmdBootstrapper(
     IFileSystem fileSystem,
     ISteamCmdPlatform platform,
     ISteamCmdArchiveDownloader downloader,
     ISteamCmdArchiveExtractor extractor,
+    ISteamCmdArchiveVerifier verifier,
     IExecutableFileMarker executableMarker,
-    ISteamCmdProcess steamCmd,
+    ISteamCmdSelfUpdater selfUpdater,
     ILogger<SteamCmdBootstrapper> logger) : ISteamCmdBootstrapper
 {
     /// <inheritdoc />
@@ -48,6 +49,9 @@ public sealed class SteamCmdBootstrapper(
                     cancellationToken)
                 .ConfigureAwait(false);
 
+            progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Verifying, null));
+            await verifier.VerifyAsync(archive, platform.ExecutableName, cancellationToken).ConfigureAwait(false);
+
             progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Extracting, null));
             var executables = await extractor.ExtractAsync(archive, folder, cancellationToken).ConfigureAwait(false);
 
@@ -69,7 +73,7 @@ public sealed class SteamCmdBootstrapper(
         }
         catch (SteamCmdArchiveException exception)
         {
-            logger.LogError(exception, "Couldn't extract SteamCMD");
+            logger.LogError(exception, "The SteamCMD archive was rejected");
             return Failed(exception.Message);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -83,7 +87,7 @@ public sealed class SteamCmdBootstrapper(
         }
 
         progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Updating, null));
-        var run = await steamCmd.RunAsync(folder, ["+quit"], null, cancellationToken).ConfigureAwait(false);
+        var run = await selfUpdater.UpdateAsync(folder, cancellationToken).ConfigureAwait(false);
         if (run.Problem is not null)
         {
             return new SteamCmdBootstrapResult(run.Problem);
@@ -91,19 +95,7 @@ public sealed class SteamCmdBootstrapper(
 
         if (run.ExitCode != 0)
         {
-            // steamcmd.exe ends its self-update with exit code 7 and needs a second start (seen on windows-latest).
-            logger.LogWarning("SteamCMD's first run exited with code {ExitCode}; running it once more", run.ExitCode);
-            run = await steamCmd.RunAsync(folder, ["+quit"], null, cancellationToken).ConfigureAwait(false);
-            if (run.Problem is not null)
-            {
-                return new SteamCmdBootstrapResult(run.Problem);
-            }
-
-            if (run.ExitCode != 0)
-            {
-                logger.LogError("SteamCMD's second run exited with code {ExitCode}", run.ExitCode);
-                return Failed($"SteamCMD's first update failed (exit code {run.ExitCode}). Its output is in the log.");
-            }
+            return Failed($"SteamCMD's first update failed (exit code {run.ExitCode}). Its output is in the log.");
         }
 
         if (logger.IsEnabled(LogLevel.Information))
