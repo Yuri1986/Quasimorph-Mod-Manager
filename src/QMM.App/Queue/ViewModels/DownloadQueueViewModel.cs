@@ -4,12 +4,16 @@ using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
+using QMM.Core.Library.Models;
 using QMM.Core.Queue.Abstractions;
+using QMM.Core.Shell.Abstractions;
+using QMM.Core.Shell.Exceptions;
 
 namespace QMM.App.Queue.ViewModels;
 
@@ -21,6 +25,11 @@ namespace QMM.App.Queue.ViewModels;
 /// </summary>
 public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposable
 {
+    /// <summary>
+    /// The title of the error shown when an item's page can't be opened.
+    /// </summary>
+    public const string OpenPageErrorTitle = "Can't open the page";
+
     private readonly IDownloadQueue _queue;
     private readonly IAddToQueueWorkflow _addWorkflow;
     private readonly IDownloadQueueWorkflow _downloadWorkflow;
@@ -29,6 +38,8 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private readonly IWorkshopBrowserOpener _browser;
     private readonly IStatusNotes _notes;
     private readonly IUiDispatcher _dispatcher;
+    private readonly IShellLauncher _shell;
+    private readonly IDialogService _dialogs;
     private bool _rebuildPending;
 
     public DownloadQueueViewModel(
@@ -39,7 +50,9 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         LibraryViewModel library,
         IWorkshopBrowserOpener browser,
         IStatusNotes notes,
-        IUiDispatcher dispatcher)
+        IUiDispatcher dispatcher,
+        IShellLauncher shell,
+        IDialogService dialogs)
     {
         _queue = queue;
         _addWorkflow = addWorkflow;
@@ -49,12 +62,14 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         _browser = browser;
         _notes = notes;
         _dispatcher = dispatcher;
+        _shell = shell;
+        _dialogs = dialogs;
 
         AddByIdCommand = new AsyncRelayCommand(AddByIdAsync, () => !IsBusy);
         DownloadCommand = new AsyncRelayCommand(DownloadAsync, () => !IsBusy);
         ClearCommand = new AsyncRelayCommand(ClearAsync, () => !IsBusy && Entries.Count > 0);
         RemoveCommand = new AsyncRelayCommand<QueueEntryViewModel>(RemoveAsync, _ => !IsBusy);
-        OpenPageCommand = new RelayCommand<QueueEntryViewModel>(OpenPage);
+        OpenPageCommand = new AsyncRelayCommand<QueueEntryViewModel>(OpenPageAsync);
 
         _queue.Changed += OnQueueChanged;
         _library.Mods.CollectionChanged += OnLibraryChanged;
@@ -125,7 +140,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// <summary>
     /// Opens an entry's Workshop page in the Workshop browser (double-click, and the context menu).
     /// </summary>
-    public IRelayCommand<QueueEntryViewModel> OpenPageCommand { get; }
+    public IAsyncRelayCommand<QueueEntryViewModel> OpenPageCommand { get; }
 
     /// <summary>
     /// Reads <c>queue.json</c> and shows its entries; a problem with the file becomes a status-bar note.
@@ -140,6 +155,10 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
 
         Rebuild();
     }
+
+    private static Uri GitHubPage(GitHubModSource source) =>
+        new($"https://github.com/{Uri.EscapeDataString(source.Owner)}/{Uri.EscapeDataString(source.Repo)}/releases"
+            + (source.Pinned ? $"/tag/{string.Join('/', source.Tag.Split('/').Select(Uri.EscapeDataString))}" : string.Empty));
 
     /// <inheritdoc />
     public void Dispose()
@@ -176,7 +195,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
             }
 
             Notice = result.Installed.Count + result.Failures.Count + result.Cancelled.Count == 0
-                ? "The queue has no Workshop mods to download."
+                ? "The queue has nothing to download."
                 : result.Failures.Count == 0
                 ? $"Installed {result.Installed.Count} mods."
                 : $"Installed {result.Installed.Count} mods; {result.Failures.Count} failed and stay in the queue.";
@@ -206,11 +225,27 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         }
     }
 
-    private void OpenPage(QueueEntryViewModel? entry)
+    private async Task OpenPageAsync(QueueEntryViewModel? entry)
     {
-        if (entry?.Entry.WorkshopId is { } id)
+        switch (entry?.Entry.Source)
         {
-            _browser.ShowItem(id);
+            case WorkshopModSource workshop:
+                _browser.ShowItem(workshop.WorkshopId);
+                break;
+            case GitHubModSource gitHub:
+                // GitHub pages open in the system browser; the Workshop browser only shows steamcommunity.com.
+                try
+                {
+                    await _shell.OpenUrlAsync(GitHubPage(gitHub), CancellationToken.None);
+                }
+                catch (ShellLaunchException exception)
+                {
+                    await _dialogs.ShowErrorAsync(OpenPageErrorTitle, exception.Message, ["Close"]);
+                }
+
+                break;
+            default:
+                break;
         }
     }
 

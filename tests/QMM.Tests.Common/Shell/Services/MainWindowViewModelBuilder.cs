@@ -166,7 +166,7 @@ public sealed class MainWindowViewModelBuilder
     /// Builds the queue panel's view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
     /// </summary>
     public DownloadQueueViewModel BuildQueue(LibraryViewModel library, IStatusNotes notes) =>
-        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Browser, notes, Dispatcher);
+        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Browser, notes, Dispatcher, Shell, Dialogs);
 
     /// <summary>
     /// Builds the import view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.

@@ -17,6 +17,11 @@ public enum Operation
     AddFromWorkshop,
 
     /// <summary>
+    /// Add GitHub repositories by URL to the download queue (no SteamCMD needed).
+    /// </summary>
+    AddFromGitHub,
+
+    /// <summary>
     /// Install from an archive or a folder.
     /// </summary>
     Install,

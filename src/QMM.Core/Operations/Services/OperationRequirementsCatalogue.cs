@@ -25,6 +25,7 @@ public sealed class OperationRequirementsCatalogue : IOperationRequirementsCatal
         [
             Entry(Operation.Scan, "scan the mods folder", false, Game, Mods),
             Entry(Operation.AddFromWorkshop, "add Workshop mods", false, Game, Mods, SteamCmd),
+            Entry(Operation.AddFromGitHub, "add GitHub mods", false, Game, Mods),
             Entry(Operation.Install, "install mods", true, Game, Mods),
             Entry(Operation.DownloadQueue, "run the download queue", true, Game, Mods, SteamCmd),
             Entry(Operation.CheckForModUpdates, "check for mod updates", false, Game, Mods),
