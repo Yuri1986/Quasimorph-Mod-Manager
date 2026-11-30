@@ -4,6 +4,8 @@ using NSubstitute;
 
 using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.SelfUpdate.Services;
+using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Models;
 using QMM.Tests.Common.Versioning.Services;
 
 using Velopack;
@@ -20,10 +22,14 @@ public abstract class VelopackTestBase
     protected VelopackTestBase()
     {
         Manager.IsInstalled.Returns(true);
-        Service = new VelopackSelfUpdateService(Manager, new FixedVersionProvider(Running), NullLogger<VelopackSelfUpdateService>.Instance);
+        Releases.GetReleaseAsync(default!, default!, default, default, default)
+            .ReturnsForAnyArgs(GitHubReleaseLookup.Failed(new GitHubApiError(GitHubApiErrorKind.NotFound, "No release.")));
+        Service = new VelopackSelfUpdateService(Manager, Releases, new FixedVersionProvider(Running), NullLogger<VelopackSelfUpdateService>.Instance);
     }
 
     protected IVelopackUpdateManager Manager { get; } = Substitute.For<IVelopackUpdateManager>();
+
+    protected IGitHubReleaseClient Releases { get; } = Substitute.For<IGitHubReleaseClient>();
 
     protected VelopackSelfUpdateService Service { get; }
 

@@ -1,6 +1,9 @@
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
+using QMM.Core.GitHub.Models;
+using QMM.Tests.Common.GitHub.Services;
+
 namespace QMM.Tests.Unit.SelfUpdate.WhenCheckingForQmmUpdates;
 
 public class ForVelopackCopies : VelopackTestBase
@@ -19,6 +22,41 @@ public class ForVelopackCopies : VelopackTestBase
         await Assert.That(result.Offer.ReleasePage.AbsoluteUri)
             .IsEqualTo("https://github.com/Yuri1986/Quasimorph-Mod-Manager/releases/tag/v0.1.1");
         await Assert.That(result.Offer.UpdatesInPlace).IsTrue();
+    }
+
+    [Test]
+    public async Task APackageWithoutNotes_TakesThemFromTheGitHubRelease()
+    {
+        Offers(Update("0.1.1", notes: null));
+        Releases.GetReleaseAsync("Yuri1986", "Quasimorph-Mod-Manager", "v0.1.1", Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(GitHubReleaseLookup.Found(new GitHubReleaseBuilder().Tag("v0.1.1").Build() with { Body = "Generated notes." }));
+
+        var result = await Service.CheckAsync(includePrereleases: false);
+
+        await Assert.That(result.Offer!.ReleaseNotes).IsEqualTo("Generated notes.");
+    }
+
+    [Test]
+    public async Task APackageWithNotes_DoesNotAskGitHub()
+    {
+        Offers(Update("0.1.1", notes: "Packed notes."));
+
+        var result = await Service.CheckAsync(includePrereleases: false);
+
+        await Assert.That(result.Offer!.ReleaseNotes).IsEqualTo("Packed notes.");
+        await Releases.DidNotReceiveWithAnyArgs().GetReleaseAsync(default!, default!, default, default, default);
+    }
+
+    [Test]
+    public async Task NotesGitHubCantGive_LeaveTheOfferWithoutNotes()
+    {
+        Offers(Update("0.1.1", notes: null));
+
+        var result = await Service.CheckAsync(includePrereleases: false);
+
+        await Assert.That(result.IsFailed).IsFalse();
+        await Assert.That(result.Offer!.NewVersion).IsEqualTo("0.1.1");
+        await Assert.That(result.Offer.ReleaseNotes).IsNull();
     }
 
     [Test]

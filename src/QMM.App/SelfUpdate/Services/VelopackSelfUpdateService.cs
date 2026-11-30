@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.SelfUpdate.Abstractions;
 using QMM.Core;
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Versioning.Abstractions;
@@ -13,9 +14,12 @@ namespace QMM.App.SelfUpdate.Services;
 /// <summary>
 /// <see cref="ISelfUpdateService" /> for copies Velopack installed: Velopack checks the release feed, downloads and
 /// verifies the package, and applies it when QMM exits, then starts QMM again (ADR 0007). A downgrade is never offered.
+/// The package carries no release notes (they are written when the GitHub release is created, after packing), so the
+/// offer takes them from the GitHub release of its tag; without them the prompt says there are none.
 /// </summary>
 public sealed class VelopackSelfUpdateService(
     IVelopackUpdateManager manager,
+    IGitHubReleaseClient releases,
     IVersionProvider version,
     ILogger<VelopackSelfUpdateService> logger) : ISelfUpdateService
 {
@@ -51,6 +55,11 @@ public sealed class VelopackSelfUpdateService(
         }
 
         var notes = update.TargetFullRelease.NotesMarkdown;
+        if (string.IsNullOrWhiteSpace(notes))
+        {
+            notes = await ReadGitHubNotesAsync(newVersion, cancellationToken);
+        }
+
         return SelfUpdateCheckResult.Available(new SelfUpdateOffer(
             current,
             newVersion,
@@ -91,6 +100,29 @@ public sealed class VelopackSelfUpdateService(
         }
 
         return SelfUpdateOutcome.Restarting;
+    }
+
+    // The release notes of tag v<version>; null when GitHub can't be asked (the offer stands without notes).
+    private async Task<string?> ReadGitHubNotesAsync(string newVersion, CancellationToken cancellationToken)
+    {
+        var slash = ProductInfo.UpdateRepository.IndexOf('/', StringComparison.Ordinal);
+        var lookup = await releases.GetReleaseAsync(
+            ProductInfo.UpdateRepository[..slash],
+            ProductInfo.UpdateRepository[(slash + 1)..],
+            "v" + newVersion,
+            includePrerelease: true,
+            cancellationToken);
+        if (lookup.IsSuccess)
+        {
+            return lookup.Release.Body;
+        }
+
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Couldn't read the release notes of QMM {NewVersion}: {Error}", newVersion, lookup.Error.Message);
+        }
+
+        return null;
     }
 
     private static string Describe(Exception exception) => exception switch
