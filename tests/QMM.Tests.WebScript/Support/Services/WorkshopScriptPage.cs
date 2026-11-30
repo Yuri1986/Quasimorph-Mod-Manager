@@ -59,19 +59,14 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
     }
 
     /// <summary>
-    /// Opens the real page at <paramref name="url" />, waits for it to settle (<paramref name="settle" />, 3 seconds
-    /// by default), and returns what <paramref name="function" /> (a JavaScript function returning a string) reports,
-    /// without running the script.
+    /// Opens the real page at <paramref name="url" />, waits for it to settle, and returns what
+    /// <paramref name="function" /> (a JavaScript function returning a string) reports, without running the script.
     /// </summary>
-    public async Task<string> DumpAsync(string url, string function, TimeSpan? settle = null)
+    public async Task<string> DumpAsync(string url, string function)
     {
-        if (_browser is null)
-        {
-            await OpenAsync();
-        }
-
+        await OpenAsync();
         await Page.GotoAsync(url, new PageGotoOptions { WaitUntil = WaitUntilState.Load });
-        await Page.WaitForTimeoutAsync((float)(settle ?? TimeSpan.FromSeconds(3)).TotalMilliseconds);
+        await Page.WaitForTimeoutAsync(3000);
         return await Page.EvaluateAsync<string>(function);
     }
 

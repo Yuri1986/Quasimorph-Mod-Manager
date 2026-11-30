@@ -1,6 +1,7 @@
 using Microsoft.Playwright;
 
 using QMM.Core.WorkshopBrowser.Models;
+using QMM.Tests.WebScript.Support.Models;
 using QMM.Tests.WebScript.Support.Services;
 
 namespace QMM.Tests.WebScript.WorkshopScript.WhenCheckingLiveSteam;
@@ -12,6 +13,7 @@ namespace QMM.Tests.WebScript.WorkshopScript.WhenCheckingLiveSteam;
 /// </summary>
 [Category("Live")]
 [Category("SteamMarkup")]
+[NotInParallel(SteamRequests.Key)]
 public class ForRealPages : IAsyncDisposable
 {
     // "Visibly Flensed Augments", a Quasimorph item that lists three required items (seen 2026-11-29).
@@ -24,6 +26,8 @@ public class ForRealPages : IAsyncDisposable
         """;
 
     private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(20);
+
+    private static readonly TimeSpan[] RateLimitWaits = [TimeSpan.Zero, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(90)];
 
     private readonly WorkshopScriptPage _page = new("chromium");
 
@@ -45,22 +49,22 @@ public class ForRealPages : IAsyncDisposable
         await Assert.That(await _page.Page.EvaluateAsync<int>(NestedTilesScript)).IsEqualTo(0);
     }
 
-    // On 2026-11-29 Steam sometimes served a new React detail page (hashed class names, no #RequiredItems or
-    // .game_area_purchase_game) instead of the classic one. The script supports only the classic page, so the check
-    // loads the page up to three times and fails only when the classic page never comes, which means the React page
-    // has rolled out and the script needs new selectors.
+    // Steam answers too many requests in a row with an error page ("You've made too many requests recently") in its
+    // new page frame, which has none of the detail page's markup. That says nothing about the markup, so the check
+    // waits and retries, and skips rather than fails (which would open an issue) when Steam still refuses.
     [Test]
     public async Task ADetailPage_HidesSubscribe_AndReportsItsRequiredItems()
     {
-        var classic = false;
-        for (var attempt = 0; attempt < 3 && !classic; attempt++)
+        var rateLimited = true;
+        for (var attempt = 0; attempt < RateLimitWaits.Length && rateLimited; attempt++)
         {
+            await Task.Delay(RateLimitWaits[attempt]);
             await _page.DisposeAsync();
             await _page.LoadAsync(ItemWithRequiredItems, fixture: null);
-            classic = await _page.Page.Locator(".game_area_purchase_game, #RequiredItems").CountAsync() > 0;
+            rateLimited = await _page.Page.GetByText("too many requests", new() { Exact = false }).CountAsync() > 0;
         }
 
-        await Assert.That(classic).IsTrue().Because("Steam served only its new React detail page, which the script doesn't support yet");
+        Skip.When(rateLimited, "Steam answered with its \"too many requests\" page every time.");
         var message = await _page.WaitForMessageAsync(WorkshopPageMessage.RequiredItemsType, PageTimeout);
         await Assertions.Expect(_page.Page.Locator("#qmm-banner")).ToBeVisibleAsync();
         await Assertions.Expect(_page.Page.Locator(".game_area_purchase_game, #SubscribeItemBtn").First).ToBeHiddenAsync();
