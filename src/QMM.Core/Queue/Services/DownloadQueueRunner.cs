@@ -1,12 +1,11 @@
 using Microsoft.Extensions.Logging;
 
-using QMM.Core.Installation.Abstractions;
-using QMM.Core.Installation.Exceptions;
 using QMM.Core.Installation.Models;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
-using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.Workshop.Abstractions;
+using QMM.Core.Workshop.Models;
+using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Core.WorkshopApi.Models;
 
@@ -14,22 +13,21 @@ namespace QMM.Core.Queue.Services;
 
 /// <summary>
 /// <see cref="IDownloadQueueRunner" />: details from Steam (title, app check and the <c>time_updated</c> recorded as
-/// the baseline), one batched SteamCMD download, then <see cref="IModInstaller" /> for each item in queue order. When
+/// the baseline), then <see cref="IWorkshopItemsInstaller" /> (one batched SteamCMD download and the install path for
+/// each item in queue order). When
 /// the details call fails, the items are still downloaded and installed as <c>"&lt;id&gt;"</c> with an unknown
 /// baseline. An item that fails doesn't stop the others.
 /// </summary>
 public sealed class DownloadQueueRunner(
     IDownloadQueue queue,
     IWorkshopApiClient api,
-    ISteamCmdClient steamCmd,
-    IWorkshopModSourceFactory sources,
-    IModInstaller installer,
+    IWorkshopItemsInstaller itemsInstaller,
     ILogger<DownloadQueueRunner> logger) : IDownloadQueueRunner
 {
     /// <summary>
     /// The error recorded when SteamCMD gave no reason.
     /// </summary>
-    public const string NoDownloadReason = "SteamCMD didn't download it.";
+    public const string NoDownloadReason = WorkshopItemsInstaller.NoDownloadReason;
 
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
@@ -66,49 +64,30 @@ public sealed class DownloadQueueRunner(
             }
         }
 
-        if (toDownload.Count == 0)
+        var requests = toDownload
+            .Select(entry => new WorkshopInstallRequest(
+                entry.WorkshopId!.Value,
+                entry.DisplayTitle,
+                details?.GetValueOrDefault(entry.WorkshopId!.Value)?.Details))
+            .ToList();
+        var byId = toDownload.ToDictionary(entry => entry.WorkshopId!.Value);
+        await foreach (var outcome in itemsInstaller.InstallAsync(requests, progress, cancellationToken))
         {
-            return new QueueRunResult(installed, failures, cancelled, warnings);
-        }
-
-        progress?.Report($"Downloading {toDownload.Count} Workshop items with SteamCMD");
-        var download = await steamCmd.DownloadAsync(toDownload.Select(entry => entry.WorkshopId!.Value), cancellationToken);
-        var results = download.Items.ToDictionary(item => item.Id);
-        foreach (var entry in toDownload)
-        {
-            var id = entry.WorkshopId!.Value;
-            var itemDetails = details?.GetValueOrDefault(id)?.Details;
-            var title = itemDetails?.Title is { Length: > 0 } fresh ? fresh : entry.DisplayTitle;
-            var item = results.GetValueOrDefault(id);
-            if (item?.Path is not { } path)
+            var entry = byId[outcome.Id];
+            switch (outcome.Status)
             {
-                await FailAsync(entry, title, item?.Error ?? download.Problem?.FullText ?? NoDownloadReason, failures);
-                continue;
-            }
-
-            progress?.Report($"Installing {title}");
-            var source = sources.Create(id, path, itemDetails);
-            try
-            {
-                var result = await installer.InstallAsync(source, cancellationToken);
-                if (result.Status == ModInstallStatus.Installed)
-                {
+                case InstallOutcomeStatus.Installed:
                     await queue.RemoveAsync([entry.Key], CancellationToken.None);
-                    installed.Add(title);
-                    warnings.AddRange(result.Warnings);
-                }
-                else
-                {
-                    await CleanUpAsync(source);
+                    installed.Add(outcome.Title);
+                    warnings.AddRange(outcome.Warnings);
+                    break;
+                case InstallOutcomeStatus.Cancelled:
                     await queue.MarkQueuedAsync(entry.Key, CancellationToken.None);
-                    cancelled.Add(title);
-                }
-            }
-            catch (ModInstallException exception)
-            {
-                logger.LogError(exception, "Couldn't install Workshop item {WorkshopId}", id);
-                await CleanUpAsync(source);
-                await FailAsync(entry, title, exception.Message, failures);
+                    cancelled.Add(outcome.Title);
+                    break;
+                default:
+                    await FailAsync(entry, outcome.Title, outcome.Error ?? NoDownloadReason, failures);
+                    break;
             }
         }
 
@@ -137,17 +116,5 @@ public sealed class DownloadQueueRunner(
         logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
         failures.Add(new QueueItemFailure(title, error));
         await queue.MarkFailedAsync(entry.Key, error, CancellationToken.None);
-    }
-
-    private async Task CleanUpAsync(IModSource source)
-    {
-        try
-        {
-            await source.CleanUpAsync(CancellationToken.None);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            logger.LogWarning(exception, "Couldn't delete the downloaded copy in {SourceFolder}", source.SourceFolder);
-        }
     }
 }

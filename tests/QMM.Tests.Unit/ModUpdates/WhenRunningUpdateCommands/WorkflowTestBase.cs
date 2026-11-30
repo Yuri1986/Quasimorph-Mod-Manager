@@ -1,0 +1,96 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
+using NSubstitute;
+
+using QMM.App.Library.Services;
+using QMM.App.ModUpdates.Abstractions;
+using QMM.App.ModUpdates.Services;
+using QMM.App.Shell.Services;
+using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Abstractions;
+using QMM.Core.ModUpdates.Models;
+using QMM.Core.ModUpdates.Services;
+using QMM.Core.Operations.Services;
+using QMM.Tests.Common.Dialogs.Services;
+using QMM.Tests.Common.Library.Services;
+using QMM.Tests.Common.Operations.Services;
+using QMM.Tests.Common.Threading.Services;
+using QMM.Tests.Common.Time.Services;
+
+namespace QMM.Tests.Unit.ModUpdates.WhenRunningUpdateCommands;
+
+/// <summary>
+/// The real workflow over a scripted checker, updater and prompt, recording dialogs and real status notes.
+/// </summary>
+public abstract class WorkflowTestBase
+{
+    protected static readonly DateTimeOffset Baseline = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    protected WorkflowTestBase()
+    {
+        Notes = new StatusNotes(new ImmediateUiDispatcher());
+        RefreshRequests.Requested += (_, _) => RefreshCount++;
+        Workflow = new ModUpdateWorkflow(
+            Guard,
+            Preflight,
+            new OperationTracker(),
+            Loader,
+            Checker,
+            Statuses,
+            Updater,
+            Prompt,
+            Dialogs,
+            Notes,
+            RefreshRequests,
+            NullLogger<ModUpdateWorkflow>.Instance);
+        Checker.CheckAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => CheckResult);
+        Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(call => new ModUpdateResult([.. call.Arg<IReadOnlyList<InstalledMod>>().Select(mod => mod.Folder)], [], [], []));
+        Prompt.ChooseAsync(Arg.Any<IReadOnlyList<ModUpdateCandidate>>()).Returns([]);
+    }
+
+    protected LibraryFixture Fixture { get; } = new();
+
+    protected ScriptedOperationGuard Guard { get; } = new();
+
+    protected ScriptedOperationPreflight Preflight { get; } = new();
+
+    protected FakeLibraryLoader Loader { get; } = new();
+
+    protected IModUpdateChecker Checker { get; } = Substitute.For<IModUpdateChecker>();
+
+    protected ModUpdateStatusCache Statuses { get; } = new();
+
+    protected IModUpdater Updater { get; } = Substitute.For<IModUpdater>();
+
+    protected IModUpdatePrompt Prompt { get; } = Substitute.For<IModUpdatePrompt>();
+
+    protected RecordingDialogService Dialogs { get; } = new();
+
+    protected StatusNotes Notes { get; }
+
+    protected LibraryRefreshRequests RefreshRequests { get; } = new();
+
+    protected int RefreshCount { get; private set; }
+
+    protected ModUpdateWorkflow Workflow { get; }
+
+    protected ModUpdateCheckResult CheckResult { get; set; } = ModUpdateCheckResult.Empty;
+
+    protected InstalledMod WorkshopMod(ulong id, DateTimeOffset? baseline)
+    {
+        var folder = $"{id} Mod";
+        var source = new WorkshopModSource(id);
+        return Fixture.Mod(folder, $"Mod{id}", source, state: new ModStateEntry(folder, folder, $"Mod{id}", source, baseline, FakeClock.DefaultStart));
+    }
+
+    protected static ModUpdateCandidate Outdated(InstalledMod mod) =>
+        new(mod, mod.Folder, new RemoteModVersion(RemoteModVersionKind.Available, Baseline.AddDays(2)));
+
+    protected static ModUpdateCheckResult Found(params ModUpdateCandidate[] updates) =>
+        new(updates, updates.ToDictionary(update => update.Mod.Folder, update => update.Remote, StringComparer.OrdinalIgnoreCase), []);
+
+    protected static ModUpdateCheckResult Failed(string error) =>
+        new([], new Dictionary<string, RemoteModVersion>(), [error]);
+}

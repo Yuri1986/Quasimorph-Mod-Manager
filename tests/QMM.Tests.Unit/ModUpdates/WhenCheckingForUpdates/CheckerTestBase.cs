@@ -1,0 +1,73 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
+using NSubstitute;
+
+using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Models;
+using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Services;
+using QMM.Core.WorkshopApi.Abstractions;
+using QMM.Core.WorkshopApi.Models;
+using QMM.Tests.Common.Library.Services;
+using QMM.Tests.Common.Time.Services;
+
+namespace QMM.Tests.Unit.ModUpdates.WhenCheckingForUpdates;
+
+/// <summary>
+/// The real checker over a scripted Steam API and GitHub release client.
+/// </summary>
+public abstract class CheckerTestBase
+{
+    protected static readonly DateTimeOffset Baseline = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    protected CheckerTestBase()
+    {
+        Checker = new ModUpdateChecker(Workshop, GitHub, new ModVersionComparer(), NullLogger<ModUpdateChecker>.Instance);
+        Workshop.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>()).Returns(call =>
+            ApiError is { } error
+                ? new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(error)
+                : new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
+                    [.. call.Arg<IEnumerable<ulong>>().Select(id => Items.TryGetValue(id, out var updated)
+                        ? new WorkshopItemLookup(id, WorkshopItemStatus.Ok, 1, new WorkshopItemDetails(id, $"Item {id}", updated, 1, 2059170, null), 2059170)
+                        : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, 9, null, null))]));
+    }
+
+    protected LibraryFixture Fixture { get; } = new();
+
+    protected IWorkshopApiClient Workshop { get; } = Substitute.For<IWorkshopApiClient>();
+
+    protected IGitHubReleaseClient GitHub { get; } = Substitute.For<IGitHubReleaseClient>();
+
+    protected ModUpdateChecker Checker { get; }
+
+    /// <summary>
+    /// The Workshop items Steam knows, with their <c>time_updated</c>.
+    /// </summary>
+    protected Dictionary<ulong, DateTimeOffset> Items { get; } = [];
+
+    /// <summary>
+    /// Set to make the details call fail.
+    /// </summary>
+    protected WorkshopApiError? ApiError { get; set; }
+
+    protected InstalledMod WorkshopMod(ulong id, DateTimeOffset? baseline, string title = "")
+    {
+        var folder = $"{id} Mod";
+        var source = new WorkshopModSource(id);
+        return Fixture.Mod(folder, $"Mod{id}", source, state: new ModStateEntry(folder, title, $"Mod{id}", source, baseline, FakeClock.DefaultStart));
+    }
+
+    protected InstalledMod GitHubMod(string folder, string repo, string tag = "v1.0", bool pinned = false)
+    {
+        var source = new GitHubModSource("owner", repo, "*.zip", tag, Baseline, false, pinned);
+        return Fixture.Mod(folder, folder, source, state: new ModStateEntry(folder, folder, folder, source, null, FakeClock.DefaultStart));
+    }
+
+    protected void Release(string repo, string tag, DateTimeOffset publishedAt) =>
+        GitHub.GetReleaseAsync("owner", repo, null, false, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
+            new GitHubRelease(tag, tag, false, false, publishedAt, new Uri($"https://github.com/owner/{repo}/releases/tag/{tag}"), null, [])));
+
+    protected void ReleaseError(string repo, GitHubApiErrorKind kind, string message) =>
+        GitHub.GetReleaseAsync("owner", repo, null, false, Arg.Any<CancellationToken>())
+            .Returns(GitHubReleaseLookup.Failed(new GitHubApiError(kind, message)));
+}

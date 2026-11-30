@@ -1,0 +1,161 @@
+using System.Globalization;
+
+using Microsoft.Extensions.Logging;
+
+using QMM.Core.GitHub.Abstractions;
+using QMM.Core.Installation.Models;
+using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Abstractions;
+using QMM.Core.ModUpdates.Models;
+using QMM.Core.Workshop.Abstractions;
+using QMM.Core.Workshop.Models;
+using QMM.Core.WorkshopApi.Abstractions;
+using QMM.Core.WorkshopApi.Models;
+
+namespace QMM.Core.ModUpdates.Services;
+
+/// <summary>
+/// <see cref="IModUpdater" /> on <see cref="IWorkshopApiClient" /> and <see cref="IWorkshopItemsInstaller" /> for
+/// Workshop mods, and <see cref="IGitHubReleaseInstaller" /> for GitHub mods.
+/// </summary>
+public sealed class ModUpdater(
+    IWorkshopApiClient api,
+    IWorkshopItemsInstaller workshopInstaller,
+    IGitHubReleaseInstaller gitHubInstaller,
+    ILogger<ModUpdater> logger) : IModUpdater
+{
+    /// <summary>
+    /// The error of a Workshop item Steam no longer has.
+    /// </summary>
+    public const string RemovedReason = "It was removed from the Workshop.";
+
+    /// <inheritdoc />
+    public async Task<ModUpdateResult> UpdateAsync(
+        IReadOnlyList<InstalledMod> mods,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mods);
+
+        var run = new RunState();
+        await UpdateWorkshopAsync(mods, run, progress, cancellationToken);
+        await UpdateGitHubAsync(mods, run, progress, cancellationToken);
+        return new ModUpdateResult(run.Updated, run.Failures, run.Cancelled, run.Warnings);
+    }
+
+    private static string TitleOf(InstalledMod mod) =>
+        !string.IsNullOrWhiteSpace(mod.State?.Title) ? mod.State.Title : mod.UniqueModName ?? mod.Folder;
+
+    private async Task UpdateWorkshopAsync(
+        IReadOnlyList<InstalledMod> mods,
+        RunState run,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        var workshopMods = mods
+            .Where(mod => mod.Source is WorkshopModSource)
+            .GroupBy(mod => ((WorkshopModSource)mod.Source).WorkshopId)
+            .Select(group => group.First())
+            .ToList();
+        if (workshopMods.Count == 0)
+        {
+            return;
+        }
+
+        progress?.Report(string.Create(CultureInfo.InvariantCulture, $"Reading details of {workshopMods.Count} Workshop items"));
+        var ids = workshopMods.Select(mod => ((WorkshopModSource)mod.Source).WorkshopId).ToList();
+        var details = await api.GetDetailsAsync(ids, cancellationToken);
+        if (!details.IsSuccess)
+        {
+            logger.LogWarning("Couldn't read Workshop details before updating: {Error}", details.Error.Message);
+            foreach (var mod in workshopMods)
+            {
+                Fail(run, TitleOf(mod), $"Couldn't read its details from Steam ({details.Error.Message}).");
+            }
+
+            return;
+        }
+
+        var lookups = details.Value.ToDictionary(lookup => lookup.Id);
+        var requests = new List<WorkshopInstallRequest>();
+        foreach (var mod in workshopMods)
+        {
+            var id = ((WorkshopModSource)mod.Source).WorkshopId;
+            if (lookups.GetValueOrDefault(id) is { Status: WorkshopItemStatus.Ok, Details: { } itemDetails })
+            {
+                requests.Add(new WorkshopInstallRequest(id, TitleOf(mod), itemDetails));
+            }
+            else
+            {
+                Fail(run, TitleOf(mod), RemovedReason);
+            }
+        }
+
+        await foreach (var outcome in workshopInstaller.InstallAsync(requests, progress, cancellationToken))
+        {
+            Record(run, outcome.Title, outcome.Status, outcome.Error, outcome.Warnings);
+        }
+    }
+
+    private async Task UpdateGitHubAsync(
+        IReadOnlyList<InstalledMod> mods,
+        RunState run,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        var repositories = mods
+            .Where(mod => mod.Source is GitHubModSource { Pinned: false })
+            .GroupBy(
+                mod => $"{((GitHubModSource)mod.Source).Owner}/{((GitHubModSource)mod.Source).Repo}",
+                StringComparer.OrdinalIgnoreCase);
+        foreach (var repository in repositories)
+        {
+            var source = (GitHubModSource)repository.First().Source;
+            var title = string.Join(", ", repository.Select(TitleOf));
+            var outcome = await gitHubInstaller.InstallAsync(source, progress, cancellationToken);
+            Record(run, title, outcome.Status, outcome.Error, outcome.Warnings);
+        }
+    }
+
+    private void Record(RunState run, string title, InstallOutcomeStatus status, string? error, IReadOnlyList<string> warnings)
+    {
+        run.Warnings.AddRange(warnings);
+        switch (status)
+        {
+            case InstallOutcomeStatus.Installed:
+                run.Updated.Add(title);
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation("Updated {Mod}", title);
+                }
+
+                break;
+            case InstallOutcomeStatus.Cancelled:
+                run.Cancelled.Add(title);
+                break;
+            default:
+                Fail(run, title, error ?? string.Empty);
+                break;
+        }
+    }
+
+    private void Fail(RunState run, string title, string error)
+    {
+        logger.LogWarning("Couldn't update {Mod}: {Error}", title, error);
+        run.Failures.Add(new ModUpdateFailure(title, error));
+    }
+
+    /// <summary>
+    /// What one run has done so far.
+    /// </summary>
+    private sealed class RunState
+    {
+        public List<string> Updated { get; } = [];
+
+        public List<ModUpdateFailure> Failures { get; } = [];
+
+        public List<string> Cancelled { get; } = [];
+
+        public List<string> Warnings { get; } = [];
+    }
+}

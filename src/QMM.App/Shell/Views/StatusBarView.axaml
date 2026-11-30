@@ -6,6 +6,10 @@
              AutomationProperties.AutomationId="StatusBar">
     <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0"
             Padding="8,3" MinHeight="24">
+        <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding ModUpdates.Progress}" FontSize="12"
+                   VerticalAlignment="Center" IsVisible="{Binding ModUpdates.HasProgress}"
+                   AutomationProperties.AutomationId="StatusBar.ModUpdatesProgress" />
         <ItemsControl ItemsSource="{Binding Notes}" AutomationProperties.AutomationId="StatusBar.Notes">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -18,5 +22,6 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </DockPanel>
     </Border>
 </UserControl>

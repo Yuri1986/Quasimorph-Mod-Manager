@@ -1,0 +1,36 @@
+using System.Collections.Concurrent;
+
+using QMM.Core.ModUpdates.Abstractions;
+using QMM.Core.ModUpdates.Models;
+
+namespace QMM.Core.ModUpdates.Services;
+
+/// <summary>
+/// <see cref="IModUpdateStatusCache" /> in a concurrent dictionary.
+/// </summary>
+public sealed class ModUpdateStatusCache : IModUpdateStatusCache
+{
+    private readonly ConcurrentDictionary<string, RemoteModVersion> _versions = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    public event EventHandler? Changed;
+
+    /// <inheritdoc />
+    public RemoteModVersion? Get(string folder)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+        return _versions.GetValueOrDefault(folder);
+    }
+
+    /// <inheritdoc />
+    public void Apply(ModUpdateCheckResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        foreach (var (folder, version) in result.Versions)
+        {
+            _versions[folder] = version;
+        }
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+}

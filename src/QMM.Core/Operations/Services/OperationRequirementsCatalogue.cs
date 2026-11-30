@@ -30,7 +30,7 @@ public sealed class OperationRequirementsCatalogue : IOperationRequirementsCatal
             Entry(Operation.DownloadQueue, "run the download queue", true, Game, Mods, SteamCmd),
             Entry(Operation.CheckForModUpdates, "check for mod updates", false, Game, Mods),
             Entry(Operation.Update, "update mods", true, Game, Mods, SteamCmd),
-            Entry(Operation.SyncUnknown, "sync unknown mods", false, Game, Mods),
+            Entry(Operation.SyncUnknown, "sync unknown mods", true, Game, Mods, SteamCmd),
             Entry(Operation.EnableDisable, "enable or disable mods", true, Game, Mods, GameData),
             Entry(Operation.Reorder, "change the load order", true, Game, Mods, GameData),
             Entry(Operation.CleanUpModList, "clean up the mod list", true, Game, Mods, GameData),

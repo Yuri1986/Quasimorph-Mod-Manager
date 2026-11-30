@@ -43,14 +43,16 @@ public class ForEntries
     {
         _runner = new GitHubQueueRunner(
             _queue,
-            _client,
-            new GitHubAssetSelector(),
-            _choices,
-            _downloader,
-            _staging,
-            _preparer,
-            _installer,
-            new MockFileSystem(),
+            new GitHubReleaseInstaller(
+                _client,
+                new GitHubAssetSelector(),
+                _choices,
+                _downloader,
+                _staging,
+                _preparer,
+                _installer,
+                new MockFileSystem(),
+                NullLogger<GitHubReleaseInstaller>.Instance),
             NullLogger<GitHubQueueRunner>.Instance);
         _staging.CreateFolder().Returns(_ => Path.Combine(Root, $"download{++_stagingCount}"));
         _installer.InstallAsync(Arg.Any<IModSource>(), Arg.Any<CancellationToken>()).Returns(call =>

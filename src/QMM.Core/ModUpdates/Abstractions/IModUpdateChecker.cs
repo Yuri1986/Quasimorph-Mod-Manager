@@ -1,0 +1,19 @@
+using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Models;
+
+namespace QMM.Core.ModUpdates.Abstractions;
+
+/// <summary>
+/// Finds outdated mods (spec "Mod updates"): one batched <c>GetPublishedFileDetails</c> call for every Workshop mod with
+/// a known baseline, and one release request per GitHub repository (answered from the <c>ETag</c> cache when nothing
+/// changed). Pinned GitHub mods, Workshop mods with an unknown baseline, and archive and manual mods aren't checked.
+/// </summary>
+public interface IModUpdateChecker
+{
+    /// <summary>
+    /// Checks <paramref name="mods" />. A source that can't be asked (Steam offline, a GitHub rate limit) is reported
+    /// in <see cref="ModUpdateCheckResult.Errors" />; the other sources are still checked.
+    /// </summary>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
+    Task<ModUpdateCheckResult> CheckAsync(IReadOnlyList<InstalledMod> mods, CancellationToken cancellationToken = default);
+}

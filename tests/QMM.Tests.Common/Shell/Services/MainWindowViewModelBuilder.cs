@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
+using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Operations.ViewModels;
 using QMM.App.Queue.ViewModels;
 using QMM.App.Shell.Abstractions;
@@ -13,6 +14,7 @@ using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.LoadOrder.Services;
 using QMM.Core.Logging.Services;
+using QMM.Core.ModUpdates.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Services;
 using QMM.Tests.Common.Dialogs.Services;
@@ -23,6 +25,7 @@ using QMM.Tests.Common.Lifetime.Services;
 using QMM.Tests.Common.LoadFailures.Services;
 using QMM.Tests.Common.Logging.Services;
 using QMM.Tests.Common.ModPrefs.Services;
+using QMM.Tests.Common.ModUpdates.Services;
 using QMM.Tests.Common.Operations.Services;
 using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Removal.Services;
@@ -143,6 +146,22 @@ public sealed class MainWindowViewModelBuilder
     public ScriptedFilePicker FilePicker { get; } = new();
 
     /// <summary>
+    /// The mod update commands' workflow. Records the calls.
+    /// </summary>
+    public RecordingModUpdateWorkflow ModUpdateWorkflow { get; } = new();
+
+    /// <summary>
+    /// The newest versions the last update check found, which the library's statuses follow. Empty until a test
+    /// applies a check result.
+    /// </summary>
+    public ModUpdateStatusCache UpdateStatuses { get; } = new();
+
+    /// <summary>
+    /// The requests to scan the library again, raised by updates.
+    /// </summary>
+    public LibraryRefreshRequests RefreshRequests { get; } = new();
+
+    /// <summary>
     /// The download queue shown by the queue panel. Empty until a test adds entries.
     /// </summary>
     public FakeDownloadQueue Queue { get; } = new();
@@ -187,10 +206,20 @@ public sealed class MainWindowViewModelBuilder
     /// <summary>
     /// Builds the library view model alone, over the same fakes as <see cref="Build" />.
     /// </summary>
-    public LibraryViewModel BuildLibrary() =>
+    public LibraryViewModel BuildLibrary() => BuildLibrary(BuildModUpdates());
+
+    /// <summary>
+    /// Builds the mod update commands over <see cref="ModUpdateWorkflow" />.
+    /// </summary>
+    public ModUpdatesViewModel BuildModUpdates() => new(ModUpdateWorkflow, Dispatcher);
+
+    /// <summary>
+    /// Builds the library view model alone, with <paramref name="modUpdates" /> behind the rows' Update and Sync.
+    /// </summary>
+    public LibraryViewModel BuildLibrary(ModUpdatesViewModel modUpdates) =>
         new(
             LibraryLoader,
-            new ModStatusResolver(),
+            new ModStatusResolver(UpdateStatuses, new ModVersionComparer()),
             new ModProblemDetector(),
             new LoadOrderService(ModPrefs, new LoadOrderEditor(), new LoadOrderSorter(), NullLogger<LoadOrderService>.Instance),
             PlayerLog,
@@ -201,6 +230,10 @@ public sealed class MainWindowViewModelBuilder
             new OperationTracker(),
             Removal,
             Dialogs,
+            UpdateStatuses,
+            RefreshRequests,
+            modUpdates,
+            Dispatcher,
             NullLogger<LibraryViewModel>.Instance);
 
     /// <summary>
@@ -209,16 +242,17 @@ public sealed class MainWindowViewModelBuilder
     public MainWindowViewModel Build()
     {
         IStatusNotes notes = new StatusNotes(Dispatcher);
-        var library = BuildLibrary();
+        var modUpdates = BuildModUpdates();
+        var library = BuildLibrary(modUpdates);
         var import = BuildImport(library);
         var queue = BuildQueue(library, notes);
         return new MainWindowViewModel(
             new FileMenuViewModel(Lifetime, SettingsWindow, Wizard),
-            new ModsMenuViewModel(Markers, library, import, queue, Browser),
+            new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser),
             new GameMenuViewModel(Markers, Game),
             new HelpMenuViewModel(LogSession, Folders, Dialogs, new FixedVersionProvider(), Shell),
             new SetupBannerViewModel(SettingsWindow),
-            new StatusBarViewModel(notes),
+            new StatusBarViewModel(notes, modUpdates),
             new LogPaneViewModel(LogFeed, Dispatcher),
             library,
             import,

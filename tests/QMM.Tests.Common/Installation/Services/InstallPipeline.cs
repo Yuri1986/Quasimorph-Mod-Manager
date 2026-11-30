@@ -45,7 +45,8 @@ public sealed class InstallPipeline : IDisposable
         var parser = new ModManifestParser();
         StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, []), paths, NullLogger<ModStateStore>.Instance);
         ModPrefs = new ModPrefsStore(fileSystem, Clock, Settings, NullLogger<ModPrefsStore>.Instance);
-        var scanner = new ModScanner(fileSystem, parser, new ModSourceDetector(), StateStore, NullLogger<ModScanner>.Instance);
+        Scanner = new ModScanner(fileSystem, parser, new ModSourceDetector(), StateStore, NullLogger<ModScanner>.Instance);
+        var scanner = Scanner;
         var modsFolderResolver = new ModsFolderResolver(fileSystem);
         Swapper = new ModFolderSwapper(fileSystem, trash, NullLogger<ModFolderSwapper>.Instance);
         Installer = new ModInstaller(
@@ -87,6 +88,8 @@ public sealed class InstallPipeline : IDisposable
     public string ModPrefsFile => FileSystem.Path.Combine(GameDataFolder, ModPrefsStore.FileName);
 
     public ModStateStore StateStore { get; }
+
+    public ModScanner Scanner { get; }
 
     public ModPrefsStore ModPrefs { get; }
 

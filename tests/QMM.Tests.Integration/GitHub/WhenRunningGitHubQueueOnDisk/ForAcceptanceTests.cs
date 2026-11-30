@@ -3,14 +3,19 @@ using System.Text;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using NSubstitute;
+
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Services;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Core.Storage.Services;
+using QMM.Core.Workshop.Abstractions;
+using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Http.Services;
@@ -44,24 +49,30 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
 
     private static HttpResponseMessage Bytes(byte[] body) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
 
+    private GitHubReleaseClient Client => field ??= new GitHubReleaseClient(
+        new StubHttpClientFactory(Handler),
+        new InMemoryGitHubResponseCache(),
+        _token,
+        new GitHubApiOptions(),
+        NullLogger<GitHubReleaseClient>.Instance);
+
+    private GitHubReleaseInstaller CreateInstaller() => new(
+        Client,
+        new GitHubAssetSelector(),
+        _choices,
+        new GitHubDownloader(new StubHttpClientFactory(Handler), FileSystem, _token, new GitHubApiOptions(), Import.Limits, NullLogger<GitHubDownloader>.Instance),
+        Import.Staging,
+        Import.Preparer,
+        Pipeline.Installer,
+        FileSystem,
+        NullLogger<GitHubReleaseInstaller>.Instance);
+
     private (GitHubQueueRunner Runner, DownloadQueue Queue) CreateRunner()
     {
         var root = Path.GetDirectoryName(Pipeline.GameFolder)!;
         var paths = new AppDataPaths(new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
         var queue = new DownloadQueue(new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, []), paths, NullLogger<DownloadQueue>.Instance);
-        var http = new StubHttpClientFactory(Handler);
-        var options = new GitHubApiOptions();
-        var runner = new GitHubQueueRunner(
-            queue,
-            new GitHubReleaseClient(http, new InMemoryGitHubResponseCache(), _token, options, NullLogger<GitHubReleaseClient>.Instance),
-            new GitHubAssetSelector(),
-            _choices,
-            new GitHubDownloader(http, FileSystem, _token, options, Import.Limits, NullLogger<GitHubDownloader>.Instance),
-            Import.Staging,
-            Import.Preparer,
-            Pipeline.Installer,
-            FileSystem,
-            NullLogger<GitHubQueueRunner>.Instance);
+        var runner = new GitHubQueueRunner(queue, CreateInstaller(), NullLogger<GitHubQueueRunner>.Instance);
         return (runner, queue);
     }
 
@@ -122,6 +133,66 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
 
         await Assert.That(ModsFolderEntries()).IsEquivalentTo(["NBKRedSpy_SortToTabs"]);
         await Assert.That(File.Exists(ModFile("NBKRedSpy_SortToTabs", "new.txt"))).IsTrue();
+    }
+
+    [Test]
+    public async Task Test25_AnOlderRecordedRelease_IsOfferedAsAnUpdate_AndTheUpdateRecordsTheNewOne()
+    {
+        _answers[LatestUrl] = _ => Json(Fixture("NBKRedSpy_QM_SortToTabs_latest.json"));
+        _answers[AssetUrl] = _ => Bytes(new TestArchive().Mod("QM_SortToTabs", "NBKRedSpy_SortToTabs").ToZip());
+        var (runner, queue) = CreateRunner();
+        using (queue)
+        {
+            await queue.AddAsync([Entry()]);
+            _ = await runner.RunAsync();
+        }
+
+        // Acceptance test 25 edits the stored release back by hand; an update needs a different tag too.
+        var state = (await Pipeline.StateStore.LoadAsync())["NBKRedSpy_SortToTabs"];
+        var old = (GitHubModSource)state.Source with { Tag = "v1.5.1", PublishedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) };
+        await Pipeline.StateStore.SetAsync(state with { Source = old });
+        var mods = await Pipeline.Scanner.ScanAsync(Pipeline.ModsFolder);
+
+        var check = await new ModUpdateChecker(
+            Substitute.For<IWorkshopApiClient>(),
+            Client,
+            new ModVersionComparer(),
+            NullLogger<ModUpdateChecker>.Instance).CheckAsync(mods);
+
+        var update = check.Updates.Single();
+        await Assert.That(update.Mod.Folder).IsEqualTo("NBKRedSpy_SortToTabs");
+        await Assert.That(update.Remote.Tag).IsEqualTo("v1.5.2");
+        await Assert.That(check.Errors).IsEmpty();
+
+        var result = await new ModUpdater(
+            Substitute.For<IWorkshopApiClient>(),
+            Substitute.For<IWorkshopItemsInstaller>(),
+            CreateInstaller(),
+            NullLogger<ModUpdater>.Instance).UpdateAsync([update.Mod]);
+
+        await Assert.That(result.Failures).IsEmpty();
+        await Assert.That(ModsFolderEntries()).IsEquivalentTo(["NBKRedSpy_SortToTabs"]);
+        var source = (GitHubModSource)(await Pipeline.StateStore.LoadAsync())["NBKRedSpy_SortToTabs"].Source;
+        await Assert.That(source.Tag).IsEqualTo("v1.5.2");
+        await Assert.That(source.PublishedAt).IsEqualTo(new DateTimeOffset(2026, 8, 29, 20, 57, 54, TimeSpan.Zero));
+    }
+
+    [Test]
+    public async Task Test28_APinnedInstall_IsNotOfferedUpdates()
+    {
+        var mod = new QMM.Tests.Common.Library.Services.LibraryFixture().Mod(
+            "NBKRedSpy_SortToTabs",
+            "NBKRedSpy_SortToTabs",
+            new GitHubModSource("NBKRedSpy", "QM_SortToTabs", "QM_SortToTabs.zip", "v1.0.0", DateTimeOffset.UnixEpoch, false, true));
+
+        var check = await new ModUpdateChecker(
+            Substitute.For<IWorkshopApiClient>(),
+            Client,
+            new ModVersionComparer(),
+            NullLogger<ModUpdateChecker>.Instance).CheckAsync([mod]);
+
+        await Assert.That(check.Updates).IsEmpty();
+        await Assert.That(Handler.Requests).IsEmpty();
     }
 
     [Test]

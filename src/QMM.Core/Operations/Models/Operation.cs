@@ -42,7 +42,7 @@ public enum Operation
     Update,
 
     /// <summary>
-    /// Give the mods with an unknown baseline their current update time.
+    /// Reinstall the Workshop mods with an unknown baseline, so they get one.
     /// </summary>
     SyncUnknown,
 

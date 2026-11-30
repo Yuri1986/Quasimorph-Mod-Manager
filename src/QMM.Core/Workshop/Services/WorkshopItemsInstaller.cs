@@ -1,0 +1,102 @@
+using System.Runtime.CompilerServices;
+
+using Microsoft.Extensions.Logging;
+
+using QMM.Core.Installation.Abstractions;
+using QMM.Core.Installation.Exceptions;
+using QMM.Core.Installation.Models;
+using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.Workshop.Abstractions;
+using QMM.Core.Workshop.Models;
+
+namespace QMM.Core.Workshop.Services;
+
+/// <summary>
+/// <see cref="IWorkshopItemsInstaller" /> on <see cref="ISteamCmdClient" />, <see cref="IWorkshopModSourceFactory" />
+/// and <see cref="IModInstaller" />. SteamCMD's copy of an item is deleted after a cancelled or failed install too.
+/// </summary>
+public sealed class WorkshopItemsInstaller(
+    ISteamCmdClient steamCmd,
+    IWorkshopModSourceFactory sources,
+    IModInstaller installer,
+    ILogger<WorkshopItemsInstaller> logger) : IWorkshopItemsInstaller
+{
+    /// <summary>
+    /// The error recorded when SteamCMD gave no reason.
+    /// </summary>
+    public const string NoDownloadReason = "SteamCMD didn't download it.";
+
+    /// <inheritdoc />
+    public async IAsyncEnumerable<WorkshopInstallOutcome> InstallAsync(
+        IReadOnlyList<WorkshopInstallRequest> requests,
+        IProgress<string>? progress = null,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        if (requests.Count == 0)
+        {
+            yield break;
+        }
+
+        progress?.Report($"Downloading {requests.Count} Workshop items with SteamCMD");
+        var download = await steamCmd.DownloadAsync(requests.Select(request => request.Id), cancellationToken);
+        var results = download.Items.ToDictionary(item => item.Id);
+        foreach (var request in requests)
+        {
+            var title = request.Details?.Title is { Length: > 0 } fresh ? fresh : request.Title;
+            var item = results.GetValueOrDefault(request.Id);
+            if (item?.Path is not { } path)
+            {
+                yield return Failed(request, title, item?.Error ?? download.Problem?.FullText ?? NoDownloadReason);
+                continue;
+            }
+
+            progress?.Report($"Installing {title}");
+            yield return await InstallOneAsync(request, title, path, cancellationToken);
+        }
+    }
+
+    private async Task<WorkshopInstallOutcome> InstallOneAsync(
+        WorkshopInstallRequest request,
+        string title,
+        string path,
+        CancellationToken cancellationToken)
+    {
+        var source = sources.Create(request.Id, path, request.Details);
+        try
+        {
+            var result = await installer.InstallAsync(source, cancellationToken);
+            if (result.Status == ModInstallStatus.Installed)
+            {
+                return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Installed, null, result.Warnings);
+            }
+
+            await CleanUpAsync(source);
+            return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Cancelled, null, []);
+        }
+        catch (ModInstallException exception)
+        {
+            logger.LogError(exception, "Couldn't install Workshop item {WorkshopId}", request.Id);
+            await CleanUpAsync(source);
+            return Failed(request, title, exception.Message);
+        }
+    }
+
+    private WorkshopInstallOutcome Failed(WorkshopInstallRequest request, string title, string error)
+    {
+        logger.LogWarning("Workshop item {WorkshopId} failed: {Error}", request.Id, error);
+        return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Failed, error, []);
+    }
+
+    private async Task CleanUpAsync(IModSource source)
+    {
+        try
+        {
+            await source.CleanUpAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(exception, "Couldn't delete the downloaded copy in {SourceFolder}", source.SourceFolder);
+        }
+    }
+}

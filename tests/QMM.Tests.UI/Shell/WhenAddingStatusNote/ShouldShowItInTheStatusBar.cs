@@ -2,10 +2,12 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
+using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Shell.Services;
 using QMM.App.Shell.ViewModels;
 using QMM.App.Shell.Views;
 using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.Common.ModUpdates.Services;
 using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.UI.Shell.WhenAddingStatusNote;
@@ -19,7 +21,7 @@ public class ShouldShowItInTheStatusBar(HeadlessSession session)
         var texts = await session.Dispatch(() =>
         {
             var notes = new StatusNotes(new ImmediateUiDispatcher());
-            var view = new StatusBarView { DataContext = new StatusBarViewModel(notes) };
+            var view = new StatusBarView { DataContext = new StatusBarViewModel(notes, new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new ImmediateUiDispatcher())) };
             var window = new Window { Content = view };
             window.Show();
 
