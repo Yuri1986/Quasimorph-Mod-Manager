@@ -104,6 +104,11 @@ public sealed class SettingsFormFixture : IDisposable
     public FakeSteamCmdBootstrapper SteamCmd { get; }
 
     /// <summary>
+    /// Answers "Check SteamCMD".
+    /// </summary>
+    public FakeSteamCmdHealthChecker SteamCmdCheck { get; } = new();
+
+    /// <summary>
     /// The container, built on first use.
     /// </summary>
     public ServiceProvider Services => _services ??= Build();
@@ -201,6 +206,7 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddTransient<GitHubTokenViewModel>();
         services.AddTransient<FirstRunWizardViewModel>();
         services.AddSingleton<ISteamCmdBootstrapper>(SteamCmd);
+        services.AddSingleton<ISteamCmdHealthChecker>(SteamCmdCheck);
         services.AddSingleton<IUiDispatcher>(new ImmediateUiDispatcher());
         services.AddTransient<SteamCmdDownloadViewModel>();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });

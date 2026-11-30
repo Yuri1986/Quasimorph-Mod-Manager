@@ -11,6 +11,11 @@ public enum SteamCmdBootstrapStage
     Downloading,
 
     /// <summary>
+    /// Reading the downloaded archive through, before anything is extracted.
+    /// </summary>
+    Verifying,
+
+    /// <summary>
     /// Unpacking the archive into the SteamCMD folder.
     /// </summary>
     Extracting,
