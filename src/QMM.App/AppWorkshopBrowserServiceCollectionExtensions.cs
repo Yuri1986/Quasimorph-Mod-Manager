@@ -6,20 +6,23 @@ using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.App.WorkshopBrowser.Services;
 using QMM.App.WorkshopBrowser.ViewModels;
 using QMM.App.WorkshopBrowser.Views;
+using QMM.Core.WorkshopBrowser.Models;
 
 namespace QMM.App;
 
 /// <summary>
 /// Registers the Workshop browser window (F19): the web view, the engine check, the view model, its window and the
-/// opener used by the Mods menu and the queue panel.
+/// opener used by the Mods menu and the queue panel; and the page script's host and the Required items offer (F20).
 /// </summary>
 public static class AppWorkshopBrowserServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IWorkshopWebViewFactory" />, <see cref="IWebViewEngineProbe" />,
-    /// <see cref="WorkshopBrowserViewModel" />, <see cref="IWorkshopBrowserOpener" /> and the window's view. Needs
+    /// <see cref="WorkshopBrowserViewModel" />, <see cref="IWorkshopBrowserOpener" />, the window's view,
+    /// <see cref="IWorkshopPageScriptHost" /> with <c>Assets/workshop.js</c> next to the executable,
+    /// <see cref="IInstalledWorkshopItems" /> and <see cref="IRequiredItemsOffer" />. Needs
     /// <c>AddQmmWorkshopBrowser</c>, <c>AddQmmPlatformWorkshopBrowser</c>, <c>AddQmmDialogs</c>,
-    /// <c>AddQmmOperationGuard</c> and <c>AddQmmAppQueue</c>.
+    /// <c>AddQmmOperationGuard</c>, <c>AddQmmAppQueue</c> and <c>AddQmmLibraryView</c>.
     /// </summary>
     public static IServiceCollection AddQmmAppWorkshopBrowser(this IServiceCollection services)
     {
@@ -29,6 +32,14 @@ public static class AppWorkshopBrowserServiceCollectionExtensions
         // Singleton: the window service finds the open window by this instance, and it owns the web view (disposable).
         services.AddSingleton<WorkshopBrowserViewModel>();
         services.AddTransient<IWorkshopBrowserOpener, WorkshopBrowserOpener>();
+        // An editable file next to the executable (spec "In-page badges"), so a fix after a Steam redesign needs no
+        // C# change.
+        services.AddSingleton(new WorkshopScriptLocation(Path.Combine(AppContext.BaseDirectory, "Assets", "workshop.js")));
+        // Singletons: the host holds the attached web view, and both subscribe to the queue or the library.
+        services.AddSingleton<IWorkshopPageScriptHost, WorkshopPageScriptHost>();
+        services.AddSingleton<IInstalledWorkshopItems, LibraryInstalledWorkshopItems>();
+        // Transient: no state.
+        services.AddTransient<IRequiredItemsOffer, RequiredItemsOffer>();
         // The queue panel's view model is resolved when the window is created, not by the browser's view model, so
         // the queue panel (which opens the browser) and the browser don't depend on each other in a cycle.
         services.AddSingleton(provider => new ViewRegistration(

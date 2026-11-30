@@ -7,13 +7,15 @@ namespace QMM.Core;
 
 /// <summary>
 /// Registers the Workshop browser's URL rules (F19): page classification, the navigation restriction and the page
-/// message parser.
+/// message parser; and the page script's file and state script (F20).
 /// </summary>
 public static class WorkshopBrowserServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IWorkshopPageClassifier" />, <see cref="IWorkshopNavigationPolicy" /> and
-    /// <see cref="IWorkshopPageMessageParser" />.
+    /// <see cref="IWorkshopPageMessageParser" />, <see cref="IWorkshopPageStateScript" /> and
+    /// <see cref="IWorkshopScriptSource" />. The script source needs a <c>WorkshopScriptLocation</c>, which the app
+    /// registers.
     /// </summary>
     public static IServiceCollection AddQmmWorkshopBrowser(this IServiceCollection services)
     {
@@ -21,6 +23,9 @@ public static class WorkshopBrowserServiceCollectionExtensions
         services.AddTransient<IWorkshopPageClassifier, WorkshopPageClassifier>();
         services.AddTransient<IWorkshopNavigationPolicy, WorkshopNavigationPolicy>();
         services.AddTransient<IWorkshopPageMessageParser, WorkshopPageMessageParser>();
+        services.AddTransient<IWorkshopPageStateScript, WorkshopPageStateScript>();
+        // Transient: it reads the file on each call, so an edited script is used without a restart.
+        services.AddTransient<IWorkshopScriptSource, FileWorkshopScriptSource>();
         return services;
     }
 }

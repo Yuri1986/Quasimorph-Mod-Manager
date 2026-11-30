@@ -1,0 +1,137 @@
+using System.Runtime.InteropServices;
+
+using Microsoft.Extensions.Logging;
+
+using QMM.App.Threading.Abstractions;
+using QMM.App.WorkshopBrowser.Abstractions;
+using QMM.Core.Queue.Abstractions;
+using QMM.Core.WorkshopBrowser.Abstractions;
+using QMM.Core.WorkshopBrowser.Models;
+
+namespace QMM.App.WorkshopBrowser.Services;
+
+/// <summary>
+/// <see cref="IWorkshopPageScriptHost" /> on <see cref="IWorkshopScriptSource" /> (read on each run, so an edited
+/// script is used on the next page) and <see cref="IWorkshopPageStateScript" />. Changes to the queue and the library
+/// are pushed once per UI turn, however many rows changed. Register it as a singleton: it holds the attached web view
+/// and subscribes to the queue and the library.
+/// </summary>
+public sealed class WorkshopPageScriptHost(
+    IWorkshopScriptSource source,
+    IWorkshopPageStateScript stateScript,
+    IDownloadQueue queue,
+    IInstalledWorkshopItems installed,
+    IUiDispatcher dispatcher,
+    ILogger<WorkshopPageScriptHost> logger) : IWorkshopPageScriptHost, IDisposable
+{
+    private readonly IWorkshopScriptSource _source = source;
+    private readonly IWorkshopPageStateScript _stateScript = stateScript;
+    private readonly IDownloadQueue _queue = queue;
+    private readonly IInstalledWorkshopItems _installed = installed;
+    private readonly IUiDispatcher _dispatcher = dispatcher;
+    private readonly ILogger<WorkshopPageScriptHost> _logger = logger;
+    private IWorkshopWebView? _webView;
+    private bool _missingLogged;
+    private bool _pushPending;
+
+    /// <inheritdoc />
+    public void Attach(IWorkshopWebView webView)
+    {
+        ArgumentNullException.ThrowIfNull(webView);
+        if (_webView is null)
+        {
+            _queue.Changed += OnStateChanged;
+            _installed.Changed += OnStateChanged;
+        }
+
+        _webView = webView;
+        _missingLogged = false;
+    }
+
+    /// <inheritdoc />
+    public void Detach()
+    {
+        if (_webView is null)
+        {
+            return;
+        }
+
+        _queue.Changed -= OnStateChanged;
+        _installed.Changed -= OnStateChanged;
+        _webView = null;
+    }
+
+    /// <inheritdoc />
+    public async Task RunAsync()
+    {
+        if (_webView is not { } webView)
+        {
+            return;
+        }
+
+        var script = await _source.ReadAsync();
+        if (!ReferenceEquals(webView, _webView))
+        {
+            return;
+        }
+
+        if (script is null)
+        {
+            if (!_missingLogged)
+            {
+                _missingLogged = true;
+                _logger.LogWarning("The Workshop page script (Assets/workshop.js) is missing or empty; the browser works without badges");
+            }
+
+            return;
+        }
+
+        if (await TryRunAsync(webView, script))
+        {
+            await PushStateAsync(webView);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => Detach();
+
+    private void OnStateChanged(object? sender, EventArgs e)
+    {
+        if (_pushPending)
+        {
+            return;
+        }
+
+        _pushPending = true;
+        _dispatcher.Post(() =>
+        {
+            _pushPending = false;
+            if (_webView is { } webView)
+            {
+                _ = PushStateAsync(webView);
+            }
+        });
+    }
+
+    private async Task PushStateAsync(IWorkshopWebView webView)
+    {
+        var queued = _queue.Entries.Select(entry => entry.WorkshopId).OfType<ulong>().ToList();
+        var state = new WorkshopPageState([.. _installed.Ids], queued);
+        await TryRunAsync(webView, _stateScript.Build(state));
+    }
+
+    private async Task<bool> TryRunAsync(IWorkshopWebView webView, string script)
+    {
+        try
+        {
+            await webView.RunScriptAsync(script);
+            return true;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or OperationCanceledException or COMException)
+        {
+            // The page may already be gone; the next completed navigation runs the script again.
+            _logger.LogDebug(exception, "The Workshop page script didn't run");
+            return false;
+        }
+    }
+}

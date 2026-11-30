@@ -24,8 +24,9 @@ dotnet build QMM.slnx
 dotnet test --solution QMM.slnx --treenode-filter "/*/*/*/*[(Category!=Live)&(Category!=E2E)]"
 ```
 
-- WebScript tests need Playwright's Chromium once:
-  `pwsh tests/QMM.Tests.WebScript/bin/Debug/net10.0/playwright.ps1 install chromium`.
+- WebScript tests need Playwright's Chromium and WebKit once:
+  `pwsh tests/QMM.Tests.WebScript/bin/Debug/net10.0/playwright.ps1 install chromium webkit`
+  (`QMM_SKIP_WEBKIT=1` skips the WebKit runs where WebKit can't be installed).
 - On Linux without a desktop, prefix the test command with `xvfb-run -a`.
 - Linux tests in Docker (also on Windows with Docker Desktop): `scripts/test-linux.sh` or `scripts/test-linux.ps1`.
 
