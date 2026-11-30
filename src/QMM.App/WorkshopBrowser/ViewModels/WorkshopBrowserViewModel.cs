@@ -12,6 +12,7 @@ using QMM.App.Queue.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.App.WorkshopBrowser.Models;
 using QMM.Core.Operations.Models;
+using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Settings.Models;
 using QMM.Core.Shell.Abstractions;
@@ -24,7 +25,8 @@ namespace QMM.App.WorkshopBrowser.ViewModels;
 /// <summary>
 /// The Workshop browser window (spec "Workshop browser"): the toolbar (Back, Forward, Reload, Home, address bar,
 /// "Browse all", "Add to queue"), the navigation restriction to <c>steamcommunity.com</c>, page mode and item ID from
-/// the URL (including History API changes), and the missing-engine explanation. The window calls <see cref="Open" />
+/// the URL (including History API changes), the page script's badges and messages (F20) with the Required items
+/// offer, and the missing-engine explanation. The window calls <see cref="Open" />
 /// and <see cref="Close" />; the web view exists only while it is open. Register it as a singleton (the window service
 /// finds the open window by this instance, and it owns the web view, a disposable).
 /// </summary>
@@ -40,7 +42,11 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly IOperationGuard _guard;
     private readonly IShellLauncher _shell;
     private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly IWorkshopPageScriptHost _pageScript;
+    private readonly IRequiredItemsOffer _requiredItems;
+    private readonly IDownloadQueue _queue;
     private readonly ILogger<WorkshopBrowserViewModel> _logger;
+    private readonly Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> _required = [];
     private Uri? _pending;
 
     public WorkshopBrowserViewModel(
@@ -54,6 +60,9 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         IOperationGuard guard,
         IShellLauncher shell,
         IOptionsMonitor<QmmSettings> settings,
+        IWorkshopPageScriptHost pageScript,
+        IRequiredItemsOffer requiredItems,
+        IDownloadQueue queue,
         ILogger<WorkshopBrowserViewModel> logger)
     {
         _webViews = webViews;
@@ -66,6 +75,9 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         _guard = guard;
         _shell = shell;
         _settings = settings;
+        _pageScript = pageScript;
+        _requiredItems = requiredItems;
+        _queue = queue;
         _logger = logger;
 
         BackCommand = new RelayCommand(() => WebView?.GoBack(), () => CanGoBack);
@@ -191,7 +203,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
 
     /// <summary>
     /// Queues the current page's item (spec "Toolbar Add to queue"): the Add from Workshop guard, then Steam's details
-    /// and the app check through <see cref="IAddToQueueWorkflow" />. Enabled whenever the current URL has an ID.
+    /// and the app check through <see cref="IAddToQueueWorkflow" />, then the Required items offer when the page script
+    /// reported them. Enabled whenever the current URL has an ID.
     /// </summary>
     public IAsyncRelayCommand AddToQueueCommand { get; }
 
@@ -223,6 +236,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         webView.NewWindowRequested += OnNewWindowRequested;
         webView.NavigationCompleted += OnNavigationCompleted;
         webView.MessageReceived += OnMessageReceived;
+        _pageScript.Attach(webView);
         WebView = webView;
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -248,6 +262,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         webView.NewWindowRequested -= OnNewWindowRequested;
         webView.NavigationCompleted -= OnNavigationCompleted;
         webView.MessageReceived -= OnMessageReceived;
+        _pageScript.Detach();
         webView.Dispose();
         WebView = null;
         CanGoBack = false;
@@ -318,9 +333,13 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         }
     }
 
-    private async Task AddToQueueAsync()
+    private Task AddToQueueAsync() =>
+        Page.ItemId is { } id ? AddItemAsync(id, CurrentUrl) : Task.CompletedTask;
+
+    // The toolbar and the page's "Add" badges and banner: guard, queue, then offer the required items.
+    private async Task AddItemAsync(ulong id, Uri? url)
     {
-        if (Page.ItemId is not { } id)
+        if (IsBusy)
         {
             return;
         }
@@ -333,13 +352,37 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
                 return;
             }
 
-            var text = CurrentUrl?.AbsoluteUri ?? id.ToString(CultureInfo.InvariantCulture);
-            Notice = await _addWorkflow.AddInputsAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
+            var text = url?.AbsoluteUri ?? id.ToString(CultureInfo.InvariantCulture);
+            var notice = await _addWorkflow.AddInputsAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
+            if (_required.TryGetValue(id, out var required) && required.Count > 0)
+            {
+                var title = _queue.Entries.FirstOrDefault(entry => entry.WorkshopId == id)?.DisplayTitle
+                    ?? string.Create(CultureInfo.InvariantCulture, $"Workshop item {id}");
+                if (await _requiredItems.OfferAsync(title, required) is { Length: > 0 } added)
+                {
+                    notice = string.IsNullOrEmpty(notice) ? added : $"{notice} {added}";
+                }
+            }
+
+            Notice = notice;
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    // The page's "– Queued" badge: takes the item off the queue.
+    private async Task RemoveItemAsync(ulong id)
+    {
+        var keys = _queue.Entries.Where(entry => entry.WorkshopId == id).Select(entry => entry.Key).ToList();
+        if (keys.Count == 0)
+        {
+            return;
+        }
+
+        await _queue.RemoveAsync(keys);
+        Notice = string.Create(CultureInfo.InvariantCulture, $"Removed Workshop item {id} from the queue.");
     }
 
     private async Task OpenExternallyAsync(Uri uri)
@@ -431,15 +474,34 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         if (e.IsSuccess && sender is IWorkshopWebView webView)
         {
             _ = WatchUrlAsync(webView);
+            _ = _pageScript.RunAsync();
         }
     }
 
     private void OnMessageReceived(object? sender, WorkshopWebMessageEventArgs e)
     {
-        if (_messages.Parse(e.Body) is { Type: WorkshopPageMessage.UrlChangedType, Url: { } url }
-            && _policy.Decide(url) == NavigationDecision.Load)
+        switch (_messages.Parse(e.Body))
         {
-            SetCurrent(url);
+            case { Type: WorkshopPageMessage.UrlChangedType, Url: { } url } when _policy.Decide(url) == NavigationDecision.Load:
+                SetCurrent(url);
+                _ = _pageScript.RunAsync();
+                break;
+            case { Type: WorkshopPageMessage.AddType, Id: { } id } message:
+                _ = AddItemAsync(id, message.Url is { } page && _policy.Decide(page) == NavigationDecision.Load ? page : null);
+                break;
+            case { Type: WorkshopPageMessage.RemoveType, Id: { } id }:
+                _ = RemoveItemAsync(id);
+                break;
+            case { Type: WorkshopPageMessage.RequiredItemsType, Id: { } id, RequiredItems: { } required }:
+                _required[id] = required;
+                break;
+            case { Type: WorkshopPageMessage.NoTilesType } message:
+                _logger.LogWarning(
+                    "The Workshop page script found no item tiles on {Url}; Steam may have changed its markup",
+                    message.Url);
+                break;
+            default:
+                break;
         }
     }
 }

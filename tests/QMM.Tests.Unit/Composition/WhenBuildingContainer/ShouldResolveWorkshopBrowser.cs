@@ -4,6 +4,8 @@ using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.App.WorkshopBrowser.Services;
 using QMM.App.WorkshopBrowser.ViewModels;
 using QMM.Core.WorkshopBrowser.Abstractions;
+using QMM.Core.WorkshopBrowser.Models;
+using QMM.Core.WorkshopBrowser.Services;
 
 namespace QMM.Tests.Unit.Composition.WhenBuildingContainer;
 
@@ -21,6 +23,14 @@ public class ShouldResolveWorkshopBrowser : ContainerTestBase
         await Assert.That(services.GetRequiredService<IWorkshopWebViewFactory>()).IsTypeOf<NativeWorkshopWebViewFactory>();
         await Assert.That(services.GetRequiredService<IWebViewEngineProbe>()).IsTypeOf<NativeWebViewEngineProbe>();
         await Assert.That(services.GetRequiredService<IWorkshopBrowserOpener>()).IsTypeOf<WorkshopBrowserOpener>();
+        await Assert.That(services.GetRequiredService<IWorkshopPageStateScript>()).IsNotNull();
+        await Assert.That(services.GetRequiredService<IWorkshopScriptSource>()).IsTypeOf<FileWorkshopScriptSource>();
+        await Assert.That(services.GetRequiredService<WorkshopScriptLocation>().Path)
+            .EndsWith(Path.Combine("Assets", "workshop.js"));
+        await Assert.That(services.GetRequiredService<IWorkshopPageScriptHost>())
+            .IsSameReferenceAs(services.GetRequiredService<IWorkshopPageScriptHost>());
+        await Assert.That(services.GetRequiredService<IInstalledWorkshopItems>()).IsTypeOf<LibraryInstalledWorkshopItems>();
+        await Assert.That(services.GetRequiredService<IRequiredItemsOffer>()).IsTypeOf<RequiredItemsOffer>();
         await Assert.That(services.GetRequiredService<WorkshopBrowserViewModel>())
             .IsSameReferenceAs(services.GetRequiredService<WorkshopBrowserViewModel>());
     }

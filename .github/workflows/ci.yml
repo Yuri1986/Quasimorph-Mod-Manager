@@ -90,9 +90,10 @@ jobs:
 
       # A no-op when the cached browser matches the Playwright version. On Linux it also installs the browser's
       # system libraries.
-      - name: Install Playwright Chromium
+      # The Workshop script tests run in Chromium and WebKit (CLAUDE.md, UI testing layer 3).
+      - name: Install Playwright Chromium and WebKit
         shell: pwsh
-        run: tests/QMM.Tests.WebScript/bin/Debug/net10.0/playwright.ps1 install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+        run: tests/QMM.Tests.WebScript/bin/Debug/net10.0/playwright.ps1 install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium webkit
 
       - name: Tests (no Live, no E2E)
         run: >
