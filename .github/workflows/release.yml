@@ -92,6 +92,16 @@ jobs:
           --self-contained -p:PublishSingleFile=true -p:Version="$VERSION" ${{ matrix.publish-args }}
           -o "publish/$RID"
 
+      # QMM never redistributes Valve's SteamCMD (spec "SteamCMD", Never bundled). The archive and the Velopack
+      # packages are both built from this folder, so checking it covers every asset.
+      - name: No SteamCMD in the build
+        shell: bash
+        run: |
+          found=$(find "publish/$RID" -iname '*steamcmd*' -o -iname 'steamclient*' -o -iname 'tier0_s*' -o -iname 'vstdlib_s*')
+          if [ -n "$found" ]; then
+            echo "::error::SteamCMD files must not be shipped:"; echo "$found"; exit 1
+          fi
+
       # The archive holds the executable and the editable Workshop page script (spec "In-page badges").
       - name: Package
         shell: bash
