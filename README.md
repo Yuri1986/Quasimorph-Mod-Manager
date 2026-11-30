@@ -7,6 +7,10 @@ QMM is a cross-platform (Windows, Linux) desktop app that installs and updates
 [Quasimorph](https://store.steampowered.com/app/2059170/Quasimorph/) mods from the Steam Workshop (through SteamCMD),
 from GitHub releases and from local archives, for non-Steam (GOG) copies of the game.
 
+QMM doesn't include SteamCMD. When you click "Download SteamCMD" in the first-run wizard or the settings, QMM
+downloads it from Valve's own server into a folder on your machine (by default inside QMM's data folder). SteamCMD is
+Valve's software under Valve's terms; QMM never redistributes it.
+
 The planned behaviour is specified in [docs/spec.md](docs/spec.md); the engineering rules are in
 [CLAUDE.md](CLAUDE.md).
 

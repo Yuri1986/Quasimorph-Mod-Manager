@@ -503,6 +503,7 @@ QMM writes one log file per start into the log folder, starts a new file when th
 
 ## SteamCMD
 
+- **Never bundled.** QMM doesn't ship SteamCMD: no SteamCMD file is in the repository, the release archives, the Velopack installers or packages (the release holds only `QMM` / `QMM.exe` and `Assets/workshop.js`). QMM downloads Valve's own archive from Valve's server (`steamcdn-a.akamaihd.net`, see Platform specifics) on the user's machine when the user clicks "Download SteamCMD", so QMM never redistributes Valve's binary. Keep it that way: a change that would put SteamCMD into a build output or release needs Jerzy's approval.
 - QMM has **its own** copy (default `<AppData>/steamcmd`). **Don't reuse RimSort's** instance, and don't look for a system-wide SteamCMD: QMM deletes each Workshop item from SteamCMD's download folder after installing it (Install path, step 9), which would delete another tool's downloads. A user who points the SteamCMD folder at an existing copy gets it checked with "Check SteamCMD".
 - **Bootstrap:** download the platform archive (see Platform specifics), verify it, extract it, mark `steamcmd.sh` executable on Linux, and run `steamcmd +quit` once to let it update itself.
 - Always use `+login anonymous`. **Never ask for or store Steam credentials.**
