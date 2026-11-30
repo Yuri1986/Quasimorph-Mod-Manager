@@ -23,11 +23,11 @@ public class ForGitHubInput
     }
 
     [Test]
-    public async Task AGitHubUrl_SaysItCantBeQueuedYet()
+    public async Task AGitHubUrl_CanBeQueued_SoItHasNoReason()
     {
         var result = _classifier.Classify("https://github.com/owner/repo").Single();
 
-        await Assert.That(result.Reason).IsEqualTo(ModInputClassifier.GitHubNotYetReason);
+        await Assert.That(result.Reason).IsNull();
     }
 
     [Test]

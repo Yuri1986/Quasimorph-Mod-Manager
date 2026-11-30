@@ -54,6 +54,8 @@ public static class CompositionRoot
         services.AddQmmInstallation();
         services.AddQmmImport();
         services.AddQmmQueue();
+        services.AddQmmPlatformSecrets();
+        services.AddQmmGitHub();
         services.AddQmmWorkshopBrowser();
         services.AddQmmPlatformWorkshopBrowser();
         services.AddQmmOperations();
@@ -70,6 +72,7 @@ public static class CompositionRoot
         services.AddQmmLibraryView();
         services.AddQmmAppImport();
         services.AddQmmAppQueue();
+        services.AddQmmAppGitHub();
         services.AddQmmAppWorkshopBrowser();
     }
 }

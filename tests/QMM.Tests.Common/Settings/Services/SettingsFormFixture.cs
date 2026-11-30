@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.App;
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Game.Abstractions;
+using QMM.App.GitHub.ViewModels;
 using QMM.App.Settings.Abstractions;
 using QMM.App.Settings.Services;
 using QMM.App.Settings.ViewModels;
@@ -16,6 +17,7 @@ using QMM.App.Threading.Abstractions;
 using QMM.Core;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.GameDetection.Abstractions;
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Host.Abstractions;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.Time.Abstractions;
@@ -23,6 +25,7 @@ using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
 using QMM.Tests.Common.GameDetection.Services;
+using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Host.Services;
 using QMM.Tests.Common.SteamCmd.Services;
 using QMM.Tests.Common.Storage.Services;
@@ -166,6 +169,11 @@ public sealed class SettingsFormFixture : IDisposable
     public string? ReadSettingsFile() =>
         FileSystem.File.Exists(SettingsFile) ? FileSystem.File.ReadAllText(SettingsFile) : null;
 
+    /// <summary>
+    /// The GitHub token storage behind the Settings window's token row.
+    /// </summary>
+    public FakeGitHubTokenStore GitHubToken { get; } = new();
+
     /// <inheritdoc />
     public void Dispose() => _services?.Dispose();
 
@@ -189,6 +197,8 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddTransient<ISettingEditorFactory, SettingEditorFactory>();
         services.AddTransient<SettingsFormServices>();
         services.AddTransient<SettingsWindowViewModel>();
+        services.AddSingleton<IGitHubTokenStore>(GitHubToken);
+        services.AddTransient<GitHubTokenViewModel>();
         services.AddTransient<FirstRunWizardViewModel>();
         services.AddSingleton<ISteamCmdBootstrapper>(SteamCmd);
         services.AddSingleton<IUiDispatcher>(new ImmediateUiDispatcher());

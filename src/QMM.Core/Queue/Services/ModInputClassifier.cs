@@ -9,8 +9,7 @@ namespace QMM.Core.Queue.Services;
 /// <summary>
 /// <see cref="IModInputClassifier" /> by pattern only; nothing is looked up. A Workshop URL is a
 /// <c>steamcommunity.com/sharedfiles/filedetails/?id=&lt;id&gt;</c> or <c>.../workshop/filedetails/?id=&lt;id&gt;</c>
-/// address, with or without <c>https://</c> and <c>www.</c>. Until GitHub mods can be queued (F17), a GitHub line
-/// carries <see cref="GitHubNotYetReason" /> as its reason, so it is shown as not addable.
+/// address, with or without <c>https://</c> and <c>www.</c>.
 /// </summary>
 public sealed class ModInputClassifier : IModInputClassifier
 {
@@ -34,11 +33,6 @@ public sealed class ModInputClassifier : IModInputClassifier
     /// </summary>
     public const string NotGitHubRepositoryReason =
         "isn't a GitHub repository, releases page or release (github.com/<owner>/<repo>)";
-
-    /// <summary>
-    /// The reason given for a GitHub URL until GitHub mods can be queued (F17 removes it).
-    /// </summary>
-    public const string GitHubNotYetReason = "GitHub mods aren't supported yet; they come in a later version";
 
     private static readonly char[] Separators = ['\r', '\n', ','];
 
@@ -142,8 +136,7 @@ public sealed class ModInputClassifier : IModInputClassifier
         return new ClassifiedInput(
             part,
             ModInputKind.GitHub,
-            GitHub: new GitHubRepositoryReference(owner, repository, tag),
-            Reason: GitHubNotYetReason);
+            GitHub: new GitHubRepositoryReference(owner, repository, tag));
     }
 
     private static ulong? ParseId(string digits) =>

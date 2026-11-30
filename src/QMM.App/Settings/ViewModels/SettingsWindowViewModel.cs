@@ -5,16 +5,16 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Game.Abstractions;
+using QMM.App.GitHub.ViewModels;
 using QMM.App.Settings.Models;
 using QMM.App.Settings.Services;
 using QMM.App.SteamCmd.ViewModels;
-using QMM.Core.Settings.Abstractions;
 
 namespace QMM.App.Settings.ViewModels;
 
 /// <summary>
 /// The Settings window: every setting with live validation, Save and Cancel, "Run first-run wizard", "Download
-/// SteamCMD", and the Game actions (which use the saved settings).
+/// SteamCMD", the GitHub token, and the Game actions (which use the saved settings).
 /// </summary>
 public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWindowResult>
 {
@@ -27,7 +27,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     public SettingsWindowViewModel(
         SettingsFormServices services,
         IGameActions game,
-        IGitHubTokenStatus gitHubToken,
+        GitHubTokenViewModel gitHubToken,
         SteamCmdDownloadViewModel steamCmdDownload,
         ILogger<SettingsWindowViewModel> logger)
         : base(services?.Editors.CreateAll() ?? throw new ArgumentNullException(nameof(services)), services, logger)
@@ -39,7 +39,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
         SteamCmdDownload = steamCmdDownload;
         AttachSteamCmdDownload(steamCmdDownload);
 
-        GitHubTokenStatus = gitHubToken.IsSet ? "Set" : "Not set";
+        GitHubToken = gitHubToken;
         _saveCommand = new AsyncRelayCommand(() => SaveAndCloseAsync(SettingsWindowResult.Saved), () => CanSave);
         _runWizardCommand = new AsyncRelayCommand(
             () => SaveAndCloseAsync(SettingsWindowResult.RunWizard),
@@ -54,9 +54,14 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     public override string Title => "Settings";
 
     /// <summary>
-    /// "Set" or "Not set": the token is kept in protected storage, never shown.
+    /// The GitHub token row: kept in protected storage, shown only as "Set" or "Not set".
     /// </summary>
-    public string GitHubTokenStatus { get; }
+    public GitHubTokenViewModel GitHubToken { get; }
+
+    /// <summary>
+    /// "Set" or "Not set".
+    /// </summary>
+    public string GitHubTokenStatus => GitHubToken.Status;
 
     /// <summary>
     /// "Download SteamCMD" into the folder in the SteamCMD box.

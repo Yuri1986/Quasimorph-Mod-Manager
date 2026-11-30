@@ -1,0 +1,22 @@
+{
+  "html_url": "https://github.com/NBKRedSpy/QM_SortToTabs/releases/tag/v1.5.2",
+  "id": 1000001,
+  "tag_name": "v1.5.2",
+  "name": "v1.5.2",
+  "draft": false,
+  "prerelease": false,
+  "created_at": "2026-08-29T20:50:00Z",
+  "published_at": "2026-08-29T20:57:54Z",
+  "assets": [
+    {
+      "id": 2000001,
+      "name": "QM_SortToTabs.zip",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 4096,
+      "browser_download_url": "https://github.com/NBKRedSpy/QM_SortToTabs/releases/download/v1.5.2/QM_SortToTabs.zip"
+    }
+  ],
+  "tarball_url": "https://api.github.com/repos/NBKRedSpy/QM_SortToTabs/tarball/v1.5.2",
+  "zipball_url": "https://api.github.com/repos/NBKRedSpy/QM_SortToTabs/zipball/v1.5.2"
+}

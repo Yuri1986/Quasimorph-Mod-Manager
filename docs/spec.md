@@ -148,7 +148,8 @@ Shown when `settings.json` doesn't exist, or when a required setting is invalid 
 | Operation (menu items) | Settings | Game closed |
 | --- | --- | --- |
 | Scan (Refresh) | Game folder, Mods folder | no |
-| Add from Workshop (Add by ID/URL) | Game folder, Mods folder, SteamCMD folder | no (it only queues) |
+| Add from Workshop (Add by ID/URL with a Workshop line) | Game folder, Mods folder, SteamCMD folder | no (it only queues) |
+| Add from GitHub (Add by ID/URL with only GitHub lines) | Game folder, Mods folder | no (it only queues) |
 | Install (Add from archive, Add folder) | Game folder, Mods folder | yes |
 | Download queue | Game folder, Mods folder, SteamCMD folder | yes |
 | Check for mod updates | Game folder, Mods folder | no |
@@ -185,7 +186,7 @@ Each row is an interface in `QMM.Platform` with one implementation per OS.
 - **Open URL:** only absolute `http` and `https` addresses are opened. The opener isn't waited on for more than 3 seconds: an exit with an error code in that time is reported; still running counts as opened.
 - **Folder names:** sanitize Windows-invalid characters on every OS (`<>:"/\|?*`, control characters, trailing dots and spaces), so mods folders stay portable. Keep Unicode such as the `—` in existing titles. Each invalid character becomes a space, runs of spaces collapse to one, and a Windows device name (`CON`, `NUL`, `COM1`, ...) gets a `_` appended to its stem. The 60-character title limit counts text elements, so an emoji or accented letter is never cut in half.
 - Use `Path.Combine` everywhere. Never put `\` in path string literals.
-- **`<AppData>` layout:** `settings.json`, `state.json`, `queue.json`, `logs/`, `staging/`, `trash/`, `update/`, `webview/`, `steamcmd/`. `--app-data <folder>` moves all of them (a relative folder is resolved against the current folder). On Linux, a relative `XDG_DATA_HOME` is ignored, as the XDG Base Directory spec requires. QMM creates each folder when it first needs it.
+- **`<AppData>` layout:** `settings.json`, `state.json`, `queue.json`, `github-cache.json` (GitHub API answers with their `ETag`), `logs/`, `secrets/` (the GitHub token), `staging/`, `trash/`, `update/`, `webview/`, `steamcmd/`. `--app-data <folder>` moves all of them (a relative folder is resolved against the current folder). On Linux, a relative `XDG_DATA_HOME` is ignored, as the XDG Base Directory spec requires. QMM creates each folder when it first needs it.
 
 ### QMM's own JSON files
 
@@ -230,7 +231,7 @@ Every installed mod has one **source**, recorded in state:
 | Source | Recorded fields | Updatable |
 | --- | --- | --- |
 | `workshop` | `workshopId` | yes, through the Steam API |
-| `github` | `owner`, `repo`, `assetPattern`, `tag`, `publishedAt`, `includePrerelease` | yes, through GitHub Releases |
+| `github` | `owner`, `repo`, `assetPattern`, `tag`, `publishedAt`, `includePrerelease`, `pinned` | yes, through GitHub Releases |
 | `archive` | `fileName`, `sha256`, `importedAt` ("Add folder": the folder's name, no `sha256`) | no; re-import a newer archive |
 | `manual` | a folder QMM found but didn't install, with no Workshop ID in its name | no |
 
@@ -246,7 +247,7 @@ A shared panel, visible next to the browser and in the main window.
 - Successfully installed entries leave the queue. Failed ones stay.
 - The queue survives closing the browser window and restarting the app (`<AppData>/queue.json`).
 - **Where it sits:** a panel to the right of the library, with "Add by ID/URL...", "Clear" and "Download queue". Mods → Add by ID/URL and Mods → Download queue run the same commands. "Download queue" stays clickable with an empty queue, so the guard still explains a missing setting. Double-click (or the context menu's "Open Workshop page") opens the item's page in the Workshop browser.
-- **Adding:** the Add by ID/URL dialog lists, while the user types, every line that can't be added and why; "Add" works once one line can be added. The IDs are then checked with one `GetPublishedFileDetails` call: the entry keeps the title and `time_updated`, an item Steam doesn't return or that belongs to another game isn't queued, and the dialog that follows lists every line that wasn't added with its reason. If Steam can't be reached, the items are queued without a title ("Workshop item \<id>"). GitHub URLs are recognized but not queued until GitHub support exists.
+- **Adding:** the Add by ID/URL dialog lists, while the user types, every line that can't be added and why; "Add" works once one line can be added. The IDs are then checked with one `GetPublishedFileDetails` call: the entry keeps the title and `time_updated`, an item Steam doesn't return or that belongs to another game isn't queued, and the dialog that follows lists every line that wasn't added with its reason. If Steam can't be reached, the items are queued without a title ("Workshop item \<id>"). GitHub URLs are resolved with one release request per repository (see From GitHub), and the entry keeps the tag, the chosen file and `published_at`; a repository without a usable release is listed with its reason. The guard runs after the dialog closes, on what was typed: Add from Workshop when any line is a Workshop item or collection, otherwise Add from GitHub, which doesn't need SteamCMD. The ⚠ marker on Add by ID/URL follows Add from Workshop.
 - **Badges:** Installed when a folder in the mods folder has the entry's Workshop ID (from state or the folder name); Update available when that folder's recorded `timeUpdated` is older than the entry's; Failed when the last run failed (the error is shown under the title).
 - **Running:** "Download queue" reads the details again (title, app check, and the `time_updated` recorded as the baseline), downloads every Workshop entry in one SteamCMD call, then installs each through the install path. If the details call fails, the items are still downloaded and installed into `"<id>"` folders with an unknown baseline. Cancelling the duplicate check leaves the entry queued. A failed item keeps its error and stays; the others continue. Failures and the install path's warnings (missing dependencies, not in the load order) are shown together at the end, and the library is scanned again.
 - **`queue.json`:** a corrupt file is moved aside (see QMM's own JSON files) and the queue starts empty with a status-bar note. A file written by a newer QMM is left alone and the queue isn't saved during that run.
@@ -296,11 +297,14 @@ A GitHub mod installs from an archive attached to a release, and updates follow 
   - **None** → offer the repository's source archive (`zipball_url`), with a warning: most mod repositories hold source code that needs building, so this only works when the repository contains a built mod (a `modmanifest.json` next to the DLLs). If the zipball has no `modmanifest.json`, fail with exactly that explanation.
 - **Download** with `HttpClient` (follow redirects to `objects.githubusercontent.com`), with progress, into `<AppData>/staging/`, then run the same steps as an archive (zip-slip protection, finding the mod roots, the multiple-roots list).
 - **Folder name:** the sanitized UniqueModName, as for archives.
-- **Queue entries** show a GitHub icon, `owner/repo`, the tag, and the asset name.
+- **Queue entries** show a GitHub icon, `owner/repo`, the tag ("(pinned)" for a release URL), and the asset name. The asset is chosen when the repository is added, so "Download queue" only asks again when the remembered pattern no longer picks one file. "Open page" opens the release page (the releases list for an unpinned entry) in the system browser.
+- **Running:** GitHub entries run after the Workshop entries, one at a time: the release again (a pinned entry's own tag), the file by the remembered pattern, the download, the archive steps, the mod picker for a mod pack, then the install path. The one-time trust notice shows before the first GitHub entry runs; "Cancel" leaves the GitHub entries queued. A queue holding only GitHub entries needs the Install operation's settings (no SteamCMD). A chosen source archive is remembered as the pattern `:zipball`, so updates don't ask again while the release still has no archive.
+- **Update of a tracked mod:** a release that holds one mod reinstalls into the folder state records for the same `owner/repo`, even if its `UniqueModName` changed; the mods of a mod pack are told apart by their folder names.
+- **Download cap:** a release file larger than the archive cap (2 GB) isn't downloaded. The token is sent only to `api.github.com` (API requests and the source archive), never to the file host a download redirects to.
 - **Rate limits:** anonymous GitHub API calls are limited to 60 per hour per IP, and the self-update check shares that budget.
   - Store each repository's `ETag` and send `If-None-Match`; GitHub doesn't count `304 Not Modified` responses against the limit.
   - On 403/429, show "GitHub rate limit reached, try again after \<reset time>" using `X-RateLimit-Reset`.
-  - The optional **GitHub token** setting (a fine-grained token with no permissions, used only to raise the limit) is stored with OS protection: DPAPI on Windows, a file with `0600` permissions in `<AppData>` on Linux. Never log it.
+  - The optional **GitHub token** setting (a fine-grained token with no permissions, used only to raise the limit) is stored with OS protection: DPAPI (current user) in `<AppData>/secrets/github-token.dpapi` on Windows, a file `<AppData>/secrets/github-token` with `0600` permissions (folder `0700`) on Linux. Never log it.
 - **Trust notice:** the first time the user installs from GitHub or an archive, show a one-time notice that mods run code with the game's permissions, and to install only from sources they trust. Workshop items carry the same risk; this is where users are most likely to grab a random file. "Continue" goes on and is remembered as `trustNoticeAcknowledged: true` in `settings.json` (not a setting: it isn't in the Settings window); "Cancel" stops the install, and the notice shows again next time.
 
 ## Workshop browser
@@ -451,7 +455,7 @@ Enabled state and load order are written to the game's own `modprefs.json`, with
 
 - Every setting from the Settings table, with a folder picker, live validation, "Detect again", and "Run first-run wizard".
 - Buttons: "Open mods folder", "Open game data folder", "Open Workshop page" for the selected mod, "Launch game".
-- A modal window opened by File → Settings, the banner and the guard dialog's "Open settings"; only one is open at a time. It starts from the effective settings (including `QMM_` and command-line overrides) and validates every value live against the edited values, so the mods folder follows a game folder being typed. Folder settings have a picker, "Detect again" (Game folder, Game data folder) and "Create folder" where offered; on/off settings are check boxes, Mod folder naming and Log level drop-downs, the rest text boxes (Game process names comma-separated). The GitHub token shows only "Set" or "Not set".
+- A modal window opened by File → Settings, the banner and the guard dialog's "Open settings"; only one is open at a time. It starts from the effective settings (including `QMM_` and command-line overrides) and validates every value live against the edited values, so the mods folder follows a game folder being typed. Folder settings have a picker, "Detect again" (Game folder, Game data folder) and "Create folder" where offered; on/off settings are check boxes, Mod folder naming and Log level drop-downs, the rest text boxes (Game process names comma-separated). The GitHub token shows only "Set" or "Not set", with a masked box, "Set token" and "Clear token"; these act at once on the protected storage (not on Save, and Cancel doesn't undo them), because the token never passes through `settings.json`.
 - **Save** writes only the values the user changed, so `settings.json` keeps holding only what the user set; clearing a box removes its key so the default (or derived value) applies again. Invalid values can be saved (a drive may come back later), but text that doesn't parse (letters in a number) blocks saving. **Cancel** writes nothing. "Run first-run wizard" saves, closes the window and opens the wizard.
 - Below the settings, **"Download SteamCMD"** works as in the wizard, on the SteamCMD folder box.
 - "Open mods folder", "Open game data folder" and "Launch game" act on the saved settings, through the guard, like the Game menu. "Open Workshop page" for the selected mod comes with the library view (F14).
@@ -570,7 +574,7 @@ The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on W
 22. A zip holding two mod folders → the selection list appears, and both install.
 23. A crafted zip with a `../evil.txt` entry is rejected, and nothing is written outside staging.
 24. A zip with no `modmanifest.json` fails with the clear message, and staging is cleaned up.
-25. Pick a real Quasimorph mod repository on GitHub that publishes release archives (**open question: which one?**). Add its URL, and it shows in the queue with a GitHub icon. "Download queue" installs it with source `github`. Edit the stored `publishedAt` back in state.json, and the startup dialog offers the update.
+25. Use `https://github.com/NBKRedSpy/QM_SortToTabs` (picked by Jerzy, 2026-11-29; it publishes one release archive). Add its URL, and it shows in the queue with a GitHub icon. "Download queue" installs it with source `github`. Edit the stored `publishedAt` back in state.json, and the startup dialog offers the update.
 26. A repository with several archive assets asks once. The next update uses the remembered pattern without asking.
 27. A repository with no release archives offers the zipball. If the zipball holds source code only, it fails with the "needs building" explanation.
 28. A pinned `.../releases/tag/<tag>` install isn't offered updates.
