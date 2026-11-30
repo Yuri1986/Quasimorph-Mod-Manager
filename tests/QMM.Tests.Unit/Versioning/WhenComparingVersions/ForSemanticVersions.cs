@@ -40,6 +40,18 @@ public class ForSemanticVersions
     }
 
     [Test]
+    [Arguments("0.1.0-rc.1", true)]
+    [Arguments("v0.1.0-rc.1", true)]
+    [Arguments("0.0.0-dev", true)]
+    [Arguments("0.1.0", false)]
+    [Arguments("0.1.0+abc", false)]
+    [Arguments("latest", false)]
+    public async Task PreReleases_AreRecognised(string version, bool expected)
+    {
+        await Assert.That(_comparer.IsPreRelease(version)).IsEqualTo(expected);
+    }
+
+    [Test]
     [Arguments("latest")]
     [Arguments("1.2")]
     [Arguments("1.2.3.4")]

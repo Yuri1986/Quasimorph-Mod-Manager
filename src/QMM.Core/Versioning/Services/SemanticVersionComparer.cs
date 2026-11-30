@@ -34,6 +34,13 @@ public sealed class SemanticVersionComparer : ISemanticVersionComparer
         return true;
     }
 
+    /// <inheritdoc />
+    public bool IsPreRelease(string version)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        return TryParse(version, out var parsed) && parsed.PreRelease.Length > 0;
+    }
+
     // A version without pre-release identifiers is higher than one with them; otherwise identifiers compare one by
     // one (numbers numerically and below text, text by ordinal), and more identifiers win when all shared ones match.
     private static int ComparePreRelease(string[] a, string[] b)

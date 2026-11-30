@@ -67,7 +67,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | F19 | Workshop browser window | F13 | M | 12 (toolbar part), 13 | ☑ |
 | F20 | Workshop page script | F19 | L | 12 | ☑ |
 | F21 | Release pipeline | — | S | 19 (assets) | ☑ |
-| F22 | QMM self-update (Velopack + notify-only) | F18, F28 | M | 19, 20 | ◐ in review |
+| F22 | QMM self-update (Velopack + notify-only) | F18, F28 | M | 19, 20 | ☑ |
 | F23 | NovaWindows E2E spike | — | S | — | ☑ |
 | F24 | E2E flows | F23, F08, F13, F15, F19 | M | — | ☑ |
 | F25 | Heroic verification on real Linux | F04 | S | 15 | ☑ (from source; real-machine run open) |
