@@ -27,6 +27,7 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
         ToggleEnabledCommand = new AsyncRelayCommand(() => actions.ToggleEnabledAsync(this));
         MoveUpCommand = new AsyncRelayCommand(() => actions.MoveUpAsync(this));
         MoveDownCommand = new AsyncRelayCommand(() => actions.MoveDownAsync(this));
+        RemoveCommand = new AsyncRelayCommand(() => actions.RemoveAsync(this));
     }
 
     /// <summary>
@@ -133,6 +134,11 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
     /// Moves the mod one place later in the load order (guarded).
     /// </summary>
     public IAsyncRelayCommand MoveDownCommand { get; }
+
+    /// <summary>
+    /// Sends the mod's folder to the trash and takes it out of the load order (guarded and confirmed).
+    /// </summary>
+    public IAsyncRelayCommand RemoveCommand { get; }
 
     /// <summary>
     /// Shows the mod's state in the game's load order.

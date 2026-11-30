@@ -33,24 +33,35 @@
         </Grid>
         <Panel Grid.Row="1">
             <!-- The load-order list: drag a row onto another to move it (wired in code-behind), or use the row's
-                 context menu or Alt+Up / Alt+Down. -->
+                 context menu or Alt+Up / Alt+Down.
+                 The context menu's Remove (or Delete) removes the selected mod. -->
             <ListBox x:Name="ModList" ItemsSource="{Binding Mods}" SelectedItem="{Binding SelectedMod}"
                      DragDrop.AllowDrop="True"
                      AutomationProperties.AutomationId="Library.List">
+                <!-- The row's AutomationId goes on the list item: UI Automation exposes list items, not the Grid
+                     inside them, so Appium finds rows only this way. -->
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem" x:DataType="vm:ModRowViewModel">
+                        <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                    </Style>
+                </ListBox.Styles>
                 <ListBox.KeyBindings>
                     <KeyBinding Gesture="Alt+Up" Command="{Binding SelectedMod.MoveUpCommand, FallbackValue={x:Null}}" />
                     <KeyBinding Gesture="Alt+Down" Command="{Binding SelectedMod.MoveDownCommand, FallbackValue={x:Null}}" />
+                    <KeyBinding Gesture="Delete" Command="{Binding SelectedMod.RemoveCommand, FallbackValue={x:Null}}" />
                 </ListBox.KeyBindings>
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ModRowViewModel">
-                        <Grid ColumnDefinitions="32,2*,2*,170,70,36,130,2*" Height="26" Background="Transparent"
-                              AutomationProperties.AutomationId="{Binding AutomationId}">
+                        <Grid ColumnDefinitions="32,2*,2*,170,70,36,130,2*" Height="26" Background="Transparent">
                             <Grid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="Move _up" InputGesture="Alt+Up" Command="{Binding MoveUpCommand}"
                                               AutomationProperties.AutomationId="Library.Mod.MoveUp" />
                                     <MenuItem Header="Move _down" InputGesture="Alt+Down" Command="{Binding MoveDownCommand}"
                                               AutomationProperties.AutomationId="Library.Mod.MoveDown" />
+                                    <Separator />
+                                    <MenuItem Header="_Remove..." InputGesture="Delete" Command="{Binding RemoveCommand}"
+                                              AutomationProperties.AutomationId="Library.Mod.Remove" />
                                 </ContextMenu>
                             </Grid.ContextMenu>
                             <Image Grid.Column="0" Source="{Binding Thumbnail}" Width="32" Height="26"

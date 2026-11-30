@@ -453,7 +453,7 @@ Enabled state and load order are written to the game's own `modprefs.json`, with
 - Send the folder to the platform trash (see Platform specifics) and remove its UniqueModName from `Order` and `Disabled`.
 - Works for manual mods too, after confirmation.
 - `modprefs.json` is left alone when the game data folder isn't set, or when another remaining folder has the same UniqueModName (the game still loads that copy).
-- Remove is a per-mod command in the library view (and the Problems panel's "keep one"), not an item of the Mods menu.
+- Remove is a per-mod command in the library view (and the Problems panel's "keep one"), not an item of the Mods menu: the row's context menu **Remove...**, or Delete on the selected row. A removal that went through scans again.
 
 ## Settings window
 

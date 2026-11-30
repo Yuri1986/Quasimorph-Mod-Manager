@@ -1,0 +1,151 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+using QMM.Tests.E2E.Support.Models;
+
+namespace QMM.Tests.E2E.Support.Services;
+
+/// <summary>
+/// A fake Quasimorph install in a temp folder, never a real one: a game folder that passes the Game folder validator
+/// (<c>Quasimorph.exe</c>, <c>Quasimorph_Data/</c>, <c>mods/</c>), a game data folder with <c>modprefs.json</c>, an empty
+/// app data folder for <c>--app-data</c>, and a SteamCMD stub (an empty <c>steamcmd.exe</c>) for flows that never run
+/// SteamCMD but need its setting valid so the first-run wizard stays closed. Deletes everything when disposed.
+/// </summary>
+public sealed class FakeGameInstall : IDisposable
+{
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+
+    private readonly List<string> _order = [];
+
+    public FakeGameInstall()
+    {
+        Root = Directory.CreateTempSubdirectory("qmm-e2e-").FullName;
+        GameFolder = Path.Combine(Root, "game");
+        ModsFolder = Path.Combine(GameFolder, "mods");
+        GameDataFolder = Path.Combine(Root, "game data");
+        AppDataFolder = Path.Combine(Root, "app data");
+        SteamCmdStubFolder = Path.Combine(Root, "steamcmd stub");
+
+        Directory.CreateDirectory(Path.Combine(GameFolder, "Quasimorph_Data"));
+        Directory.CreateDirectory(ModsFolder);
+        File.WriteAllBytes(Path.Combine(GameFolder, "Quasimorph.exe"), []);
+        Directory.CreateDirectory(GameDataFolder);
+        Directory.CreateDirectory(AppDataFolder);
+        Directory.CreateDirectory(SteamCmdStubFolder);
+        File.WriteAllBytes(Path.Combine(SteamCmdStubFolder, "steamcmd.exe"), []);
+        WriteModPrefs();
+    }
+
+    /// <summary>
+    /// The temp folder that holds everything.
+    /// </summary>
+    public string Root { get; }
+
+    /// <summary>
+    /// The fake game folder.
+    /// </summary>
+    public string GameFolder { get; }
+
+    /// <summary>
+    /// The game folder's <c>mods</c> folder (the derived Mods folder).
+    /// </summary>
+    public string ModsFolder { get; }
+
+    /// <summary>
+    /// The fake game data folder, with <c>modprefs.json</c>.
+    /// </summary>
+    public string GameDataFolder { get; }
+
+    /// <summary>
+    /// The folder passed to QMM as <c>--app-data</c>.
+    /// </summary>
+    public string AppDataFolder { get; }
+
+    /// <summary>
+    /// A folder with an empty <c>steamcmd.exe</c>: valid for the settings, but it can't download anything.
+    /// </summary>
+    public string SteamCmdStubFolder { get; }
+
+    /// <summary>
+    /// QMM's <c>settings.json</c> in the app data folder.
+    /// </summary>
+    public string SettingsFile => Path.Combine(AppDataFolder, "settings.json");
+
+    /// <summary>
+    /// Adds a mod folder with a manifest, enabled and last in the load order.
+    /// </summary>
+    /// <returns>The mod's folder.</returns>
+    public string AddMod(string folder, string uniqueModName)
+    {
+        var path = Path.Combine(ModsFolder, folder);
+        Directory.CreateDirectory(path);
+        var manifest = new JsonObject { ["UniqueModName"] = uniqueModName, ["Assemblies"] = new JsonArray() };
+        File.WriteAllText(Path.Combine(path, "modmanifest.json"), manifest.ToJsonString(Indented));
+        _order.Add(uniqueModName);
+        WriteModPrefs();
+        return path;
+    }
+
+    /// <summary>
+    /// Writes <c>settings.json</c> with the game folder and the game data folder, the SteamCMD stub when
+    /// <paramref name="withSteamCmdStub" /> is set (otherwise QMM's default <c>&lt;AppData&gt;/steamcmd</c>, not yet
+    /// bootstrapped, applies), and the startup update checks off so no network call races the flow.
+    /// </summary>
+    public void WriteSettings(bool withSteamCmdStub)
+    {
+        var settings = new JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["gameFolder"] = GameFolder,
+            ["gameDataFolder"] = GameDataFolder,
+            ["checkQmmUpdatesOnStartup"] = false,
+            ["checkModUpdatesOnStartup"] = false,
+        };
+        if (withSteamCmdStub)
+        {
+            settings["steamCmdFolder"] = SteamCmdStubFolder;
+        }
+
+        File.WriteAllText(SettingsFile, settings.ToJsonString(Indented));
+    }
+
+    /// <summary>
+    /// Reads <c>settings.json</c>, or <see langword="null" /> when QMM hasn't written it.
+    /// </summary>
+    public JsonObject? ReadSettings() =>
+        File.Exists(SettingsFile) ? JsonNode.Parse(File.ReadAllText(SettingsFile))?.AsObject() : null;
+
+    /// <summary>
+    /// Reads the game data folder's <c>modprefs.json</c>.
+    /// </summary>
+    public ModPrefsContent ReadModPrefs()
+    {
+        var prefs = JsonNode.Parse(File.ReadAllText(Path.Combine(GameDataFolder, "modprefs.json")))!.AsObject();
+        return new ModPrefsContent(Names(prefs["Order"]), Names(prefs["Disabled"]));
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(Root, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // QMM or SteamCMD may still hold a file for a moment; the runner's temp folder is thrown away anyway.
+        }
+    }
+
+    private static List<string> Names(JsonNode? list) =>
+        list is JsonArray array ? [.. array.Select(item => item!.GetValue<string>())] : [];
+
+    private void WriteModPrefs()
+    {
+        var prefs = new JsonObject
+        {
+            ["Order"] = new JsonArray([.. _order.Select(name => JsonValue.Create(name))]),
+            ["Disabled"] = new JsonArray(),
+        };
+        File.WriteAllText(Path.Combine(GameDataFolder, "modprefs.json"), prefs.ToJsonString(Indented));
+    }
+}

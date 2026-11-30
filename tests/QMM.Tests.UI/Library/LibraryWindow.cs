@@ -69,10 +69,10 @@ public sealed class LibraryWindow
     public string ShownFolders() => string.Join(
         ",",
         Window.GetVisualDescendants()
-            .OfType<Grid>()
-            .Select(grid => (Grid: grid, Id: AutomationProperties.GetAutomationId(grid)))
-            .Where(item => item.Id?.StartsWith("Library.Mod.", StringComparison.Ordinal) == true && item.Grid.IsEffectivelyVisible)
-            .OrderBy(item => CentreOf(item.Grid).Y)
+            .OfType<ListBoxItem>()
+            .Select(row => (Row: row, Id: AutomationProperties.GetAutomationId(row)))
+            .Where(item => item.Id?.StartsWith("Library.Mod.", StringComparison.Ordinal) == true && item.Row.IsEffectivelyVisible)
+            .OrderBy(item => CentreOf(item.Row).Y)
             .Select(item => item.Id!["Library.Mod.".Length..]));
 
     /// <summary>

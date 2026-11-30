@@ -46,7 +46,8 @@ jobs:
     name: E2E (windows-latest)
     if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","e2e"]'), inputs.job))
     runs-on: windows-latest
-    timeout-minutes: 30
+    # Two flows bootstrap SteamCMD and download from the real Workshop (F24), so allow for a slow Steam.
+    timeout-minutes: 60
     env:
       QMM_E2E_APP: ${{ github.workspace }}\publish\QMM.exe
       QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
@@ -81,8 +82,10 @@ jobs:
           Get-Content appium.log -ErrorAction SilentlyContinue
           throw 'Appium did not start within 2 minutes'
 
+      # The six flows (F23 spike + F24) run one at a time: they share one desktop. Flows that need Steam also carry
+      # [Category("Steam")], so a Steam outage shows up as those two failing while the offline flows stay green.
       - name: E2E tests (explicit)
-        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[Category=E2E]" --minimum-expected-tests 1
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[Category=E2E]" --minimum-expected-tests 6
 
       - name: Upload the Appium log
         if: always()
