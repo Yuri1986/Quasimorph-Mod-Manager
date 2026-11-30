@@ -55,3 +55,18 @@
 - Acceptance test 20 is covered by unit tests (Later goes on to the mod check; the menu offers it again).
 - Not covered by automated tests: `VelopackUpdateManager` itself (it only forwards to Velopack, which F28's spike
   proved on both RIDs).
+
+## Follow-up (2026-11-30, after merge): release candidates and users without GitHub
+
+Jerzy asked for an RC1 process and about users without GitHub.
+
+- `docs/releasing.md`: versions, who is offered what, the RC checklist (dry run, tag, checks, acceptance test 19 on
+  `rc.1` → `rc.2` instead of burning `v0.1.0` / `v0.1.1`), the stable release, known gaps.
+- A pre-release copy always counts pre-releases (testers get the next RC with the setting off); stable copies with
+  the setting off never see an RC.
+- Notify-only: GitHub's 404 (no eligible release yet, for example only pre-releases) is "up to date", not a failed
+  check. Before, a stable copy would show "Couldn't check for QMM updates" at every start until the first stable
+  release.
+- Users without GitHub: the token was always optional. New tests run the notify-only check through the real release
+  client with no token: no `Authorization` header, the cached `ETag` is sent on the next start, and a used-up
+  anonymous limit is a failed check.

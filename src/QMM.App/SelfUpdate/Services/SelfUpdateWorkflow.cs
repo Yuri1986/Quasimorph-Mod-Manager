@@ -12,6 +12,7 @@ using QMM.Core.Operations.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
+using QMM.Core.Versioning.Abstractions;
 
 namespace QMM.App.SelfUpdate.Services;
 
@@ -19,7 +20,9 @@ namespace QMM.App.SelfUpdate.Services;
 /// The QMM update check and prompt (spec "QMM self-update" and "Startup sequence", step 2), at startup
 /// (<see cref="IStartupSelfUpdateCheck" />, quiet failures) and from Help → Check for QMM updates
 /// (<see cref="ISelfUpdateWorkflow" />, failures in a dialog). "Update now" runs as an operation, so nothing else starts
-/// meanwhile; a restart shuts QMM down normally and Velopack applies the update. Register it as a singleton: it
+/// meanwhile; a restart shuts QMM down normally and Velopack applies the update. A pre-release copy (a release
+/// candidate) always counts pre-releases, so testers get the next candidate without changing the setting; it is still
+/// offered the stable release once that is newer. Register it as a singleton: it
 /// remembers whether a check runs and which startup note it showed.
 /// </summary>
 public sealed class SelfUpdateWorkflow(
@@ -30,6 +33,8 @@ public sealed class SelfUpdateWorkflow(
     IApplicationLifetimeService lifetime,
     IUiDispatcher dispatcher,
     IOptionsMonitor<QmmSettings> settings,
+    IVersionProvider version,
+    ISemanticVersionComparer versions,
     ILogger<SelfUpdateWorkflow> logger) : IStartupSelfUpdateCheck, ISelfUpdateWorkflow
 {
     /// <summary>
@@ -82,7 +87,8 @@ public sealed class SelfUpdateWorkflow(
 
     private async Task<bool> CheckAndOfferAsync(bool loud, CancellationToken cancellationToken)
     {
-        var includePrereleases = settings.CurrentValue.IncludeQmmPreReleases;
+        var includePrereleases = settings.CurrentValue.IncludeQmmPreReleases
+            || versions.IsPreRelease(version.InformationalVersion);
         SelfUpdateCheckResult result;
         try
         {

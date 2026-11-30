@@ -75,6 +75,19 @@ public class ForManualCopies : NotifyOnlyTestBase
     }
 
     [Test]
+    public async Task NoPublishedReleaseYet_IsUpToDate()
+    {
+        // GitHub answers 404 for /releases/latest while only pre-releases (or nothing) are published.
+        Releases.GetReleaseAsync(default!, default!, default, default, default)
+            .ReturnsForAnyArgs(GitHubReleaseLookup.Failed(new GitHubApiError(GitHubApiErrorKind.NotFound, "No release.")));
+
+        var result = await Service.CheckAsync(includePrereleases: false);
+
+        await Assert.That(result.IsFailed).IsFalse();
+        await Assert.That(result.Offer).IsNull();
+    }
+
+    [Test]
     public async Task ATagThatIsNoVersion_IsAFailedCheck()
     {
         Newest(Release("latest"));

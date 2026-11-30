@@ -8,10 +8,12 @@ using QMM.App.Shell.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
+using QMM.Core.Versioning.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Lifetime.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Threading.Services;
+using QMM.Tests.Common.Versioning.Services;
 
 namespace QMM.Tests.Unit.SelfUpdate.WhenRunningQmmUpdateChecks;
 
@@ -30,15 +32,6 @@ public abstract class WorkflowTestBase
     protected WorkflowTestBase()
     {
         Notes = new StatusNotes(new ImmediateUiDispatcher());
-        Workflow = new SelfUpdateWorkflow(
-            Service,
-            Tracker,
-            Dialogs,
-            Notes,
-            Lifetime,
-            new ImmediateUiDispatcher(),
-            Settings,
-            NullLogger<SelfUpdateWorkflow>.Instance);
         Service.CheckAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(_ => CheckResult);
         Service.UpdateAsync(Arg.Any<SelfUpdateOffer>(), Arg.Any<bool>(), Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
@@ -57,7 +50,23 @@ public abstract class WorkflowTestBase
 
     protected FakeSettingsMonitor Settings { get; } = new();
 
-    protected SelfUpdateWorkflow Workflow { get; }
+    /// <summary>
+    /// The running version, read when <see cref="Workflow" /> is first used; a release unless a test changes it.
+    /// </summary>
+    protected string RunningVersion { get; set; } = "0.1.0";
+
+    protected SelfUpdateWorkflow Workflow => field ??= new SelfUpdateWorkflow(
+                Service,
+                Tracker,
+                Dialogs,
+                Notes,
+                Lifetime,
+                new ImmediateUiDispatcher(),
+                Settings,
+                new FixedVersionProvider(RunningVersion),
+                new SemanticVersionComparer(),
+                NullLogger<SelfUpdateWorkflow>.Instance);
+
 
     protected SelfUpdateCheckResult CheckResult { get; set; } = SelfUpdateCheckResult.UpToDate("0.1.0");
 

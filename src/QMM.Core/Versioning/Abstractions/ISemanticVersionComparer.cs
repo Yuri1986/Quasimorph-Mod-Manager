@@ -15,4 +15,10 @@ public interface ISemanticVersionComparer
     /// higher.</param>
     /// <returns><see langword="false" /> when either isn't a SemVer version.</returns>
     bool TryCompare(string left, string right, out int result);
+
+    /// <summary>
+    /// Whether <paramref name="version" /> is a SemVer pre-release, for example <c>0.1.0-rc.1</c>.
+    /// </summary>
+    /// <returns><see langword="false" /> for a release, and for text that isn't a SemVer version.</returns>
+    bool IsPreRelease(string version);
 }

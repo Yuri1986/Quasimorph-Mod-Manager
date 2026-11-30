@@ -395,7 +395,8 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 - **Manual check:** **Help → Check for QMM updates** runs the same check and prompt, or says "You're on the latest version (\<current>)".
 - **Release assets** (built by CI): see Release pipeline.
 - **Velopack feed:** Velopack's GitHub source on `UpdateRepository`. The channel is the RID and is stored in the installed copy, so QMM doesn't pass one.
-- **Pre-releases:** a setting chooses whether pre-releases count as updates. For Velopack copies it is the GitHub source's pre-release switch (`GithubSource(repoUrl, null, prerelease)`); there are no separate beta channels. Turning it off while on a pre-release doesn't downgrade: the copy stays on the pre-release until a newer stable release exists.
+- **Pre-releases:** a setting chooses whether pre-releases count as updates. A copy that is itself a pre-release (a release candidate such as `0.1.0-rc.1`) always counts them, so testers get the next candidate without changing the setting; stable copies with the setting off are never offered one. For Velopack copies it is the GitHub source's pre-release switch (`GithubSource(repoUrl, token, prerelease)`); there are no separate beta channels. Turning it off while on a pre-release doesn't downgrade: the copy stays on the pre-release until a newer stable release exists. The release-candidate process is in `docs/releasing.md`.
+- **No GitHub account needed:** without a stored token every check is anonymous (60 requests an hour per IP address; one per start or menu check). No eligible release yet (GitHub's 404 for `/releases/latest`, for example while only pre-releases exist) counts as up to date, not as a failure.
 - After a Velopack update restart, show "Updated to \<version>" once, in a message. Velopack's `OnRestarted` hook (in `Main`, before anything else) reports it; no command-line switch is needed.
 - Run the self-update only while no other operation is in progress (a download, install or prefs write); otherwise disable "Update now" with a tooltip naming the running operation. It turns on by itself when that operation ends.
 - Only one QMM update check runs at a time (the startup check and the menu item); a second one started meanwhile does nothing. Startup failures are quiet (log plus status-bar note "Couldn't check for QMM updates: ..."), menu failures show an error dialog, and a later successful check removes the note.
@@ -404,7 +405,7 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 
 ## Release pipeline
 
-`.github/workflows/release.yml` turns a version tag into a GitHub Release with both platform builds and their checksums: the Velopack packages (the main install method, ADR 0007) and the plain archives.
+`.github/workflows/release.yml` turns a version tag into a GitHub Release (the checklist around it, including release candidates, is `docs/releasing.md`) with both platform builds and their checksums: the Velopack packages (the main install method, ADR 0007) and the plain archives.
 
 - **Trigger:** a pushed tag `v*.*.*`. Tags with a `-` suffix (`v1.3.0-beta.1`) become pre-releases.
 - **Dry run:** pull requests that change the release files (`release.yml`, `scripts/verify-release-assets.sh`, `scripts/tests/verify-release-assets.test.sh`) and manual runs (`workflow_dispatch`) do everything except creating the release, with the version `0.0.1-dryrun.<run number>` (Velopack refuses versions below 0.0.1). The assets stay downloadable as workflow artifacts.
@@ -587,7 +588,7 @@ The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on W
 16. Set a mod's `timeUpdated` to an old value and restart: the startup dialog lists only that mod, ticked. "Not now" closes it. **Mods → Check for mod updates** shows it again, and "Update selected" updates it.
 17. Unknown-baseline mods don't appear in the startup dialog. "Sync all unknown" gives them baselines, and they then show "Up to date".
 18. Run with no network: startup shows only the status-bar note and no dialogs. A manual check shows an error dialog.
-19. **Self-update:** publish `v0.1.0` and `v0.1.1` from CI to the real repository. Install 0.1.0 with the Velopack installer, run it, and accept the prompt: it updates, restarts as 0.1.1, shows "Updated to 0.1.1", and keeps all settings. Run a plain-archive 0.1.0: the prompt appears, and "Update now" opens the release page without changing any file.
+19. **Self-update:** publish `v0.1.0` and `v0.1.1` from CI to the real repository (or two release candidates, `v0.1.0-rc.1` and `-rc.2`, as `docs/releasing.md` describes; the versions in the steps change accordingly). Install 0.1.0 with the Velopack installer, run it, and accept the prompt: it updates, restarts as 0.1.1, shows "Updated to 0.1.1", and keeps all settings. Run a plain-archive 0.1.0: the prompt appears, and "Update now" opens the release page without changing any file.
 20. Refuse the self-update prompt: the app continues to the mod update check, and **Help → Check for QMM updates** offers it again.
 
 **Archives and GitHub**

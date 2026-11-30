@@ -77,6 +77,27 @@ public class ForStartupCheck : WorkflowTestBase
     }
 
     [Test]
+    public async Task AReleaseCandidate_CountsPreReleases_WithTheSettingOff()
+    {
+        RunningVersion = "0.1.0-rc.1";
+        Settings.CurrentValue.IncludeQmmPreReleases = false;
+
+        await Workflow.RunAsync();
+
+        await Service.Received(1).CheckAsync(true, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AStableRelease_IgnoresPreReleases_WithTheSettingOff()
+    {
+        Settings.CurrentValue.IncludeQmmPreReleases = false;
+
+        await Workflow.RunAsync();
+
+        await Service.Received(1).CheckAsync(false, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task AFailure_IsOnlyAStatusBarNote()
     {
         CheckResult = SelfUpdateCheckResult.Failed("0.1.0", "Couldn't reach GitHub: offline");

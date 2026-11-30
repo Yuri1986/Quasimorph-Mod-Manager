@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Models;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Shell.Abstractions;
@@ -12,7 +13,8 @@ namespace QMM.Core.SelfUpdate.Services;
 /// <see cref="ISelfUpdateService" /> for copies Velopack didn't install (the plain archives): it reads the newest
 /// release of <see cref="ProductInfo.UpdateRepository" /> through <see cref="IGitHubReleaseClient" /> (drafts never,
 /// pre-releases only when asked), compares its tag with the running version, and "Update now" opens the release page.
-/// It never touches a file.
+/// No eligible release yet counts as up to date. It never touches a file. Without a stored GitHub token the request is
+/// anonymous.
 /// </summary>
 public sealed class NotifyOnlySelfUpdateService(
     IGitHubReleaseClient releases,
@@ -27,6 +29,17 @@ public sealed class NotifyOnlySelfUpdateService(
         var current = version.InformationalVersion;
         var (owner, repository) = SplitRepository();
         var lookup = await releases.GetReleaseAsync(owner, repository, tag: null, includePrereleases, cancellationToken);
+        if (lookup.Error is { Kind: GitHubApiErrorKind.NotFound })
+        {
+            // No published release yet (or, with pre-releases off, only pre-releases): nothing to offer.
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("QMM {Version} is up to date: no eligible release is published", current);
+            }
+
+            return SelfUpdateCheckResult.UpToDate(current);
+        }
+
         if (!lookup.IsSuccess)
         {
             logger.LogWarning("Couldn't check for QMM updates: {Error}", lookup.Error.Message);
