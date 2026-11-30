@@ -1,8 +1,7 @@
 namespace QMM.App.Startup.Abstractions;
 
 /// <summary>
-/// Step 2 of the startup sequence: QMM's own update check (spec "QMM self-update"). F22 replaces the placeholder
-/// registration with the real check.
+/// Step 2 of the startup sequence: QMM's own update check (spec "QMM self-update").
 /// </summary>
 public interface IStartupSelfUpdateCheck
 {

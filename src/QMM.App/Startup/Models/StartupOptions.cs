@@ -17,4 +17,10 @@ public sealed record StartupOptions(bool ShowVersion, string? AppDataPath, bool 
     /// The <c>--&lt;Setting&gt;=&lt;value&gt;</c> arguments, which override settings for this run.
     /// </summary>
     public IReadOnlyList<string> SettingArguments { get; init; } = [];
+
+    /// <summary>
+    /// The version Velopack just updated QMM to (its <c>OnRestarted</c> hook), or <see langword="null" /> when this run
+    /// doesn't follow an update.
+    /// </summary>
+    public string? UpdatedToVersion { get; init; }
 }

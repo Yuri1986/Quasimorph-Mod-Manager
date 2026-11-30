@@ -13,16 +13,16 @@ namespace QMM.App;
 /// <summary>
 /// Registers mod updates' UI half and the startup sequence (F18): the workflow, the update dialog, the commands
 /// behind Mods → Check for mod updates / Update all / Sync all unknown and the rows' Update and Sync, and the startup
-/// sequence with its self-update placeholder.
+/// sequence.
 /// </summary>
 public static class AppModUpdatesServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IModUpdateWorkflow" />, <see cref="IModUpdatePrompt" />, <see cref="IGitHubRateLimitPrompt" />,
     /// both dialogs' views,
-    /// <see cref="ModUpdatesViewModel" />, <see cref="IStartupSequence" /> and a placeholder
-    /// <see cref="IStartupSelfUpdateCheck" /> (F22 replaces it). Needs <c>AddQmmModUpdates</c>, <c>AddQmmLibrary</c>,
-    /// <c>AddQmmDialogs</c>, <c>AddQmmOperationGuard</c>, <c>AddQmmAppShell</c> and <c>AddQmmLibraryView</c>.
+    /// <see cref="ModUpdatesViewModel" /> and <see cref="IStartupSequence" />. Needs <c>AddQmmModUpdates</c>,
+    /// <c>AddQmmLibrary</c>, <c>AddQmmDialogs</c>, <c>AddQmmOperationGuard</c>, <c>AddQmmAppShell</c>,
+    /// <c>AddQmmLibraryView</c> and <c>AddQmmAppSelfUpdate</c> (the <see cref="IStartupSelfUpdateCheck" />).
     /// </summary>
     public static IServiceCollection AddQmmAppModUpdates(this IServiceCollection services)
     {
@@ -34,7 +34,6 @@ public static class AppModUpdatesServiceCollectionExtensions
         services.AddQmmView<ModUpdatesDialogViewModel, ModUpdatesDialogView>();
         services.AddTransient<IGitHubRateLimitPrompt, DialogGitHubRateLimitPrompt>();
         services.AddQmmView<GitHubRateLimitDialogViewModel, GitHubRateLimitDialogView>();
-        services.AddTransient<IStartupSelfUpdateCheck, NoStartupSelfUpdateCheck>();
         services.AddTransient<IStartupSequence, StartupSequence>();
         return services;
     }
