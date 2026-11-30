@@ -1,0 +1,189 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using QMM.App.Dialogs.Abstractions;
+using QMM.App.Lifetime.Abstractions;
+using QMM.App.SelfUpdate.Abstractions;
+using QMM.App.SelfUpdate.ViewModels;
+using QMM.App.Shell.Abstractions;
+using QMM.App.Startup.Abstractions;
+using QMM.App.Threading.Abstractions;
+using QMM.Core.Operations.Abstractions;
+using QMM.Core.SelfUpdate.Abstractions;
+using QMM.Core.SelfUpdate.Models;
+using QMM.Core.Settings.Models;
+
+namespace QMM.App.SelfUpdate.Services;
+
+/// <summary>
+/// The QMM update check and prompt (spec "QMM self-update" and "Startup sequence", step 2), at startup
+/// (<see cref="IStartupSelfUpdateCheck" />, quiet failures) and from Help → Check for QMM updates
+/// (<see cref="ISelfUpdateWorkflow" />, failures in a dialog). "Update now" runs as an operation, so nothing else starts
+/// meanwhile; a restart shuts QMM down normally and Velopack applies the update. Register it as a singleton: it
+/// remembers whether a check runs and which startup note it showed.
+/// </summary>
+public sealed class SelfUpdateWorkflow(
+    ISelfUpdateService service,
+    IOperationTracker tracker,
+    IDialogService dialogs,
+    IStatusNotes notes,
+    IApplicationLifetimeService lifetime,
+    IUiDispatcher dispatcher,
+    IOptionsMonitor<QmmSettings> settings,
+    ILogger<SelfUpdateWorkflow> logger) : IStartupSelfUpdateCheck, ISelfUpdateWorkflow
+{
+    /// <summary>
+    /// The title of the messages and errors of a check.
+    /// </summary>
+    public const string Title = "QMM updates";
+
+    /// <summary>
+    /// The title of the error shown when a check from the menu fails.
+    /// </summary>
+    public const string CheckFailedTitle = "Can't check for QMM updates";
+
+    /// <summary>
+    /// The start of the status-bar note shown when the startup check fails.
+    /// </summary>
+    public const string StartupNotePrefix = "Couldn't check for QMM updates: ";
+
+    /// <summary>
+    /// The name QMM's own update runs under in the operation tracker.
+    /// </summary>
+    public const string OperationName = "Updating QMM";
+
+    private bool _running;
+    private string? _startupNote;
+
+    /// <inheritdoc />
+    public Task<bool> RunAsync(CancellationToken cancellationToken = default) => RunExclusiveAsync(loud: false, cancellationToken);
+
+    /// <inheritdoc />
+    public Task CheckAsync(CancellationToken cancellationToken = default) => RunExclusiveAsync(loud: true, cancellationToken);
+
+    private async Task<bool> RunExclusiveAsync(bool loud, CancellationToken cancellationToken)
+    {
+        if (_running)
+        {
+            logger.LogInformation("A QMM update check is already running; the new one was ignored");
+            return false;
+        }
+
+        _running = true;
+        try
+        {
+            return await CheckAndOfferAsync(loud, cancellationToken);
+        }
+        finally
+        {
+            _running = false;
+        }
+    }
+
+    private async Task<bool> CheckAndOfferAsync(bool loud, CancellationToken cancellationToken)
+    {
+        var includePrereleases = settings.CurrentValue.IncludeQmmPreReleases;
+        SelfUpdateCheckResult result;
+        try
+        {
+            result = await service.CheckAsync(includePrereleases, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "The QMM update check failed");
+
+            await ReportFailureAsync(loud, exception.Message);
+            return false;
+        }
+
+        if (result.IsFailed)
+        {
+            await ReportFailureAsync(loud, result.Error);
+            return false;
+        }
+
+        RemoveStartupNote();
+        if (result.Offer is not { } offer)
+        {
+            if (loud)
+            {
+                await dialogs.ShowMessageAsync(Title, $"You're on the latest version ({result.CurrentVersion}).");
+            }
+
+            return false;
+        }
+
+        SelfUpdateOutcome? outcome;
+        using (var prompt = new SelfUpdateDialogViewModel(
+            offer,
+            (progress, token) => UpdateAsync(offer, includePrereleases, progress, token),
+            tracker,
+            dispatcher,
+            logger))
+        {
+            outcome = await dialogs.ShowDialogAsync(prompt);
+        }
+
+        switch (outcome)
+        {
+            case SelfUpdateOutcome.Restarting:
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation("Shutting down so QMM {NewVersion} can be applied", offer.NewVersion);
+                }
+
+                lifetime.Shutdown();
+                return true;
+            case null:
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation("The QMM {NewVersion} update was put off", offer.NewVersion);
+                }
+
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    private async Task<SelfUpdateOutcome> UpdateAsync(
+        SelfUpdateOffer offer,
+        bool includePrereleases,
+        IProgress<int> progress,
+        CancellationToken cancellationToken)
+    {
+        // The prompt disables "Update now" while an operation runs; this catches one that started in between.
+        if (tracker.Running is [var running, ..])
+        {
+            throw new InvalidOperationException($"\"{running}\" is still running. Try again when it has finished.");
+        }
+
+        using (tracker.Begin(OperationName))
+        {
+            return await service.UpdateAsync(offer, includePrereleases, progress, cancellationToken);
+        }
+    }
+
+    // Startup failures are quiet: a status-bar note (the details are logged). Menu failures show a dialog.
+    private async Task ReportFailureAsync(bool loud, string error)
+    {
+        if (loud)
+        {
+            await dialogs.ShowErrorAsync(CheckFailedTitle, error, ["Close"]);
+            return;
+        }
+
+        RemoveStartupNote();
+        _startupNote = StartupNotePrefix + error;
+        notes.Add(_startupNote);
+    }
+
+    private void RemoveStartupNote()
+    {
+        if (_startupNote is not null)
+        {
+            notes.Remove(_startupNote);
+            _startupNote = null;
+        }
+    }
+}

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 using QMM.App.ModUpdates.ViewModels;
+using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Services;
@@ -16,6 +17,7 @@ public class ForSteps
 {
     private readonly List<string> _steps = [];
     private readonly IFirstRunCheck _firstRun = Substitute.For<IFirstRunCheck>();
+    private readonly IUpdatedToNotice _updatedTo = Substitute.For<IUpdatedToNotice>();
     private readonly IStartupSelfUpdateCheck _selfUpdate = Substitute.For<IStartupSelfUpdateCheck>();
     private readonly RecordingModUpdateWorkflow _workflow = new();
     private readonly FakeSettingsMonitor _settings = new();
@@ -30,6 +32,11 @@ public class ForSteps
             _steps.Add("settings");
             return Task.CompletedTask;
         });
+        _updatedTo.ShowAsync().Returns(_ =>
+        {
+            _steps.Add("updated-to");
+            return Task.CompletedTask;
+        });
         _selfUpdate.RunAsync(Arg.Any<CancellationToken>()).Returns(_ =>
         {
             _steps.Add("self-update");
@@ -37,6 +44,7 @@ public class ForSteps
         });
         _sequence = new StartupSequence(
             _firstRun,
+            _updatedTo,
             _selfUpdate,
             new ModUpdatesViewModel(_workflow, new ImmediateUiDispatcher()),
             _settings,
@@ -48,7 +56,7 @@ public class ForSteps
     {
         await _sequence.RunAsync();
 
-        await Assert.That(_steps).IsEquivalentTo(["settings", "self-update"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(_steps).IsEquivalentTo(["settings", "updated-to", "self-update"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(_workflow.Calls).IsEquivalentTo(["CheckOnStartup"]);
     }
 
@@ -60,7 +68,7 @@ public class ForSteps
 
         await _sequence.RunAsync();
 
-        await Assert.That(_steps).IsEquivalentTo(["settings"]);
+        await Assert.That(_steps).IsEquivalentTo(["settings", "updated-to"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(_workflow.Calls).IsEmpty();
     }
 
@@ -82,11 +90,5 @@ public class ForSteps
         await _sequence.RunAsync();
 
         await Assert.That(_workflow.Calls).IsEquivalentTo(["CheckOnStartup"]);
-    }
-
-    [Test]
-    public async Task ThePlaceholderSelfUpdate_NeverRestarts()
-    {
-        await Assert.That(await new NoStartupSelfUpdateCheck().RunAsync()).IsFalse();
     }
 }

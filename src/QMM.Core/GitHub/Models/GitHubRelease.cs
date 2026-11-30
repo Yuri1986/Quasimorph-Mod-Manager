@@ -21,4 +21,11 @@ public sealed record GitHubRelease(
     [property: JsonPropertyName("published_at")] DateTimeOffset? PublishedAt,
     [property: JsonPropertyName("html_url")] Uri? HtmlUrl,
     [property: JsonPropertyName("zipball_url")] Uri? ZipballUrl,
-    [property: JsonPropertyName("assets")] IReadOnlyList<GitHubReleaseAsset> Assets);
+    [property: JsonPropertyName("assets")] IReadOnlyList<GitHubReleaseAsset> Assets)
+{
+    /// <summary>
+    /// The release notes (Markdown or plain text); may be empty.
+    /// </summary>
+    [JsonPropertyName("body")]
+    public string? Body { get; init; }
+}

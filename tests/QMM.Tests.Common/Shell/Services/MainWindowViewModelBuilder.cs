@@ -29,6 +29,7 @@ using QMM.Tests.Common.ModUpdates.Services;
 using QMM.Tests.Common.Operations.Services;
 using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Removal.Services;
+using QMM.Tests.Common.SelfUpdate.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Setup.Services;
 using QMM.Tests.Common.Storage.Services;
@@ -98,6 +99,11 @@ public sealed class MainWindowViewModelBuilder
     /// The dispatcher used by the log pane and the status notes. Defaults to running work at once.
     /// </summary>
     public IUiDispatcher Dispatcher { get; init; } = new ImmediateUiDispatcher();
+
+    /// <summary>
+    /// The workflow behind Help → Check for QMM updates. Records the calls.
+    /// </summary>
+    public RecordingSelfUpdateWorkflow SelfUpdate { get; } = new();
 
     /// <summary>
     /// The library loader. Returns an empty library until a test sets its snapshot.
@@ -250,7 +256,7 @@ public sealed class MainWindowViewModelBuilder
             new FileMenuViewModel(Lifetime, SettingsWindow, Wizard),
             new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser),
             new GameMenuViewModel(Markers, Game),
-            new HelpMenuViewModel(LogSession, Folders, Dialogs, new FixedVersionProvider(), Shell),
+            new HelpMenuViewModel(LogSession, Folders, Dialogs, new FixedVersionProvider(), Shell, SelfUpdate),
             new SetupBannerViewModel(SettingsWindow),
             new StatusBarViewModel(notes, modUpdates),
             new LogPaneViewModel(LogFeed, Dispatcher),

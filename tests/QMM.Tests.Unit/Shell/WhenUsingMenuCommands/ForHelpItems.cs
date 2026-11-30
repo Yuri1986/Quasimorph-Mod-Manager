@@ -12,6 +12,16 @@ public class ForHelpItems
     private static readonly string LogFolder = Path.Combine(Path.GetTempPath(), "qmm-help", "logs");
 
     [Test]
+    public async Task CheckForQmmUpdates_RunsTheSelfUpdateCheck()
+    {
+        var builder = new MainWindowViewModelBuilder();
+
+        builder.Build().HelpMenu.CheckForQmmUpdatesCommand.Execute(null);
+
+        await Assert.That(builder.SelfUpdate.Checks).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task OpenLogFolder_OpensThisRunsLogFolder()
     {
         var builder = new MainWindowViewModelBuilder();

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using QMM.App.ModUpdates.ViewModels;
+using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Startup.Abstractions;
 using QMM.Core.Settings.Models;
@@ -11,10 +12,11 @@ namespace QMM.App.Startup.Services;
 /// <summary>
 /// <see cref="IStartupSequence" /> on <see cref="IFirstRunCheck" />, <see cref="IStartupSelfUpdateCheck" /> and
 /// <see cref="ModUpdatesViewModel" /> (whose step shows in the status bar). The settings are read after the wizard,
-/// so switches changed there count.
+/// so switches changed there count. Right after a self-update restart, "Updated to &lt;version&gt;" comes before step 2.
 /// </summary>
 public sealed class StartupSequence(
     IFirstRunCheck firstRun,
+    IUpdatedToNotice updatedTo,
     IStartupSelfUpdateCheck selfUpdate,
     ModUpdatesViewModel modUpdates,
     IOptionsMonitor<QmmSettings> settings,
@@ -24,6 +26,7 @@ public sealed class StartupSequence(
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         await firstRun.RunAsync();
+        await updatedTo.ShowAsync();
 
         if (!settings.CurrentValue.CheckQmmUpdatesOnStartup)
         {

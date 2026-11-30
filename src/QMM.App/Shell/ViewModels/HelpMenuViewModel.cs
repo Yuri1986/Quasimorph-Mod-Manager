@@ -4,8 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Help.ViewModels;
+using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Shell.Abstractions;
-using QMM.App.Shell.Models;
 using QMM.Core.Logging.Abstractions;
 using QMM.Core.Shell.Abstractions;
 using QMM.Core.Versioning.Abstractions;
@@ -31,8 +31,10 @@ public sealed class HelpMenuViewModel
         IFolderOpener folders,
         IDialogService dialogs,
         IVersionProvider version,
-        IShellLauncher shell)
+        IShellLauncher shell,
+        ISelfUpdateWorkflow selfUpdate)
     {
+        ArgumentNullException.ThrowIfNull(selfUpdate);
         _logSession = logSession;
         _folders = folders;
         _dialogs = dialogs;
@@ -40,12 +42,13 @@ public sealed class HelpMenuViewModel
         _shell = shell;
         OpenLogFolderCommand = new AsyncRelayCommand(OpenLogFolderAsync);
         AboutCommand = new AsyncRelayCommand(ShowAboutAsync);
+        CheckForQmmUpdatesCommand = new AsyncRelayCommand(() => selfUpdate.CheckAsync());
     }
 
     /// <summary>
-    /// Help → Check for QMM updates.
+    /// Help → Check for QMM updates: the check and prompt, or "You're on the latest version".
     /// </summary>
-    public ICommand CheckForQmmUpdatesCommand { get; } = new UnavailableCommand("F22");
+    public ICommand CheckForQmmUpdatesCommand { get; }
 
     /// <summary>
     /// Help → Open log folder: the folder this run logs to.

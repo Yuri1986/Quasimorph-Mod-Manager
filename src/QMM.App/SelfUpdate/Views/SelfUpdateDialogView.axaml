@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.SelfUpdate.ViewModels"
+             x:Class="QMM.App.SelfUpdate.Views.SelfUpdateDialogView"
+             x:DataType="vm:SelfUpdateDialogViewModel"
+             Width="560" MaxHeight="560">
+    <DockPanel Margin="20" LastChildFill="True">
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,12" TextWrapping="Wrap" FontWeight="SemiBold"
+                   Text="{Binding Heading}"
+                   AutomationProperties.AutomationId="SelfUpdate.Heading" />
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,12" TextWrapping="Wrap"
+                   IsVisible="{Binding IsManualCopy}"
+                   Text="{x:Static vm:SelfUpdateDialogViewModel.ManualCopyText}"
+                   AutomationProperties.AutomationId="SelfUpdate.ManualCopy" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,16,0,0"
+                    HorizontalAlignment="Right">
+            <Button Content="Update now" Command="{Binding UpdateNowCommand}" IsDefault="True"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="{Binding UpdateNowTip}" ToolTip.ShowOnDisabled="True"
+                    AutomationProperties.AutomationId="SelfUpdate.UpdateNow" />
+            <Button Content="Later" Command="{Binding LaterCommand}" IsCancel="True"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Close this; the next start asks again"
+                    AutomationProperties.AutomationId="SelfUpdate.Later" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsUpdating}"
+                    HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Stop the download; nothing is changed"
+                    AutomationProperties.AutomationId="SelfUpdate.Cancel" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,12,0,0" IsVisible="{Binding IsUpdating}">
+            <TextBlock Text="{Binding ProgressText}" AutomationProperties.AutomationId="SelfUpdate.ProgressText" />
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}"
+                         AutomationProperties.AutomationId="SelfUpdate.Progress" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#C42B1C"
+                   IsVisible="{Binding HasError}" Text="{Binding Error}"
+                   AutomationProperties.AutomationId="SelfUpdate.Error" />
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" FontWeight="SemiBold" Text="Release notes" />
+        <Border BorderThickness="1" BorderBrush="#808080" CornerRadius="3" Padding="8">
+            <ScrollViewer MinHeight="120" MaxHeight="300">
+                <SelectableTextBlock TextWrapping="Wrap" Text="{Binding ReleaseNotes}"
+                                     AutomationProperties.AutomationId="SelfUpdate.ReleaseNotes" />
+            </ScrollViewer>
+        </Border>
+    </DockPanel>
+</UserControl>

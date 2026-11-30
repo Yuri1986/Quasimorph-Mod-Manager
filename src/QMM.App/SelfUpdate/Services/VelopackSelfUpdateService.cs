@@ -1,0 +1,103 @@
+using Microsoft.Extensions.Logging;
+
+using QMM.App.SelfUpdate.Abstractions;
+using QMM.Core;
+using QMM.Core.SelfUpdate.Abstractions;
+using QMM.Core.SelfUpdate.Models;
+using QMM.Core.Versioning.Abstractions;
+
+using Velopack;
+
+namespace QMM.App.SelfUpdate.Services;
+
+/// <summary>
+/// <see cref="ISelfUpdateService" /> for copies Velopack installed: Velopack checks the release feed, downloads and
+/// verifies the package, and applies it when QMM exits, then starts QMM again (ADR 0007). A downgrade is never offered.
+/// </summary>
+public sealed class VelopackSelfUpdateService(
+    IVelopackUpdateManager manager,
+    IVersionProvider version,
+    ILogger<VelopackSelfUpdateService> logger) : ISelfUpdateService
+{
+    /// <inheritdoc />
+    public async Task<SelfUpdateCheckResult> CheckAsync(bool includePrereleases, CancellationToken cancellationToken = default)
+    {
+        var current = version.InformationalVersion;
+        UpdateInfo? update;
+        try
+        {
+            update = await manager.CheckForUpdatesAsync(includePrereleases).WaitAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(exception, "Couldn't check for QMM updates");
+            return SelfUpdateCheckResult.Failed(current, Describe(exception));
+        }
+
+        if (update is null || update.IsDowngrade)
+        {
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("QMM {Version} is up to date", current);
+            }
+
+            return SelfUpdateCheckResult.UpToDate(current);
+        }
+
+        var newVersion = update.TargetFullRelease.Version.ToString();
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("QMM {NewVersion} is available (running {Version}, Velopack install)", newVersion, current);
+        }
+
+        var notes = update.TargetFullRelease.NotesMarkdown;
+        return SelfUpdateCheckResult.Available(new SelfUpdateOffer(
+            current,
+            newVersion,
+            string.IsNullOrWhiteSpace(notes) ? null : notes,
+            new Uri($"https://github.com/{ProductInfo.UpdateRepository}/releases/tag/v{Uri.EscapeDataString(newVersion)}"),
+            UpdatesInPlace: true));
+    }
+
+    /// <inheritdoc />
+    public async Task<SelfUpdateOutcome> UpdateAsync(
+        SelfUpdateOffer offer,
+        bool includePrereleases,
+        IProgress<int>? progress,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+
+        // Ask again rather than keep the check's answer: the dialog may have been open for a while, and the feed's
+        // answer carries the download addresses.
+        var update = await manager.CheckForUpdatesAsync(includePrereleases).WaitAsync(cancellationToken);
+        if (update is null || update.IsDowngrade)
+        {
+            throw new InvalidOperationException($"QMM {offer.NewVersion} is no longer offered by the release feed.");
+        }
+
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("Downloading QMM {NewVersion}", update.TargetFullRelease.Version);
+        }
+
+        await manager.DownloadUpdatesAsync(update, includePrereleases, percent => progress?.Report(percent), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        manager.ApplyOnExitAndRestart(update.TargetFullRelease);
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation("QMM {NewVersion} is downloaded; it is applied when QMM exits", update.TargetFullRelease.Version);
+        }
+
+        return SelfUpdateOutcome.Restarting;
+    }
+
+    private static string Describe(Exception exception) => exception switch
+    {
+        HttpRequestException { StatusCode: System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests } =>
+            "GitHub's rate limit is used up; try again later. A GitHub token in Settings raises the limit.",
+        HttpRequestException http => $"Couldn't reach GitHub: {http.Message}",
+        _ => exception.Message,
+    };
+}

@@ -134,7 +134,8 @@
             </MenuItem>
             <MenuItem Header="_Help" AutomationProperties.AutomationId="Menu.Help">
                 <MenuItem Header="_Check for QMM updates" AutomationProperties.AutomationId="Menu.Help.CheckForQmmUpdates"
-                          Command="{Binding HelpMenu.CheckForQmmUpdatesCommand}" ToolTip.Tip="Coming in F22" />
+                          Command="{Binding HelpMenu.CheckForQmmUpdatesCommand}"
+                          ToolTip.Tip="Look for a newer QMM on GitHub" />
                 <MenuItem Header="Open _log folder" AutomationProperties.AutomationId="Menu.Help.OpenLogFolder"
                           Command="{Binding HelpMenu.OpenLogFolderCommand}" />
                 <Separator />

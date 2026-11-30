@@ -13,14 +13,16 @@ internal static class Program
     // Runs before the IoC container exists, so the parser is created directly (see CLAUDE.md, static classes).
     // Don't use Avalonia, third-party APIs or SynchronizationContext-reliant code before AppMain is called. The one
     // exception is Velopack, which must come first: its installer and updater start QMM with hook arguments and expect
-    // it to exit at once (ADR 0007). In a copy Velopack didn't install it does nothing.
+    // it to exit at once (ADR 0007). In a copy Velopack didn't install it does nothing. Its OnRestarted hook runs only in
+    // the run right after an update and passes the new version on for "Updated to <version>".
     [STAThread]
     public static int Main(string[] args)
     {
-        VelopackApp.Build().Run();
+        string? updatedTo = null;
+        VelopackApp.Build().OnRestarted(version => updatedTo = version.ToString()).Run();
 
         var parser = new StartupOptionsParser();
-        var options = parser.Parse(args);
+        var options = parser.Parse(args) with { UpdatedToVersion = updatedTo };
         if (options.ShowVersion)
         {
             Console.Out.WriteLine(new AssemblyVersionProvider().InformationalVersion);
