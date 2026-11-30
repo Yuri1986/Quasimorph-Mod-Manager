@@ -13,7 +13,8 @@ namespace QMM.Core;
 public static class SteamCmdServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="ISteamCmdBootstrapper" />, <see cref="ISteamCmdClient" /> and their parts with the production
+    /// Adds <see cref="ISteamCmdBootstrapper" />, <see cref="ISteamCmdHealthChecker" />, <see cref="ISteamCmdClient" />
+    /// and their parts with the production
     /// <see cref="SteamCmdOptions" />.
     /// </summary>
     public static IServiceCollection AddQmmSteamCmd(this IServiceCollection services)
@@ -24,8 +25,11 @@ public static class SteamCmdServiceCollectionExtensions
         services.AddTransient<ISteamCmdMissingLibraryDetector, SteamCmdMissingLibraryDetector>();
         services.AddTransient<ISteamCmdProcess, SteamCmdProcess>();
         services.AddTransient<ISteamCmdArchiveDownloader, SteamCmdArchiveDownloader>();
+        services.AddTransient<ISteamCmdArchiveVerifier, SteamCmdArchiveVerifier>();
         services.AddTransient<ISteamCmdArchiveExtractor, SteamCmdArchiveExtractor>();
+        services.AddTransient<ISteamCmdSelfUpdater, SteamCmdSelfUpdater>();
         services.AddTransient<ISteamCmdBootstrapper, SteamCmdBootstrapper>();
+        services.AddTransient<ISteamCmdHealthChecker, SteamCmdHealthChecker>();
         services.AddTransient<ISteamCmdClient, SteamCmdClient>();
         return services;
     }

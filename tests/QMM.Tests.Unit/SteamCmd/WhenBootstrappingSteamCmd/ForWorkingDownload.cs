@@ -42,7 +42,12 @@ public sealed class ForWorkingDownload : BootstrapTestBase
         await BootstrapAsync();
 
         await Assert.That(Reported.Select(p => p.Stage).Distinct()).IsEquivalentTo(
-            [SteamCmdBootstrapStage.Downloading, SteamCmdBootstrapStage.Extracting, SteamCmdBootstrapStage.Updating]);
+            [
+                SteamCmdBootstrapStage.Downloading,
+                SteamCmdBootstrapStage.Verifying,
+                SteamCmdBootstrapStage.Extracting,
+                SteamCmdBootstrapStage.Updating,
+            ]);
         await Assert.That(Reported.Last(p => p.Stage == SteamCmdBootstrapStage.Downloading).Fraction).IsEqualTo(1.0);
     }
 
