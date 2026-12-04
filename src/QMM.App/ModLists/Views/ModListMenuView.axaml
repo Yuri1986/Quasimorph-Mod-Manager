@@ -1,0 +1,59 @@
+<!-- The Mod list ▾ flyout: the saved lists to load (the current one checked), then Save as, Import and Export. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.ModLists.ViewModels"
+             xmlns:theme="using:QMM.App.Theme.Views"
+             x:Class="QMM.App.ModLists.Views.ModListMenuView"
+             x:DataType="vm:ModListMenuViewModel"
+             Width="300"
+             AutomationProperties.AutomationId="ModList.Menu">
+    <UserControl.Styles>
+        <Style Selector="Button.menuItem">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.menuItem.current">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Spacing="2">
+        <TextBlock Classes="muted" FontSize="11" Margin="10,6,10,4" Text="Load a mod list" />
+        <ItemsControl ItemsSource="{Binding Lists}" AutomationProperties.AutomationId="ModList.Lists">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ModListItemViewModel">
+                    <Button Classes="menuItem" Classes.current="{Binding IsCurrent}"
+                            Command="{Binding LoadCommand}" CommandParameter="{Binding}"
+                            AutomationProperties.AutomationId="{Binding AutomationId}">
+                        <DockPanel>
+                            <Panel DockPanel.Dock="Left" Width="24">
+                                <theme:LucideIcon Data="{StaticResource Icon.Check}" Width="14" Height="14"
+                                                  HorizontalAlignment="Left"
+                                                  Foreground="{DynamicResource Qmm.AccentTextBrush}"
+                                                  IsVisible="{Binding IsCurrent}" />
+                            </Panel>
+                            <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="12" VerticalAlignment="Center"
+                                       Text="{Binding CountText}" />
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="muted" Margin="10,4,10,6" TextWrapping="Wrap" IsVisible="{Binding !HasLists}"
+                   Text="No saved lists yet. Save creates “Default”."
+                   AutomationProperties.AutomationId="ModList.None" />
+        <Border Height="1" Margin="0,4" Background="{DynamicResource Qmm.BorderBrush}" />
+        <Button Classes="menuItem" Padding="34,0,10,0" Content="Save current as new list…"
+                Command="{Binding SaveAsCommand}" AutomationProperties.AutomationId="ModList.SaveAs" />
+        <Button Classes="menuItem" Padding="34,0,10,0" Content="Import from file…"
+                Command="{Binding ImportCommand}" AutomationProperties.AutomationId="ModList.Import" />
+        <Button Classes="menuItem" Padding="34,0,10,0" Content="Export to file…"
+                Command="{Binding ExportCommand}" AutomationProperties.AutomationId="ModList.Export" />
+    </StackPanel>
+</UserControl>

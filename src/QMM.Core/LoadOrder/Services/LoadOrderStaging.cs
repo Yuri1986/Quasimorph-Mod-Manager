@@ -102,6 +102,22 @@ public sealed class LoadOrderStaging : ILoadOrderStaging
     }
 
     /// <inheritdoc />
+    public ModLoadOrder ApplyActive(ModLoadOrder loadOrder, IReadOnlyList<string> installed, IReadOnlyList<string> activeOrder)
+    {
+        ArgumentNullException.ThrowIfNull(loadOrder);
+        ArgumentNullException.ThrowIfNull(installed);
+        ArgumentNullException.ThrowIfNull(activeOrder);
+
+        var installedSet = new HashSet<string>(installed, StringComparer.Ordinal);
+        var active = activeOrder.Where(installedSet.Contains).Distinct(StringComparer.Ordinal).ToList();
+        var activeSet = new HashSet<string>(active, StringComparer.Ordinal);
+        var disabled = loadOrder.Disabled.Where(name => !activeSet.Contains(name)).ToList();
+        disabled.AddRange(installed.Distinct(StringComparer.Ordinal)
+            .Where(name => !activeSet.Contains(name) && !disabled.Contains(name, StringComparer.Ordinal)));
+        return WithActiveOrder(loadOrder with { Disabled = disabled }, active);
+    }
+
+    /// <inheritdoc />
     public ModLoadOrder Normalize(ModLoadOrder loadOrder, IReadOnlyList<string> installed) =>
         WithActiveOrder(loadOrder, ActiveNames(loadOrder, installed));
 

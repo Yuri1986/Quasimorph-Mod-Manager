@@ -22,4 +22,13 @@ public interface IFilePickerService
     /// <param name="filters">The file types offered; empty allows any file.</param>
     /// <returns>The file's local path, or <see langword="null" /> when the user cancelled.</returns>
     Task<string?> PickFileAsync(string title, IReadOnlyList<FilePickerFilter> filters);
+
+    /// <summary>
+    /// Lets the user choose where to save a file.
+    /// </summary>
+    /// <param name="title">The picker's title.</param>
+    /// <param name="suggestedName">The file name offered, with its extension.</param>
+    /// <param name="filters">The file types offered, the default first.</param>
+    /// <returns>The chosen local path, or <see langword="null" /> when the user cancelled.</returns>
+    Task<string?> SaveFileAsync(string title, string suggestedName, IReadOnlyList<FilePickerFilter> filters);
 }

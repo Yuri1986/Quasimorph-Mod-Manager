@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 
 using QMM.App.Shell.ViewModels;
 
@@ -13,6 +14,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        // After the clicked item's command ran: hiding first would unbind the item from its view model.
+        ModListMenu.ItemInvoked += (_, _) => Dispatcher.UIThread.Post(() => ModListButton.Flyout?.Hide());
     }
 
     // Wiring only: dropped files and folders go to the import view model as local paths.

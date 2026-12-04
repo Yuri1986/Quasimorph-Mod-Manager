@@ -49,4 +49,25 @@ public sealed class AvaloniaFilePickerService(IWindowOwnerProvider owners) : IFi
         var files = await provider.OpenFilePickerAsync(options);
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
+
+    /// <inheritdoc />
+    public async Task<string?> SaveFileAsync(string title, string suggestedName, IReadOnlyList<FilePickerFilter> filters)
+    {
+        ArgumentNullException.ThrowIfNull(filters);
+        if (owners.GetOwner()?.StorageProvider is not { CanSave: true } provider)
+        {
+            return null;
+        }
+
+        var types = filters.Select(f => new FilePickerFileType(f.Name) { Patterns = f.Patterns }).ToList();
+        var file = await provider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedName,
+            FileTypeChoices = types.Count == 0 ? null : types,
+            DefaultExtension = filters.Count > 0 && filters[0].Patterns.Count > 0 ? filters[0].Patterns[0].TrimStart('*', '.') : null,
+            ShowOverwritePrompt = true,
+        });
+        return file?.TryGetLocalPath();
+    }
 }

@@ -27,6 +27,11 @@ public interface IAppDataPaths
     string QueueFile { get; }
 
     /// <summary>
+    /// <c>&lt;AppData&gt;/modlists.json</c>: the named mod lists.
+    /// </summary>
+    string ModListsFile { get; }
+
+    /// <summary>
     /// <c>&lt;AppData&gt;/logs</c>: the default log folder.
     /// </summary>
     string LogsFolder { get; }

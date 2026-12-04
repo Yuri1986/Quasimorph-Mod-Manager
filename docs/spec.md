@@ -188,11 +188,11 @@ Each row is an interface in `QMM.Platform` with one implementation per OS.
 - **Open URL:** only absolute `http` and `https` addresses are opened. The opener isn't waited on for more than 3 seconds: an exit with an error code in that time is reported; still running counts as opened.
 - **Folder names:** sanitize Windows-invalid characters on every OS (`<>:"/\|?*`, control characters, trailing dots and spaces), so mods folders stay portable. Keep Unicode such as the `—` in existing titles. Each invalid character becomes a space, runs of spaces collapse to one, and a Windows device name (`CON`, `NUL`, `COM1`, ...) gets a `_` appended to its stem. The 60-character title limit counts text elements, so an emoji or accented letter is never cut in half.
 - Use `Path.Combine` everywhere. Never put `\` in path string literals.
-- **`<AppData>` layout:** `settings.json`, `state.json`, `queue.json`, `github-cache.json` (GitHub API answers with their `ETag`), `logs/`, `secrets/` (the GitHub token), `staging/`, `trash/`, `update/`, `webview/`, `steamcmd/`, and optionally `workshop.js` (see "In-page badges"). `--app-data <folder>` moves all of them (a relative folder is resolved against the current folder). On Linux, a relative `XDG_DATA_HOME` is ignored, as the XDG Base Directory spec requires. QMM creates each folder when it first needs it.
+- **`<AppData>` layout:** `settings.json`, `state.json`, `queue.json`, `modlists.json` (see Mod lists), `github-cache.json` (GitHub API answers with their `ETag`), `logs/`, `secrets/` (the GitHub token), `staging/`, `trash/`, `update/`, `webview/`, `steamcmd/`, and optionally `workshop.js` (see "In-page badges"). `--app-data <folder>` moves all of them (a relative folder is resolved against the current folder). On Linux, a relative `XDG_DATA_HOME` is ignored, as the XDG Base Directory spec requires. QMM creates each folder when it first needs it.
 
 ### QMM's own JSON files
 
-`settings.json`, `state.json` and `queue.json` share one format and one store.
+`settings.json`, `state.json`, `queue.json` and `modlists.json` share one format and one store.
 
 - A JSON object whose first property is `schemaVersion` (currently `1`), followed by the content in camelCase.
 - **Atomic save:** write a temporary file next to the target, flush it to disk, then replace the target. A crash during a save leaves the previous file intact, and the temporary file is removed when the save fails.
@@ -226,7 +226,7 @@ the log drawer (see Log pane) and the **status bar**. Every folder in the mods f
 
 ### Top bar
 
-The logo, then **Add mod ▾** (Browse the Steam Workshop, Workshop or GitHub link or ID..., From archive..., From folder...), **Workshop** (opens the Workshop browser), **Updates** (Check for mod updates, with a badge counting mods with an update), **Settings** (⚙) and **More ▾** for the commands that have no button of their own: Update all, Sync all unknown, Clean up mod list, Open mods folder, Open game data folder, Open log folder, Check for QMM updates, About QMM, Exit. An Add mod item whose settings are invalid shows ⚠ and names them in its tooltip (see Guard).
+The logo, **Mod list ▾** with the current list's name (see Mod lists), then **Add mod ▾** (Browse the Steam Workshop, Workshop or GitHub link or ID..., From archive..., From folder...), **Workshop** (opens the Workshop browser), **Updates** (Check for mod updates, with a badge counting mods with an update), **Settings** (⚙) and **More ▾** for the commands that have no button of their own: Update all, Sync all unknown, Clean up mod list, Open mods folder, Open game data folder, Open log folder, Check for QMM updates, About QMM, Exit. An Add mod item whose settings are invalid shows ⚠ and names them in its tooltip (see Guard).
 
 ### Status bar
 
@@ -480,6 +480,20 @@ changes.
   - Every scan reads `Player.log` when the load-failure panel's settings are valid, silently otherwise (like the startup scan). The warnings footer's **Check Player.log** button reads it again through the guard, and says when there is no log or no failure. An unreadable log doesn't stop a scan (logged as a warning).
 - **Writing `modprefs.json`:** keep a timestamped backup (`modprefs.json.qmm-<yyyyMMdd-HHmmss>.bak`, UTC, `_1`, `_2` appended on a clash, keep the last 10), then write atomically (temp file, then replace). Keep unknown keys. A write that changes nothing is skipped (no backup).
 - Remove `Order`/`Disabled` entries whose mod no longer exists only when the user clicks More → "Clean up mod list", never automatically. It refuses while the Active list has unsaved changes (it writes at once). It works on a fresh scan, a message lists the removed names, and it refuses when the scan finds no mods at all (a missing or unplugged mods folder must not empty the load order).
+
+## Mod lists
+
+Named mod lists keep sets of active mods to switch between, and to share.
+
+- **Stored** in `<AppData>/modlists.json`: every list (its name and its active mods in load order, each with its UniqueModName, title, and Workshop ID or GitHub `owner/repo` when it has one) and which list is **current**. A corrupt file is moved aside (see QMM's own JSON files) and QMM starts with no lists.
+- **Save** (status bar) writes `modprefs.json` and then the current list. The first Save creates the list "Default". Until then the top bar shows "Default" and the menu says that no list is saved yet.
+- **Mod list ▾** shows the saved lists (current one checked, with its number of mods), then **Save current as new list…**, **Import from file…** and **Export to file…**.
+- **Loading a list** stages it like any other edit: exactly its installed mods become the Active list in its order, every other installed mod becomes inactive, and the list becomes current at once. Nothing is written to the game until Save; Restore goes back to the saved load order (the loaded list stays current). It needs a known load order, like activating.
+- **Missing mods:** when a loaded list names mods that aren't installed, a dialog lists them (the first 10, then "and N more"), marking those QMM can't download (installed by hand), and offers **Queue for download** / **Not now** for the Workshop and GitHub ones. Queued mods go to the download queue as if added by ID or URL; once installed they join the Active list at its end.
+- **Save current as new list…** asks for a name (not empty, not taken by another list, ignoring case), stores the Active list under it, makes it current and saves to the game.
+- **Export to file…** writes the Active list as the current list to a JSON file the user picks (default name: the list's name, with `<>:"/\|?*` and control characters replaced by `_`): `{ "format": "qmm-mod-list", "version": 1, "name": ..., "mods": [{ "uniqueModName", "title", "workshopId" or "gitHubRepository" }] }`.
+- **Import from file…** reads such a file (never changing or moving it), refuses anything else with the reason (not JSON, another format, a newer version, no name, over 1 MB), drops entries without a UniqueModName, duplicates and any `gitHubRepository` that isn't `owner/repo`, adds the list (" (2)", " (3)", ... appended to a taken name) and loads it.
+- Renaming and deleting lists are not offered yet.
 
 ## Remove
 
