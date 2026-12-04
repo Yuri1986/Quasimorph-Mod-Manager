@@ -14,6 +14,7 @@ using QMM.App.Shell.Views;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Models;
 using QMM.App.Startup.Services;
+using QMM.App.Theme.Abstractions;
 using QMM.Core.Logging.Abstractions;
 
 namespace QMM.App;
@@ -34,6 +35,7 @@ public partial class App(StartupOptions options) : Application
             var services = CompositionRoot.Build(options, desktop);
             services.GetRequiredService<IUnhandledExceptionLogger>().Attach();
             services.GetRequiredService<ILoggingStartup>().Run();
+            services.GetRequiredService<IAppearanceSync>().Start();
             services.GetRequiredService<IStartupStatusNotes>().Publish();
             services.GetRequiredService<ISetupStatusMonitor>().Start();
             _ = Task.Run(() => services.GetRequiredService<IStartupInstallCleanup>().RunAsync());

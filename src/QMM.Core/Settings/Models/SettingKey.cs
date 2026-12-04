@@ -22,6 +22,8 @@ public enum SettingKey
     CheckModUpdatesOnStartup,
     IncludeQmmPreReleases,
     WorkshopStartPage,
+    Theme,
+    Accent,
     LogFolder,
     LogFileSizeLimitBytes,
     LogRetentionDays,

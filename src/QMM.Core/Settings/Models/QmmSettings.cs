@@ -64,6 +64,16 @@ public sealed class QmmSettings
     public string? WorkshopStartPage { get; set; }
 
     /// <summary>
+    /// Light, dark, or following the operating system.
+    /// </summary>
+    public ThemeSetting Theme { get; set; }
+
+    /// <summary>
+    /// The accent colour.
+    /// </summary>
+    public AccentSetting Accent { get; set; }
+
+    /// <summary>
     /// Where log files go.
     /// </summary>
     public string? LogFolder { get; set; }

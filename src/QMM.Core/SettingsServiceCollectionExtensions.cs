@@ -58,6 +58,8 @@ public static class SettingsServiceCollectionExtensions
         services.AddTransient<ISettingValidator, GameProcessNamesValidator>();
         services.AddTransient<ISettingValidator, ModFolderNamingValidator>();
         services.AddTransient<ISettingValidator, WorkshopStartPageValidator>();
+        services.AddTransient<ISettingValidator, ThemeValidator>();
+        services.AddTransient<ISettingValidator, AccentValidator>();
         services.AddTransient<ISettingValidator, LogFolderValidator>();
         services.AddTransient<ISettingValidator, LogFileSizeLimitValidator>();
         services.AddTransient<ISettingValidator, LogRetentionDaysValidator>();

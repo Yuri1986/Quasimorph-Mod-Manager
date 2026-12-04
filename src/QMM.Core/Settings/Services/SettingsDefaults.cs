@@ -42,6 +42,8 @@ public sealed class SettingsDefaults : ISettingsDefaults
         CheckModUpdatesOnStartup = true,
         IncludeQmmPreReleases = false,
         WorkshopStartPage = WorkshopHubUrl,
+        Theme = ThemeSetting.System,
+        Accent = AccentSetting.Orange,
         LogFolder = _paths.LogsFolder,
         LogFileSizeLimitBytes = LogFileSizeLimitBytes,
         LogRetentionDays = LogRetentionDays,

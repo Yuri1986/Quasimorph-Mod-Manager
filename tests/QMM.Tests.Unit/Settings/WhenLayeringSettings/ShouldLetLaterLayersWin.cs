@@ -30,6 +30,8 @@ public class ShouldLetLaterLayersWin : SettingsTestBase
         await Assert.That(settings.LogFileSizeLimitBytes).IsEqualTo(10485760);
         await Assert.That(settings.LogRetentionDays).IsEqualTo(14);
         await Assert.That(settings.LogLevel).IsEqualTo(LogLevelSetting.Information);
+        await Assert.That(settings.Theme).IsEqualTo(ThemeSetting.System);
+        await Assert.That(settings.Accent).IsEqualTo(AccentSetting.Orange);
     }
 
     [Test]
@@ -37,7 +39,7 @@ public class ShouldLetLaterLayersWin : SettingsTestBase
     {
         WriteSettingsFile("""
             { "schemaVersion": 1, "logRetentionDays": 30, "logLevel": "Debug", "includeQmmPreReleases": true,
-              "modFolderNaming": "IdOnly", "gameFolder": "game" }
+              "modFolderNaming": "IdOnly", "gameFolder": "game", "theme": "Light", "accent": "Teal" }
             """);
         using var services = BuildServices();
 
@@ -48,6 +50,8 @@ public class ShouldLetLaterLayersWin : SettingsTestBase
         await Assert.That(settings.IncludeQmmPreReleases).IsTrue();
         await Assert.That(settings.ModFolderNaming).IsEqualTo(ModFolderNaming.IdOnly);
         await Assert.That(settings.GameFolder).IsEqualTo("game");
+        await Assert.That(settings.Theme).IsEqualTo(ThemeSetting.Light);
+        await Assert.That(settings.Accent).IsEqualTo(AccentSetting.Teal);
         await Assert.That(settings.LogFileSizeLimitBytes).IsEqualTo(10485760);
     }
 

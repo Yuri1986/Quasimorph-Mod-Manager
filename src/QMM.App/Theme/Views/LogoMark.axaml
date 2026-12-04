@@ -1,0 +1,18 @@
+<!-- Logo B: a hexagon Q on a dark tile. The tile stays dark on both themes; the mark follows the accent. The app's .ico
+     keeps the orange mark. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="QMM.App.Theme.Views.LogoMark"
+             Width="30" Height="30"
+             AutomationProperties.Name="QMM logo">
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="64" Height="64">
+            <Rectangle Width="64" Height="64" RadiusX="14" RadiusY="14" Fill="#16191C"
+                       Stroke="{DynamicResource Qmm.BorderBrush}" StrokeThickness="2" />
+            <Path Data="M32 9 52 20.5V43.5L32 55 12 43.5V20.5Z" Stroke="{DynamicResource Qmm.AccentBrush}"
+                  StrokeThickness="5.5" StrokeJoin="Round" />
+            <Path Data="M35 37 50 54" Stroke="{DynamicResource Qmm.AccentBrush}" StrokeThickness="6"
+                  StrokeLineCap="Round" />
+        </Canvas>
+    </Viewbox>
+</UserControl>

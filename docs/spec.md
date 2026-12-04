@@ -99,6 +99,8 @@ Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each 
 | Check for mod updates on startup | on | — | — |
 | Include QMM pre-releases | off | — | — |
 | Workshop browser start page | the Quasimorph hub URL | a `steamcommunity.com` URL | — |
+| Theme | `System` | `System`, `Dark` or `Light` | — |
+| Accent colour | `Orange` | `Orange`, `Red`, `Green`, `Teal`, `Blue` or `Purple` | — |
 | Log folder | `<AppData>/logs` | exists and is writable, or can be created | — |
 | Log file size limit (bytes) | `10485760` (10 MB) | 1 MB to 1 GB | — |
 | Log retention (days) | `14` | 1 to 365 | — |
@@ -472,6 +474,18 @@ Enabled state and load order are written to the game's own `modprefs.json`, with
 - Works for manual mods too, after confirmation.
 - `modprefs.json` is left alone when the game data folder isn't set, or when another remaining folder has the same UniqueModName (the game still loads that copy).
 - Remove is a command of the library view (and the Problems panel's "keep one"), not an item of the Mods menu: the row's context menu **Remove...** (that row), or the selection bar's **Remove (n)...** and Delete (every selected row). Several mods are removed after one guard check and one confirmation that lists them (the first 10 by name, then "and N more", plus how many QMM can't download again); a failed folder doesn't stop the others, and the failures and notes are shown together at the end. A removal that went through scans again.
+
+## Appearance
+
+The look approved by Jerzy on 2026-12-04 (design canvas "QMM UI redesign"): a neutral base with one accent colour.
+
+- **Theme** (setting): `System` follows the operating system's light or dark mode, `Dark` and `Light` force one. **Accent colour** (setting): Orange (default), Red, Green, Teal, Blue or Purple. A changed setting repaints the open windows at once, without a restart.
+- Neutral colours. Dark: background `#0F1113`, panel `#16191C`, raised `#1E2226`, border `#2C3238`, text `#E7E9EC`, muted text `#A3ABB5`. Light: background `#EEF0F3`, panel `#FFFFFF`, raised `#F5F6F8`, border `#D5D9DF`, text `#15181C`, muted text `#525A64`.
+- Warnings, errors and OK keep their colours whatever the accent. Dark: warning `#E8B53A`, error `#F07070`, OK `#4CC38A`. Light: warning `#8A5D00`, error `#B42323`, OK `#1F7A4D`.
+- Accents (fill on dark / fill on light; text on dark is a lighter shade so it stays readable): Orange `#E8833A` / `#B04E16`, Red `#E5534B` / `#B3261E`, Green `#56B870` / `#1F7A3D`, Teal `#3DB8A8` / `#0E7A6D`, Blue `#4C8DF0` / `#1F5FC4`, Purple `#A27AF0` / `#6B3FC4`. The selection background is the accent at 18 % opacity on dark and 12 % on light. Fluent's own accent (check boxes, focus rings) follows the setting too.
+- Fonts: Inter (shipped with Avalonia) for text; the system's monospace font (Cascadia Mono, Consolas, DejaVu Sans Mono, Liberation Mono) for paths, folder names and IDs.
+- Icons: Lucide (ISC licence), drawn as 2-unit round strokes on a 24 × 24 grid in the text colour (`Icon.*` geometries in `Theme/Icons.axaml`, the `LucideIcon` control).
+- Logo: mark B, a hexagon Q on a dark tile. The header logo follows the accent; the window and taskbar icon (`QMM.ico`) stays orange.
 
 ## Settings window
 

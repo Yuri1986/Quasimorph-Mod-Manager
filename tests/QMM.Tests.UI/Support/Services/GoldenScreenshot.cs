@@ -101,7 +101,10 @@ public sealed class GoldenScreenshot(string folder, string name, string? os = nu
     }
 
     // Both bitmaps go through the same PNG decoder, so they share one pixel format and compare byte by byte.
-    private static byte[] ReadPixels(Bitmap bitmap)
+    /// <summary>
+    /// The pixels of <paramref name="bitmap" /> as BGRA bytes, row by row.
+    /// </summary>
+    public static byte[] ReadPixels(Bitmap bitmap)
     {
         using var png = new MemoryStream();
         bitmap.Save(png, new PngBitmapEncoderOptions());
