@@ -29,12 +29,33 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
         Guard.Decision = GuardDecision.Refused;
         Type("3348894966\nhttps://github.com/NBKRedSpy/QM_SortToTabs");
 
-        var notice = await Workflow.AddAsync();
+        var notice = (await Workflow.AddAsync())?.Notice;
 
         await Assert.That(notice).IsNull();
         await Assert.That(Guard.Requests).IsEquivalentTo([Operation.AddFromWorkshop]);
         await Assert.That(Queue.Entries).IsEmpty();
         await Resolver.DidNotReceiveWithAnyArgs().ResolveAsync(default!, default);
+    }
+
+    [Test]
+    public async Task AddAndDownloadAll_AsksToDownloadNext()
+    {
+        TypeAndDownload("3348894966");
+
+        var result = await Workflow.AddAsync();
+
+        await Assert.That(result!.DownloadNow).IsTrue();
+        await Assert.That(Queue.Entries.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task AddToQueue_DoesNotAskToDownload()
+    {
+        Type("3348894966");
+
+        var result = await Workflow.AddAsync();
+
+        await Assert.That(result!.DownloadNow).IsFalse();
     }
 
     [Test]
@@ -65,7 +86,7 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
     {
         Type("3348894966\nhttps://steamcommunity.com/sharedfiles/filedetails/?id=3469678797");
 
-        var notice = await Workflow.AddAsync();
+        var notice = (await Workflow.AddAsync())?.Notice;
 
         await Assert.That(Queue.Entries.Select(entry => entry.Title)).IsEquivalentTo(["Mod 3348894966", "Mod 3469678797"]);
         await Assert.That(notice).IsEqualTo("Added 2 to the queue: Mod 3348894966, Mod 3469678797.");
@@ -78,7 +99,7 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
         Queue.With(Entry(3348894966, "Double Backpack Size"));
         Type("3348894966");
 
-        var notice = await Workflow.AddAsync();
+        var notice = (await Workflow.AddAsync())?.Notice;
 
         await Assert.That(notice).IsEqualTo("Already queued: Mod 3348894966.");
         await Assert.That(Queue.Entries.Count).IsEqualTo(1);
@@ -92,7 +113,7 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
             .Returns(new WorkshopQueueCandidates([], [new RejectedInput("1", WorkshopQueueCandidateResolver.UnavailableReason)], null));
         Type("nope\n1");
 
-        var notice = await Workflow.AddAsync();
+        var notice = (await Workflow.AddAsync())?.Notice;
 
         var message = Dialogs.Shown[Dialogs.Shown.Count - 1];
         await Assert.That(message.Title).IsEqualTo(AddToQueueWorkflow.NotAddedTitle);
@@ -104,7 +125,7 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
     [Test]
     public async Task ACancelledDialog_QueuesNothing()
     {
-        var notice = await Workflow.AddAsync();
+        var notice = (await Workflow.AddAsync())?.Notice;
 
         await Assert.That(notice).IsNull();
         await Assert.That(Queue.Entries).IsEmpty();
@@ -135,7 +156,7 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
             .Returns(new GitHubQueueCandidates([gitHub], []));
         Type("3348894966\nhttps://github.com/NBKRedSpy/QM_SortToTabs");
 
-        var notice = await Workflow.AddAsync();
+        var notice = (await Workflow.AddAsync())?.Notice;
 
         await Assert.That(Queue.Entries.Select(entry => entry.Title)).IsEquivalentTo(["Mod 3348894966", "QM_SortToTabs"]);
         await Assert.That(notice).IsEqualTo("Added 1 to the queue: Mod 3348894966. Added 1 to the queue: QM_SortToTabs.");

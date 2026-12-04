@@ -8,6 +8,7 @@ using QMM.App.Dialogs.ViewModels;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Abstractions;
+using QMM.App.Queue.Models;
 using QMM.App.Queue.ViewModels;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Abstractions;
@@ -71,9 +72,10 @@ public sealed class AddToQueueWorkflow(
     private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
 
     /// <inheritdoc />
-    public async Task<string?> AddAsync(CancellationToken cancellationToken = default)
+    public async Task<AddToQueueResult?> AddAsync(CancellationToken cancellationToken = default)
     {
-        var inputs = await dialogs.ShowDialogAsync(new AddByIdViewModel(classifier));
+        var dialog = new AddByIdViewModel(classifier);
+        var inputs = await dialogs.ShowDialogAsync(dialog);
         if (inputs is null || inputs.Count == 0)
         {
             return null;
@@ -82,7 +84,7 @@ public sealed class AddToQueueWorkflow(
         var operation = inputs.Any(input => input.Kind == ModInputKind.Workshop) ? Operation.AddFromWorkshop : Operation.AddFromGitHub;
         return await guard.EnsureAsync(operation, cancellationToken) != GuardDecision.Proceed
             ? null
-            : await AddInputsAsync(inputs, cancellationToken);
+            : new AddToQueueResult(await AddInputsAsync(inputs, cancellationToken), dialog.DownloadNow);
     }
 
     /// <inheritdoc />

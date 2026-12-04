@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.Queue.Abstractions;
+using QMM.App.Queue.Models;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
@@ -175,17 +176,24 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
 
     private async Task AddByIdAsync()
     {
+        AddToQueueResult? result;
         IsBusy = true;
         try
         {
-            if (await _addWorkflow.AddAsync() is { } notice)
+            result = await _addWorkflow.AddAsync();
+            if (result is not null)
             {
-                Notice = notice;
+                Notice = result.Notice;
             }
         }
         finally
         {
             IsBusy = false;
+        }
+
+        if (result is { DownloadNow: true })
+        {
+            await DownloadAsync();
         }
     }
 

@@ -144,6 +144,30 @@ public class ForCommands
     }
 
     [Test]
+    public async Task AddById_AddToQueue_DownloadsNothing()
+    {
+        _builder.AddToQueue.Notice = "Added 1 item.";
+        var main = _builder.Build();
+
+        await main.Queue.AddByIdCommand.ExecuteAsync(null);
+
+        await Assert.That(_builder.DownloadQueue.RunCalls).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task AddById_AddAndDownloadAll_DownloadsTheQueue()
+    {
+        _builder.AddToQueue.Notice = "Added 1 item.";
+        _builder.AddToQueue.DownloadNow = true;
+        var main = _builder.Build();
+
+        await main.Queue.AddByIdCommand.ExecuteAsync(null);
+
+        await Assert.That(_builder.DownloadQueue.RunCalls).IsEqualTo(1);
+        await Assert.That(main.Queue.IsBusy).IsFalse();
+    }
+
+    [Test]
     public async Task OpenPage_OpensTheWorkshopItemInTheWorkshopBrowser()
     {
         _builder.Queue.With(Entry(3348894966));

@@ -1,4 +1,5 @@
 using QMM.App.Queue.Abstractions;
+using QMM.App.Queue.Models;
 using QMM.Core.Queue.Models;
 
 namespace QMM.Tests.Common.Queue.Services;
@@ -25,11 +26,16 @@ public sealed class ScriptedAddToQueueWorkflow : IAddToQueueWorkflow
     /// </summary>
     public string? Notice { get; set; }
 
+    /// <summary>
+    /// Whether <see cref="AddAsync" /> answers as if "Add and download all" was clicked.
+    /// </summary>
+    public bool DownloadNow { get; set; }
+
     /// <inheritdoc />
-    public Task<string?> AddAsync(CancellationToken cancellationToken = default)
+    public Task<AddToQueueResult?> AddAsync(CancellationToken cancellationToken = default)
     {
         AddCalls++;
-        return Task.FromResult(Notice);
+        return Task.FromResult(Notice is null ? null : new AddToQueueResult(Notice, DownloadNow));
     }
 
     /// <inheritdoc />
