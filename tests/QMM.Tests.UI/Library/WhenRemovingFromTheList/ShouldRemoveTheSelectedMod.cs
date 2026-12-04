@@ -10,7 +10,8 @@ using QMM.Tests.Common.Headless.Services;
 namespace QMM.Tests.UI.Library.WhenRemovingFromTheList;
 
 /// <summary>
-/// The Delete key and the row's context menu item on the real view (spec "Remove").
+/// The Delete key, the selection bar and the row's context menu item on the real view (spec "Remove", and "Library
+/// view": selecting several mods).
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
 public class ShouldRemoveTheSelectedMod(HeadlessSession session)
@@ -28,12 +29,45 @@ public class ShouldRemoveTheSelectedMod(HeadlessSession session)
             library.Window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
             library.Window.KeyRelease(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
             LibraryWindow.Settle(library.Window);
-            var result = string.Join(",", library.Builder.Removal.Requests.Select(mod => mod.Folder));
+            var result = string.Join(",", library.Builder.Removal.BatchRequests.Single().Select(mod => mod.Folder));
             library.Window.Close();
             return result;
         });
 
         await Assert.That(removed).IsEqualTo("ShowHunger");
+    }
+
+    [Test]
+    public async Task WhenCtrlClickingTwoRows_ThenClickingTheSelectionBarsRemove()
+    {
+        var (selected, text, removed) = await session.Dispatch(async () =>
+        {
+            var library = await LibraryWindow.ShowAsync();
+            foreach (var (folder, modifiers) in new[] { ("ShowHunger", RawInputModifiers.None), ("MCM", RawInputModifiers.Control) })
+            {
+                var centre = library.CentreOf(library.Find<ListBoxItem>($"Library.Mod.{folder}"));
+                library.Window.MouseDown(centre, MouseButton.Left, modifiers);
+                library.Window.MouseUp(centre, MouseButton.Left, modifiers);
+                LibraryWindow.Settle(library.Window);
+            }
+
+            var selectedFolders = string.Join(",", library.ViewModel.Library.SelectedMods.Select(row => row.Folder));
+            var selectionText = library.Find<TextBlock>("Library.Selection.Text").Text;
+            var button = library.Find<Button>("Library.Selection.Remove");
+            var centreOfButton = library.CentreOf(button);
+            library.Window.MouseDown(centreOfButton, MouseButton.Left);
+            library.Window.MouseUp(centreOfButton, MouseButton.Left);
+            LibraryWindow.Settle(library.Window);
+            var result = (selectedFolders, selectionText,
+                string.Join(",", library.Builder.Removal.BatchRequests.Single().Select(mod => mod.Folder)));
+            library.Window.Close();
+            return result;
+        });
+
+        await Assert.That(selected).IsEqualTo("ShowHunger,MCM");
+        await Assert.That(text).IsEqualTo("2 mods selected");
+        // In list order.
+        await Assert.That(removed).IsEqualTo("MCM,ShowHunger");
     }
 
     [Test]

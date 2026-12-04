@@ -66,11 +66,6 @@ public sealed class MainWindowViewModelBuilder
     public RecordingSettingsWindowOpener SettingsWindow { get; } = new();
 
     /// <summary>
-    /// The first-run wizard opened by File → Run first-run wizard. Records the calls.
-    /// </summary>
-    public RecordingWizardOpener Wizard { get; } = new();
-
-    /// <summary>
     /// The actions run by the Game menu. Records the calls.
     /// </summary>
     public RecordingGameActions Game { get; } = new();
@@ -253,7 +248,7 @@ public sealed class MainWindowViewModelBuilder
         var import = BuildImport(library);
         var queue = BuildQueue(library, notes);
         return new MainWindowViewModel(
-            new FileMenuViewModel(Lifetime, SettingsWindow, Wizard),
+            new FileMenuViewModel(Lifetime, SettingsWindow),
             new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser),
             new GameMenuViewModel(Markers, Game),
             new HelpMenuViewModel(LogSession, Folders, Dialogs, new FixedVersionProvider(), Shell, SelfUpdate),

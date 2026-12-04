@@ -1,4 +1,4 @@
-// qmm-workshop-script: 1
+// qmm-workshop-script: 2
 // QMM Workshop page script (spec "In-page badges", "Required items").
 //
 // QMM runs this file in the Workshop browser after each completed navigation and after each History API address
@@ -39,6 +39,15 @@
       '.game_area_purchase_game',
       '#SubscribeItemBtn',
       '.header_installsteam_btn'
+    ],
+    // Steam's cookie banner. On the React pages its buttons can't work: their handler posts to
+    // store.steampowered.com, which the page's own Content-Security-Policy (connect-src) blocks, so the handler fails
+    // before it closes the banner (seen 2026-12-04). Hidden instead; no choice is sent, so optional cookies stay off,
+    // as with "Reject all". Each selector gets a rule of its own, so one an engine doesn't know (:has) can't void the
+    // others.
+    cookieBanner: [
+      'dialog:has(a[href*="/account/cookiepreferences"])',
+      '#cookiePrefPopup'
     ],
     // "Required items" on detail pages. The containers are tried first; the heading text is the fallback.
     requiredContainers: '#RequiredItems, .requiredItemsContainer, .requiredItems',
@@ -112,6 +121,7 @@
     style.setAttribute('data-qmm', 'style');
     style.textContent =
       SELECTORS.hidden.join(',\n') + ' { display: none !important; }\n' +
+      SELECTORS.cookieBanner.map(function (selector) { return selector + ' { display: none !important; }\n'; }).join('') +
       '.qmm-badge { position: absolute; top: 4px; right: 4px; z-index: 50; padding: 2px 8px; border-radius: 3px;' +
       ' font: bold 12px Arial, sans-serif; cursor: pointer; color: #fff; background: #5c7e10; border: 0; }\n' +
       '.qmm-badge[data-qmm-status="installed"] { background: #2a475e; cursor: default; }\n' +

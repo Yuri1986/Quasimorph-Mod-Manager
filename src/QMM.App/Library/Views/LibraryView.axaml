@@ -19,7 +19,7 @@
         </Style>
     </UserControl.Styles>
     <!-- Columns: thumbnail, title, UniqueModName, source, enabled, position, status (with Update / Sync), dependencies. -->
-    <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
+    <Grid RowDefinitions="Auto,*,Auto,Auto,Auto,Auto">
         <Grid Grid.Row="0" Margin="8,6,8,2"
               ColumnDefinitions="32,2*,2*,170,70,36,190,2*"
               AutomationProperties.AutomationId="Library.Header">
@@ -34,8 +34,9 @@
         <Panel Grid.Row="1">
             <!-- The load-order list: drag a row onto another to move it (wired in code-behind), or use the row's
                  context menu or Alt+Up / Alt+Down.
-                 The context menu's Remove (or Delete) removes the selected mod. -->
+                 Ctrl+click and Shift+click select several rows; Delete and the selection bar act on all of them. -->
             <ListBox x:Name="ModList" ItemsSource="{Binding Mods}" SelectedItem="{Binding SelectedMod}"
+                     SelectionMode="Multiple" SelectedItems="{Binding SelectedMods}"
                      DragDrop.AllowDrop="True"
                      AutomationProperties.AutomationId="Library.List">
                 <!-- The row's AutomationId goes on the list item: UI Automation exposes list items, not the Grid
@@ -48,7 +49,7 @@
                 <ListBox.KeyBindings>
                     <KeyBinding Gesture="Alt+Up" Command="{Binding SelectedMod.MoveUpCommand, FallbackValue={x:Null}}" />
                     <KeyBinding Gesture="Alt+Down" Command="{Binding SelectedMod.MoveDownCommand, FallbackValue={x:Null}}" />
-                    <KeyBinding Gesture="Delete" Command="{Binding SelectedMod.RemoveCommand, FallbackValue={x:Null}}" />
+                    <KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedCommand}" />
                 </ListBox.KeyBindings>
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ModRowViewModel">
@@ -109,9 +110,26 @@
                        HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6"
                        AutomationProperties.AutomationId="Library.Empty" />
         </Panel>
-        <GridSplitter Grid.Row="2" Height="4" ResizeDirection="Rows"
+        <!-- The selection bar: always shown, so the list doesn't move when the selection changes. -->
+        <DockPanel Grid.Row="2" Margin="8,2" AutomationProperties.AutomationId="Library.Selection">
+            <Button DockPanel.Dock="Right" Content="{Binding RemoveSelectedText}" Padding="8,2" Margin="4,0,0,0"
+                    Command="{Binding RemoveSelectedCommand}"
+                    ToolTip.Tip="Remove every selected mod (one confirmation for all)"
+                    ToolTip.ShowOnDisabled="True"
+                    AutomationProperties.AutomationId="Library.Selection.Remove" />
+            <Button DockPanel.Dock="Right" Content="{Binding SyncSelectedText}" Padding="8,2"
+                    Command="{Binding SyncSelectedCommand}"
+                    ToolTip.Tip="Reinstall the selected mods with an unknown baseline from the Workshop"
+                    ToolTip.ShowOnDisabled="True"
+                    AutomationProperties.AutomationId="Library.Selection.Sync" />
+            <TextBlock VerticalAlignment="Center" Text="{Binding SelectionText}" IsVisible="{Binding HasSelection}"
+                       AutomationProperties.AutomationId="Library.Selection.Text" />
+            <TextBlock VerticalAlignment="Center" Opacity="0.6" IsVisible="{Binding !HasSelection}"
+                       Text="Ctrl+click or Shift+click to select several mods" />
+        </DockPanel>
+        <GridSplitter Grid.Row="3" Height="4" ResizeDirection="Rows"
                       AutomationProperties.AutomationId="Library.ProblemsSplitter" />
-        <DockPanel Grid.Row="3" Margin="8,2">
+        <DockPanel Grid.Row="4" Margin="8,2">
             <Button DockPanel.Dock="Right" Content="Check Player.log" Padding="8,2"
                     Command="{Binding CheckLoadFailuresCommand}"
                     ToolTip.Tip="Show the mods that failed to load at the last game start"
@@ -119,7 +137,7 @@
             <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding ProblemsHeader}"
                        AutomationProperties.AutomationId="Library.Problems.Header" />
         </DockPanel>
-        <Panel Grid.Row="4" Height="100">
+        <Panel Grid.Row="5" Height="100">
             <ScrollViewer>
                 <ItemsControl ItemsSource="{Binding Problems}" Margin="8,0"
                               AutomationProperties.AutomationId="Library.Problems">

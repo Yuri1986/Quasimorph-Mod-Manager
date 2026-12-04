@@ -1,7 +1,7 @@
 namespace QMM.App.Setup.Abstractions;
 
 /// <summary>
-/// Opens the first-run wizard (File → Run first-run wizard, the Settings window, and the startup check).
+/// Opens the first-run wizard (the Settings window and the startup check).
 /// </summary>
 public interface IFirstRunWizardOpener
 {

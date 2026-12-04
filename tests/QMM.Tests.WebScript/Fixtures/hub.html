@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- QMM fixture: the shape of Steam's React Workshop hub (/app/2059170/workshop/): tiles without stable class names
      inside sections, one section using a .Panel wrapper. Invented titles; no Steam text, images or scripts. A script
-     adds a tile after a delay, as a React re-render would. -->
+     adds a tile after a delay, as a React re-render would. The open dialog at the end has the shape of Steam's cookie
+     banner (a link to the store's cookie preferences and two buttons); the other dialog is an unrelated one. -->
 <html>
 <head><meta charset="utf-8"><title>Steam Workshop :: Quasimorph</title></head>
 <body>
@@ -33,6 +34,11 @@
       </div>
     </div>
   </div>
+  <dialog open class="_8Banner">
+    <div class="_8Text">Fixture cookie question. <a href="https://store.steampowered.com/account/cookiepreferences">Fixture settings</a></div>
+    <button class="_8Accept">Fixture accept</button><button class="_8Reject">Fixture reject</button>
+  </dialog>
+  <dialog open id="otherDialog">Fixture other dialog</dialog>
   <script>
     window.qmmFixtureAddTile = function () {
       var tile = document.createElement('div');

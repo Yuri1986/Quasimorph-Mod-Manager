@@ -75,7 +75,12 @@ public sealed partial class ModUpdatesViewModel : ObservableObject
     /// <summary>
     /// A library row's Sync.
     /// </summary>
-    public Task SyncAsync(InstalledMod mod) => RunAsync(progress => _workflow.SyncAsync([mod], progress));
+    public Task SyncAsync(InstalledMod mod) => SyncAsync([mod]);
+
+    /// <summary>
+    /// The library's Sync for the selected rows: the mods are synced together.
+    /// </summary>
+    public Task SyncAsync(IReadOnlyList<InstalledMod> mods) => RunAsync(progress => _workflow.SyncAsync(mods, progress));
 
     private async Task RunAsync(Func<IProgress<string>, Task> command)
     {
