@@ -37,4 +37,12 @@ public interface ILoadOrderService
     /// Removes the entries for mods that aren't among <paramref name="mods" />.
     /// </summary>
     Task<CleanUpResult> CleanUpAsync(IReadOnlyList<InstalledMod> mods, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Save in the main window: writes <paramref name="loadOrder" /> (the staged <c>Order</c> and <c>Disabled</c>) to
+    /// <c>modprefs.json</c>, keeping its other keys.
+    /// </summary>
+    /// <returns>The written load order, or <see langword="null" /> when the game data folder isn't set.</returns>
+    /// <exception cref="ModPrefsUnreadableException">The current file exists but isn't valid JSON.</exception>
+    Task<ModLoadOrder?> SaveAsync(ModLoadOrder loadOrder, CancellationToken cancellationToken = default);
 }

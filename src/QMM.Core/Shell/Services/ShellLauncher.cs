@@ -18,6 +18,11 @@ public sealed class ShellLauncher(
     IFileSystem fileSystem,
     ShellLauncherOptions options) : IShellLauncher
 {
+    // The one kind of Steam client link QMM opens: a Workshop item page, steam://url/CommunityFilePage/<id>. Other
+    // steam:// links install or run games, so they stay refused.
+    private const string SteamScheme = "steam";
+    private const string SteamPagePrefix = "steam://url/CommunityFilePage/";
+
     /// <inheritdoc />
     public Task OpenFolderAsync(string path, CancellationToken cancellationToken)
     {
@@ -32,10 +37,16 @@ public sealed class ShellLauncher(
     public Task OpenUrlAsync(Uri url, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(url);
-        return url.IsAbsoluteUri && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp)
+        return url.IsAbsoluteUri && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp || IsSteamPage(url))
             ? OpenAsync(url.AbsoluteUri, cancellationToken)
-            : throw new ArgumentException($"Only http and https addresses can be opened, not {url}.", nameof(url));
+            : throw new ArgumentException($"Only http, https and Steam page addresses can be opened, not {url}.", nameof(url));
     }
+
+    private static bool IsSteamPage(Uri url) =>
+        url.Scheme == SteamScheme
+        && url.OriginalString.StartsWith(SteamPagePrefix, StringComparison.OrdinalIgnoreCase)
+        && url.OriginalString.Length > SteamPagePrefix.Length
+        && url.OriginalString[SteamPagePrefix.Length..].All(char.IsAsciiDigit);
 
     private async Task OpenAsync(string target, CancellationToken cancellationToken)
     {

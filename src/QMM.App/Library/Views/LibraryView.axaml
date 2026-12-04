@@ -1,171 +1,411 @@
+<!-- The Inactive list, the column of » « ↑ ↓ buttons, and the Active list in load order (spec "Library view"). Edits are
+     staged until Save. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Library.ViewModels"
+             xmlns:theme="using:QMM.App.Theme.Views"
              x:Class="QMM.App.Library.Views.LibraryView"
              x:DataType="vm:LibraryViewModel"
              AutomationProperties.AutomationId="Library">
     <UserControl.Styles>
-        <Style Selector="TextBlock.cell">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            <Setter Property="Margin" Value="4,0" />
+        <Style Selector="Border.warnings">
+            <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
         </Style>
-        <Style Selector="ListBox#ModList ListBoxItem">
-            <Setter Property="Padding" Value="8,1" />
+        <Style Selector="Border.warnings.warn">
+            <Setter Property="Background" Value="{DynamicResource Qmm.WarnBgBrush}" />
         </Style>
-        <Style Selector="TextBlock.header">
+        <Style Selector="TextBlock.listHeader">
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="4,0" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+        </Style>
+        <Style Selector="Border.listFrame">
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource Qmm.PanelBrush}" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="Border.searchBox">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource Qmm.PanelBrush}" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="10,0,4,0" />
+        </Style>
+        <Style Selector="Border.searchBox TextBox">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.searchBox TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.searchBox TextBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.mods">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.mods ListBoxItem">
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="ListBox.mods ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+        </Style>
+        <Style Selector="ListBox.mods ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+        </Style>
+        <Style Selector="Border.badge">
+            <Setter Property="Height" Value="20" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.badge TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.column">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.selectionBar">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,0,8,0" />
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+        </Style>
+        <Style Selector="Border.selectionBar Button">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
-    <!-- Columns: thumbnail, title, UniqueModName, source, enabled, position, status (with Update / Sync), dependencies. -->
-    <Grid RowDefinitions="Auto,*,Auto,Auto,Auto,Auto">
-        <Grid Grid.Row="0" Margin="8,6,8,2"
-              ColumnDefinitions="32,2*,2*,170,70,36,190,2*"
-              AutomationProperties.AutomationId="Library.Header">
-            <TextBlock Grid.Column="1" Classes="header" Text="Title" />
-            <TextBlock Grid.Column="2" Classes="header" Text="UniqueModName" />
-            <TextBlock Grid.Column="3" Classes="header" Text="Source" />
-            <TextBlock Grid.Column="4" Classes="header" Text="Enabled" />
-            <TextBlock Grid.Column="5" Classes="header" Text="#" ToolTip.Tip="Load position" />
-            <TextBlock Grid.Column="6" Classes="header" Text="Status" />
-            <TextBlock Grid.Column="7" Classes="header" Text="Dependencies" />
+
+    <Grid ColumnDefinitions="*,44,1.15*">
+        <!-- Inactive -->
+        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*,Auto" Margin="16,14,12,12">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Height="26" Margin="0,0,0,10">
+                <TextBlock Classes="listHeader" Text="INACTIVE" VerticalAlignment="Center" />
+                <TextBlock Classes="muted" Text="{Binding InactiveSummary}" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="Library.Inactive.Summary" />
+            </StackPanel>
+            <Border Grid.Row="1" Classes="searchBox" Margin="0,0,0,10">
+                <DockPanel>
+                    <theme:LucideIcon DockPanel.Dock="Left" Data="{StaticResource Icon.Search}" Width="14" Height="14"
+                                      Foreground="{DynamicResource Qmm.MutedBrush}" />
+                    <Button DockPanel.Dock="Right" Classes="ghostIcon" IsVisible="{Binding Inactive.IsFiltered}"
+                            Command="{Binding Inactive.ClearSearchCommand}" ToolTip.Tip="Clear search"
+                            AutomationProperties.Name="Clear search"
+                            AutomationProperties.AutomationId="Library.Inactive.ClearSearch">
+                        <theme:LucideIcon Data="{StaticResource Icon.X}" Width="13" Height="13" />
+                    </Button>
+                    <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="12" VerticalAlignment="Center"
+                               Text="{Binding Inactive.CountText}" IsVisible="{Binding Inactive.IsFiltered}"
+                               AutomationProperties.AutomationId="Library.Inactive.Count" />
+                    <TextBox Text="{Binding Inactive.SearchText}"
+                             PlaceholderText="Search inactive mods: name, UniqueModName, Workshop ID"
+                             AutomationProperties.Name="Search inactive mods"
+                             AutomationProperties.AutomationId="Library.Inactive.Search">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Escape" Command="{Binding Inactive.ClearSearchCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                </DockPanel>
+            </Border>
+            <Border Grid.Row="2" Classes="listFrame">
+                <Panel>
+                    <ListBox x:Name="InactiveList" Classes="mods" ItemsSource="{Binding Inactive.Rows}"
+                             SelectionMode="Multiple" SelectedItems="{Binding Inactive.SelectedRows}"
+                             AutomationProperties.AutomationId="Library.Inactive.List">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="vm:ModRowViewModel">
+                                <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding ActivateCommand}" />
+                            <KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedCommand}" />
+                        </ListBox.KeyBindings>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModRowViewModel">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Background="Transparent"
+                                      ToolTip.Tip="{Binding Folder}">
+                                    <Grid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="_Activate" InputGesture="Enter"
+                                                      Command="{Binding ToggleActiveCommand}"
+                                                      IsEnabled="{Binding CanBeActive}"
+                                                      AutomationProperties.AutomationId="Library.Mod.Activate" />
+                                            <MenuItem Header="_Update" Command="{Binding UpdateCommand}"
+                                                      IsVisible="{Binding CanUpdate}"
+                                                      AutomationProperties.AutomationId="Library.Mod.UpdateMenu" />
+                                            <MenuItem Header="_Sync" Command="{Binding SyncCommand}"
+                                                      IsVisible="{Binding CanSync}"
+                                                      AutomationProperties.AutomationId="Library.Mod.SyncMenu" />
+                                            <Separator />
+                                            <MenuItem Header="_Remove..." InputGesture="Delete"
+                                                      Command="{Binding RemoveCommand}"
+                                                      AutomationProperties.AutomationId="Library.Mod.Remove" />
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
+                                    <Panel Grid.Column="0" Width="15" Height="15" Margin="0,0,10,0">
+                                        <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15"
+                                                          Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                          IsVisible="{Binding IsWorkshop}" />
+                                        <theme:LucideIcon Data="{StaticResource Icon.Github}" Width="15" Height="15"
+                                                          Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                          IsVisible="{Binding IsGitHub}" />
+                                        <theme:LucideIcon Data="{StaticResource Icon.Folder}" Width="15" Height="15"
+                                                          Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                          IsVisible="{Binding IsLocal}" />
+                                    </Panel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="2" Classes="badge" Margin="6,0,0,0"
+                                            Background="{DynamicResource Qmm.OkBgBrush}" IsVisible="{Binding IsNew}">
+                                        <TextBlock Text="New" Foreground="{DynamicResource Qmm.OkBrush}" />
+                                    </Border>
+                                    <Border Grid.Column="3" Classes="badge" Margin="6,0,0,0" BorderThickness="1"
+                                            BorderBrush="{DynamicResource Qmm.AccentBrush}"
+                                            IsVisible="{Binding CanUpdate}">
+                                        <TextBlock Text="Update" Foreground="{DynamicResource Qmm.AccentTextBrush}" />
+                                    </Border>
+                                    <theme:LucideIcon Grid.Column="4" Data="{StaticResource Icon.Alert}" Width="15"
+                                                      Height="15" Margin="6,0,0,0"
+                                                      Foreground="{DynamicResource Qmm.WarnBrush}"
+                                                      IsVisible="{Binding HasWarning}"
+                                                      ToolTip.Tip="{Binding Warning}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Classes="muted" Text="{Binding Inactive.EmptyText}" IsVisible="{Binding Inactive.IsEmpty}"
+                               HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,24" TextWrapping="Wrap"
+                               TextAlignment="Center" AutomationProperties.AutomationId="Library.Inactive.Empty" />
+                </Panel>
+            </Border>
+            <Border Grid.Row="3" Classes="selectionBar" Margin="0,10,0,0" IsVisible="{Binding Inactive.HasMultiSelection}"
+                    AutomationProperties.AutomationId="Library.Inactive.Selection">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="raised" Content="{Binding Inactive.RemoveText}"
+                            Foreground="{DynamicResource Qmm.ErrBrush}" Command="{Binding RemoveInactiveCommand}"
+                            AutomationProperties.AutomationId="Library.Inactive.Selection.Remove" />
+                    <Button DockPanel.Dock="Right" Classes="raised" Content="{Binding Inactive.SyncText}"
+                            Command="{Binding SyncInactiveCommand}" ToolTip.ShowOnDisabled="True"
+                            ToolTip.Tip="Reinstall the selected mods with an unknown baseline from the Workshop"
+                            AutomationProperties.AutomationId="Library.Inactive.Selection.Sync" />
+                    <Button DockPanel.Dock="Right" Classes="raised" Content="Activate"
+                            Command="{Binding ActivateCommand}"
+                            AutomationProperties.AutomationId="Library.Inactive.Selection.Activate" />
+                    <TextBlock Text="{Binding Inactive.SelectionText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="Library.Inactive.Selection.Text" />
+                </DockPanel>
+            </Border>
         </Grid>
-        <Panel Grid.Row="1">
-            <!-- The load-order list: drag a row onto another to move it (wired in code-behind), or use the row's
-                 context menu or Alt+Up / Alt+Down.
-                 Ctrl+click and Shift+click select several rows; Delete and the selection bar act on all of them. -->
-            <ListBox x:Name="ModList" ItemsSource="{Binding Mods}" SelectedItem="{Binding SelectedMod}"
-                     SelectionMode="Multiple" SelectedItems="{Binding SelectedMods}"
-                     DragDrop.AllowDrop="True"
-                     AutomationProperties.AutomationId="Library.List">
-                <!-- The row's AutomationId goes on the list item: UI Automation exposes list items, not the Grid
-                     inside them, so Appium finds rows only this way. -->
-                <ListBox.Styles>
-                    <Style Selector="ListBoxItem" x:DataType="vm:ModRowViewModel">
-                        <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
-                    </Style>
-                </ListBox.Styles>
-                <ListBox.KeyBindings>
-                    <KeyBinding Gesture="Alt+Up" Command="{Binding SelectedMod.MoveUpCommand, FallbackValue={x:Null}}" />
-                    <KeyBinding Gesture="Alt+Down" Command="{Binding SelectedMod.MoveDownCommand, FallbackValue={x:Null}}" />
-                    <KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedCommand}" />
-                </ListBox.KeyBindings>
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ModRowViewModel">
-                        <Grid ColumnDefinitions="32,2*,2*,170,70,36,190,2*" Height="26" Background="Transparent">
-                            <Grid.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem Header="Move _up" InputGesture="Alt+Up" Command="{Binding MoveUpCommand}"
-                                              AutomationProperties.AutomationId="Library.Mod.MoveUp" />
-                                    <MenuItem Header="Move _down" InputGesture="Alt+Down" Command="{Binding MoveDownCommand}"
-                                              AutomationProperties.AutomationId="Library.Mod.MoveDown" />
-                                    <MenuItem Header="_Update" Command="{Binding UpdateCommand}"
-                                              IsVisible="{Binding CanUpdate}"
-                                              AutomationProperties.AutomationId="Library.Mod.UpdateMenu" />
-                                    <MenuItem Header="_Sync" Command="{Binding SyncCommand}"
-                                              IsVisible="{Binding CanSync}"
-                                              AutomationProperties.AutomationId="Library.Mod.SyncMenu" />
-                                    <Separator />
-                                    <MenuItem Header="_Remove..." InputGesture="Delete" Command="{Binding RemoveCommand}"
-                                              AutomationProperties.AutomationId="Library.Mod.Remove" />
-                                </ContextMenu>
-                            </Grid.ContextMenu>
-                            <Image Grid.Column="0" Source="{Binding Thumbnail}" Width="32" Height="26"
-                                   Stretch="Uniform" />
-                            <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Title}"
-                                       ToolTip.Tip="{Binding Folder}" />
-                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding UniqueModName}" />
-                            <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Source}" />
-                            <CheckBox Grid.Column="4" IsChecked="{Binding IsEnabled, Mode=OneWay}"
-                                      Command="{Binding ToggleEnabledCommand}"
-                                      HorizontalAlignment="Center"
-                                      ToolTip.Tip="Whether the game loads this mod"
-                                      AutomationProperties.AutomationId="{Binding EnabledAutomationId}" />
-                            <TextBlock Grid.Column="5" Classes="cell" Text="{Binding LoadPositionText}" />
-                            <DockPanel Grid.Column="6">
-                                <TextBlock DockPanel.Dock="Left" Classes="cell" Text="⚠" Foreground="#C42B1C"
-                                           IsVisible="{Binding HasLoadFailure}" ToolTip.Tip="{Binding LoadFailure}"
-                                           AutomationProperties.AutomationId="Library.Mod.LoadFailure" />
-                                <Button DockPanel.Dock="Right" Content="Update" Padding="6,0" Margin="2,1"
-                                        VerticalAlignment="Center" FontSize="12"
-                                        Command="{Binding UpdateCommand}" IsVisible="{Binding CanUpdate}"
-                                        ToolTip.Tip="Download and install the newer version"
-                                        AutomationProperties.AutomationId="{Binding UpdateAutomationId}" />
-                                <Button DockPanel.Dock="Right" Content="Sync" Padding="6,0" Margin="2,1"
-                                        VerticalAlignment="Center" FontSize="12"
-                                        Command="{Binding SyncCommand}" IsVisible="{Binding CanSync}"
-                                        ToolTip.Tip="Reinstall from the Workshop so QMM knows which version is installed"
-                                        AutomationProperties.AutomationId="{Binding SyncAutomationId}" />
-                                <TextBlock Classes="cell" Text="{Binding StatusText}" />
-                            </DockPanel>
-                            <TextBlock Grid.Column="7" Classes="cell" Text="{Binding Dependencies}"
-                                       ToolTip.Tip="{Binding Dependencies}" />
-                        </Grid>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock Text="No mods found. Set the game folder in Settings, then use Mods → Refresh."
-                       IsVisible="{Binding HasNoMods}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6"
-                       AutomationProperties.AutomationId="Library.Empty" />
-        </Panel>
-        <!-- The selection bar: always shown, so the list doesn't move when the selection changes. -->
-        <DockPanel Grid.Row="2" Margin="8,2" AutomationProperties.AutomationId="Library.Selection">
-            <Button DockPanel.Dock="Right" Content="{Binding RemoveSelectedText}" Padding="8,2" Margin="4,0,0,0"
-                    Command="{Binding RemoveSelectedCommand}"
-                    ToolTip.Tip="Remove every selected mod (one confirmation for all)"
-                    ToolTip.ShowOnDisabled="True"
-                    AutomationProperties.AutomationId="Library.Selection.Remove" />
-            <Button DockPanel.Dock="Right" Content="{Binding SyncSelectedText}" Padding="8,2"
-                    Command="{Binding SyncSelectedCommand}"
-                    ToolTip.Tip="Reinstall the selected mods with an unknown baseline from the Workshop"
-                    ToolTip.ShowOnDisabled="True"
-                    AutomationProperties.AutomationId="Library.Selection.Sync" />
-            <TextBlock VerticalAlignment="Center" Text="{Binding SelectionText}" IsVisible="{Binding HasSelection}"
-                       AutomationProperties.AutomationId="Library.Selection.Text" />
-            <TextBlock VerticalAlignment="Center" Opacity="0.6" IsVisible="{Binding !HasSelection}"
-                       Text="Ctrl+click or Shift+click to select several mods" />
-        </DockPanel>
-        <GridSplitter Grid.Row="3" Height="4" ResizeDirection="Rows"
-                      AutomationProperties.AutomationId="Library.ProblemsSplitter" />
-        <DockPanel Grid.Row="4" Margin="8,2">
-            <Button DockPanel.Dock="Right" Content="Check Player.log" Padding="8,2"
-                    Command="{Binding CheckLoadFailuresCommand}"
-                    ToolTip.Tip="Show the mods that failed to load at the last game start"
-                    AutomationProperties.AutomationId="Library.Problems.CheckPlayerLog" />
-            <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding ProblemsHeader}"
-                       AutomationProperties.AutomationId="Library.Problems.Header" />
-        </DockPanel>
-        <Panel Grid.Row="5" Height="100">
-            <ScrollViewer>
-                <ItemsControl ItemsSource="{Binding Problems}" Margin="8,0"
-                              AutomationProperties.AutomationId="Library.Problems">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ModProblemViewModel">
-                            <StackPanel Margin="0,2">
-                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap"
-                                           AutomationProperties.AutomationId="Library.Problem.Text" />
-                                <ItemsControl ItemsSource="{Binding KeepOptions}" IsVisible="{Binding HasKeepOptions}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:KeepOneOptionViewModel">
-                                            <Button Content="{Binding Label}" Command="{Binding Command}"
-                                                    AutomationProperties.AutomationId="{Binding AutomationId}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-            <TextBlock Text="No problems found." IsVisible="{Binding HasNoProblems}" Margin="8,0" Opacity="0.6"
-                       AutomationProperties.AutomationId="Library.Problems.None" />
-        </Panel>
+
+        <!-- » « ↑ ↓ -->
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+            <Button Classes="raised column" Command="{Binding ActivateCommand}"
+                    ToolTip.Tip="Activate the selected mods (Enter)" AutomationProperties.Name="Activate selected mods"
+                    AutomationProperties.AutomationId="Library.Activate">
+                <theme:LucideIcon Data="{StaticResource Icon.Right}" />
+            </Button>
+            <Button Classes="raised column" Command="{Binding DeactivateCommand}"
+                    ToolTip.Tip="Deactivate the selected mods (Enter)"
+                    AutomationProperties.Name="Deactivate selected mods"
+                    AutomationProperties.AutomationId="Library.Deactivate">
+                <theme:LucideIcon Data="{StaticResource Icon.Left}" />
+            </Button>
+            <Border Width="20" Height="1" Margin="0,6" Background="{DynamicResource Qmm.BorderBrush}" />
+            <Button Classes="raised column" Command="{Binding MoveUpCommand}" HotKey="Alt+Up"
+                    ToolTip.Tip="Move up in load order (Alt+↑)" AutomationProperties.Name="Move up"
+                    AutomationProperties.AutomationId="Library.MoveUp">
+                <theme:LucideIcon Data="{StaticResource Icon.ChevronUp}" />
+            </Button>
+            <Button Classes="raised column" Command="{Binding MoveDownCommand}" HotKey="Alt+Down"
+                    ToolTip.Tip="Move down in load order (Alt+↓)" AutomationProperties.Name="Move down"
+                    AutomationProperties.AutomationId="Library.MoveDown">
+                <theme:LucideIcon Data="{StaticResource Icon.ChevronDown}" />
+            </Button>
+        </StackPanel>
+
+        <!-- Active -->
+        <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto,Auto,Auto" Margin="12,14,16,12">
+            <DockPanel Grid.Row="0" Height="26" Margin="0,0,0,10">
+                <Button DockPanel.Dock="Right" Classes="ghost" Height="26" Padding="8,0" FontSize="12"
+                        Command="{Binding AutoSortCommand}" ToolTip.Tip="Put every mod after its dependencies"
+                        AutomationProperties.AutomationId="Library.AutoSort">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.Sort}" Width="13" Height="13"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        <TextBlock Text="Auto-sort" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="listHeader" Text="ACTIVE" VerticalAlignment="Center" />
+                    <TextBlock Classes="muted" Text="{Binding ActiveSummary}" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="Library.Active.Summary" />
+                </StackPanel>
+            </DockPanel>
+            <Border Grid.Row="1" Classes="searchBox" Margin="0,0,0,10">
+                <DockPanel>
+                    <theme:LucideIcon DockPanel.Dock="Left" Data="{StaticResource Icon.Search}" Width="14" Height="14"
+                                      Foreground="{DynamicResource Qmm.MutedBrush}" />
+                    <Button DockPanel.Dock="Right" Classes="ghostIcon" IsVisible="{Binding Active.IsFiltered}"
+                            Command="{Binding Active.ClearSearchCommand}" ToolTip.Tip="Clear search"
+                            AutomationProperties.Name="Clear search"
+                            AutomationProperties.AutomationId="Library.Active.ClearSearch">
+                        <theme:LucideIcon Data="{StaticResource Icon.X}" Width="13" Height="13" />
+                    </Button>
+                    <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="12" VerticalAlignment="Center"
+                               Text="{Binding Active.CountText}" IsVisible="{Binding Active.IsFiltered}"
+                               AutomationProperties.AutomationId="Library.Active.Count" />
+                    <TextBox Text="{Binding Active.SearchText}"
+                             PlaceholderText="Search active mods: name, UniqueModName, Workshop ID"
+                             AutomationProperties.Name="Search active mods"
+                             AutomationProperties.AutomationId="Library.Active.Search">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Escape" Command="{Binding Active.ClearSearchCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                </DockPanel>
+            </Border>
+            <Border Grid.Row="2" Classes="listFrame">
+                <Panel>
+                    <!-- Drag a row onto another to move it (wired in code-behind; off while filtering), or use ↑ ↓,
+                         Alt+Up / Alt+Down or the row's context menu. -->
+                    <ListBox x:Name="ActiveList" Classes="mods" ItemsSource="{Binding Active.Rows}"
+                             SelectionMode="Multiple" SelectedItems="{Binding Active.SelectedRows}"
+                             DragDrop.AllowDrop="{Binding !Active.IsFiltered}"
+                             AutomationProperties.AutomationId="Library.Active.List">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="vm:ModRowViewModel">
+                                <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding DeactivateCommand}" />
+                            <KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedCommand}" />
+                        </ListBox.KeyBindings>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModRowViewModel">
+                                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" Background="Transparent"
+                                      ToolTip.Tip="{Binding Folder}">
+                                    <Grid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="_Deactivate" InputGesture="Enter"
+                                                      Command="{Binding ToggleActiveCommand}"
+                                                      AutomationProperties.AutomationId="Library.Mod.Deactivate" />
+                                            <MenuItem Header="Move _up" InputGesture="Alt+Up"
+                                                      Command="{Binding MoveUpCommand}"
+                                                      AutomationProperties.AutomationId="Library.Mod.MoveUp" />
+                                            <MenuItem Header="Move _down" InputGesture="Alt+Down"
+                                                      Command="{Binding MoveDownCommand}"
+                                                      AutomationProperties.AutomationId="Library.Mod.MoveDown" />
+                                            <MenuItem Header="_Update" Command="{Binding UpdateCommand}"
+                                                      IsVisible="{Binding CanUpdate}"
+                                                      AutomationProperties.AutomationId="Library.Mod.UpdateMenu" />
+                                            <MenuItem Header="_Sync" Command="{Binding SyncCommand}"
+                                                      IsVisible="{Binding CanSync}"
+                                                      AutomationProperties.AutomationId="Library.Mod.SyncMenu" />
+                                            <Separator />
+                                            <MenuItem Header="_Remove..." InputGesture="Delete"
+                                                      Command="{Binding RemoveCommand}"
+                                                      AutomationProperties.AutomationId="Library.Mod.Remove" />
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
+                                    <theme:LucideIcon Grid.Column="0" Data="{StaticResource Icon.Grip}" Width="14"
+                                                      Height="14" Foreground="{DynamicResource Qmm.MutedBrush}" />
+                                    <TextBlock Grid.Column="1" Width="22" Margin="0,0,8,0" TextAlignment="Right"
+                                               VerticalAlignment="Center" Classes="muted"
+                                               Text="{Binding LoadPositionText}"
+                                               AutomationProperties.AutomationId="Library.Mod.Position" />
+                                    <Panel Grid.Column="2" Width="15" Height="15" Margin="0,0,10,0">
+                                        <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15"
+                                                          Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                          IsVisible="{Binding IsWorkshop}" />
+                                        <theme:LucideIcon Data="{StaticResource Icon.Github}" Width="15" Height="15"
+                                                          Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                          IsVisible="{Binding IsGitHub}" />
+                                        <theme:LucideIcon Data="{StaticResource Icon.Folder}" Width="15" Height="15"
+                                                          Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                          IsVisible="{Binding IsLocal}" />
+                                    </Panel>
+                                    <TextBlock Grid.Column="3" Text="{Binding Title}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="4" Classes="badge" Margin="6,0,0,0"
+                                            Background="{DynamicResource Qmm.OkBgBrush}" IsVisible="{Binding IsNew}">
+                                        <TextBlock Text="New" Foreground="{DynamicResource Qmm.OkBrush}" />
+                                    </Border>
+                                    <Border Grid.Column="5" Classes="badge" Margin="6,0,0,0" BorderThickness="1"
+                                            BorderBrush="{DynamicResource Qmm.AccentBrush}"
+                                            IsVisible="{Binding CanUpdate}">
+                                        <TextBlock Text="Update" Foreground="{DynamicResource Qmm.AccentTextBrush}" />
+                                    </Border>
+                                    <theme:LucideIcon Grid.Column="6" Data="{StaticResource Icon.Alert}" Width="15"
+                                                      Height="15" Margin="6,0,0,0"
+                                                      Foreground="{DynamicResource Qmm.WarnBrush}"
+                                                      IsVisible="{Binding HasWarning}"
+                                                      ToolTip.Tip="{Binding Warning}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Classes="muted" Text="{Binding Active.EmptyText}" IsVisible="{Binding Active.IsEmpty}"
+                               HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,24" TextWrapping="Wrap"
+                               TextAlignment="Center" AutomationProperties.AutomationId="Library.Active.Empty" />
+                </Panel>
+            </Border>
+            <TextBlock Grid.Row="3" Classes="muted" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
+                       IsVisible="{Binding Active.IsFiltered}"
+                       Text="Positions stay as in the full load order. Drag to reorder is off while filtering." />
+            <Border Grid.Row="4" Classes="selectionBar" Margin="0,10,0,0" IsVisible="{Binding Active.HasMultiSelection}"
+                    AutomationProperties.AutomationId="Library.Active.Selection">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="raised" Content="{Binding Active.RemoveText}"
+                            Foreground="{DynamicResource Qmm.ErrBrush}" Command="{Binding RemoveActiveCommand}"
+                            AutomationProperties.AutomationId="Library.Active.Selection.Remove" />
+                    <Button DockPanel.Dock="Right" Classes="raised" Content="{Binding Active.SyncText}"
+                            Command="{Binding SyncActiveCommand}" ToolTip.ShowOnDisabled="True"
+                            ToolTip.Tip="Reinstall the selected mods with an unknown baseline from the Workshop"
+                            AutomationProperties.AutomationId="Library.Active.Selection.Sync" />
+                    <Button DockPanel.Dock="Right" Classes="raised" Content="Deactivate"
+                            Command="{Binding DeactivateCommand}"
+                            AutomationProperties.AutomationId="Library.Active.Selection.Deactivate" />
+                    <TextBlock Text="{Binding Active.SelectionText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="Library.Active.Selection.Text" />
+                </DockPanel>
+            </Border>
+            <Border Grid.Row="5" Height="30" CornerRadius="6" Padding="10,0" Margin="0,10,0,0"
+                    Classes="warnings" Classes.warn="{Binding HasWarnings}"
+                    AutomationProperties.AutomationId="Library.Warnings">
+                <DockPanel>
+                    <theme:LucideIcon DockPanel.Dock="Left" Data="{StaticResource Icon.Alert}" Width="14" Height="14"
+                                      Margin="0,0,8,0" Foreground="{DynamicResource Qmm.WarnBrush}"
+                                      IsVisible="{Binding HasWarnings}" />
+                    <Button DockPanel.Dock="Right" Classes="link" Content="Check Player.log"
+                            Command="{Binding CheckLoadFailuresCommand}"
+                            ToolTip.Tip="Show the mods that failed to load at the last game start"
+                            AutomationProperties.AutomationId="Library.CheckPlayerLog" />
+                    <TextBlock Text="{Binding WarningSummary}" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="Library.Warnings.Text" />
+                </DockPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

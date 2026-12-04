@@ -7,6 +7,7 @@ public class ForWebAddress : ShellLauncherTestBase
     [Test]
     [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=3291766133")]
     [Arguments("http://example.com/")]
+    [Arguments("steam://url/CommunityFilePage/3291766133")]
     public async Task RunsTheOsOpener_WithTheAddress(string address)
     {
         Runner.Enqueue(0);

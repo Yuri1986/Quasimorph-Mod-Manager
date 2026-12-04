@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
+using QMM.App.Queue.Views;
 using QMM.App.Shell.Views;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
@@ -59,12 +60,19 @@ public class ShouldListEveryEntryWithItsBadge(HeadlessSession session)
     [Test]
     public async Task OrSayThatItIsEmpty()
     {
-        var (hintVisible, buttons) = await session.Dispatch(async () =>
+        var (hintVisible, buttons, stripShown) = await session.Dispatch(async () =>
         {
             var viewModel = new MainWindowViewModelBuilder().Build();
-            var window = new MainWindow { DataContext = viewModel };
-            window.Show();
             await viewModel.Queue.LoadAsync();
+            var mainWindow = new MainWindow { DataContext = viewModel };
+            mainWindow.Show();
+            Dispatcher.UIThread.RunJobs();
+            var strip = mainWindow.GetVisualDescendants().OfType<DownloadQueueView>().Single().IsEffectivelyVisible;
+            mainWindow.Close();
+
+            // The main window hides the empty strip, so its empty state is checked on the view alone.
+            var window = new Window { Content = new DownloadQueueView { DataContext = viewModel.Queue } };
+            window.Show();
             Dispatcher.UIThread.RunJobs();
 
             var controls = window.GetVisualDescendants().OfType<Control>().ToList();
@@ -73,9 +81,10 @@ public class ShouldListEveryEntryWithItsBadge(HeadlessSession session)
                 .Where(button => AutomationProperties.GetAutomationId(button)?.StartsWith("Queue.", StringComparison.Ordinal) == true)
                 .ToDictionary(button => AutomationProperties.GetAutomationId(button)!, button => button.IsEffectivelyEnabled);
             window.Close();
-            return (hint, states);
+            return (hint, states, strip);
         });
 
+        await Assert.That(stripShown).IsFalse();
         await Assert.That(hintVisible).IsTrue();
         await Assert.That(buttons).IsEquivalentTo(new Dictionary<string, bool>
         {

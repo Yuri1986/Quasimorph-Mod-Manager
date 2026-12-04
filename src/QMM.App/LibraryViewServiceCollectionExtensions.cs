@@ -22,6 +22,7 @@ public static class LibraryViewServiceCollectionExtensions
         // Singleton: requesters and the library must share it.
         services.AddSingleton<ILibraryRefreshRequests, LibraryRefreshRequests>();
         // Singleton: shared state (the rows and problems) and it owns the thumbnails (disposable).
+        services.AddSingleton<IStagedLoadOrder, StagedLoadOrder>();
         services.AddSingleton<LibraryViewModel>();
         return services;
     }

@@ -64,11 +64,11 @@ public sealed class LibraryWindow
             ?? throw new InvalidOperationException("The control isn't in the window.");
 
     /// <summary>
-    /// The folders in the order the list shows them.
+    /// The folders in the order the list with <paramref name="listAutomationId" /> shows them.
     /// </summary>
-    public string ShownFolders() => string.Join(
+    public string ShownFolders(string listAutomationId) => string.Join(
         ",",
-        Window.GetVisualDescendants()
+        Find<ListBox>(listAutomationId).GetVisualDescendants()
             .OfType<ListBoxItem>()
             .Select(row => (Row: row, Id: AutomationProperties.GetAutomationId(row)))
             .Where(item => item.Id?.StartsWith("Library.Mod.", StringComparison.Ordinal) == true && item.Row.IsEffectivelyVisible)

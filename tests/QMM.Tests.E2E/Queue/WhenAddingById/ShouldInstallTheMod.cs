@@ -48,8 +48,8 @@ public class ShouldInstallTheMod
         await qmm.ClickAsync("Wizard.Finish");
         await qmm.WaitUntilAsync(() => qmm.TryFind("FirstRunWizard") is null, "the wizard to close");
 
-        await qmm.ClickAsync("Menu.Mods");
-        await qmm.ClickAsync("Menu.Mods.AddById");
+        await qmm.ClickAsync("TopBar.AddMod");
+        await qmm.ClickAsync("TopBar.AddMod.ById");
         await qmm.TypeAsync("AddById.Input", KnownWorkshopMod.Id);
         await qmm.ClickAsync("AddById.Add");
         await qmm.FindAsync($"Queue.Entry.{KnownWorkshopMod.Id}", SteamTimeout);

@@ -8,6 +8,7 @@ using QMM.App.Shell.ViewModels;
 using QMM.App.Shell.Views;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.ModUpdates.Services;
+using QMM.Tests.Common.Shell.Services;
 using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.UI.Shell.WhenAddingStatusNote;
@@ -21,7 +22,14 @@ public class ShouldShowItInTheStatusBar(HeadlessSession session)
         var texts = await session.Dispatch(() =>
         {
             var notes = new StatusNotes(new ImmediateUiDispatcher());
-            var view = new StatusBarView { DataContext = new StatusBarViewModel(notes, new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new ImmediateUiDispatcher())) };
+            var builder = new MainWindowViewModelBuilder();
+            var viewModel = new StatusBarViewModel(
+                notes,
+                new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new ImmediateUiDispatcher()),
+                builder.BuildLibrary(),
+                builder.Game,
+                builder.Dialogs);
+            var view = new StatusBarView { DataContext = viewModel };
             var window = new Window { Content = view };
             window.Show();
 

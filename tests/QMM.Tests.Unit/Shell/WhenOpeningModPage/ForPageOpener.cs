@@ -1,0 +1,40 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
+using QMM.App.Dialogs.Models;
+using QMM.App.Shell.Services;
+using QMM.Core.Shell.Exceptions;
+using QMM.Tests.Common.Dialogs.Services;
+using QMM.Tests.Common.Shell.Services;
+
+namespace QMM.Tests.Unit.Shell.WhenOpeningModPage;
+
+public class ForPageOpener
+{
+    private static readonly Uri Page = new("https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966");
+
+    private readonly RecordingShellLauncher _shell = new();
+    private readonly RecordingDialogService _dialogs = new();
+
+    private PageOpener Opener() => new(_shell, _dialogs, NullLogger<PageOpener>.Instance);
+
+    [Test]
+    public async Task OpensThePage()
+    {
+        await Opener().OpenAsync(Page, "the mod's page");
+
+        await Assert.That(_shell.Opened).IsEquivalentTo([Page.AbsoluteUri]);
+        await Assert.That(_dialogs.Shown).IsEmpty();
+    }
+
+    [Test]
+    public async Task AFailure_ShowsAnErrorNamingThePage()
+    {
+        _shell.Failure = new ShellLaunchException("no browser");
+
+        await Opener().OpenAsync(Page, "the mod's page");
+
+        var dialog = _dialogs.Shown.Single();
+        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
+        await Assert.That(dialog.Title).IsEqualTo("Can't open the mod's page");
+    }
+}

@@ -1,3 +1,5 @@
+<!-- One window (spec "Library view"): the top bar, the details panel, the Inactive and Active lists, the download strip
+     while anything is queued, the log drawer and the status bar. -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -6,154 +8,210 @@
         xmlns:views="using:QMM.App.Shell.Views"
         xmlns:libraryViews="using:QMM.App.Library.Views"
         xmlns:queueViews="using:QMM.App.Queue.Views"
-        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="650"
+        xmlns:theme="using:QMM.App.Theme.Views"
+        mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="900"
         x:Class="QMM.App.Shell.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Title}"
         Icon="avares://QMM/Assets/QMM.ico"
-        Width="1200" Height="650"
+        Width="1280" Height="800" MinWidth="960" MinHeight="560"
+        Background="{DynamicResource Qmm.BgBrush}"
+        Foreground="{DynamicResource Qmm.TextBrush}"
+        FontSize="13"
         DragDrop.AllowDrop="True"
         AutomationProperties.AutomationId="MainWindow">
     <Window.Styles>
-        <!-- Unimplemented items are disabled; their tooltip names the feature that builds them. A guarded item shows
-             a ⚠ icon while a setting it needs is invalid, and its tooltip then names the settings instead. -->
+        <Style Selector="Button.bar">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.addMod">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.AccentBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.AccentTextBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <!-- A guarded item shows a ⚠ while a setting it needs is invalid; its tooltip then names the settings. -->
         <Style Selector="MenuItem">
             <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
         </Style>
     </Window.Styles>
     <DockPanel>
-        <Menu DockPanel.Dock="Top" AutomationProperties.AutomationId="MainMenu">
-            <MenuItem Header="_File" AutomationProperties.AutomationId="Menu.File">
-                <MenuItem Header="_Settings..." AutomationProperties.AutomationId="Menu.File.Settings"
-                          Command="{Binding FileMenu.OpenSettingsCommand}" />
-                <Separator />
-                <MenuItem Header="E_xit" AutomationProperties.AutomationId="Menu.File.Exit"
-                          Command="{Binding FileMenu.ExitCommand}" />
-            </MenuItem>
-            <MenuItem Header="_Mods" AutomationProperties.AutomationId="Menu.Mods">
-                <MenuItem Header="Add by _ID/URL..." AutomationProperties.AutomationId="Menu.Mods.AddById"
-                          Command="{Binding ModsMenu.AddByIdCommand}" ToolTip.Tip="{Binding ModsMenu.AddByIdMarker.ToolTip, TargetNullValue='Add Workshop mods to the download queue by ID or URL'}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AddByIdMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.AddById.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Add from _archive..." AutomationProperties.AutomationId="Menu.Mods.AddFromArchive"
-                          Command="{Binding ModsMenu.AddFromArchiveCommand}" ToolTip.Tip="{Binding ModsMenu.AddFromArchiveMarker.ToolTip, TargetNullValue='Install mods from a .zip, .tar.gz or .tgz (or drop it on the window)'}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AddFromArchiveMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.AddFromArchive.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Add _folder..." AutomationProperties.AutomationId="Menu.Mods.AddFolder"
-                          Command="{Binding ModsMenu.AddFolderCommand}" ToolTip.Tip="{Binding ModsMenu.AddFolderMarker.ToolTip, TargetNullValue='Install mods from an unpacked folder (it is copied, not moved)'}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AddFolderMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.AddFolder.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <Separator />
-                <MenuItem Header="Open _Workshop browser" AutomationProperties.AutomationId="Menu.Mods.OpenWorkshopBrowser"
-                          Command="{Binding ModsMenu.OpenWorkshopBrowserCommand}" ToolTip.Tip="Browse the Quasimorph Workshop and add mods to the download queue" />
-                <MenuItem Header="Download _queue" AutomationProperties.AutomationId="Menu.Mods.DownloadQueue"
-                          Command="{Binding ModsMenu.ShowDownloadQueueCommand}" ToolTip.Tip="{Binding ModsMenu.ShowDownloadQueueMarker.ToolTip, TargetNullValue='Download and install the queued mods'}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.ShowDownloadQueueMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.DownloadQueue.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <Separator />
-                <MenuItem Header="_Check for mod updates" AutomationProperties.AutomationId="Menu.Mods.CheckForModUpdates"
-                          Command="{Binding ModsMenu.CheckForModUpdatesCommand}" ToolTip.Tip="{Binding ModsMenu.CheckForModUpdatesMarker.ToolTip}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.CheckForModUpdatesMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.CheckForModUpdates.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="_Update all" AutomationProperties.AutomationId="Menu.Mods.UpdateAll"
-                          Command="{Binding ModsMenu.UpdateAllCommand}" ToolTip.Tip="{Binding ModsMenu.UpdateAllMarker.ToolTip}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.UpdateAllMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.UpdateAll.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="_Sync all unknown" AutomationProperties.AutomationId="Menu.Mods.SyncAllUnknown"
-                          Command="{Binding ModsMenu.SyncAllUnknownCommand}" ToolTip.Tip="{Binding ModsMenu.SyncAllUnknownMarker.ToolTip}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.SyncAllUnknownMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.SyncAllUnknown.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <Separator />
-                <MenuItem Header="Auto-sort _load order" AutomationProperties.AutomationId="Menu.Mods.AutoSortLoadOrder"
-                          Command="{Binding ModsMenu.AutoSortLoadOrderCommand}" ToolTip.Tip="{Binding ModsMenu.AutoSortLoadOrderMarker.ToolTip, TargetNullValue='Put every mod after its dependencies'}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.AutoSortLoadOrderMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.AutoSortLoadOrder.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Clean up mod _list" AutomationProperties.AutomationId="Menu.Mods.CleanUpModList"
-                          Command="{Binding ModsMenu.CleanUpModListCommand}" ToolTip.Tip="{Binding ModsMenu.CleanUpModListMarker.ToolTip, TargetNullValue='Remove entries for mods that are no longer installed'}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.CleanUpModListMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.CleanUpModList.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="_Refresh" AutomationProperties.AutomationId="Menu.Mods.Refresh"
-                          Command="{Binding ModsMenu.RefreshCommand}" ToolTip.Tip="{Binding ModsMenu.RefreshMarker.ToolTip, TargetNullValue='Scan the mods folder again'}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding ModsMenu.RefreshMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Mods.Refresh.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-            </MenuItem>
-            <MenuItem Header="_Game" AutomationProperties.AutomationId="Menu.Game">
-                <MenuItem Header="_Launch game" AutomationProperties.AutomationId="Menu.Game.LaunchGame"
-                          Command="{Binding GameMenu.LaunchGameCommand}" ToolTip.Tip="{Binding GameMenu.LaunchGameMarker.ToolTip}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding GameMenu.LaunchGameMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Game.LaunchGame.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Open _mods folder" AutomationProperties.AutomationId="Menu.Game.OpenModsFolder"
-                          Command="{Binding GameMenu.OpenModsFolderCommand}" ToolTip.Tip="{Binding GameMenu.OpenModsFolderMarker.ToolTip}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding GameMenu.OpenModsFolderMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Game.OpenModsFolder.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Open game _data folder" AutomationProperties.AutomationId="Menu.Game.OpenGameDataFolder"
-                          Command="{Binding GameMenu.OpenGameDataFolderCommand}" ToolTip.Tip="{Binding GameMenu.OpenGameDataFolderMarker.ToolTip}">
-                    <MenuItem.Icon>
-                        <TextBlock Text="⚠" IsVisible="{Binding GameMenu.OpenGameDataFolderMarker.HasWarning}"
-                                   AutomationProperties.AutomationId="Menu.Game.OpenGameDataFolder.Warning" />
-                    </MenuItem.Icon>
-                </MenuItem>
-            </MenuItem>
-            <MenuItem Header="_Help" AutomationProperties.AutomationId="Menu.Help">
-                <MenuItem Header="_Check for QMM updates" AutomationProperties.AutomationId="Menu.Help.CheckForQmmUpdates"
-                          Command="{Binding HelpMenu.CheckForQmmUpdatesCommand}"
-                          ToolTip.Tip="Look for a newer QMM on GitHub" />
-                <MenuItem Header="Open _log folder" AutomationProperties.AutomationId="Menu.Help.OpenLogFolder"
-                          Command="{Binding HelpMenu.OpenLogFolderCommand}" />
-                <Separator />
-                <MenuItem Header="_About..." AutomationProperties.AutomationId="Menu.Help.About"
-                          Command="{Binding HelpMenu.AboutCommand}" />
-            </MenuItem>
-        </Menu>
+        <!-- Top bar -->
+        <Border DockPanel.Dock="Top" Height="52" Padding="16,0" Background="{DynamicResource Qmm.PanelBrush}"
+                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,0,0,1"
+                AutomationProperties.AutomationId="TopBar">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <theme:LogoMark />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="QMM" FontWeight="Bold" FontSize="14" />
+                        <TextBlock Text="Quasimorph Mod Manager" Classes="muted" FontSize="11" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Classes="bar addMod" AutomationProperties.AutomationId="TopBar.AddMod">
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="Browse the Steam Workshop"
+                                          Command="{Binding ModsMenu.OpenWorkshopBrowserCommand}"
+                                          AutomationProperties.AutomationId="TopBar.AddMod.Workshop">
+                                    <MenuItem.Icon>
+                                        <theme:LucideIcon Data="{StaticResource Icon.Compass}" Width="15" Height="15" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Workshop or GitHub link or ID..."
+                                          Command="{Binding ModsMenu.AddByIdCommand}"
+                                          ToolTip.Tip="{Binding ModsMenu.AddByIdMarker.ToolTip, TargetNullValue='Add Workshop mods or GitHub repositories to the download queue'}"
+                                          AutomationProperties.AutomationId="TopBar.AddMod.ById">
+                                    <MenuItem.Icon>
+                                        <Panel>
+                                            <theme:LucideIcon Data="{StaticResource Icon.Link}" Width="15" Height="15"
+                                                              IsVisible="{Binding !ModsMenu.AddByIdMarker.HasWarning}" />
+                                            <theme:LucideIcon Data="{StaticResource Icon.Alert}" Width="15" Height="15"
+                                                              Foreground="{DynamicResource Qmm.WarnBrush}"
+                                                              IsVisible="{Binding ModsMenu.AddByIdMarker.HasWarning}"
+                                                              AutomationProperties.AutomationId="TopBar.AddMod.ById.Warning" />
+                                        </Panel>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="From archive (.zip, .tar.gz)..."
+                                          Command="{Binding ModsMenu.AddFromArchiveCommand}"
+                                          ToolTip.Tip="{Binding ModsMenu.AddFromArchiveMarker.ToolTip, TargetNullValue='Install mods from a .zip, .tar.gz or .tgz (or drop it on the window)'}"
+                                          AutomationProperties.AutomationId="TopBar.AddMod.FromArchive">
+                                    <MenuItem.Icon>
+                                        <Panel>
+                                            <theme:LucideIcon Data="{StaticResource Icon.Package}" Width="15" Height="15"
+                                                              IsVisible="{Binding !ModsMenu.AddFromArchiveMarker.HasWarning}" />
+                                            <theme:LucideIcon Data="{StaticResource Icon.Alert}" Width="15" Height="15"
+                                                              Foreground="{DynamicResource Qmm.WarnBrush}"
+                                                              IsVisible="{Binding ModsMenu.AddFromArchiveMarker.HasWarning}"
+                                                              AutomationProperties.AutomationId="TopBar.AddMod.FromArchive.Warning" />
+                                        </Panel>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="From folder..."
+                                          Command="{Binding ModsMenu.AddFolderCommand}"
+                                          ToolTip.Tip="{Binding ModsMenu.AddFolderMarker.ToolTip, TargetNullValue='Install mods from an unpacked folder (it is copied, not moved)'}"
+                                          AutomationProperties.AutomationId="TopBar.AddMod.FromFolder">
+                                    <MenuItem.Icon>
+                                        <Panel>
+                                            <theme:LucideIcon Data="{StaticResource Icon.Folder}" Width="15" Height="15"
+                                                              IsVisible="{Binding !ModsMenu.AddFolderMarker.HasWarning}" />
+                                            <theme:LucideIcon Data="{StaticResource Icon.Alert}" Width="15" Height="15"
+                                                              Foreground="{DynamicResource Qmm.WarnBrush}"
+                                                              IsVisible="{Binding ModsMenu.AddFolderMarker.HasWarning}"
+                                                              AutomationProperties.AutomationId="TopBar.AddMod.FromFolder.Warning" />
+                                        </Panel>
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Plus}" />
+                            <TextBlock Text="Add mod" VerticalAlignment="Center" />
+                            <theme:LucideIcon Data="{StaticResource Icon.ChevronDown}" Width="14" Height="14" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="bar raised" Command="{Binding ModsMenu.OpenWorkshopBrowserCommand}"
+                            ToolTip.Tip="Browse the Quasimorph Workshop and add mods to the download queue"
+                            AutomationProperties.AutomationId="TopBar.Workshop">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Compass}"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Workshop" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="bar raised" Command="{Binding ModsMenu.CheckForModUpdatesCommand}"
+                            ToolTip.Tip="{Binding ModsMenu.CheckForModUpdatesMarker.ToolTip, TargetNullValue='Check for mod updates and choose which to install'}"
+                            ToolTip.ShowOnDisabled="True"
+                            AutomationProperties.AutomationId="TopBar.Updates">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Update}"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Updates" VerticalAlignment="Center" />
+                            <Border MinWidth="18" Height="18" CornerRadius="9" Padding="5,0"
+                                    Background="{DynamicResource Qmm.AccentBrush}"
+                                    IsVisible="{Binding Library.HasUpdates}">
+                                <TextBlock Text="{Binding Library.UpdateCount}" FontSize="11" FontWeight="Bold"
+                                           Foreground="{DynamicResource Qmm.OnAccentBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           AutomationProperties.AutomationId="TopBar.Updates.Count" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="bar raised" Width="34" Padding="0" HorizontalContentAlignment="Center"
+                            Command="{Binding FileMenu.OpenSettingsCommand}" ToolTip.Tip="Settings"
+                            AutomationProperties.Name="Settings"
+                            AutomationProperties.AutomationId="TopBar.Settings">
+                        <theme:LucideIcon Data="{StaticResource Icon.Settings}"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                    </Button>
+                    <!-- Commands the design has no button for live here. -->
+                    <Button Classes="bar raised" Padding="10,0" ToolTip.Tip="More"
+                            AutomationProperties.Name="More"
+                            AutomationProperties.AutomationId="TopBar.More">
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="_Update all" Command="{Binding ModsMenu.UpdateAllCommand}"
+                                          ToolTip.Tip="{Binding ModsMenu.UpdateAllMarker.ToolTip}"
+                                          AutomationProperties.AutomationId="More.UpdateAll" />
+                                <MenuItem Header="_Sync all unknown" Command="{Binding ModsMenu.SyncAllUnknownCommand}"
+                                          ToolTip.Tip="{Binding ModsMenu.SyncAllUnknownMarker.ToolTip, TargetNullValue='Reinstall every Workshop mod whose installed version is unknown'}"
+                                          AutomationProperties.AutomationId="More.SyncAllUnknown" />
+                                <MenuItem Header="Clean up mod _list" Command="{Binding ModsMenu.CleanUpModListCommand}"
+                                          ToolTip.Tip="{Binding ModsMenu.CleanUpModListMarker.ToolTip, TargetNullValue='Remove entries for mods that are no longer installed'}"
+                                          AutomationProperties.AutomationId="More.CleanUpModList" />
+                                <Separator />
+                                <MenuItem Header="Open _mods folder" Command="{Binding GameMenu.OpenModsFolderCommand}"
+                                          ToolTip.Tip="{Binding GameMenu.OpenModsFolderMarker.ToolTip}"
+                                          AutomationProperties.AutomationId="More.OpenModsFolder" />
+                                <MenuItem Header="Open game _data folder" Command="{Binding GameMenu.OpenGameDataFolderCommand}"
+                                          ToolTip.Tip="{Binding GameMenu.OpenGameDataFolderMarker.ToolTip}"
+                                          AutomationProperties.AutomationId="More.OpenGameDataFolder" />
+                                <MenuItem Header="Open _log folder" Command="{Binding HelpMenu.OpenLogFolderCommand}"
+                                          AutomationProperties.AutomationId="More.OpenLogFolder" />
+                                <Separator />
+                                <MenuItem Header="_Check for QMM updates" Command="{Binding HelpMenu.CheckForQmmUpdatesCommand}"
+                                          ToolTip.Tip="Look for a newer QMM on GitHub"
+                                          AutomationProperties.AutomationId="More.CheckForQmmUpdates" />
+                                <MenuItem Header="_About QMM" Command="{Binding HelpMenu.AboutCommand}"
+                                          AutomationProperties.AutomationId="More.About" />
+                                <Separator />
+                                <MenuItem Header="E_xit" Command="{Binding FileMenu.ExitCommand}"
+                                          AutomationProperties.AutomationId="More.Exit" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="More" VerticalAlignment="Center" />
+                            <theme:LucideIcon Data="{StaticResource Icon.ChevronDown}" Width="14" Height="14"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Panel />
+            </DockPanel>
+        </Border>
         <views:SetupBannerView DockPanel.Dock="Top" DataContext="{Binding SetupBanner}" />
         <views:StatusBarView DockPanel.Dock="Bottom" DataContext="{Binding StatusBar}" />
-        <Grid RowDefinitions="*,Auto,180">
-            <!-- The library (F14) and, next to it, the download queue (F13). -->
-            <Grid Grid.Row="0" ColumnDefinitions="*,4,260" AutomationProperties.AutomationId="MainContent">
-                <libraryViews:LibraryView Grid.Column="0" DataContext="{Binding Library}" />
-                <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns"
-                              AutomationProperties.AutomationId="Queue.Splitter" />
-                <queueViews:DownloadQueueView Grid.Column="2" DataContext="{Binding Queue}" />
-            </Grid>
-            <GridSplitter Grid.Row="1" Height="4" ResizeDirection="Rows"
-                          AutomationProperties.AutomationId="LogPane.Splitter" />
-            <views:LogPaneView Grid.Row="2" DataContext="{Binding LogPane}" />
+        <!-- The log drawer, opened from the status bar. -->
+        <Border DockPanel.Dock="Bottom" Height="200" IsVisible="{Binding StatusBar.IsLogOpen}"
+                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,1,0,0"
+                Background="{DynamicResource Qmm.PanelBrush}">
+            <views:LogPaneView DataContext="{Binding LogPane}" />
+        </Border>
+        <!-- The download strip, shown only while anything is queued or downloading. -->
+        <Border DockPanel.Dock="Bottom" Height="190" IsVisible="{Binding Queue.IsShown}"
+                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,1,0,0"
+                Background="{DynamicResource Qmm.PanelBrush}">
+            <queueViews:DownloadQueueView DataContext="{Binding Queue}" />
+        </Border>
+        <Grid ColumnDefinitions="340,*" AutomationProperties.AutomationId="MainContent">
+            <libraryViews:ModDetailsView Grid.Column="0" DataContext="{Binding Library}" />
+            <libraryViews:LibraryView Grid.Column="1" DataContext="{Binding Library}" />
         </Grid>
     </DockPanel>
 </Window>

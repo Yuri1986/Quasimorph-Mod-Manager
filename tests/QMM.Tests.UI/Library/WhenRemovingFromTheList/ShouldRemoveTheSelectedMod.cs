@@ -22,10 +22,11 @@ public class ShouldRemoveTheSelectedMod(HeadlessSession session)
         var removed = await session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
-            var list = library.Find<ListBox>("Library.List");
-            library.ViewModel.Library.SelectedMod = library.ViewModel.Library.Mods.Single(row => row.Folder == "ShowHunger");
+            var list = library.Find<ListBox>("Library.Inactive.List");
+            var row = library.ViewModel.Library.Mods.Single(candidate => candidate.Folder == "ShowHunger");
+            library.ViewModel.Library.Inactive.Select([row]);
             LibraryWindow.Settle(library.Window);
-            list.ContainerFromItem(library.ViewModel.Library.SelectedMod)!.Focus();
+            list.ContainerFromItem(row)!.Focus();
             library.Window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
             library.Window.KeyRelease(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
             LibraryWindow.Settle(library.Window);
@@ -43,7 +44,7 @@ public class ShouldRemoveTheSelectedMod(HeadlessSession session)
         var (selected, text, removed) = await session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
-            foreach (var (folder, modifiers) in new[] { ("ShowHunger", RawInputModifiers.None), ("MCM", RawInputModifiers.Control) })
+            foreach (var (folder, modifiers) in new[] { ("blvcknwh1te_QM_MCM_IngameMenu", RawInputModifiers.None), ("MCM", RawInputModifiers.Control) })
             {
                 var centre = library.CentreOf(library.Find<ListBoxItem>($"Library.Mod.{folder}"));
                 library.Window.MouseDown(centre, MouseButton.Left, modifiers);
@@ -51,9 +52,9 @@ public class ShouldRemoveTheSelectedMod(HeadlessSession session)
                 LibraryWindow.Settle(library.Window);
             }
 
-            var selectedFolders = string.Join(",", library.ViewModel.Library.SelectedMods.Select(row => row.Folder));
-            var selectionText = library.Find<TextBlock>("Library.Selection.Text").Text;
-            var button = library.Find<Button>("Library.Selection.Remove");
+            var selectedFolders = string.Join(",", library.ViewModel.Library.Active.SelectedRows.Select(row => row.Folder));
+            var selectionText = library.Find<TextBlock>("Library.Active.Selection.Text").Text;
+            var button = library.Find<Button>("Library.Active.Selection.Remove");
             var centreOfButton = library.CentreOf(button);
             library.Window.MouseDown(centreOfButton, MouseButton.Left);
             library.Window.MouseUp(centreOfButton, MouseButton.Left);
@@ -64,10 +65,10 @@ public class ShouldRemoveTheSelectedMod(HeadlessSession session)
             return result;
         });
 
-        await Assert.That(selected).IsEqualTo("ShowHunger,MCM");
+        await Assert.That(selected).IsEqualTo("blvcknwh1te_QM_MCM_IngameMenu,MCM");
         await Assert.That(text).IsEqualTo("2 mods selected");
         // In list order.
-        await Assert.That(removed).IsEqualTo("MCM,ShowHunger");
+        await Assert.That(removed).IsEqualTo("MCM,blvcknwh1te_QM_MCM_IngameMenu");
     }
 
     [Test]

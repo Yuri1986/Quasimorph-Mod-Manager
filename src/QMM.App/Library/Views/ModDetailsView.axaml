@@ -1,0 +1,171 @@
+<!-- The details panel on the left: the selected mod's preview, names, update and warning boxes, facts and actions. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Library.ViewModels"
+             xmlns:theme="using:QMM.App.Theme.Views"
+             x:Class="QMM.App.Library.Views.ModDetailsView"
+             x:DataType="vm:LibraryViewModel"
+             AutomationProperties.AutomationId="Details">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.term">
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+        </Style>
+        <Style Selector="TextBlock.value">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style Selector="Button.action">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+    <Border Background="{DynamicResource Qmm.PanelBrush}" BorderBrush="{DynamicResource Qmm.BorderBrush}"
+            BorderThickness="0,0,1,0">
+        <Panel>
+            <TextBlock Classes="muted" Text="Select a mod to see its details." Margin="16" TextWrapping="Wrap"
+                       IsVisible="{Binding !HasSelectedMod}" AutomationProperties.AutomationId="Details.None" />
+            <DockPanel Margin="16" IsVisible="{Binding HasSelectedMod}">
+                <WrapPanel DockPanel.Dock="Bottom" Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                    <Button Classes="raised action" Command="{Binding OpenFolderCommand}"
+                            AutomationProperties.AutomationId="Details.OpenFolder">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Folder}" Width="14" Height="14"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Open folder" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <!-- GitHub: opens the repository. Workshop: a menu with the browser and the Steam client. -->
+                    <Button Classes="raised action" Command="{Binding OpenWebPageCommand}"
+                            IsVisible="{Binding HasDirectWebPage}"
+                            AutomationProperties.AutomationId="Details.SourcePage">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.External}" Width="14" Height="14"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Source page" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="raised action" IsVisible="{Binding HasSteamPage}"
+                            AutomationProperties.AutomationId="Details.SourcePageMenu">
+                        <Button.Flyout>
+                            <MenuFlyout Placement="TopEdgeAlignedLeft">
+                                <MenuItem Header="Open in browser" Command="{Binding OpenWebPageCommand}"
+                                          AutomationProperties.AutomationId="Details.SourcePage.Browser">
+                                    <MenuItem.Icon>
+                                        <theme:LucideIcon Data="{StaticResource Icon.External}" Width="15" Height="15" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Open in Steam" Command="{Binding OpenSteamPageCommand}"
+                                          AutomationProperties.AutomationId="Details.SourcePage.Steam">
+                                    <MenuItem.Icon>
+                                        <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.External}" Width="14" Height="14"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Source page" VerticalAlignment="Center" />
+                            <theme:LucideIcon Data="{StaticResource Icon.ChevronDown}" Width="13" Height="13"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="ghost action" Command="{Binding RemoveSelectedCommand}"
+                            Foreground="{DynamicResource Qmm.ErrBrush}"
+                            AutomationProperties.AutomationId="Details.Remove">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Trash}" Width="14" Height="14" />
+                            <TextBlock Text="Remove" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+                <ScrollViewer Margin="0,0,0,12">
+                    <StackPanel Spacing="14">
+                        <Border CornerRadius="8" Background="{DynamicResource Qmm.RaisedBrush}"
+                                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="1" ClipToBounds="True"
+                                Height="172">
+                            <Panel>
+                                <Image Source="{Binding SelectedMod.Thumbnail, FallbackValue={x:Null}}"
+                                       Stretch="UniformToFill" IsVisible="{Binding SelectedMod.HasThumbnail, FallbackValue=False}" />
+                                <TextBlock Classes="muted" FontSize="12" Text="No preview image"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsVisible="{Binding !SelectedMod.HasThumbnail, FallbackValue=True}" />
+                            </Panel>
+                        </Border>
+                        <StackPanel Spacing="4">
+                            <TextBlock FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Text="{Binding SelectedMod.Title, FallbackValue=''}"
+                                       AutomationProperties.AutomationId="Details.Title" />
+                            <TextBlock Classes="mono muted" TextWrapping="Wrap"
+                                       Text="{Binding SelectedMod.UniqueModName, FallbackValue=''}"
+                                       AutomationProperties.AutomationId="Details.UniqueModName" />
+                        </StackPanel>
+                        <Border CornerRadius="8" Padding="12,10" BorderThickness="1"
+                                Background="{DynamicResource Qmm.SelBgBrush}"
+                                BorderBrush="{DynamicResource Qmm.AccentBrush}"
+                                IsVisible="{Binding SelectedMod.CanUpdate, FallbackValue=False}"
+                                AutomationProperties.AutomationId="Details.UpdateBanner">
+                            <DockPanel>
+                                <theme:LucideIcon DockPanel.Dock="Left" Data="{StaticResource Icon.Update}" Width="18"
+                                                  Height="18" Margin="0,0,10,0"
+                                                  Foreground="{DynamicResource Qmm.AccentTextBrush}" />
+                                <Button DockPanel.Dock="Right" Classes="accent" Height="28" Padding="12,0"
+                                        Content="Update" VerticalContentAlignment="Center"
+                                        Command="{Binding SelectedMod.UpdateCommand, FallbackValue={x:Null}}"
+                                        AutomationProperties.AutomationId="Details.Update" />
+                                <TextBlock Text="Newer version available" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <Border CornerRadius="8" Padding="12,10" BorderThickness="1"
+                                Background="{DynamicResource Qmm.WarnBgBrush}"
+                                BorderBrush="{DynamicResource Qmm.WarnBrush}"
+                                IsVisible="{Binding SelectedMod.HasWarning, FallbackValue=False}"
+                                AutomationProperties.AutomationId="Details.Warning">
+                            <DockPanel>
+                                <theme:LucideIcon DockPanel.Dock="Left" Data="{StaticResource Icon.Alert}" Width="18"
+                                                  Height="18" Margin="0,0,10,0" VerticalAlignment="Top"
+                                                  Foreground="{DynamicResource Qmm.WarnBrush}" />
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{Binding SelectedMod.Warning, FallbackValue=''}"
+                                               TextWrapping="Wrap" LineHeight="18"
+                                               AutomationProperties.AutomationId="Details.Warning.Text" />
+                                    <Button Classes="raised" Height="28" Padding="10,0" Content="Keep this copy"
+                                            VerticalContentAlignment="Center" HorizontalAlignment="Left"
+                                            Command="{Binding KeepThisCopyCommand}"
+                                            IsVisible="{Binding SelectedMod.IsDuplicate, FallbackValue=False}"
+                                            ToolTip.Tip="Remove the other copies of this mod"
+                                            AutomationProperties.AutomationId="Details.KeepThisCopy" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="term" Text="Source" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="value"
+                                       Text="{Binding SelectedMod.Source, FallbackValue=''}"
+                                       AutomationProperties.AutomationId="Details.Source" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="term" Text="State" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="value"
+                                       Text="{Binding SelectedMod.StateText, FallbackValue=''}"
+                                       AutomationProperties.AutomationId="Details.State" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Classes="term" Text="Version" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="value"
+                                       Text="{Binding SelectedMod.StatusText, FallbackValue=''}"
+                                       AutomationProperties.AutomationId="Details.Version" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Classes="term" Text="Folder" />
+                            <SelectableTextBlock Grid.Row="3" Grid.Column="1" Classes="mono" TextWrapping="Wrap"
+                                                 Margin="0,0,0,8" Text="{Binding SelectedMod.Folder, FallbackValue=''}"
+                                                 AutomationProperties.AutomationId="Details.Folder" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Classes="term" Text="Needs" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Classes="value"
+                                       Text="{Binding SelectedMod.Dependencies, FallbackValue=''}"
+                                       AutomationProperties.AutomationId="Details.Needs" />
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Panel>
+    </Border>
+</UserControl>

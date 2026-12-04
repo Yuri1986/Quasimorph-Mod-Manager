@@ -19,6 +19,7 @@ public static class LibraryServiceCollectionExtensions
     public static IServiceCollection AddQmmLibrary(this IServiceCollection services)
     {
         services.AddTransient<IModManifestParser, ModManifestParser>();
+        services.AddTransient<IModPageLinks, ModPageLinks>();
         services.AddTransient<IModSourceDetector, ModSourceDetector>();
         services.AddTransient<IFolderNameSanitizer, FolderNameSanitizer>();
         services.AddTransient<IModProblemDetector, ModProblemDetector>();

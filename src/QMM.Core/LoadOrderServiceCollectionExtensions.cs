@@ -21,6 +21,7 @@ public static class LoadOrderServiceCollectionExtensions
         services.AddTransient<ILoadOrderEditor, LoadOrderEditor>();
         services.AddTransient<ILoadOrderSorter, LoadOrderSorter>();
         services.AddTransient<ILoadOrderService, LoadOrderService>();
+        services.AddTransient<ILoadOrderStaging, LoadOrderStaging>();
         services.AddTransient<IPlayerLogParser, PlayerLogParser>();
         services.AddTransient<IPlayerLogReader, PlayerLogReader>();
         return services;

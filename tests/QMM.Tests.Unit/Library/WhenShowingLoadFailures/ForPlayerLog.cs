@@ -18,7 +18,7 @@ public class ForPlayerLog : LibraryViewModelTestBase
     private static string LocalTime => LoggedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     [Test]
-    public async Task AScan_ShowsThemNextToTheMod_AndInTheProblems()
+    public async Task AScan_ShowsThemOnTheModsRowAsAWarning()
     {
         Builder.PlayerLog.Report = Report(new ModLoadFailure("blvcknwh1te_qm_mcm_ingamemenu", "Could not load MCM"));
 
@@ -28,10 +28,8 @@ public class ForPlayerLog : LibraryViewModelTestBase
         await Assert.That(row.HasLoadFailure).IsTrue();
         await Assert.That(row.LoadFailure).IsEqualTo($"Failed to load at the last game start ({LocalTime}): Could not load MCM");
         await Assert.That(Row(library, "MCM").HasLoadFailure).IsFalse();
-        var problem = library.Problems.Single(item => item.Problem.Kind == ModProblemKind.LoadFailed);
-        await Assert.That(problem.Problem.UniqueModName).IsEqualTo("blvcknwh1te_QM_MCM_IngameMenu");
-        await Assert.That(problem.Text).Contains(LocalTime);
-        await Assert.That(problem.Text).Contains("Could not load MCM");
+        await Assert.That(row.Warning).Contains("Could not load MCM");
+        await Assert.That(library.WarningCount).IsEqualTo(3);
         await Assert.That(Builder.Dialogs.Shown).IsEmpty();
     }
 
@@ -68,8 +66,8 @@ public class ForPlayerLog : LibraryViewModelTestBase
 
         await Assert.That(Builder.Guard.Requests[^1]).IsEqualTo(Operation.LoadFailurePanel);
         await Assert.That(Row(library, "MCM").HasLoadFailure).IsTrue();
-        await Assert.That(library.Problems.Count).IsEqualTo(2);
-        await Assert.That(library.ProblemsHeader).IsEqualTo("Problems (2)");
+        await Assert.That(Row(library, "MCM").Warning).Contains("broken");
+        await Assert.That(Builder.Dialogs.Shown.Single().Message).Contains("broken");
     }
 
     [Test]
@@ -123,8 +121,8 @@ public class ForPlayerLog : LibraryViewModelTestBase
         Builder.PlayerLog.Report = Report(new ModLoadFailure("MCM", "broken"));
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
-        await Row(library, "ShowHunger").ToggleEnabledCommand.ExecuteAsync(null);
+        await Row(library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
 
-        await Assert.That(library.Problems.Any(item => item.Problem.Kind == ModProblemKind.LoadFailed)).IsTrue();
+        await Assert.That(Row(library, "MCM").HasLoadFailure).IsTrue();
     }
 }

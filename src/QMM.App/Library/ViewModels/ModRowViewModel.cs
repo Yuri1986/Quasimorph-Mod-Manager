@@ -11,8 +11,9 @@ using QMM.Core.Library.Models;
 namespace QMM.App.Library.ViewModels;
 
 /// <summary>
-/// One row of the library list. Its enabled state, load position, status and load failure change in place when the
-/// load order is edited; its commands go to the library view model through <see cref="IModRowActions" />.
+/// One installed mod, shown as a row of the Inactive or the Active list and, when selected, in the details panel. Its
+/// active state, load position, status and warnings change in place; its commands go to the library view model through
+/// <see cref="IModRowActions" />.
 /// </summary>
 public sealed partial class ModRowViewModel : ObservableObject, IDisposable
 {
@@ -24,7 +25,7 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
         Title = title;
         Source = source;
         Thumbnail = thumbnail;
-        ToggleEnabledCommand = new AsyncRelayCommand(() => actions.ToggleEnabledAsync(this));
+        ToggleActiveCommand = new AsyncRelayCommand(() => actions.ToggleActiveAsync(this));
         MoveUpCommand = new AsyncRelayCommand(() => actions.MoveUpAsync(this));
         MoveDownCommand = new AsyncRelayCommand(() => actions.MoveDownAsync(this));
         UpdateCommand = new AsyncRelayCommand(() => actions.UpdateAsync(this), () => CanUpdate);
@@ -38,37 +39,52 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
     public InstalledMod Mod { get; }
 
     /// <summary>
-    /// The folder name in the mods folder.
+    /// The mod's folder name, which identifies the row.
     /// </summary>
     public string Folder => Mod.Folder;
 
     /// <summary>
-    /// The row's AutomationId, <c>Library.Mod.&lt;folder&gt;</c>.
+    /// The row's AutomationId: <c>Library.Mod.&lt;folder&gt;</c>.
     /// </summary>
     public string AutomationId => $"Library.Mod.{Mod.Folder}";
 
     /// <summary>
-    /// The enabled checkbox's AutomationId, <c>Library.Mod.Enabled.&lt;folder&gt;</c>.
-    /// </summary>
-    public string EnabledAutomationId => $"Library.Mod.Enabled.{Mod.Folder}";
-
-    /// <summary>
-    /// The title.
+    /// The title shown: the Workshop or GitHub title, otherwise the folder name.
     /// </summary>
     public string Title { get; }
 
     /// <summary>
-    /// The manifest's <c>UniqueModName</c>, or "—" when the manifest is missing or invalid.
+    /// The UniqueModName from the manifest, or "—" without one.
     /// </summary>
     public string UniqueModName => Mod.UniqueModName ?? "—";
 
     /// <summary>
-    /// The source with its ID or <c>owner/repo</c>.
+    /// Whether the mod has a manifest with a UniqueModName, so the game can load it and it can be activated.
+    /// </summary>
+    public bool CanBeActive => Mod.UniqueModName is not null;
+
+    /// <summary>
+    /// Where the mod came from: "Workshop 3348894966", "GitHub owner/repo", "Archive name.zip" or "Manual".
     /// </summary>
     public string Source { get; }
 
     /// <summary>
-    /// The status.
+    /// Whether the mod came from the Steam Workshop.
+    /// </summary>
+    public bool IsWorkshop => Mod.Source is WorkshopModSource;
+
+    /// <summary>
+    /// Whether the mod came from a GitHub release.
+    /// </summary>
+    public bool IsGitHub => Mod.Source is GitHubModSource;
+
+    /// <summary>
+    /// Whether the mod came from an archive or was installed by hand.
+    /// </summary>
+    public bool IsLocal => !IsWorkshop && !IsGitHub;
+
+    /// <summary>
+    /// The update status.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUpdate), nameof(CanSync))]
@@ -76,124 +92,164 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
     public partial ModStatus Status { get; private set; }
 
     /// <summary>
-    /// Whether the row offers "Update" (a newer version was found).
+    /// Whether a newer version can be installed.
     /// </summary>
     public bool CanUpdate => Status == ModStatus.UpdateAvailable;
 
     /// <summary>
-    /// Whether the row offers "Sync" (a Workshop mod with an unknown baseline).
+    /// Whether the mod can be synced (a Workshop mod with an unknown baseline).
     /// </summary>
     public bool CanSync => Status == ModStatus.UnknownBaseline;
 
     /// <summary>
-    /// The Update button's AutomationId, <c>Library.Mod.Update.&lt;folder&gt;</c>.
-    /// </summary>
-    public string UpdateAutomationId => $"Library.Mod.Update.{Mod.Folder}";
-
-    /// <summary>
-    /// The Sync button's AutomationId, <c>Library.Mod.Sync.&lt;folder&gt;</c>.
-    /// </summary>
-    public string SyncAutomationId => $"Library.Mod.Sync.{Mod.Folder}";
-
-    /// <summary>
-    /// The status as text.
+    /// The status in words ("Update available"), shown as the details panel's Version.
     /// </summary>
     [ObservableProperty]
     public partial string StatusText { get; private set; } = string.Empty;
 
     /// <summary>
-    /// Whether the game loads the mod; <see langword="null" /> when the load order is unknown or the mod has no
-    /// <c>UniqueModName</c>.
+    /// Whether the staged load order loads the mod (it is in the Active list).
     /// </summary>
     [ObservableProperty]
-    public partial bool? IsEnabled { get; private set; }
+    [NotifyPropertyChangedFor(nameof(StateText))]
+    public partial bool IsActive { get; private set; }
 
     /// <summary>
-    /// The 1-based position in the game's load order; <see langword="null" /> when the mod isn't in it or the load
-    /// order is unknown.
+    /// The 1-based place in the staged Active list, or <see langword="null" /> when inactive.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LoadPositionText))]
+    [NotifyPropertyChangedFor(nameof(LoadPositionText), nameof(StateText))]
     public partial int? LoadPosition { get; private set; }
 
     /// <summary>
-    /// The load position as text, "—" when unknown.
+    /// The load position as text, empty when inactive.
     /// </summary>
-    public string LoadPositionText => LoadPosition?.ToString(CultureInfo.CurrentCulture) ?? "—";
+    public string LoadPositionText => LoadPosition?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
 
     /// <summary>
-    /// Why the game failed to load the mod at its last launch, from <c>Player.log</c>; <see langword="null" /> when it
-    /// didn't.
+    /// The details panel's State: "Active, position 3", "Inactive", or why the game can't load it.
+    /// </summary>
+    public string StateText =>
+        !CanBeActive ? "No manifest: the game can't load it"
+        : IsActive && LoadPosition is { } position ? $"Active, position {position.ToString(CultureInfo.CurrentCulture)}"
+        : IsActive ? "Active"
+        : "Inactive";
+
+    /// <summary>
+    /// Why the mod failed to load at the last game start, from <c>Player.log</c>, or <see langword="null" />.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasLoadFailure))]
+    [NotifyPropertyChangedFor(nameof(Warning), nameof(HasWarning))]
     public partial string? LoadFailure { get; private set; }
 
     /// <summary>
-    /// Whether <c>Player.log</c> says the mod failed to load.
+    /// Whether <c>Player.log</c> reported a load failure for the mod.
     /// </summary>
     public bool HasLoadFailure => LoadFailure is not null;
 
     /// <summary>
-    /// The manifest's dependencies, comma separated.
+    /// The scan's problems with this mod (duplicates, missing dependencies, a broken manifest), one per line.
     /// </summary>
-    public string Dependencies => string.Join(", ", Mod.Manifest.Manifest?.Dependencies ?? []);
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Warning), nameof(HasWarning))]
+    public partial string? Problems { get; private set; }
 
     /// <summary>
-    /// The thumbnail, if the mod has a readable one.
+    /// Whether the mod is one copy of a UniqueModName installed more than once, so "Keep this copy" applies.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsDuplicate { get; private set; }
+
+    /// <summary>
+    /// The warning shown on the row (as an icon with this tooltip) and in the details panel: the problems, then the load
+    /// failure.
+    /// </summary>
+    public string? Warning => string.Join("\n", new[] { Problems, LoadFailure }.OfType<string>()) is { Length: > 0 } text
+        ? text
+        : null;
+
+    /// <summary>
+    /// Whether there is a warning.
+    /// </summary>
+    public bool HasWarning => Warning is not null;
+
+    /// <summary>
+    /// Whether the mod was installed during this run and hasn't been selected since ("New" badge).
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsNew { get; set; }
+
+    /// <summary>
+    /// The UniqueModNames the mod needs, or "Nothing".
+    /// </summary>
+    public string Dependencies => Mod.Manifest.Manifest?.Dependencies is { Count: > 0 } dependencies
+        ? string.Join(", ", dependencies)
+        : "Nothing";
+
+    /// <summary>
+    /// The preview image, or <see langword="null" />.
     /// </summary>
     public Bitmap? Thumbnail { get; }
 
     /// <summary>
-    /// The checkbox: enables or disables the mod (guarded).
+    /// Whether there is a preview image.
     /// </summary>
-    public IAsyncRelayCommand ToggleEnabledCommand { get; }
+    public bool HasThumbnail => Thumbnail is not null;
 
     /// <summary>
-    /// Moves the mod one place earlier in the load order (guarded).
+    /// Double-click: moves the row to the other list.
+    /// </summary>
+    public IAsyncRelayCommand ToggleActiveCommand { get; }
+
+    /// <summary>
+    /// Moves the active row up in the load order.
     /// </summary>
     public IAsyncRelayCommand MoveUpCommand { get; }
 
     /// <summary>
-    /// Moves the mod one place later in the load order (guarded).
+    /// Moves the active row down in the load order.
     /// </summary>
     public IAsyncRelayCommand MoveDownCommand { get; }
 
     /// <summary>
-    /// Updates the mod (guarded); available while <see cref="CanUpdate" />.
+    /// Installs the newer version.
     /// </summary>
     public IAsyncRelayCommand UpdateCommand { get; }
 
     /// <summary>
-    /// Reinstalls the mod so it gets a baseline (guarded); available while <see cref="CanSync" />.
+    /// Reinstalls an unknown-baseline Workshop mod.
     /// </summary>
     public IAsyncRelayCommand SyncCommand { get; }
 
     /// <summary>
-    /// Sends the mod's folder to the trash and takes it out of the load order (guarded and confirmed).
+    /// Removes the mod after a confirmation.
     /// </summary>
     public IAsyncRelayCommand RemoveCommand { get; }
 
     /// <summary>
-    /// Shows the mod's state in the game's load order.
+    /// Sets the staged active state, the place in the Active list and the update status.
     /// </summary>
-    public void SetLoadState(bool? isEnabled, int? loadPosition, ModStatus status, string statusText)
+    public void SetLoadState(bool isActive, int? loadPosition, ModStatus status, string statusText)
     {
-        IsEnabled = isEnabled;
-        LoadPosition = loadPosition;
+        IsActive = isActive;
+        LoadPosition = isActive ? loadPosition : null;
         Status = status;
         StatusText = statusText;
     }
 
     /// <summary>
-    /// Shows why the mod failed to load, or clears it.
+    /// Sets the load failure from <c>Player.log</c>.
     /// </summary>
     public void SetLoadFailure(string? loadFailure) => LoadFailure = loadFailure;
 
     /// <summary>
-    /// Tells the checkbox the enabled state again, after a click that changed nothing (refused, cancelled or failed).
+    /// Sets the scan's problems with this mod.
     /// </summary>
-    public void RefreshEnabled() => OnPropertyChanged(nameof(IsEnabled));
+    public void SetProblems(string? problems, bool isDuplicate)
+    {
+        Problems = problems;
+        IsDuplicate = isDuplicate;
+    }
 
     /// <summary>
     /// Releases the thumbnail.

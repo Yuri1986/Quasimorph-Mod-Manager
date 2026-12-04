@@ -104,6 +104,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddByIdCommand), nameof(DownloadCommand), nameof(ClearCommand), nameof(RemoveCommand))]
+    [NotifyPropertyChangedFor(nameof(IsShown))]
     public partial bool IsBusy { get; private set; }
 
     /// <summary>
@@ -115,6 +116,11 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// Whether the queue is empty (the panel then shows a hint).
     /// </summary>
     public bool IsEmpty => Entries.Count == 0;
+
+    /// <summary>
+    /// Whether the main window shows the download strip: only while something is queued or downloading.
+    /// </summary>
+    public bool IsShown => !IsEmpty || IsBusy;
 
     /// <summary>
     /// Mods → Add by ID/URL, and the panel's button (the Add from Workshop operation).
@@ -278,6 +284,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
 
         SelectedEntry = Entries.FirstOrDefault(row => row.Entry.Key == selected);
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(IsShown));
         ClearCommand.NotifyCanExecuteChanged();
     }
 

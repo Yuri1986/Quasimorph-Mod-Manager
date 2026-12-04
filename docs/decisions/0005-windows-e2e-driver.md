@@ -13,7 +13,9 @@ spike before choosing.
 
 ## Spike
 
-`QMM.Tests.E2E/Shell/WhenClickingExitInFileMenu/ShouldExitTheApp` on GitHub Actions `windows-latest`:
+`QMM.Tests.E2E/Shell/WhenClickingExitInFileMenu/ShouldExitTheApp` on GitHub Actions `windows-latest` (since the UI
+redesign, December 2026, `Shell/WhenClickingExitInMoreMenu`, which clicks `TopBar.More` and `More.Exit` in a flyout
+popup instead):
 
 1. Publish QMM self-contained, single-file, `win-x64`.
 2. Appium 3 with `appium-novawindows-driver` 1.5.0, Node 22.

@@ -202,21 +202,35 @@ Each row is an interface in `QMM.Platform` with one implementation per OS.
 
 ## Library view (main window)
 
-The main window lists every folder in the mods folder with its source, status and problems.
+One window, laid out like RimSort: the **top bar**, the **details panel** on the left, the **Inactive** list, a column of
+» « ↑ ↓ buttons, the **Active** list (the load order), the download strip while anything is queued (see Download queue),
+the log drawer (see Log pane) and the **status bar**. Every folder in the mods folder is in exactly one of the two lists.
 
-- Scan the mods folder on startup and on refresh, reading each folder's `modmanifest.json`. Show: thumbnail, title, UniqueModName, **source** (Workshop / GitHub / Archive / Manual, with its ID or `owner/repo`), enabled state, load position, status, and dependencies.
+- Scan the mods folder on startup and on refresh, reading each folder's `modmanifest.json`. A row shows the source icon (Workshop / GitHub / local), the title, a **New** badge for a mod installed during this run until it is first selected, an **Update** badge, and a ⚠ with the warnings as tooltip. Active rows also show a drag handle and the load position.
+- **Inactive** lists the installed mods that aren't active (in `Disabled`), then folders without a manifest (they can never be active). **Active** lists the active mods in load order: mods in `Order` first, then installed mods missing from `Order` (the game loads those too). Each header says how many ("3 installed, not loaded", "12 loaded, in load order").
+- **Details panel:** the selected mod's preview image, title, UniqueModName, an update banner (Update), its warnings (with **Keep this copy** for a duplicate), Source, State ("Active, position 3", "Inactive", or why the game can't load it), Version (the status), Folder and Needs (dependencies). Buttons: **Open folder**, **Source page** and **Remove**. Source page opens a GitHub repository in the default browser directly; for a Workshop mod it is a menu with **Open in browser** and **Open in Steam** (`steam://url/CommunityFilePage/<id>`); manual and archive mods have none.
+- **Search:** each list has a search box that filters on every keystroke by title, UniqueModName and source (which holds the Workshop ID), ignoring case. While filtering it shows "n of m", drag and drop is off, and a row the search hides is deselected. Esc or × clears it.
+- **Warnings footer** under the Active list: "n warnings" (or "No warnings") and **Check Player.log**.
 - **Workshop ID detection**, in this order: (1) QMM state, (2) folder name matching `^(\d{6,12})( |$)`, which covers both `"<id> <Title>"` and a plain `"<id>"` (ASCII digits only). Mods with no ID are shown as "Manual". They aren't updatable, but are still checked for dependencies and duplicates.
 - **Status:** Up to date / Update available / Unknown baseline / Removed from Workshop / Release missing (GitHub) / Pinned (GitHub) / Not updatable (archive, manual) / Disabled.
-- **Problems panel:**
+- **Warnings** (on the row's ⚠, in the details panel and counted in the footer):
   - a missing dependency (a UniqueModName that no enabled mod provides)
   - a **duplicate UniqueModName** across folders, for example a manual `MCM` plus a Workshop copy of Mod Configuration Menu (ID `3469678797`, UniqueModName `Crynano_ModConfigMenu`); offer to keep one
   - a mod that loads before one of its dependencies
   - a folder with no manifest, or an invalid one
   - load failures from `Player.log`
-- **Refresh** (Mods → Refresh) runs the Scan operation through the guard. The **startup scan** runs once the main window opens and is skipped silently when Scan's settings are invalid, because the setup banner already says why.
-- Enabled state and load position come from `modprefs.json`. When it can't be read (game data folder not set, or the file is invalid) they show as unknown ("—"), the scan still lists every folder, and an invalid file is logged as a warning.
-- **Selecting several mods:** Ctrl+click and Shift+click select several rows. A selection bar under the list (always shown, so the list doesn't move) says how many mods are selected and offers **Sync (n)**, which syncs the selected mods with an unknown baseline together (see Mod updates; other selected mods are left alone), and **Remove (n)...**, which removes every selected mod (see Remove). Delete does the same as Remove (n).
-- **Keep one:** a duplicate shows one "Keep \<folder>" button per copy. It removes the other copies one at a time through Remove (guard and confirmation included), then scans again.
+- **Refresh** (status bar) runs the Scan operation through the guard. The **startup scan** runs once the main window opens and is skipped silently when Scan's settings are invalid, because the setup banner already says why.
+- Active state and load position come from `modprefs.json`. When it can't be read (game data folder not set, or the file is invalid) every mod is listed as inactive, the scan still lists every folder, an invalid file is logged as a warning, and the first edit scans again instead of guessing.
+- **Selecting several mods:** Ctrl+click and Shift+click select several rows of one list; selecting in one list clears the other, and the details panel shows the last selected mod. With more than one selected, a selection bar under that list says how many and offers **Activate** or **Deactivate**, **Sync (n)**, which syncs the selected mods with an unknown baseline together (see Mod updates; other selected mods are left alone), and **Remove (n)...**, which removes every selected mod (see Remove). Delete does the same as Remove (n).
+- **Keep this copy:** the details panel of a duplicate removes the other copies one at a time through Remove (guard and confirmation included), then scans again.
+
+### Top bar
+
+The logo, then **Add mod ▾** (Browse the Steam Workshop, Workshop or GitHub link or ID..., From archive..., From folder...), **Workshop** (opens the Workshop browser), **Updates** (Check for mod updates, with a badge counting mods with an update), **Settings** (⚙) and **More ▾** for the commands that have no button of their own: Update all, Sync all unknown, Clean up mod list, Open mods folder, Open game data folder, Open log folder, Check for QMM updates, About QMM, Exit. An Add mod item whose settings are invalid shows ⚠ and names them in its tooltip (see Guard).
+
+### Status bar
+
+**Log** (opens the log drawer), the current mod-update step and notes, then **Refresh**, **Restore**, **Save** and **Launch game**. Save reads "Save (n)" in the accent colour while the Active list has n staged changes, and a grey "Saved" otherwise. Launch game with unsaved changes asks **Save and launch** / **Launch without saving** / **Cancel**; a save that fails or is refused launches nothing.
 
 ## Adding mods
 
@@ -249,7 +263,7 @@ A shared panel, visible next to the browser and in the main window.
 - Adding an ID that's already queued does nothing, with a short notice.
 - Successfully installed entries leave the queue. Failed ones stay.
 - The queue survives closing the browser window and restarting the app (`<AppData>/queue.json`).
-- **Where it sits:** a panel to the right of the library, with "Add by ID/URL...", "Clear" and "Download queue". Mods → Add by ID/URL and Mods → Download queue run the same commands. "Download queue" stays clickable with an empty queue, so the guard still explains a missing setting. Double-click (or the context menu's "Open Workshop page") opens the item's page in the Workshop browser.
+- **Where it sits:** a strip above the status bar, shown only while anything is queued or downloading, with "Add by ID/URL...", "Clear" and "Download". Add mod ▾ → "Workshop or GitHub link or ID..." runs the same command as "Add by ID/URL...". Double-click (or the context menu's "Open Workshop page") opens the item's page in the Workshop browser.
 - **Adding:** the Add by ID/URL dialog lists, while the user types, every line that can't be added and why; "Add" works once one line can be added. The IDs are then checked with one `GetPublishedFileDetails` call: the entry keeps the title and `time_updated`, an item Steam doesn't return or that belongs to another game isn't queued, and the dialog that follows lists every line that wasn't added with its reason. If Steam can't be reached, the items are queued without a title ("Workshop item \<id>"). GitHub URLs are resolved with one release request per repository (see From GitHub), and the entry keeps the tag, the chosen file and `published_at`; a repository without a usable release is listed with its reason. The guard runs after the dialog closes, on what was typed: Add from Workshop when any line is a Workshop item or collection, otherwise Add from GitHub, which doesn't need SteamCMD. The ⚠ marker on Add by ID/URL follows Add from Workshop.
 - **Badges:** Installed when a folder in the mods folder has the entry's Workshop ID (from state or the folder name); Update available when that folder's recorded `timeUpdated` is older than the entry's; Failed when the last run failed (the error is shown under the title).
 - **Running:** "Download queue" reads the details again (title, app check, and the `time_updated` recorded as the baseline), downloads every Workshop entry in one SteamCMD call, then installs each through the install path. If the details call fails, the items are still downloaded and installed into `"<id>"` folders with an unknown baseline. Cancelling the duplicate check leaves the entry queued. A failed item keeps its error and stays; the others continue. Failures and the install path's warnings (missing dependencies, not in the load order) are shown together at the end, and the library is scanned again.
@@ -266,7 +280,7 @@ Used by the queue, archives, GitHub and updates. GitHub and archive installs ent
    1. **Already tracked** in QMM state → reuse its recorded folder, even if the Workshop title has changed since. Never rename an installed mod's folder during an update.
    2. **Adopt an existing install:** an untracked folder whose name matches `^<id>( |$)`, or failing that an untracked manual folder (no Workshop ID in its name) whose manifest has the same UniqueModName → reuse that folder and start tracking it. GitHub and archive installs don't adopt by UniqueModName; such a folder goes to the duplicate check.
    3. **New install** → `"<id> <sanitized title>"`, with the title from `GetPublishedFileDetails`, truncated to 60 characters. Fall back to plain `"<id>"` if the title is empty or the API call failed. The "Mod folder naming" setting controls this step only. If a folder of that name holds the same UniqueModName, the mod is reinstalled into it (keeping user files); if it holds a different mod, `" (2)"`, `" (3)"`, ... is appended.
-4. **Duplicate check:** if another folder (not the target) has the same UniqueModName, ask: replace that folder / keep both / cancel. Replace = install into the target, then send the other folders to the trash and drop their state. Keep both = install anyway and leave the conflict in the Problems panel. Cancel = change nothing.
+4. **Duplicate check:** if another folder (not the target) has the same UniqueModName, ask: replace that folder / keep both / cancel. Replace = install into the target, then send the other folders to the trash and drop their state. Keep both = install anyway and leave the conflict as a warning on both copies. Cancel = change nothing.
 5. **Copy** the mod root's contents into the target with the safe swap (see Rules), keeping the user's own files. Copy into a staging folder **inside the mods folder** (`<target>.qmm-tmp`), not straight from the SteamCMD folder, so the final step is a same-volume rename. SteamCMD's folder and the mods folder are usually on different drives.
 6. **Record state:** folder, title, UniqueModName, source, `timeUpdated` (from the same API response used for the check), and `installedAt`.
 7. **Load order:** append the UniqueModName to `Order` in `modprefs.json` if it isn't there yet. If the game data folder isn't set, or `modprefs.json` can't be read, warn that the mod isn't in the load order, but still install it (an unreadable `modprefs.json` is never rewritten).
@@ -375,12 +389,12 @@ Outdated Workshop and GitHub mods appear in one startup dialog where the user up
 - `archive` and `manual` mods are never checked.
 - **Startup dialog:** shown only if at least one mod is outdated. Each outdated mod has a checkbox (all ticked by default), its title, source, installed date, update date, and a link to its change notes (Workshop: `https://steamcommunity.com/sharedfiles/filedetails/changelog/<id>`; GitHub: the release page). Buttons: **"Update selected"**, **"Update all"**, **"Not now"**. Nothing is remembered: the next startup checks again.
 - **Unknown baseline** (installed before QMM, or by hand with a Workshop-ID folder name): **not** in the startup dialog, which would otherwise list every pre-existing mod on every start. These mods show the "Unknown baseline" status in the library, with a "Sync" button per mod and a "Sync all unknown" action that reinstalls them and records the baseline.
-- **Manual check:** **Mods → Check for mod updates** opens the same dialog, or says "All mods are up to date". The library also offers "Update" on each outdated mod, plus **Mods → Update all**.
+- **Manual check:** The top bar's **Updates** opens the same dialog, or says "All mods are up to date". The library also offers "Update" on each outdated mod, plus **More → Update all**.
 - Updating uses the install path and needs the mods folder and SteamCMD settings, with the game not running (the usual guards).
 - **Statuses:** the library shows what the last check found, kept in memory until the next one: Update available (with an "Update" button and context-menu item), Removed from Workshop (Steam no longer returns the item, or it belongs to another game), Release missing (GitHub answers 404 for the repository's latest release), and Up to date. Pinned GitHub mods show Pinned without a check. A mod whose source couldn't be asked keeps what an earlier check found. Disabled still wins over every other status.
 - **Check details:** a mod pack's mods share one GitHub request. A GitHub rate limit during any update check (at startup, **Check for mod updates** or **Update all**) shows a prompt: "GitHub's rate limit is used up ... resets at \<HH:mm>" with **Wait (mm:ss)**, counting down to `X-RateLimit-Reset`, and **Stop now**. Wait (or letting the countdown run out) closes the prompt, waits for the reset in the background and goes on with the same repository; Stop now (or closing the prompt) stops the remaining GitHub requests of that check and reports the limit once. Without a reset time from GitHub the check stops as well. The prompt mentions that a GitHub token raises the limit. A failed Steam call doesn't stop the GitHub checks, and the other way round.
 - **Updating:** Workshop mods are updated together: one `GetPublishedFileDetails` call (whose `time_updated` becomes the new baseline), one SteamCMD call, then each item into its own folder (install path step 3.1, or 3.2 for an untracked `"<id> ..."` folder). If the details call fails, no Workshop mod is reinstalled, because its baseline would be lost; each is reported as failed. GitHub mods are updated one repository at a time with the repository's remembered asset pattern (asking only when it no longer picks one file); the trust notice isn't shown again. Failures and warnings are shown together at the end, and the library is scanned again.
-- **Mods → Update all** checks, then updates every outdated mod without showing the dialog (it says "All mods are up to date" when there is nothing to do). It is guarded by the Update operation.
+- **More → Update all** checks, then updates every outdated mod without showing the dialog (it says "All mods are up to date" when there is nothing to do). It is guarded by the Update operation.
 - **Sync** (per row, or the selection bar's Sync for the selected rows, in one SteamCMD call) and **Sync all unknown** reinstall Workshop mods with an unknown baseline through the same update path, so they need SteamCMD and the game closed (the Sync unknown operation). "Sync all unknown" first asks for confirmation with the number of mods.
 - Only one update command runs at a time (the startup check, the menu items and the rows' buttons); a second one started meanwhile does nothing.
 
@@ -396,7 +410,7 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 - **Check (Velopack copies):** Velopack's `UpdateManager` on its GitHub source asks the release feed; a downgrade is never offered. The stored GitHub token is passed to the source too. Network errors and rate limits are a failed check. The package carries no release notes (`vpk pack` runs before GitHub generates them), so the prompt takes them from the GitHub release of the offered tag (`/releases/tags/v<version>`, cached like every release request); if that request fails, the prompt shows the update without notes.
 - **Startup prompt** (only when a newer version exists): "QMM \<new> is available (you have \<current>)", the release notes (the release `body`, as Markdown or plain text, shown as text), and **"Update now"** / **"Later"**. "Later" just closes it; the next startup asks again. A manual copy's prompt says that "Update now" opens the release page and the copy is replaced by hand.
 - **Update now (Velopack):** the prompt shows the download's progress with **Cancel**. When the download is verified, Velopack's updater is started to wait for QMM to exit, and QMM shuts down normally (logs flushed); the updater applies the package and starts the new version. A cancelled or failed download changes nothing; the message stays in the prompt, so the user can try again or choose "Later". QMM's own update runs as an operation ("Updating QMM"), so nothing else starts meanwhile.
-- **Manual check:** **Help → Check for QMM updates** runs the same check and prompt, or says "You're on the latest version (\<current>)".
+- **Manual check:** **More → Check for QMM updates** runs the same check and prompt, or says "You're on the latest version (\<current>)".
 - **Release assets** (built by CI): see Release pipeline.
 - **Velopack feed:** Velopack's GitHub source on `UpdateRepository`. The channel is the RID and is stored in the installed copy, so QMM doesn't pass one.
 - **Pre-releases:** a setting chooses whether pre-releases count as updates. A copy that is itself a pre-release (a release candidate such as `1.0.0-rc.1`) always counts them, so testers get the next candidate without changing the setting; stable copies with the setting off are never offered one. For Velopack copies it is the GitHub source's pre-release switch (`GithubSource(repoUrl, token, prerelease)`); there are no separate beta channels. Turning it off while on a pre-release doesn't downgrade: the copy stays on the pre-release until a newer stable release exists. The release-candidate process is in `docs/releasing.md`.
@@ -438,42 +452,41 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 
 Unknown arguments are ignored.
 
-## Application menu
+## Application commands
 
-| Menu | Items |
-| --- | --- |
-| File | Settings, Exit |
-| Mods | Add by ID/URL, Add from archive, Add folder, Open Workshop browser, Download queue, Check for mod updates, Update all, Sync all unknown, Auto-sort load order, Clean up mod list, Refresh |
-| Game | Launch game, Open mods folder, Open game data folder |
-| Help | Check for QMM updates, Open log folder, About (version, repository link, license) |
+The menu bar was replaced by the top bar and the status bar (see Library view): Add mod ▾, Workshop, Updates, Settings
+and More ▾ at the top; Refresh, Restore, Save and Launch game at the bottom; Auto-sort above the Active list.
 
-- Game → Launch game, Open mods folder and Open game data folder go through the guard; a launch or open failure is shown in an error dialog. Help → Open log folder opens the folder this run logs to (or says why there is no log file). About shows the version, the repository link (opened in the browser) and "MIT License".
+- Launch game, Open mods folder and Open game data folder go through the guard; a launch or open failure is shown in an error dialog. Open log folder opens the folder this run logs to (or says why there is no log file). About shows the version, the repository link (opened in the browser) and "MIT License".
 
 ## Enable, disable and load order
 
-Enabled state and load order are written to the game's own `modprefs.json`, with a backup before every write.
+Active state and load order are written to the game's own `modprefs.json`, with a backup before every write. Every
+edit is **staged**: the lists change at once, nothing is written until **Save**, and **Restore** drops the staged
+changes.
 
-- **Enable/disable:** a checkbox per mod. It adds the mod's UniqueModName to `Disabled`, or removes it. The folder stays where it is.
-- **Load order:** a drag-and-drop list that writes `Order`. The library list is that list: mods in `Order` first, by position, then installed mods missing from `Order`, then folders without a manifest (each by folder name). Drop a row on another to move it there (after the target when dragged down, before it when dragged up). Keyboard and accessible alternative: the row's context menu **Move up / Move down**, and Alt+Up / Alt+Down on the selected row. Copies of a duplicate share one `Order` entry and move together. A mod missing from `Order` joins it when moved.
-- Enable/disable and reorder update the list in place (selection kept) and re-check the Problems panel. A click refused by the guard, or one that fails, changes nothing and leaves the checkbox as it was. When the load order wasn't known at the last scan, the click scans again instead of guessing.
-- **"Auto-sort":** a stable topological sort that puts every mod after all of its `Dependencies` and otherwise keeps the current order. Report cycles instead of guessing.
-  - It works on a fresh scan and the current file. The entry that comes first and has all its dependencies placed goes next, so a mod only moves when a dependency forces it. Installed mods missing from `Order` are appended before sorting; entries for mods that aren't installed keep their place; dependencies on names that aren't in the list are ignored (the Problems panel reports them). Copies of a duplicate contribute all their dependencies.
-  - **Cycles:** nothing is written, and an error dialog lists each cycle as a path (`A → B → A`, "→" reads "depends on"; a mod that lists itself is `A → A`).
-  - An order that already fits is not rewritten, and a message says so.
+- **Activate / deactivate:** » (or Enter, a double-click, or the row's context menu) moves the selected inactive mods to the end of the Active list and removes them from `Disabled`; « moves the selected active mods to Inactive and adds them to `Disabled`. The folder stays where it is. Folders without a manifest can't be activated.
+- **Load order:** the Active list is the load order. Drop a row on another to move it there (after the target when dragged down, before it when dragged up). Keyboard and accessible alternative: ↑ / ↓ in the button column, the row's context menu **Move up / Move down**, and Alt+Up / Alt+Down. Copies of a duplicate share one `Order` entry and move together.
+- Edits keep the selection and re-check the warnings. The change count on Save counts mods that switched lists plus active mods that had to move (the ones outside the longest run that kept its relative order); undoing an edit by hand brings it back to "Saved". A rescan keeps the staged changes.
+- **Save** writes `Order` as the active mods in load order followed by every other entry (inactive mods and mods that aren't installed keep their entries), and `Disabled`, through the guard (operation Enable/disable). A refused or failed save keeps the changes staged and shows the error.
+- **"Auto-sort"** (above the Active list): a staged, stable topological sort that puts every mod after all of its `Dependencies` and otherwise keeps the current order. Report cycles instead of guessing.
+  - It works on the staged load order. The entry that comes first and has all its dependencies placed goes next, so a mod only moves when a dependency forces it. Installed mods missing from `Order` are appended before sorting; entries for mods that aren't installed keep their place; dependencies on names that aren't in the list are ignored (the warnings report them). Copies of a duplicate contribute all their dependencies.
+  - **Cycles:** nothing changes, and an error dialog lists each cycle as a path (`A → B → A`, "→" reads "depends on"; a mod that lists itself is `A → A`).
+  - An order that already fits is left alone, and a message says so.
 - **Observed case:** `blvcknwh1te_QM_MCM_IngameMenu` comes before `Crynano_ModConfigMenu` in `Order`, and the log shows it failing to load the assembly `MCM, Version=1.7.1.0`. The cause may be the order, or an outdated manual `MCM` folder.
 - **Load-failure panel:** parse `Player.log` for `Failed init mod in Mods\<folder>` lines and show them next to the affected mod, with the log's timestamp (the log comes from the last game launch).
   - The timestamp is the file's last write time, because Unity's log lines carry none. The reason is the first line after `reason:`; one entry per folder. The folder may follow a path, either slash and any case of `Mods`; it is matched to mod folders case-insensitively.
-  - A failure shows as a ⚠ in the mod's Status cell (tooltip: time and reason) and as a Problems entry.
-  - Every scan reads `Player.log` when the load-failure panel's settings are valid, silently otherwise (like the startup scan). The Problems panel's **Check Player.log** button reads it again through the guard, and says when there is no log or no failure. An unreadable log doesn't stop a scan (logged as a warning).
+  - A failure shows as a ⚠ on the mod's row (tooltip: time and reason) and in its details panel.
+  - Every scan reads `Player.log` when the load-failure panel's settings are valid, silently otherwise (like the startup scan). The warnings footer's **Check Player.log** button reads it again through the guard, and says when there is no log or no failure. An unreadable log doesn't stop a scan (logged as a warning).
 - **Writing `modprefs.json`:** keep a timestamped backup (`modprefs.json.qmm-<yyyyMMdd-HHmmss>.bak`, UTC, `_1`, `_2` appended on a clash, keep the last 10), then write atomically (temp file, then replace). Keep unknown keys. A write that changes nothing is skipped (no backup).
-- Remove `Order`/`Disabled` entries whose mod no longer exists only when the user clicks "Clean up", never automatically. It works on a fresh scan, a message lists the removed names, and it refuses when the scan finds no mods at all (a missing or unplugged mods folder must not empty the load order).
+- Remove `Order`/`Disabled` entries whose mod no longer exists only when the user clicks More → "Clean up mod list", never automatically. It refuses while the Active list has unsaved changes (it writes at once). It works on a fresh scan, a message lists the removed names, and it refuses when the scan finds no mods at all (a missing or unplugged mods folder must not empty the load order).
 
 ## Remove
 
 - Send the folder to the platform trash (see Platform specifics) and remove its UniqueModName from `Order` and `Disabled`.
 - Works for manual mods too, after confirmation.
 - `modprefs.json` is left alone when the game data folder isn't set, or when another remaining folder has the same UniqueModName (the game still loads that copy).
-- Remove is a command of the library view (and the Problems panel's "keep one"), not an item of the Mods menu: the row's context menu **Remove...** (that row), or the selection bar's **Remove (n)...** and Delete (every selected row). Several mods are removed after one guard check and one confirmation that lists them (the first 10 by name, then "and N more", plus how many QMM can't download again); a failed folder doesn't stop the others, and the failures and notes are shown together at the end. A removal that went through scans again.
+- Remove is a command of the library view: the row's context menu **Remove...** (that row), the details panel's **Remove** and **Keep this copy**, or the selection bar's **Remove (n)...** and Delete (every selected row). Several mods are removed after one guard check and one confirmation that lists them (the first 10 by name, then "and N more", plus how many QMM can't download again); a failed folder doesn't stop the others, and the failures and notes are shown together at the end. A removal that went through scans again.
 
 ## Appearance
 
@@ -491,13 +504,14 @@ The look approved by Jerzy on 2026-12-04 (design canvas "QMM UI redesign"): a ne
 
 - Every setting from the Settings table, with a folder picker, live validation, "Detect again", and "Run first-run wizard".
 - Buttons: "Open mods folder", "Open game data folder", "Open Workshop page" for the selected mod, "Launch game".
-- A modal window opened by File → Settings, the banner and the guard dialog's "Open settings"; only one is open at a time. It starts from the effective settings (including `QMM_` and command-line overrides) and validates every value live against the edited values, so the mods folder follows a game folder being typed. Folder settings have a picker, "Detect again" (Game folder, Game data folder) and "Create folder" where offered; on/off settings are check boxes, Mod folder naming and Log level drop-downs, the rest text boxes (Game process names comma-separated). The GitHub token shows only "Set" or "Not set", with a masked box, "Set token" and "Clear token"; these act at once on the protected storage (not on Save, and Cancel doesn't undo them), because the token never passes through `settings.json`.
+- A modal window opened by the top bar's Settings (⚙), the banner and the guard dialog's "Open settings"; only one is open at a time. It starts from the effective settings (including `QMM_` and command-line overrides) and validates every value live against the edited values, so the mods folder follows a game folder being typed. Folder settings have a picker, "Detect again" (Game folder, Game data folder) and "Create folder" where offered; on/off settings are check boxes, Mod folder naming and Log level drop-downs, the rest text boxes (Game process names comma-separated). The GitHub token shows only "Set" or "Not set", with a masked box, "Set token" and "Clear token"; these act at once on the protected storage (not on Save, and Cancel doesn't undo them), because the token never passes through `settings.json`.
 - **Save** writes only the values the user changed, so `settings.json` keeps holding only what the user set; clearing a box removes its key so the default (or derived value) applies again. Invalid values can be saved (a drive may come back later), but text that doesn't parse (letters in a number) blocks saving. **Cancel** writes nothing. "Run first-run wizard" saves, closes the window and opens the wizard.
 - Below the settings, **"Download SteamCMD"** and **"Check SteamCMD"** work as in the wizard, on the SteamCMD folder box.
 - "Open mods folder", "Open game data folder" and "Launch game" act on the saved settings, through the guard, like the Game menu. "Open Workshop page" for the selected mod comes with the library view (F14).
 
 ## Log pane
 
+- A drawer above the status bar, opened and closed with the status bar's **Log** button.
 - Stream SteamCMD output and app actions live. The same entries go to the log file (see Logging).
 
 ## Logging
@@ -515,7 +529,7 @@ QMM writes one log file per start into the log folder, starts a new file when th
 - **Fallback:** if the log folder can't be created or written, log to `<AppData>/logs` and show a status-bar note. If that fails too, run without a log file; logging never stops QMM from starting.
 - **Applying changes:** a new log level applies at once; a new folder or size limit applies from the next start.
 - **Log pane feed:** the same entries also go to an in-memory feed that keeps the last 1000 for the log pane.
-- Help → Open log folder opens the folder in the platform file manager.
+- Open log folder opens the folder in the platform file manager.
 
 ## SteamCMD
 
@@ -576,7 +590,7 @@ The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on W
 **Settings and setup**
 
 1. **Fresh Windows run:** on a machine with a GOG install and existing mods, the wizard detects the game folder (from the GOG registry key) and the LocalLow game data folder. SteamCMD bootstraps. After Finish, every existing mod is listed. The `"<id> <Title>"` mods show their IDs; `MCM` and the others show as Manual.
-2. **Skip the wizard** with no game data folder set. Install still works and warns about the load order. Enable/disable, reorder, auto-sort and the load-failure panel each show the error dialog naming "Game data folder", and change nothing.
+2. **Skip the wizard** with no game data folder set. Install still works and warns about the load order. Activate/deactivate, Save and the load-failure panel each show the error dialog naming "Game data folder", and change nothing.
 3. Set the mods folder to a path that doesn't exist. Install, update and remove each show the error dialog and change nothing. The banner shows.
 4. Delete the SteamCMD folder while QMM is running. "Download queue" shows the error dialog with "Open settings". In Settings, "Check SteamCMD" reports the missing `steamcmd.exe` with the reinstall hint, and "Download SteamCMD" followed by "Check SteamCMD" reports that it works.
 
@@ -585,7 +599,7 @@ The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on W
 5. Add `3348894966` (Double Backpack Size). It installs as `mods/3348894966 Double Backpack Size/`, is appended to `Order`, and **the backpack is bigger in-game**.
 6. Add `3469678797` (Mod Configuration Menu). The duplicate warning for `Crynano_ModConfigMenu` against the manual `MCM` folder appears.
 7. Set `timeUpdated` in state.json to an old value → "Update available" → Update reinstalls the mod. A `config.txt` in the mod survives the update.
-8. Disable a mod → its UniqueModName is in `Disabled`, a backup exists, and in-game the mod is off. Enable it again → it's back.
+8. Deactivate a mod («) and Save → its UniqueModName is in `Disabled`, a backup exists, and in-game the mod is off. Nothing is written before Save. Activate it again (») and Save → it's back.
 9. Auto-sort moves `Crynano_ModConfigMenu` before `blvcknwh1te_QM_MCM_IngameMenu`.
 10. Remove sends the folder to the trash and removes the mod from `Order` and `Disabled`.
 11. With the game running, install, update, enable/disable, reorder and remove are blocked by the error dialog.
@@ -602,11 +616,11 @@ The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on W
 
 **Updates**
 
-16. Set a mod's `timeUpdated` to an old value and restart: the startup dialog lists only that mod, ticked. "Not now" closes it. **Mods → Check for mod updates** shows it again, and "Update selected" updates it.
+16. Set a mod's `timeUpdated` to an old value and restart: the startup dialog lists only that mod, ticked. "Not now" closes it. The top bar's **Updates** shows it again, and "Update selected" updates it.
 17. Unknown-baseline mods don't appear in the startup dialog. "Sync all unknown" gives them baselines, and they then show "Up to date".
 18. Run with no network: startup shows only the status-bar note and no dialogs. A manual check shows an error dialog.
 19. **Self-update:** publish `v1.0.0` and `v1.0.1` from CI to the real repository (or two release candidates, `v1.0.0-rc.1` and `-rc.2`, as `docs/releasing.md` describes; the versions in the steps change accordingly). Install 1.0.0 with the Velopack installer, run it, and accept the prompt: it updates, restarts as 1.0.1, shows "Updated to 1.0.1", and keeps all settings. Run a plain-archive 1.0.0: the prompt appears, and "Update now" opens the release page without changing any file.
-20. Refuse the self-update prompt: the app continues to the mod update check, and **Help → Check for QMM updates** offers it again.
+20. Refuse the self-update prompt: the app continues to the mod update check, and **More → Check for QMM updates** offers it again.
 
 **Archives and GitHub**
 

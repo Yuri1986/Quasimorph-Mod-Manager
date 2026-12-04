@@ -22,7 +22,9 @@ public class ShouldShowTheEntryInTheLogPane(HeadlessSession session)
         var texts = await session.Dispatch(async () =>
         {
             var builder = new MainWindowViewModelBuilder { Dispatcher = new AvaloniaUiDispatcher() };
-            var window = new MainWindow { DataContext = builder.Build() };
+            var viewModel = builder.Build();
+            viewModel.StatusBar.IsLogOpen = true;
+            var window = new MainWindow { DataContext = viewModel };
             window.Show();
 
             await Task.Run(() => builder.LogFeed.Add(

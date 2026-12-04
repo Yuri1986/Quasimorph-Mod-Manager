@@ -19,9 +19,12 @@ public class ShouldRemoveTheOtherCopies
         return library;
     }
 
-    private static Task Keep(LibraryViewModel library, string folder) =>
-        ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)library.Problems.Single().KeepOptions
-            .Single(option => option.Folder == folder).Command).ExecuteAsync(null);
+    // The details panel's "Keep this copy" acts on the selected duplicate.
+    private static Task Keep(LibraryViewModel library, string folder)
+    {
+        library.SelectedMod = library.Mods.Single(row => row.Folder == folder);
+        return library.KeepThisCopyCommand.ExecuteAsync(null);
+    }
 
     [Test]
     public async Task ThroughTheRemovalWorkflow_ThenScanAgain()
