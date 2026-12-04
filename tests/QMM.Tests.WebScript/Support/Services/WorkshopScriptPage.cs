@@ -23,17 +23,11 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
     private readonly WorkshopPageStateScript _stateScript = new();
     private IPlaywright? _playwright;
     private IBrowser? _browser;
-    private readonly List<string> _pageErrors = [];
 
     /// <summary>
     /// The page; available after <see cref="LoadAsync" />.
     /// </summary>
     public IPage Page { get; private set; } = null!;
-
-    /// <summary>
-    /// The uncaught errors the page threw since it was opened, for example React's hydration errors.
-    /// </summary>
-    public IReadOnlyList<string> PageErrors => _pageErrors;
 
     /// <summary>
     /// The script as QMM ships it.
@@ -123,8 +117,6 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
         var type = browserName == "webkit" ? _playwright.Webkit : _playwright.Chromium;
         _browser = await type.LaunchAsync(new EnvironmentBrowserLaunchOptionsProvider(browserName).Create());
         Page = await _browser.NewPageAsync();
-        _pageErrors.Clear();
-        Page.PageError += (_, error) => _pageErrors.Add(error);
         await Page.AddInitScriptAsync(BridgeScript);
     }
 

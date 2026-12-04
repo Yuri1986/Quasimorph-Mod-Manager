@@ -16,11 +16,6 @@
 //   {type:"required", id, url, required:[{id, title}]}   the detail page's "Required items"
 //   {type:"notiles", url}             a browse or hub page shows no item tiles (selectors broken?)
 // QMM calls window.qmmSetState({installed:[ids], queued:[ids]}) after each navigation and each queue or library change.
-//
-// Steam's React pages (the hub and the browse page) are rendered on the server and then hydrated by React. A node added
-// inside markup React hasn't hydrated yet makes hydration fail (React error #418), and React then leaves the page's own
-// buttons without click handlers: the cookie banner's "Accept all" and "Reject all" did nothing. So on those pages a
-// tile gets its badge only once React has hydrated its link (or after HYDRATION_WAIT_MS, if React never starts).
 (function () {
   'use strict';
 
@@ -45,17 +40,23 @@
       '#SubscribeItemBtn',
       '.header_installsteam_btn'
     ],
+    // Steam's cookie banner. On the React pages its buttons can't work: their handler posts to
+    // store.steampowered.com, which the page's own Content-Security-Policy (connect-src) blocks, so the handler fails
+    // before it closes the banner (seen 2026-12-04). Hidden instead; no choice is sent, so optional cookies stay off,
+    // as with "Reject all". Each selector gets a rule of its own, so one an engine doesn't know (:has) can't void the
+    // others.
+    cookieBanner: [
+      'dialog:has(a[href*="/account/cookiepreferences"])',
+      '#cookiePrefPopup'
+    ],
     // "Required items" on detail pages. The containers are tried first; the heading text is the fallback.
     requiredContainers: '#RequiredItems, .requiredItemsContainer, .requiredItems',
-    requiredHeading: /^required items$/i,
-    // Marks a page that Steam renders on the server and React hydrates (its scripts load from /public/ssr/).
-    serverRendered: 'script[src*="/public/ssr/"], link[href*="/public/ssr/"]'
+    requiredHeading: /^required items$/i
   };
 
   var ID = /[?&]id=(\d{6,12})(?:[&#]|$)/;
   var DEBOUNCE_MS = 500;
   var NO_TILES_AFTER_MS = 5000;
-  var HYDRATION_WAIT_MS = 30000;
 
   var state = { installed: {}, queued: {} };
   var drawing = false;
@@ -63,8 +64,6 @@
   var observer = null;
   var noTilesReported = false;
   var lastRequired = null;
-  var startedAt = Date.now();
-  var waitingForReact = false;
 
   function post(message) {
     try {
@@ -96,34 +95,6 @@
     return 'other';
   }
 
-  function hasReactKey(node, prefix) {
-    if (!node) {
-      return false;
-    }
-
-    var keys = Object.keys(node);
-    for (var i = 0; i < keys.length; i++) {
-      if (keys[i].indexOf(prefix) === 0) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  // Whether nodes may be added inside `element` without breaking React's hydration: React has hydrated it, the page
-  // isn't rendered on the server, or React hasn't started for too long.
-  function mayChange(element) {
-    if (hasReactKey(element, '__reactFiber$') || Date.now() - startedAt > HYDRATION_WAIT_MS) {
-      return true;
-    }
-
-    var root = document.documentElement;
-    var serverRendered = document.querySelector(SELECTORS.serverRendered) || hasReactKey(document, '__reactContainer$')
-      || hasReactKey(root, '__reactContainer$') || hasReactKey(document.body, '__reactContainer$');
-    return !serverRendered;
-  }
-
   function isOwn(node) {
     return node && node.nodeType === 1 && (node.hasAttribute('data-qmm') || (node.closest && node.closest('[data-qmm]')));
   }
@@ -140,28 +111,7 @@
     return state.installed[id] ? 'installed' : 'add';
   }
 
-  // The style goes in as an adopted style sheet, which adds no node to <head> for React's hydration to trip over. An
-  // engine without adopted style sheets gets a <style> element instead.
   function ensureStyle() {
-    var sheets = document.adoptedStyleSheets;
-    if (sheets && window.CSSStyleSheet) {
-      for (var i = 0; i < sheets.length; i++) {
-        if (sheets[i].qmm) {
-          return;
-        }
-      }
-
-      try {
-        var sheet = new CSSStyleSheet();
-        sheet.replaceSync(css());
-        sheet.qmm = true;
-        document.adoptedStyleSheets = Array.prototype.slice.call(sheets).concat([sheet]);
-        return;
-      } catch (e) {
-        // Constructable style sheets aren't supported: fall back to the element.
-      }
-    }
-
     if (document.getElementById('qmm-style')) {
       return;
     }
@@ -169,13 +119,9 @@
     var style = document.createElement('style');
     style.id = 'qmm-style';
     style.setAttribute('data-qmm', 'style');
-    style.textContent = css();
-    (document.head || document.documentElement).appendChild(style);
-  }
-
-  function css() {
-    return (
+    style.textContent =
       SELECTORS.hidden.join(',\n') + ' { display: none !important; }\n' +
+      SELECTORS.cookieBanner.map(function (selector) { return selector + ' { display: none !important; }\n'; }).join('') +
       '.qmm-badge { position: absolute; top: 4px; right: 4px; z-index: 50; padding: 2px 8px; border-radius: 3px;' +
       ' font: bold 12px Arial, sans-serif; cursor: pointer; color: #fff; background: #5c7e10; border: 0; }\n' +
       '.qmm-badge[data-qmm-status="installed"] { background: #2a475e; cursor: default; }\n' +
@@ -184,7 +130,8 @@
       ' font: 14px Arial, sans-serif; color: #fff; background: #2a475e; }\n' +
       '#qmm-banner button { padding: 4px 12px; font: bold 13px Arial, sans-serif; color: #fff; background: #5c7e10;' +
       ' border: 0; border-radius: 3px; cursor: pointer; }\n' +
-      '#qmm-banner[data-qmm-status="queued"] button { background: #b8860b; }\n');
+      '#qmm-banner[data-qmm-status="queued"] button { background: #b8860b; }\n';
+    (document.head || document.documentElement).appendChild(style);
   }
 
   function messageFor(status, id, title, url) {
@@ -304,11 +251,6 @@
       var link = links[i];
       var id = idFrom(link.getAttribute('href'));
       if (!id || isOwn(link)) {
-        continue;
-      }
-
-      if (!mayChange(link)) {
-        waitingForReact = true;
         continue;
       }
 
@@ -441,18 +383,12 @@
     }
 
     drawing = true;
-    waitingForReact = false;
     try {
       ensureStyle();
       var mode = pageMode();
       if (mode === 'detail') {
         var id = idFrom(location.search);
-        if (mayChange(document.body.firstElementChild || document.body)) {
-          drawBanner(id);
-        } else {
-          waitingForReact = true;
-        }
-
+        drawBanner(id);
         reportRequired(id);
       } else {
         removeBanner();
@@ -469,11 +405,6 @@
       }
 
       drawing = false;
-    }
-
-    // Hydration changes no nodes, so the observer doesn't see it: look again shortly.
-    if (waitingForReact) {
-      schedule();
     }
   }
 
@@ -512,11 +443,6 @@
   function checkTiles() {
     var mode = pageMode();
     if (noTilesReported || (mode !== 'browse' && mode !== 'hub')) {
-      return;
-    }
-
-    if (waitingForReact) {
-      setTimeout(checkTiles, NO_TILES_AFTER_MS);
       return;
     }
 

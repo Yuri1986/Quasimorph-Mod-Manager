@@ -28,6 +28,17 @@ public class ForFixturePage(string browserName) : IAsyncDisposable
         await Assertions.Expect(_page.Page.Locator(".Panel > .qmm-badge")).ToHaveCountAsync(1);
     }
 
+    // Steam's own buttons can't close it on these pages (their request to the store is blocked by the page's
+    // Content-Security-Policy), so the script hides it; other dialogs stay.
+    [Test]
+    public async Task TheCookieBanner_IsHidden_AndOtherDialogsAreNot()
+    {
+        await _page.LoadAsync(Url, "hub.html");
+
+        await Assertions.Expect(_page.Page.Locator("dialog._8Banner")).ToBeHiddenAsync();
+        await Assertions.Expect(_page.Page.Locator("#otherDialog")).ToBeVisibleAsync();
+    }
+
     [Test]
     public async Task ATileAddedLater_GetsABadge_AfterTheObserverRuns()
     {
