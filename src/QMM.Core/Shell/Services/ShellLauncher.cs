@@ -23,6 +23,8 @@ public sealed class ShellLauncher(
     private const string SteamScheme = "steam";
     private const string SteamPagePrefix = "steam://url/CommunityFilePage/";
 
+    private static readonly string[] LogExtensions = [".log", ".txt"];
+
     /// <inheritdoc />
     public Task OpenFolderAsync(string path, CancellationToken cancellationToken)
     {
@@ -40,6 +42,19 @@ public sealed class ShellLauncher(
         return url.IsAbsoluteUri && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp || IsSteamPage(url))
             ? OpenAsync(url.AbsoluteUri, cancellationToken)
             : throw new ArgumentException($"Only http, https and Steam page addresses can be opened, not {url}.", nameof(url));
+    }
+
+    /// <inheritdoc />
+    public Task OpenLogFileAsync(string path, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var fullPath = fileSystem.Path.GetFullPath(path);
+        var extension = fileSystem.Path.GetExtension(fullPath);
+        return !LogExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase)
+            ? throw new ArgumentException($"Only .log and .txt files can be opened, not {fullPath}.", nameof(path))
+            : fileSystem.File.Exists(fullPath)
+            ? OpenAsync(fullPath, cancellationToken)
+            : throw new FileNotFoundException($"The file {fullPath} doesn't exist.", fullPath);
     }
 
     private static bool IsSteamPage(Uri url) =>

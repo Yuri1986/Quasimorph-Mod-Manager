@@ -10,7 +10,7 @@ public sealed class RecordingShellLauncher : IShellLauncher
     private readonly List<string> _opened = [];
 
     /// <summary>
-    /// The folders and URLs opened, in order.
+    /// The folders, URLs and log files opened, in order.
     /// </summary>
     public IReadOnlyList<string> Opened => _opened;
 
@@ -28,6 +28,9 @@ public sealed class RecordingShellLauncher : IShellLauncher
         ArgumentNullException.ThrowIfNull(url);
         return Record(url.AbsoluteUri);
     }
+
+    /// <inheritdoc />
+    public Task OpenLogFileAsync(string path, CancellationToken cancellationToken) => Record(path);
 
     private Task Record(string target)
     {

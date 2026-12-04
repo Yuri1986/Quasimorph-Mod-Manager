@@ -42,6 +42,6 @@ public sealed class PlayerLogReader(
         using var reader = new StreamReader(stream);
         var text = await reader.ReadToEndAsync(cancellationToken);
         using var lines = new StringReader(text);
-        return new PlayerLogReport(loggedAt, parser.Parse(lines));
+        return new PlayerLogReport(loggedAt, parser.Parse(lines), path);
     }
 }

@@ -23,6 +23,7 @@ using QMM.Core.ModPrefs.Exceptions;
 using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Models;
+using QMM.Core.Shell.Abstractions;
 using QMM.Core.Time.Abstractions;
 
 namespace QMM.App.Library.ViewModels;
@@ -47,6 +48,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     private readonly ILoadOrderSorter _sorter;
     private readonly IStagedLoadOrder _stagedOrder;
     private readonly IPlayerLogReader _playerLog;
+    private readonly IShellLauncher _shell;
     private readonly IModDisplayFormatter _formatter;
     private readonly IThumbnailLoader _thumbnails;
     private readonly IOperationGuard _guard;
@@ -90,6 +92,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         IModPageLinks pageLinks,
         IPageOpener pages,
         IFolderOpener folders,
+        IShellLauncher shell,
         IClock clock,
         IUiDispatcher dispatcher,
         ILogger<LibraryViewModel> logger)
@@ -116,6 +119,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         _pageLinks = pageLinks;
         _pages = pages;
         _folders = folders;
+        _shell = shell;
         _dispatcher = dispatcher;
         _logger = logger;
         _sessionStart = clock.UtcNow;
@@ -792,18 +796,19 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
                 "Load failures",
                 "The game data folder has no Player.log yet. Start the game once, then check again.");
         }
-        else if (report.Failures.Count == 0)
+        else if (await _dialogs.ShowDialogAsync(new PlayerLogCheckViewModel(report, Mods, _shell)) is { } folder
+            && Mods.FirstOrDefault(row => row.Folder == folder) is { } shown)
         {
-            await _dialogs.ShowMessageAsync(
-                "Load failures",
-                "Player.log lists no mods that failed to load at the last game start.");
+            ShowMod(shown);
         }
-        else
-        {
-            await _dialogs.ShowMessageAsync(
-                "Load failures",
-                string.Join("\n", report.Failures.Select(failure => _formatter.FormatLoadFailure(failure, report.LoggedAt))));
-        }
+    }
+
+    // Selects the row alone, in the list it is in.
+    private void ShowMod(ModRowViewModel row)
+    {
+        (row.IsActive ? Inactive : Active).SelectedRows.Clear();
+        (row.IsActive ? Active : Inactive).Select([row]);
+        SelectedMod = row;
     }
 
     private Task SyncAsync(ModListViewModel list)

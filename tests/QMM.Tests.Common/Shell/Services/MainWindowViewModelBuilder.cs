@@ -280,6 +280,7 @@ public sealed class MainWindowViewModelBuilder
             new ModPageLinks(),
             Pages,
             Folders,
+            Shell,
             Clock,
             Dispatcher,
             NullLogger<LibraryViewModel>.Instance);

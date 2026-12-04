@@ -1,0 +1,79 @@
+<!-- The Player.log check: the mods that failed to load at the last game start, with Show mod and Open Player.log. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Library.ViewModels"
+             xmlns:theme="using:QMM.App.Theme.Views"
+             x:Class="QMM.App.Library.Views.PlayerLogCheckView"
+             x:DataType="vm:PlayerLogCheckViewModel"
+             Width="620"
+             AutomationProperties.AutomationId="PlayerLog">
+    <UserControl.Styles>
+        <Style Selector="Button.dialog">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel Margin="22">
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,14">
+            <TextBlock Text="{Binding Heading}" FontSize="16" FontWeight="SemiBold"
+                       AutomationProperties.AutomationId="PlayerLog.Heading" />
+            <TextBlock Text="{Binding Subtitle}" Classes="muted" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0" Spacing="6">
+            <TextBlock Text="{Binding OpenError}" IsVisible="{Binding HasOpenError}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Qmm.ErrBrush}"
+                       AutomationProperties.AutomationId="PlayerLog.OpenError" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="accent dialog" Content="Close" IsDefault="True" IsCancel="True"
+                        Command="{Binding CloseCommand}" AutomationProperties.AutomationId="PlayerLog.Close" />
+                <Button Classes="raised dialog" Command="{Binding OpenPlayerLogCommand}" HorizontalAlignment="Left"
+                        ToolTip.Tip="Open Player.log in the default text editor"
+                        AutomationProperties.AutomationId="PlayerLog.Open">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.External}" Width="14" Height="14"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        <TextBlock Text="Open Player.log" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </DockPanel>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Text="No mod failed to load at the last game start." Classes="muted"
+                   IsVisible="{Binding HasNoFailures}" AutomationProperties.AutomationId="PlayerLog.None" />
+        <ScrollViewer MaxHeight="360">
+            <ItemsControl ItemsSource="{Binding Failures}" AutomationProperties.AutomationId="PlayerLog.Failures">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PlayerLogFailureViewModel">
+                        <Border Padding="12" CornerRadius="8" BorderThickness="1"
+                                Background="{DynamicResource Qmm.WarnBgBrush}"
+                                BorderBrush="{DynamicResource Qmm.WarnBrush}"
+                                AutomationProperties.AutomationId="{Binding AutomationId}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <theme:LucideIcon Grid.Column="0" Data="{StaticResource Icon.Alert}" Width="18" Height="18"
+                                                  VerticalAlignment="Top" Margin="0,0,12,0"
+                                                  Foreground="{DynamicResource Qmm.WarnBrush}" />
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <SelectableTextBlock Text="{Binding Reason}" FontFamily="{DynamicResource Qmm.MonoFont}"
+                                                         FontSize="12" TextWrapping="Wrap"
+                                                         Foreground="{DynamicResource Qmm.MutedBrush}" />
+                                    <TextBlock Text="{Binding Hint}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="raised dialog" Height="30" Margin="12,0,0,0"
+                                        VerticalAlignment="Center" Content="Show mod" Command="{Binding ShowCommand}"
+                                        ToolTip.Tip="Close this and select the mod"
+                                        AutomationProperties.AutomationId="PlayerLog.ShowMod" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

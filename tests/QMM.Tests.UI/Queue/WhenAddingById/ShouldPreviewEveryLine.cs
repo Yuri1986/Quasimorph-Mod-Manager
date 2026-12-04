@@ -17,7 +17,7 @@ using QMM.Tests.Common.Headless.Services;
 namespace QMM.Tests.UI.Queue.WhenAddingById;
 
 /// <summary>
-/// Spec "Adding mods", by ID or URL: one box for several lines; lines that can't be added are listed with a reason.
+/// Spec "Adding mods", by link or ID: one box for several lines, each previewed as it was read.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
 public class ShouldPreviewEveryLine(HeadlessSession session)
