@@ -197,6 +197,8 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         CheckModUpdatesOnStartup = settings.CheckModUpdatesOnStartup,
         IncludeQmmPreReleases = settings.IncludeQmmPreReleases,
         WorkshopStartPage = settings.WorkshopStartPage,
+        Theme = settings.Theme,
+        Accent = settings.Accent,
         LogFolder = settings.LogFolder,
         LogFileSizeLimitBytes = settings.LogFileSizeLimitBytes,
         LogRetentionDays = settings.LogRetentionDays,

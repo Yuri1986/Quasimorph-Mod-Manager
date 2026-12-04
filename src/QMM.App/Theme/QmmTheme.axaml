@@ -1,0 +1,56 @@
+<!-- QMM's look: Fluent with a neutral base per theme variant, the accent colour, the Lucide icons and the shared
+     control classes (spec "Appearance"). App.axaml and the headless UI tests both use it. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:QMM.App.Theme.Views"
+        x:Class="QMM.App.Theme.QmmTheme">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://QMM/Theme/Palette.axaml" />
+                <ResourceInclude Source="avares://QMM/Theme/Icons.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <FluentTheme>
+        <FluentTheme.Palettes>
+            <ColorPaletteResources x:Key="Dark" Accent="#E8833A" RegionColor="#0F1113" ErrorText="#F07070" />
+            <ColorPaletteResources x:Key="Light" Accent="#B04E16" RegionColor="#EEF0F3" ErrorText="#B42323" />
+        </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <Style Selector="views|LucideIcon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+    </Style>
+
+    <!-- A filled accent button: the main action of a bar or dialog. -->
+    <Style Selector="Button.accent">
+        <Setter Property="Background" Value="{DynamicResource Qmm.AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.OnAccentBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Qmm.AccentTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.OnAccentBrush}" />
+    </Style>
+
+    <!-- A bordered button on a raised surface: the default for bars. -->
+    <Style Selector="Button.raised">
+        <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- Secondary text. -->
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+    </Style>
+
+    <!-- Paths, folder names and IDs. -->
+    <Style Selector="TextBlock.mono">
+        <Setter Property="FontFamily" Value="{DynamicResource Qmm.MonoFont}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+</Styles>

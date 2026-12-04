@@ -1,0 +1,42 @@
+<!-- The neutral base colours per theme variant (spec "Appearance"). The accent brushes start orange; the appearance
+     service replaces them when the Accent setting changes. Warnings, errors and OK keep their colours on every accent. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="Qmm.BgBrush" Color="#0F1113" />
+            <SolidColorBrush x:Key="Qmm.PanelBrush" Color="#16191C" />
+            <SolidColorBrush x:Key="Qmm.RaisedBrush" Color="#1E2226" />
+            <SolidColorBrush x:Key="Qmm.BorderBrush" Color="#2C3238" />
+            <SolidColorBrush x:Key="Qmm.TextBrush" Color="#E7E9EC" />
+            <SolidColorBrush x:Key="Qmm.MutedBrush" Color="#A3ABB5" />
+            <SolidColorBrush x:Key="Qmm.WarnBrush" Color="#E8B53A" />
+            <SolidColorBrush x:Key="Qmm.WarnBgBrush" Color="#1AE8B53A" />
+            <SolidColorBrush x:Key="Qmm.ErrBrush" Color="#F07070" />
+            <SolidColorBrush x:Key="Qmm.OkBrush" Color="#4CC38A" />
+            <SolidColorBrush x:Key="Qmm.OkBgBrush" Color="#244CC38A" />
+            <SolidColorBrush x:Key="Qmm.AccentBrush" Color="#E8833A" />
+            <SolidColorBrush x:Key="Qmm.OnAccentBrush" Color="#14110F" />
+            <SolidColorBrush x:Key="Qmm.AccentTextBrush" Color="#F09A58" />
+            <SolidColorBrush x:Key="Qmm.SelBgBrush" Color="#2EE8833A" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="Qmm.BgBrush" Color="#EEF0F3" />
+            <SolidColorBrush x:Key="Qmm.PanelBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Qmm.RaisedBrush" Color="#F5F6F8" />
+            <SolidColorBrush x:Key="Qmm.BorderBrush" Color="#D5D9DF" />
+            <SolidColorBrush x:Key="Qmm.TextBrush" Color="#15181C" />
+            <SolidColorBrush x:Key="Qmm.MutedBrush" Color="#525A64" />
+            <SolidColorBrush x:Key="Qmm.WarnBrush" Color="#8A5D00" />
+            <SolidColorBrush x:Key="Qmm.WarnBgBrush" Color="#1FD69600" />
+            <SolidColorBrush x:Key="Qmm.ErrBrush" Color="#B42323" />
+            <SolidColorBrush x:Key="Qmm.OkBrush" Color="#1F7A4D" />
+            <SolidColorBrush x:Key="Qmm.OkBgBrush" Color="#1F1F8A55" />
+            <SolidColorBrush x:Key="Qmm.AccentBrush" Color="#B04E16" />
+            <SolidColorBrush x:Key="Qmm.OnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Qmm.AccentTextBrush" Color="#B04E16" />
+            <SolidColorBrush x:Key="Qmm.SelBgBrush" Color="#1FB04E16" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+    <FontFamily x:Key="Qmm.MonoFont">Cascadia Mono, Consolas, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+</ResourceDictionary>

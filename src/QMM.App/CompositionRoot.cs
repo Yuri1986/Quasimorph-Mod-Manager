@@ -78,5 +78,6 @@ public static class CompositionRoot
         services.AddQmmAppModUpdates();
         services.AddQmmAppSelfUpdate();
         services.AddQmmAppWorkshopBrowser();
+        services.AddQmmAppTheme();
     }
 }

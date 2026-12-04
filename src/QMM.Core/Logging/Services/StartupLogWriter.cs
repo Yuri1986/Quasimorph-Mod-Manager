@@ -96,6 +96,8 @@ public sealed class StartupLogWriter : IStartupLogWriter
         (SettingKey.CheckModUpdatesOnStartup, Format(settings.CheckModUpdatesOnStartup)),
         (SettingKey.IncludeQmmPreReleases, Format(settings.IncludeQmmPreReleases)),
         (SettingKey.WorkshopStartPage, settings.WorkshopStartPage ?? string.Empty),
+        (SettingKey.Theme, settings.Theme.ToString()),
+        (SettingKey.Accent, settings.Accent.ToString()),
         (SettingKey.LogFolder, settings.LogFolder ?? string.Empty),
         (SettingKey.LogFileSizeLimitBytes, Format(settings.LogFileSizeLimitBytes)),
         (SettingKey.LogRetentionDays, Format(settings.LogRetentionDays)),

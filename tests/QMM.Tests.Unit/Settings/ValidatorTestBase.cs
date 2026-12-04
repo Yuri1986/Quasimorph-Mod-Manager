@@ -38,6 +38,8 @@ public abstract class ValidatorTestBase : SettingsTestBase
         SettingKey.LogFileSizeLimitBytes => new LogFileSizeLimitValidator(),
         SettingKey.LogRetentionDays => new LogRetentionDaysValidator(),
         SettingKey.LogLevel => new LogLevelValidator(),
+        SettingKey.Theme => new ThemeValidator(),
+        SettingKey.Accent => new AccentValidator(),
         _ => new NoRuleSettingValidator(key, key.ToString()),
     };
 

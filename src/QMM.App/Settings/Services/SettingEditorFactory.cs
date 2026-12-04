@@ -68,6 +68,18 @@ public sealed class SettingEditorFactory(
             s => s.WorkshopStartPage ?? string.Empty,
             (s, text) => s.WorkshopStartPage = NullIfEmpty(text),
             (f, text) => f with { WorkshopStartPage = NullIfEmpty(text) }),
+        Choice(
+            SettingKey.Theme,
+            [.. Enum.GetNames<ThemeSetting>().Select(name => new ChoiceOption(name, name))],
+            s => s.Theme.ToString(),
+            (s, value) => s.Theme = Enum.Parse<ThemeSetting>(value),
+            (f, value) => f with { Theme = Enum.Parse<ThemeSetting>(value) }),
+        Choice(
+            SettingKey.Accent,
+            [.. Enum.GetNames<AccentSetting>().Select(name => new ChoiceOption(name, name))],
+            s => s.Accent.ToString(),
+            (s, value) => s.Accent = Enum.Parse<AccentSetting>(value),
+            (f, value) => f with { Accent = Enum.Parse<AccentSetting>(value) }),
         Folder(
             SettingKey.LogFolder,
             s => s.LogFolder,
