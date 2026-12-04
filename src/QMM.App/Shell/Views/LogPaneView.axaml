@@ -1,34 +1,115 @@
+<!-- The log drawer: level filters, Copy, Export to file, Open log folder, close, and this run's entries, newest first. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Shell.ViewModels"
+             xmlns:theme="using:QMM.App.Theme.Views"
              x:Class="QMM.App.Shell.Views.LogPaneView"
              x:DataType="vm:LogPaneViewModel"
              AutomationProperties.AutomationId="LogPane">
     <UserControl.Styles>
         <Style Selector="TextBlock.warning">
-            <Setter Property="Foreground" Value="#9D5D00" />
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.WarnBrush}" />
         </Style>
         <Style Selector="TextBlock.error">
-            <Setter Property="Foreground" Value="#C42B1C" />
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.ErrBrush}" />
         </Style>
         <Style Selector="ListBoxItem">
-            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="Padding" Value="16,1" />
             <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <Style Selector="Button.chip">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.chip.selected">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.AccentBrush}" />
+        </Style>
+        <Style Selector="Button.tool">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
     </UserControl.Styles>
     <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="Log" FontWeight="SemiBold" Margin="8,4" />
-        <ListBox ItemsSource="{Binding Entries}"
-                 FontSize="12"
+        <Border DockPanel.Dock="Top" Height="40" Padding="16,0,12,0"
+                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="This session · full logs in the log folder" FontSize="12" Classes="muted"
+                               VerticalAlignment="Center" />
+                    <Button Classes="raised tool" Command="{Binding CopyCommand}"
+                            ToolTip.Tip="Copy the shown entries to the clipboard"
+                            AutomationProperties.AutomationId="LogPane.Copy">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Copy}" Width="13" Height="13"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Copy" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="raised tool" Command="{Binding ExportCommand}"
+                            ToolTip.Tip="Save the shown entries to a text file"
+                            AutomationProperties.AutomationId="LogPane.Export">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Save}" Width="13" Height="13"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Export to file…" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="raised tool" Command="{Binding OpenLogFolderCommand}"
+                            ToolTip.Tip="Open the folder with the full log files"
+                            AutomationProperties.AutomationId="LogPane.OpenLogFolder">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Folder}" Width="13" Height="13"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Open log folder" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="ghostIcon" Width="28" Height="28" Command="{Binding CloseCommand}"
+                            ToolTip.Tip="Close the log" AutomationProperties.Name="Close log"
+                            AutomationProperties.AutomationId="LogPane.Close">
+                        <theme:LucideIcon Data="{StaticResource Icon.X}" Width="15" Height="15"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                    </Button>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <theme:LucideIcon Data="{StaticResource Icon.Log}" Width="15" Height="15"
+                                      Foreground="{DynamicResource Qmm.MutedBrush}" />
+                    <TextBlock Text="Log" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <ItemsControl ItemsSource="{Binding Filters}" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LogFilterOptionViewModel">
+                                <Button Classes="chip" Classes.selected="{Binding IsSelected}"
+                                        Content="{Binding Label}" Command="{Binding PickCommand}"
+                                        AutomationProperties.AutomationId="{Binding AutomationId}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <ListBox ItemsSource="{Binding Entries}" Background="Transparent" Padding="0,6"
+                 FontFamily="{DynamicResource Qmm.MonoFont}" FontSize="12"
                  AutomationProperties.AutomationId="LogPane.Entries">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:LogEntryViewModel">
-                    <Grid ColumnDefinitions="Auto,Auto,*" ToolTip.Tip="{Binding Exception}">
-                        <TextBlock Grid.Column="0" Text="{Binding Time}" Margin="0,0,8,0" Opacity="0.7" />
-                        <TextBlock Grid.Column="1" Text="{Binding Level}" Margin="0,0,8,0"
+                    <Grid ColumnDefinitions="Auto,44,*" ToolTip.Tip="{Binding Exception}">
+                        <TextBlock Grid.Column="0" Text="{Binding Time}" Margin="0,0,12,0" Classes="muted" />
+                        <TextBlock Grid.Column="1" Text="{Binding Level}" FontWeight="Medium" Classes="muted"
                                    Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}" />
-                        <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap"
-                                   Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}" />
+                        <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" Margin="12,0,0,0" />
                     </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>

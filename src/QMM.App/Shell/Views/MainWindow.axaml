@@ -219,7 +219,7 @@
         <views:SetupBannerView DockPanel.Dock="Top" DataContext="{Binding SetupBanner}" />
         <views:StatusBarView DockPanel.Dock="Bottom" DataContext="{Binding StatusBar}" />
         <!-- The log drawer, opened from the status bar. -->
-        <Border DockPanel.Dock="Bottom" Height="200" IsVisible="{Binding StatusBar.IsLogOpen}"
+        <Border DockPanel.Dock="Bottom" Height="230" IsVisible="{Binding LogPane.IsOpen}"
                 BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,1,0,0"
                 Background="{DynamicResource Qmm.PanelBrush}">
             <views:LogPaneView DataContext="{Binding LogPane}" />

@@ -525,8 +525,12 @@ The look approved by Jerzy on 2026-12-04 (design canvas "QMM UI redesign"): a ne
 
 ## Log pane
 
-- A drawer above the status bar, opened and closed with the status bar's **Log** button.
-- Stream SteamCMD output and app actions live. The same entries go to the log file (see Logging).
+- A drawer above the status bar, opened and closed with the status bar's **Log** button (or the drawer's ×). While the drawer is closed, the Log button shows a badge with the number of warnings and errors of this run.
+- Stream SteamCMD output and app actions live, **newest first**: time, level and message, in a monospace font; warnings and errors are coloured, and an exception shows as a tooltip. The same entries go to the log file (see Logging). The drawer holds this run only ("This session · full logs in the log folder").
+- **Filters:** All, Info (Information and below), Warnings, Errors.
+- **Copy** puts the entries the filter shows on the clipboard as plain text, oldest first, one line per entry (`HH:mm:ss LVL message`) followed by any exception lines.
+- **Export to file…** opens a save dialog that suggests `qmm-log-<yyyy-MM-dd>.txt` with the types "Text file (*.txt)" (default) and "All files (*.*)", where any extension can be typed. The file always holds the same plain text as Copy.
+- **Open log folder** opens the folder this run logs to, or says why there is none (also in the More menu).
 
 ## Logging
 

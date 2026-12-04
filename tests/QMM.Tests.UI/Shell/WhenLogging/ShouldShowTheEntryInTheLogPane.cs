@@ -23,7 +23,7 @@ public class ShouldShowTheEntryInTheLogPane(HeadlessSession session)
         {
             var builder = new MainWindowViewModelBuilder { Dispatcher = new AvaloniaUiDispatcher() };
             var viewModel = builder.Build();
-            viewModel.StatusBar.IsLogOpen = true;
+            viewModel.LogPane.IsOpen = true;
             var window = new MainWindow { DataContext = viewModel };
             window.Show();
 

@@ -54,4 +54,20 @@ public sealed class LogEntryViewModel(LogFeedEntry entry)
     /// Whether the row is highlighted as an error.
     /// </summary>
     public bool IsError => Entry.Level >= LogLevel.Error && Entry.Level != LogLevel.None;
+
+    /// <summary>
+    /// Whether the entry passes <paramref name="filter" />.
+    /// </summary>
+    public bool Matches(Models.LogFilter filter) => filter switch
+    {
+        Models.LogFilter.Info => Entry.Level <= LogLevel.Information,
+        Models.LogFilter.Warnings => IsWarning,
+        Models.LogFilter.Errors => IsError,
+        _ => true,
+    };
+
+    /// <summary>
+    /// The entry as plain text, as Copy and Export write it: time, level and message, then the exception's lines.
+    /// </summary>
+    public string Text => Exception is null ? $"{Time} {Level} {Message}" : $"{Time} {Level} {Message}{Environment.NewLine}{Exception}";
 }

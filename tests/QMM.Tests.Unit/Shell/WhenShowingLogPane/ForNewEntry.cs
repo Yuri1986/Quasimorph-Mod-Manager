@@ -1,46 +1,42 @@
-using QMM.App.Shell.ViewModels;
 using QMM.Core.Logging.Services;
-using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.Unit.Shell.WhenShowingLogPane;
 
 public class ForNewEntry : LogPaneTestBase
 {
     [Test]
-    public async Task AddsItAtTheEnd()
+    public async Task AddsItAtTheTop()
     {
-        var feed = new LogFeed();
-        feed.Add(Entry("old"));
-        using var pane = new LogPaneViewModel(feed, new ImmediateUiDispatcher());
+        Builder.LogFeed.Add(Entry("old"));
+        using var pane = Pane();
 
-        feed.Add(Entry("new"));
+        Builder.LogFeed.Add(Entry("new"));
 
-        await Assert.That(pane.Entries.Select(e => e.Message)).IsEquivalentTo(["old", "new"]);
+        await Assert.That(pane.Entries.Select(e => e.Message)).IsEquivalentTo(["new", "old"]);
     }
 
     [Test]
     public async Task DropsTheOldestBeyondTheCapacity()
     {
-        var feed = new LogFeed();
-        using var pane = new LogPaneViewModel(feed, new ImmediateUiDispatcher());
+        using var pane = Pane();
 
         for (var i = 0; i < LogFeed.Capacity + 3; i++)
         {
-            feed.Add(Entry($"Entry {i}"));
+            Builder.LogFeed.Add(Entry($"Entry {i}"));
         }
 
         await Assert.That(pane.Entries.Count).IsEqualTo(LogFeed.Capacity);
-        await Assert.That(pane.Entries[0].Message).IsEqualTo("Entry 3");
+        await Assert.That(pane.Entries[^1].Message).IsEqualTo("Entry 3");
+        await Assert.That(pane.Entries[0].Message).IsEqualTo($"Entry {LogFeed.Capacity + 2}");
     }
 
     [Test]
     public async Task IgnoresItAfterDisposal()
     {
-        var feed = new LogFeed();
-        var pane = new LogPaneViewModel(feed, new ImmediateUiDispatcher());
+        var pane = Pane();
         pane.Dispose();
 
-        feed.Add(Entry("late"));
+        Builder.LogFeed.Add(Entry("late"));
 
         await Assert.That(pane.Entries).IsEmpty();
     }

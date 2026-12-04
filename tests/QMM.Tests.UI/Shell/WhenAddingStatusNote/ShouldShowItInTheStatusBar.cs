@@ -28,7 +28,8 @@ public class ShouldShowItInTheStatusBar(HeadlessSession session)
                 new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new ImmediateUiDispatcher()),
                 builder.BuildLibrary(),
                 builder.Game,
-                builder.Dialogs);
+                builder.Dialogs,
+                builder.BuildLogPane());
             var view = new StatusBarView { DataContext = viewModel };
             var window = new Window { Content = view };
             window.Show();
