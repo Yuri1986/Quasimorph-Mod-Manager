@@ -17,7 +17,7 @@ namespace QMM.Tests.UI.Library.WhenCheckingPlayerLog;
 public class ShouldListTheFailures(HeadlessSession session)
 {
     [Test]
-    public async Task WithShowModAndOpenPlayerLog()
+    public async Task WithOpenPlayerLog_AndNoShowModForAModThatIsGone()
     {
         var (texts, ids) = await session.Dispatch(() =>
         {
@@ -49,6 +49,6 @@ public class ShouldListTheFailures(HeadlessSession session)
         await Assert.That(texts).Contains("SomeMod");
         await Assert.That(texts).Contains("Could not load file or assembly 'MCM'");
         await Assert.That(texts).Contains(PlayerLogCheckViewModel.NotInstalledHint);
-        await Assert.That(ids).IsEquivalentTo(["PlayerLog.Close", "PlayerLog.Open", "PlayerLog.ShowMod"], TUnit.Assertions.Enums.CollectionOrdering.Any);
+        await Assert.That(ids).IsEquivalentTo(["PlayerLog.Close", "PlayerLog.Open"], TUnit.Assertions.Enums.CollectionOrdering.Any);
     }
 }

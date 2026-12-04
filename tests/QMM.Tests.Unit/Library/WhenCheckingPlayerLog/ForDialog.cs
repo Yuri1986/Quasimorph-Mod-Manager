@@ -28,6 +28,8 @@ public class ForDialog : LibraryViewModelTestBase
             .IsEquivalentTo([("MCM", "Could not load MCM"), ("Gone", "missing")]);
         await Assert.That(dialog.Failures[1].Title).IsEqualTo("Gone");
         await Assert.That(dialog.Failures[1].Hint).IsEqualTo(PlayerLogCheckViewModel.NotInstalledHint);
+        await Assert.That(dialog.Failures[0].ShowCommand.CanExecute(null)).IsTrue();
+        await Assert.That(dialog.Failures[1].ShowCommand.CanExecute(null)).IsFalse();
         await Assert.That(dialog.HasNoFailures).IsFalse();
     }
 

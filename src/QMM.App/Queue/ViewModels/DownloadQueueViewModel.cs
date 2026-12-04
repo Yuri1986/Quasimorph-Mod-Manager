@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,7 +21,7 @@ namespace QMM.App.Queue.ViewModels;
 
 /// <summary>
 /// The download queue panel in the main window (spec "Download queue"): each entry with its badge, Remove from the
-/// context menu, double-click to open the item's page in the Workshop browser, "Clear", "Download queue", and Add by ID/URL. The badges follow
+/// context menu or ×, double-click to open the item's page in the Workshop browser, "Clear", "Download and install", and Add by link or ID. The badges follow
 /// the library, so a mod installed or refreshed elsewhere shows as Installed. Register it as a singleton (shared
 /// state, used by the Mods menu and the panel, and it subscribes to the queue and the library).
 /// </summary>
@@ -105,7 +106,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddByIdCommand), nameof(DownloadCommand), nameof(ClearCommand), nameof(RemoveCommand))]
-    [NotifyPropertyChangedFor(nameof(IsShown))]
+    [NotifyPropertyChangedFor(nameof(IsShown), nameof(Summary))]
     public partial bool IsBusy { get; private set; }
 
     /// <summary>
@@ -122,6 +123,13 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// Whether the main window shows the download strip: only while something is queued or downloading.
     /// </summary>
     public bool IsShown => !IsEmpty || IsBusy;
+
+    /// <summary>
+    /// The strip's header text: how many entries, and when the strip hides.
+    /// </summary>
+    public string Summary => string.Create(
+        CultureInfo.CurrentCulture,
+        $"{Entries.Count} {(Entries.Count == 1 ? "item" : "items")} · {(IsBusy ? "working, hides when done" : "hides when empty")}");
 
     /// <summary>
     /// Mods → Add by ID/URL, and the panel's button (the Add from Workshop operation).
@@ -293,6 +301,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         SelectedEntry = Entries.FirstOrDefault(row => row.Entry.Key == selected);
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsShown));
+        OnPropertyChanged(nameof(Summary));
         ClearCommand.NotifyCanExecuteChanged();
     }
 

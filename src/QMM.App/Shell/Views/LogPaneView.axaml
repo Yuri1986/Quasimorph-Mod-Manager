@@ -7,10 +7,13 @@
              x:DataType="vm:LogPaneViewModel"
              AutomationProperties.AutomationId="LogPane">
     <UserControl.Styles>
-        <Style Selector="TextBlock.warning">
+        <Style Selector="TextBlock.level">
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.level.warning">
             <Setter Property="Foreground" Value="{DynamicResource Qmm.WarnBrush}" />
         </Style>
-        <Style Selector="TextBlock.error">
+        <Style Selector="TextBlock.level.error">
             <Setter Property="Foreground" Value="{DynamicResource Qmm.ErrBrush}" />
         </Style>
         <Style Selector="ListBoxItem">
@@ -107,7 +110,7 @@
                 <DataTemplate x:DataType="vm:LogEntryViewModel">
                     <Grid ColumnDefinitions="Auto,44,*" ToolTip.Tip="{Binding Exception}">
                         <TextBlock Grid.Column="0" Text="{Binding Time}" Margin="0,0,12,0" Classes="muted" />
-                        <TextBlock Grid.Column="1" Text="{Binding Level}" FontWeight="Medium" Classes="muted"
+                        <TextBlock Grid.Column="1" Text="{Binding Level}" FontWeight="Medium" Classes="level"
                                    Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}" />
                         <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" Margin="12,0,0,0" />
                     </Grid>

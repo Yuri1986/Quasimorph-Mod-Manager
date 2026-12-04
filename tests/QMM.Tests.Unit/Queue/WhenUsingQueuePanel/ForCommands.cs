@@ -51,6 +51,16 @@ public class ForCommands
     }
 
     [Test]
+    public async Task TheSummary_CountsTheEntries()
+    {
+        _builder.Queue.With(Entry(3348894966), Entry(3469678797));
+
+        var panel = await LoadedPanel();
+
+        await Assert.That(panel.Summary).IsEqualTo("2 items · hides when empty");
+    }
+
+    [Test]
     public async Task AProblemWithQueueJson_BecomesAStatusNote()
     {
         _builder.Queue.Problem = "The download queue couldn't be read and starts empty.";

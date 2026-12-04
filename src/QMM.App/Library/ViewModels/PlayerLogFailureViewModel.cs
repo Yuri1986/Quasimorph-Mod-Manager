@@ -7,14 +7,14 @@ namespace QMM.App.Library.ViewModels;
 /// </summary>
 public sealed class PlayerLogFailureViewModel
 {
-    public PlayerLogFailureViewModel(string folder, string title, string reason, string hint, Action<string> show)
+    public PlayerLogFailureViewModel(string folder, string title, string reason, string hint, bool isInstalled, Action<string> show)
     {
         ArgumentNullException.ThrowIfNull(show);
         Folder = folder;
         Title = title;
         Reason = reason;
         Hint = hint;
-        ShowCommand = new RelayCommand(() => show(Folder));
+        ShowCommand = new RelayCommand(() => show(Folder), () => isInstalled);
     }
 
     /// <summary>
@@ -43,7 +43,7 @@ public sealed class PlayerLogFailureViewModel
     public string AutomationId => $"PlayerLog.Failure.{Folder}";
 
     /// <summary>
-    /// Closes the dialog and selects the mod in the library.
+    /// Closes the dialog and selects the mod in the library; unavailable when it is no longer installed.
     /// </summary>
     public IRelayCommand ShowCommand { get; }
 }

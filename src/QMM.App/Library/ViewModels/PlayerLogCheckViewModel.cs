@@ -47,6 +47,7 @@ public sealed partial class PlayerLogCheckViewModel : DialogViewModel<string>
                 row?.Title ?? failure.Folder,
                 failure.Reason,
                 row is null ? NotInstalledHint : row.Problems ?? DefaultHint,
+                row is not null,
                 folder => Close(folder));
         })];
         Heading = Failures.Count switch
