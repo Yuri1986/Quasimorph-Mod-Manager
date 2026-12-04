@@ -26,4 +26,4 @@ jobs:
       - name: Playwright click test
         run: |
           cd claude-working-directory/scratch-diag && npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium webkit >/dev/null
-          node click.js "$GITHUB_WORKSPACE/src/QMM.App/Assets/workshop.js"
+          node click.js

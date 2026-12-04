@@ -1,24 +1,29 @@
 const { chromium, webkit } = require('playwright');
-const fs = require('fs');
-const urls = ['https://steamcommunity.com/app/2059170/workshop/?l=polish', 'https://steamcommunity.com/workshop/browse/?appid=2059170&l=polish'];
+const hub = 'https://steamcommunity.com/app/2059170/workshop/?l=polish';
+const probe = async () => {
+  const m = /(?:^|; )sessionid=([^;]+)/.exec(document.cookie);
+  const out = { sessionCookie: m ? m[1].slice(0, 6) + '…' : null, gSession: typeof g_sessionID !== 'undefined' ? String(g_sessionID).slice(0, 6) + '…' : null };
+  const n = new FormData(); n.set('bAllow', '0'); n.set('sessionId', m ? m[1] : '');
+  try {
+    const r = await fetch('https://store.steampowered.com/account/ajaxsetcookiepreferences', { method: 'POST', credentials: 'include', body: n });
+    out.ok = r.ok; out.status = r.status; out.type = r.type; out.redirected = r.redirected; out.url = r.url;
+    out.body = (await r.text()).slice(0, 300);
+  } catch (e) { out.rejected = String(e); }
+  return out;
+};
 (async () => {
-  const scripts = { none: null, old: fs.readFileSync('workshop-old.js', 'utf8'), fixed: fs.readFileSync(process.argv[2], 'utf8') };
-  for (const engine of [chromium, webkit]) for (const url of urls) for (const [mode, script] of Object.entries(scripts)) {
+  for (const engine of [chromium, webkit]) {
     const browser = await engine.launch();
-    const page = await (await browser.newContext({ locale: 'pl-PL' })).newPage();
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message.slice(0, 60)));
-    await page.addInitScript(() => { window.invokeCSharpAction = () => {}; });
-    await page.goto(url, { waitUntil: 'load' });
-    if (script) { await page.evaluate(script); await page.evaluate('window.qmmSetState({installed:[],queued:[]})'); }
-    await page.waitForTimeout(10000);
-    const r = await page.evaluate(() => {
-      const els = [...document.querySelectorAll('button, a, div')];
-      const props = els.filter(e => Object.keys(e).some(k => k.startsWith('__reactProps$'))).length;
-      const ssr = !!document.querySelector('script[src*="/public/ssr/"], link[href*="/public/ssr/"]');
-      return { badges: document.querySelectorAll('.qmm-badge').length, reactPropsEls: props, ssr, styleEls: document.querySelectorAll('#qmm-style').length, adopted: document.adoptedStyleSheets ? document.adoptedStyleSheets.length : -1 };
-    });
-    console.log(engine.name(), url.includes('browse') ? 'browse' : 'hub', mode.padEnd(5), JSON.stringify(r), 'errors=', JSON.stringify(errors));
+    const ctx = await browser.newContext({ locale: 'pl-PL' });
+    const page = await ctx.newPage();
+    page.on('console', m => { if (m.type() === 'error') console.log('   console.error', m.text().slice(0, 300)); });
+    page.on('response', r => { if (/ajaxsetcookie|transfer/i.test(r.url())) console.log('   resp', r.status(), r.url(), JSON.stringify(r.headers()).slice(0, 600)); });
+    await page.goto(hub, { waitUntil: 'load' });
+    console.log(engine.name(), 'fresh profile, community only:', JSON.stringify(await page.evaluate(probe)));
+    await page.goto('https://store.steampowered.com/', { waitUntil: 'load' });
+    await page.goto(hub, { waitUntil: 'load' });
+    console.log(engine.name(), 'after visiting the store once:', JSON.stringify(await page.evaluate(probe)));
+    console.log(engine.name(), 'cookies:', (await ctx.cookies()).map(c => c.domain + ':' + c.name).join(' '));
     await browser.close();
   }
 })();
