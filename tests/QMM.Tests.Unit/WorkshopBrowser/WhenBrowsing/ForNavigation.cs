@@ -26,7 +26,7 @@ public class ForNavigation
 
         await Assert.That(loaded).IsFalse();
         await Assert.That(_builder.Shell.Opened).IsEquivalentTo(["https://store.steampowered.com/app/2059170/"]);
-        await Assert.That(WebView.Current).IsEqualTo(WorkshopBrowserAddresses.Hub);
+        await Assert.That(WebView.Current).IsEqualTo(WorkshopBrowserAddresses.BrowseAll);
         await Assert.That(browser.Notice).Contains("store.steampowered.com");
     }
 
@@ -78,7 +78,7 @@ public class ForNavigation
 
         await Assert.That(handled).IsTrue();
         await Assert.That(_builder.Shell.Opened).IsEquivalentTo(["https://example.com/"]);
-        await Assert.That(WebView.Current).IsEqualTo(WorkshopBrowserAddresses.Hub);
+        await Assert.That(WebView.Current).IsEqualTo(WorkshopBrowserAddresses.BrowseAll);
     }
 
     [Test]
@@ -124,7 +124,7 @@ public class ForNavigation
 
         WebView.Post(body);
 
-        await Assert.That(browser.CurrentUrl).IsEqualTo(WorkshopBrowserAddresses.Hub);
+        await Assert.That(browser.CurrentUrl).IsEqualTo(WorkshopBrowserAddresses.BrowseAll);
         await Assert.That(browser.Page.ItemId).IsNull();
     }
 
@@ -136,19 +136,19 @@ public class ForNavigation
 
         WebView.Fail(new Uri(Item));
 
-        await Assert.That(browser.CurrentUrl).IsEqualTo(WorkshopBrowserAddresses.Hub);
+        await Assert.That(browser.CurrentUrl).IsEqualTo(WorkshopBrowserAddresses.BrowseAll);
         await Assert.That(WebView.Scripts).Count().IsEqualTo(1);
     }
 
     [Test]
-    public async Task BackForwardReloadHomeAndBrowseAll_DriveTheWebView()
+    public async Task BackForwardReloadAndHome_DriveTheWebView()
     {
         var browser = _builder.Build();
         browser.Open();
         WebView.Follow(new Uri(Item));
 
         browser.BackCommand.Execute(null);
-        await Assert.That(browser.CurrentUrl).IsEqualTo(WorkshopBrowserAddresses.Hub);
+        await Assert.That(browser.CurrentUrl).IsEqualTo(WorkshopBrowserAddresses.BrowseAll);
         await Assert.That(browser.ForwardCommand.CanExecute(null)).IsTrue();
 
         browser.ForwardCommand.Execute(null);
@@ -157,13 +157,9 @@ public class ForNavigation
         browser.ReloadCommand.Execute(null);
         await Assert.That(WebView.Reloads).IsEqualTo(1);
 
-        browser.BrowseAllCommand.Execute(null);
+        browser.HomeCommand.Execute(null);
         await Assert.That(browser.CurrentUrl).IsEqualTo(new Uri("https://steamcommunity.com/workshop/browse/?appid=2059170"));
         await Assert.That(browser.Page.Mode).IsEqualTo(WorkshopPageMode.Browse);
-
-        browser.HomeCommand.Execute(null);
-        await Assert.That(browser.CurrentUrl).IsEqualTo(WorkshopBrowserAddresses.Hub);
-        await Assert.That(browser.Page.Mode).IsEqualTo(WorkshopPageMode.Hub);
     }
 
     [Test]
@@ -178,7 +174,7 @@ public class ForNavigation
         browser.Address = typed;
         browser.GoCommand.Execute(null);
 
-        await Assert.That(browser.CurrentUrl).IsEqualTo(new Uri(loaded ?? WorkshopBrowserAddresses.Hub.AbsoluteUri));
+        await Assert.That(browser.CurrentUrl).IsEqualTo(new Uri(loaded ?? WorkshopBrowserAddresses.BrowseAll.AbsoluteUri));
         string[] expected = external is null ? [] : [external];
         await Assert.That(_builder.Shell.Opened).IsEquivalentTo(expected);
     }
@@ -193,6 +189,6 @@ public class ForNavigation
         browser.GoCommand.Execute(null);
 
         await Assert.That(browser.Notice).IsEqualTo("not an address isn't a web address.");
-        await Assert.That(browser.CurrentUrl).IsEqualTo(WorkshopBrowserAddresses.Hub);
+        await Assert.That(browser.CurrentUrl).IsEqualTo(WorkshopBrowserAddresses.BrowseAll);
     }
 }

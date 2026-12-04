@@ -31,14 +31,14 @@ public class ForWindowLifetime
     [Arguments("")]
     [Arguments("https://example.com/")]
     [Arguments("not a url")]
-    public async Task AnUnusableStartPage_FallsBackToTheHub(string? startPage)
+    public async Task AnUnusableStartPage_FallsBackToTheBrowseList(string? startPage)
     {
         _builder.Settings.CurrentValue.WorkshopStartPage = startPage;
         var browser = _builder.Build();
 
         browser.Open();
 
-        await Assert.That(_builder.WebViews.Last.Current).IsEqualTo(WorkshopBrowserAddresses.Hub);
+        await Assert.That(_builder.WebViews.Last.Current).IsEqualTo(WorkshopBrowserAddresses.BrowseAll);
     }
 
     [Test]
@@ -97,7 +97,7 @@ public class ForWindowLifetime
 
         browser.Open();
         await Assert.That(_builder.WebViews.Created).Count().IsEqualTo(2);
-        await Assert.That(_builder.WebViews.Last.Current).IsEqualTo(WorkshopBrowserAddresses.Hub);
+        await Assert.That(_builder.WebViews.Last.Current).IsEqualTo(WorkshopBrowserAddresses.BrowseAll);
     }
 
     [Test]

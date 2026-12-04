@@ -10,9 +10,14 @@ namespace QMM.Core.Settings.Services;
 public sealed class SettingsDefaults : ISettingsDefaults
 {
     /// <summary>
-    /// The Quasimorph Workshop hub, the default Workshop browser start page.
+    /// The Quasimorph Workshop hub.
     /// </summary>
     public const string WorkshopHubUrl = "https://steamcommunity.com/app/2059170/workshop/";
+
+    /// <summary>
+    /// The list of every Quasimorph Workshop item, the default Workshop browser start page (and Home).
+    /// </summary>
+    public const string WorkshopBrowseUrl = "https://steamcommunity.com/workshop/browse/?appid=2059170";
 
     /// <summary>
     /// 10 MB.
@@ -41,7 +46,7 @@ public sealed class SettingsDefaults : ISettingsDefaults
         CheckQmmUpdatesOnStartup = true,
         CheckModUpdatesOnStartup = true,
         IncludeQmmPreReleases = false,
-        WorkshopStartPage = WorkshopHubUrl,
+        WorkshopStartPage = WorkshopBrowseUrl,
         Theme = ThemeSetting.System,
         Accent = AccentSetting.Orange,
         LogFolder = _paths.LogsFolder,

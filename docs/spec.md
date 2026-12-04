@@ -98,7 +98,7 @@ Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each 
 | Check for QMM updates on startup | on | — | — |
 | Check for mod updates on startup | on | — | — |
 | Include QMM pre-releases | off | — | — |
-| Workshop browser start page | the Quasimorph hub URL | a `steamcommunity.com` URL | — |
+| Workshop browser start page | the Quasimorph browse list URL | a `steamcommunity.com` URL | — |
 | Theme | `System` | `System`, `Dark` or `Light` | — |
 | Accent colour | `Orange` | `Orange`, `Red`, `Green`, `Teal`, `Blue` or `Purple` | — |
 | Log folder | `<AppData>/logs` | exists and is writable, or can be created | — |
@@ -330,9 +330,9 @@ An embedded browser on the Quasimorph Workshop where the toolbar "Add to queue" 
 
 ### Window and navigation
 
-- **Window:** the web view, a toolbar (Back, Forward, Reload, Home, address bar, "Browse all", **"Add to queue"**), and the download queue panel docked on the right.
+- **Window:** the web view, a toolbar (Back, Forward, Reload and Home as icon buttons, the address bar, **"Add to queue"**), and the download queue docked on the right: the same queue as the main window's strip, as a column of tiles ("n queued"; "Nothing queued. Use a tile's Add badge or the Add to queue button on a mod's page." when empty), with **Clear** and **Download and install** at the bottom.
 - **Persistent profile** in `<AppData>/webview/`, so Steam cookies, age gates and language settings persist. No Steam login is needed to browse.
-- **Start page:** `https://steamcommunity.com/app/2059170/workshop/`. "Browse all": `https://steamcommunity.com/workshop/browse/?appid=2059170`.
+- **Start page and Home:** the start page setting, by default the list of every Quasimorph item, `https://steamcommunity.com/workshop/browse/?appid=2059170` (Jerzy, 2026-12-04; there is no separate "Browse all" button). An unusable setting falls back to that list. The hub (`https://steamcommunity.com/app/2059170/workshop/`) still loads and gets badges.
 - **Navigation restriction:** only `steamcommunity.com` loads inside the browser. Other links open in the system browser. Load new-window requests in the same view (after the same restriction). Cancel downloads started by the browser itself: Avalonia's web view 12.1.2 has no download event, so this rests on the restriction (Steam serves no downloads from `steamcommunity.com`, and a link to any other host is cancelled and opened in the system browser). Other schemes (`steam:`, `javascript:`, `file:`, `data:`) are blocked. `www.steamcommunity.com` counts as `steamcommunity.com`; the address bar adds `https://` when it's missing.
 - **Page mode**, from the URL: *detail* (`/sharedfiles/filedetails/?id=<id>` or `/workshop/filedetails/?id=`), *browse* (`/workshop/browse/` with `appid=2059170`), *hub* (`/app/2059170/workshop`), *other*. Take the ID from the `id=(\d+)` query parameter.
 - Steam changes the URL with the History API. Use the web view's URL-changed event if it fires for same-document navigation; otherwise have the script report `location.href` after each `pushState`, `replaceState` or `popstate`. **Decided in F19:** Avalonia's web view has no such event, so after each completed navigation QMM runs a small watcher script (independent of `Assets/workshop.js`) that posts `{type:"url", url}` after `pushState`, `replaceState`, `popstate` and `hashchange`. Only `steamcommunity.com` URLs from these messages are taken.

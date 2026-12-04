@@ -55,7 +55,6 @@ public class ShouldShowToolbarPageAndQueue(HeadlessSession session)
             ["WorkshopBrowser.Forward"] = false,
             ["WorkshopBrowser.Reload"] = true,
             ["WorkshopBrowser.Home"] = true,
-            ["WorkshopBrowser.BrowseAll"] = true,
             ["WorkshopBrowser.AddToQueue"] = true,
         });
         await Assert.That(address).IsEqualTo("https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966");

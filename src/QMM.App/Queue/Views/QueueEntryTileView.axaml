@@ -1,0 +1,48 @@
+<!-- One queue entry as a tile: icon, title, ID, the error of a failed entry, status and ×. Used by the download strip
+     and by the Workshop browser's docked queue. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Queue.ViewModels"
+             xmlns:theme="using:QMM.App.Theme.Views"
+             x:Class="QMM.App.Queue.Views.QueueEntryTileView"
+             x:DataType="vm:QueueEntryViewModel">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto" Background="Transparent" Margin="10,6,4,6"
+          ToolTip.Tip="{Binding Error}">
+        <Grid.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="_Open page" Command="{Binding OpenPageCommand}"
+                          CommandParameter="{Binding}"
+                          AutomationProperties.AutomationId="Queue.Entry.OpenPage" />
+                <MenuItem Header="_Remove" Command="{Binding RemoveCommand}"
+                          CommandParameter="{Binding}"
+                          AutomationProperties.AutomationId="Queue.Entry.Remove" />
+            </ContextMenu>
+        </Grid.ContextMenu>
+        <Panel Grid.Column="0" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center">
+            <theme:LucideIcon Data="{StaticResource Icon.Github}" Width="15" Height="15"
+                              Foreground="{DynamicResource Qmm.MutedBrush}" IsVisible="{Binding IsGitHub}"
+                              ToolTip.Tip="GitHub"
+                              AutomationProperties.AutomationId="Queue.Entry.GitHubIcon" />
+            <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15"
+                              Foreground="{DynamicResource Qmm.MutedBrush}" IsVisible="{Binding !IsGitHub}" />
+        </Panel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding IdText}" FontSize="11" Classes="muted"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Error}" FontSize="11" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource Qmm.ErrBrush}" IsVisible="{Binding IsFailed}" />
+        </StackPanel>
+        <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" Classes="muted"
+                   VerticalAlignment="Center" Margin="8,0,4,0"
+                   AutomationProperties.AutomationId="Queue.Entry.Status" />
+        <Button Grid.Column="3" Classes="ghostIcon" Width="26" Height="26"
+                Command="{Binding RemoveCommand}" CommandParameter="{Binding}"
+                ToolTip.Tip="Remove from queue" AutomationProperties.Name="Remove from queue"
+                AutomationProperties.AutomationId="Queue.Entry.RemoveButton">
+            <theme:LucideIcon Data="{StaticResource Icon.X}" Width="14" Height="14"
+                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+        </Button>
+    </Grid>
+                        
+</UserControl>
