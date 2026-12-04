@@ -96,7 +96,9 @@ public class ForFixturePage(string browserName) : IAsyncDisposable
         await _page.RunScriptAsync();
 
         await Assertions.Expect(Badges).ToHaveCountAsync(3);
-        await Assertions.Expect(_page.Page.Locator("#qmm-style")).ToHaveCountAsync(1);
+        await Assert.That(await _page.Page.EvaluateAsync<int>(
+            "Array.prototype.filter.call(document.adoptedStyleSheets, function (s) { return s.qmm; }).length"
+                + " + document.querySelectorAll('#qmm-style').length")).IsEqualTo(1);
     }
 
     /// <inheritdoc />

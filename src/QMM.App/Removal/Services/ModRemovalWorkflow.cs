@@ -36,6 +36,13 @@ public sealed class ModRemovalWorkflow(
     /// </summary>
     public const string CancelButton = "Cancel";
 
+    /// <summary>
+    /// How many mods the confirmation for several mods lists by name before "and N more".
+    /// </summary>
+    public const int ListedNames = 10;
+
+    private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
+
     /// <inheritdoc />
     public async Task<bool> RemoveAsync(InstalledMod mod, CancellationToken cancellationToken = default)
     {
@@ -45,7 +52,7 @@ public sealed class ModRemovalWorkflow(
             return false;
         }
 
-        var name = mod.State?.Title ?? mod.Folder;
+        var name = NameOf(mod);
         var question = new StringBuilder()
             .Append("Remove ").Append(name).Append('?').AppendLine().AppendLine()
             .Append("The folder ").Append(mod.Folder).Append(" goes to the trash");
@@ -60,7 +67,107 @@ public sealed class ModRemovalWorkflow(
             return false;
         }
 
-        using (tracker.Begin($"Removing {name}"))
+        var outcome = await RemoveOneAsync(mod, cancellationToken);
+        if (outcome.Error is { } error)
+        {
+            await dialogs.ShowErrorAsync("Can't remove mod", error, ["Close"]);
+        }
+        else if (outcome.Notes.Count > 0)
+        {
+            await dialogs.ShowMessageAsync("Mod removed", string.Join(Paragraph, outcome.Notes));
+        }
+
+        return outcome.Removed;
+    }
+
+    /// <inheritdoc />
+    public async Task<int> RemoveAsync(IReadOnlyList<InstalledMod> mods, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mods);
+        switch (mods.Count)
+        {
+            case 0:
+                return 0;
+            case 1:
+                return await RemoveAsync(mods[0], cancellationToken) ? 1 : 0;
+            default:
+                break;
+        }
+
+        if (await guard.EnsureAsync(Operation.Remove, cancellationToken) != GuardDecision.Proceed
+            || !await dialogs.ConfirmAsync("Remove mods", ManyQuestion(mods), RemoveButton, CancelButton))
+        {
+            return 0;
+        }
+
+        var removed = 0;
+        var notes = new List<string>();
+        var errors = new List<string>();
+        foreach (var mod in mods)
+        {
+            var outcome = await RemoveOneAsync(mod, cancellationToken);
+            if (outcome.Removed)
+            {
+                removed++;
+            }
+
+            notes.AddRange(outcome.Notes);
+            if (outcome.Error is { } error)
+            {
+                errors.Add($"{NameOf(mod)}: {error}");
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            var message = $"Removed {removed} of {mods.Count} mods. These couldn't be removed:{Paragraph}"
+                + string.Join(Environment.NewLine, errors);
+            if (notes.Count > 0)
+            {
+                message += Paragraph + string.Join(Paragraph, notes);
+            }
+
+            await dialogs.ShowErrorAsync("Can't remove every mod", message, ["Close"]);
+        }
+        else if (notes.Count > 0)
+        {
+            await dialogs.ShowMessageAsync("Mods removed", string.Join(Paragraph, notes));
+        }
+
+        return removed;
+    }
+
+    private static string NameOf(InstalledMod mod) => mod.State?.Title ?? mod.Folder;
+
+    private static string ManyQuestion(IReadOnlyList<InstalledMod> mods)
+    {
+        var question = new StringBuilder()
+            .Append("Remove these ").Append(mods.Count).Append(" mods?").AppendLine().AppendLine();
+        foreach (var mod in mods.Take(ListedNames))
+        {
+            question.Append("• ").Append(NameOf(mod)).AppendLine();
+        }
+
+        if (mods.Count > ListedNames)
+        {
+            question.Append("…and ").Append(mods.Count - ListedNames).Append(" more").AppendLine();
+        }
+
+        question.AppendLine().Append("Their folders go to the trash.");
+        var manual = mods.Count(mod => mod.Source is ManualModSource);
+        if (manual > 0)
+        {
+            question.Append(' ').Append(manual == 1
+                ? "QMM didn't install one of them, so it can't download it again."
+                : $"QMM didn't install {manual} of them, so it can't download them again.");
+        }
+
+        return question.ToString();
+    }
+
+    private async Task<RemovalOutcome> RemoveOneAsync(InstalledMod mod, CancellationToken cancellationToken)
+    {
+        using (tracker.Begin($"Removing {NameOf(mod)}"))
         {
             try
             {
@@ -71,19 +178,16 @@ public sealed class ModRemovalWorkflow(
                     notes.Insert(0, $"The system trash didn't work, so the folder was moved to {result.Trash.FallbackPath}.");
                 }
 
-                if (notes.Count > 0)
-                {
-                    await dialogs.ShowMessageAsync("Mod removed", string.Join(Environment.NewLine + Environment.NewLine, notes));
-                }
-
-                return true;
+                return new RemovalOutcome(true, notes, null);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or TrashFailedException)
             {
                 logger.LogError(exception, "Couldn't remove {ModFolder}", mod.Folder);
-                await dialogs.ShowErrorAsync("Can't remove mod", exception.Message, ["Close"]);
-                return false;
+                return new RemovalOutcome(false, [], exception.Message);
             }
         }
     }
+
+    // Used only by this class: what removing one folder gave.
+    private sealed record RemovalOutcome(bool Removed, IReadOnlyList<string> Notes, string? Error);
 }

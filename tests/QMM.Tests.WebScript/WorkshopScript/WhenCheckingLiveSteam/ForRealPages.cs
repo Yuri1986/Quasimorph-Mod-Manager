@@ -25,6 +25,11 @@ public class ForRealPages : IAsyncDisposable
           .filter(tile => tile.querySelector('[data-qmm-tile="' + tile.getAttribute('data-qmm-tile') + '"]')).length
         """;
 
+    // React's minified hydration errors (#418 "server HTML didn't match", #423 "recovered by rendering on the client",
+    // and their siblings): a node the script added before React hydrated. React then leaves the page's own buttons
+    // without click handlers, as with the cookie banner's "Accept all".
+    private static readonly string[] HydrationErrorMarks = ["#418", "#419", "#420", "#421", "#422", "#423", "#425", "hydrat"];
+
     private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(20);
 
     private static readonly TimeSpan[] RateLimitWaits = [TimeSpan.Zero, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(90)];
@@ -32,21 +37,23 @@ public class ForRealPages : IAsyncDisposable
     private readonly WorkshopScriptPage _page = new("chromium");
 
     [Test]
-    public async Task TheBrowsePage_GetsOneBadgePerTile()
+    public async Task TheBrowsePage_GetsOneBadgePerTile_WithoutBreakingReact()
     {
         await _page.LoadAsync(WorkshopBrowserAddresses.BrowseAll.AbsoluteUri, fixture: null);
 
         await Assertions.Expect(_page.Page.Locator(".qmm-badge").First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
         await Assert.That(await _page.Page.EvaluateAsync<int>(NestedTilesScript)).IsEqualTo(0);
+        await Assert.That(_page.PageErrors.Where(error => HydrationErrorMarks.Any(mark => error.Contains(mark, StringComparison.OrdinalIgnoreCase)))).IsEmpty();
     }
 
     [Test]
-    public async Task TheHub_GetsOneBadgePerTile()
+    public async Task TheHub_GetsOneBadgePerTile_WithoutBreakingReact()
     {
         await _page.LoadAsync(WorkshopBrowserAddresses.Hub.AbsoluteUri, fixture: null);
 
         await Assertions.Expect(_page.Page.Locator(".qmm-badge").First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
         await Assert.That(await _page.Page.EvaluateAsync<int>(NestedTilesScript)).IsEqualTo(0);
+        await Assert.That(_page.PageErrors.Where(error => HydrationErrorMarks.Any(mark => error.Contains(mark, StringComparison.OrdinalIgnoreCase)))).IsEmpty();
     }
 
     // Steam answers too many requests in a row with an error page ("You've made too many requests recently") in its

@@ -15,16 +15,6 @@ public class ForFileAndGameItems
     }
 
     [Test]
-    public async Task FileRunFirstRunWizard_OpensTheWizard()
-    {
-        var builder = new MainWindowViewModelBuilder();
-
-        builder.Build().FileMenu.RunFirstRunWizardCommand.Execute(null);
-
-        await Assert.That(builder.Wizard.OpenCount).IsEqualTo(1);
-    }
-
-    [Test]
     public async Task GameItems_RunTheGameActions()
     {
         var builder = new MainWindowViewModelBuilder();

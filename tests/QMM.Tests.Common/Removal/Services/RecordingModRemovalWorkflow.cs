@@ -27,4 +27,16 @@ public sealed class RecordingModRemovalWorkflow : IModRemovalWorkflow
         _requests.Add(mod);
         return Task.FromResult(Result);
     }
+
+    /// <inheritdoc />
+    public Task<int> RemoveAsync(IReadOnlyList<InstalledMod> mods, CancellationToken cancellationToken = default)
+    {
+        BatchRequests.Add([.. mods]);
+        return Task.FromResult(Result ? mods.Count : 0);
+    }
+
+    /// <summary>
+    /// The lists of mods asked to be removed together, oldest first.
+    /// </summary>
+    public List<IReadOnlyList<InstalledMod>> BatchRequests { get; } = [];
 }

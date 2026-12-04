@@ -15,7 +15,7 @@ public class ShouldShowTheFullMenu(HeadlessSession session)
     // The spec's "Application menu" table, in order.
     private static readonly string[] ExpectedItems =
     [
-        "Menu.File.Settings", "Menu.File.FirstRunWizard", "Menu.File.Exit",
+        "Menu.File.Settings", "Menu.File.Exit",
         "Menu.Mods.AddById", "Menu.Mods.AddFromArchive", "Menu.Mods.AddFolder", "Menu.Mods.OpenWorkshopBrowser",
         "Menu.Mods.DownloadQueue", "Menu.Mods.CheckForModUpdates", "Menu.Mods.UpdateAll", "Menu.Mods.SyncAllUnknown",
         "Menu.Mods.AutoSortLoadOrder", "Menu.Mods.CleanUpModList", "Menu.Mods.Refresh",
@@ -80,11 +80,11 @@ public class ShouldShowTheFullMenu(HeadlessSession session)
     {
         var stubs = (await ReadItems()).Where(i => i.IsStub).ToList();
 
-        // Built so far: Exit (F06); Settings, Run first-run wizard, the Game items, Open log folder, About (F08); Refresh
+        // Built so far: Exit (F06); Settings, the Game items, Open log folder, About (F08); Refresh
         // (F14); Auto-sort load order, Clean up mod list (F15); Add from archive, Add folder (F16); Add by ID/URL,
         // Download queue (F13); Open Workshop browser (F19); Check for mod updates, Update all, Sync all unknown (F18);
         // Check for QMM updates (F22).
-        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 20);
+        await Assert.That(stubs.Count).IsEqualTo(ExpectedItems.Length - 19);
         await Assert.That(stubs.Where(i => i.IsEnabled).Select(i => i.AutomationId)).IsEmpty();
         await Assert.That(stubs.Where(i => i.ToolTip != i.StubToolTip).Select(i => i.AutomationId)).IsEmpty();
     }
@@ -92,7 +92,6 @@ public class ShouldShowTheFullMenu(HeadlessSession session)
     [Test]
     [Arguments("Menu.File.Exit")]
     [Arguments("Menu.File.Settings")]
-    [Arguments("Menu.File.FirstRunWizard")]
     [Arguments("Menu.Game.LaunchGame")]
     [Arguments("Menu.Game.OpenModsFolder")]
     [Arguments("Menu.Game.OpenGameDataFolder")]

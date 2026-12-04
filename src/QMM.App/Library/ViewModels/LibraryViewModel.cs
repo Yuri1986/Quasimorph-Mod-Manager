@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -97,6 +98,9 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         AutoSortCommand = new AsyncRelayCommand(AutoSortAsync);
         CleanUpCommand = new AsyncRelayCommand(CleanUpAsync);
         CheckLoadFailuresCommand = new AsyncRelayCommand(CheckLoadFailuresAsync);
+        SyncSelectedCommand = new AsyncRelayCommand(SyncSelectedAsync, () => SelectedToSync().Count > 0);
+        RemoveSelectedCommand = new AsyncRelayCommand(RemoveSelectedAsync, () => SelectedMods.Count > 0);
+        SelectedMods.CollectionChanged += OnSelectionChanged;
         _updateStatuses.Changed += OnUpdateStatusesChanged;
         _refreshRequests.Requested += OnRefreshRequested;
     }
@@ -117,6 +121,32 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     /// </summary>
     [ObservableProperty]
     public partial ModRowViewModel? SelectedMod { get; set; }
+
+    /// <summary>
+    /// Every selected row (Ctrl+click and Shift+click select several), in the order they were selected. The selection
+    /// bar's Sync and Remove act on them.
+    /// </summary>
+    public ObservableCollection<ModRowViewModel> SelectedMods { get; } = [];
+
+    /// <summary>
+    /// Whether the selection bar shows: at least one row is selected.
+    /// </summary>
+    public bool HasSelection => SelectedMods.Count > 0;
+
+    /// <summary>
+    /// The selection bar's text: "3 mods selected".
+    /// </summary>
+    public string SelectionText => SelectedMods.Count == 1 ? "1 mod selected" : $"{SelectedMods.Count} mods selected";
+
+    /// <summary>
+    /// The selection bar's Sync label, with the number of selected mods that have an unknown baseline.
+    /// </summary>
+    public string SyncSelectedText => $"Sync ({SelectedToSync().Count})";
+
+    /// <summary>
+    /// The selection bar's Remove label, with the number of selected mods.
+    /// </summary>
+    public string RemoveSelectedText => $"Remove ({SelectedMods.Count})...";
 
     /// <summary>
     /// Whether a scan is running.
@@ -160,6 +190,18 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     /// operation).
     /// </summary>
     public IAsyncRelayCommand CheckLoadFailuresCommand { get; }
+
+    /// <summary>
+    /// The selection bar's Sync: reinstalls the selected mods that have an unknown baseline, together (the Sync unknown
+    /// operation). Selected mods with another status are left alone.
+    /// </summary>
+    public IAsyncRelayCommand SyncSelectedCommand { get; }
+
+    /// <summary>
+    /// The selection bar's Remove and the Delete key: removes every selected mod after one confirmation (the Remove
+    /// operation), then scans again.
+    /// </summary>
+    public IAsyncRelayCommand RemoveSelectedCommand { get; }
 
     /// <summary>
     /// The startup scan. Skipped silently when the Scan operation's settings are invalid, because the setup banner
@@ -256,6 +298,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     /// </summary>
     public void Dispose()
     {
+        SelectedMods.CollectionChanged -= OnSelectionChanged;
         _updateStatuses.Changed -= OnUpdateStatusesChanged;
         _refreshRequests.Requested -= OnRefreshRequested;
         ClearMods();
@@ -268,7 +311,43 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         {
             UpdateLoadState(row);
         }
+
+        // A row's status decides whether Sync applies to it.
+        RefreshSelectionState();
     });
+
+    private void RefreshSelectionState()
+    {
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(SyncSelectedText));
+        OnPropertyChanged(nameof(RemoveSelectedText));
+        SyncSelectedCommand.NotifyCanExecuteChanged();
+        RemoveSelectedCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnSelectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => RefreshSelectionState();
+
+    // In list order, so the confirmation and the sync see the mods as the library shows them.
+    private List<ModRowViewModel> SelectedInListOrder() => [.. Mods.Where(SelectedMods.Contains)];
+
+    private List<InstalledMod> SelectedToSync() =>
+        [.. SelectedInListOrder().Where(row => row.CanSync).Select(row => row.Mod)];
+
+    private Task SyncSelectedAsync()
+    {
+        var mods = SelectedToSync();
+        return mods.Count == 0 ? Task.CompletedTask : _updates.SyncAsync(mods);
+    }
+
+    private async Task RemoveSelectedAsync()
+    {
+        var mods = SelectedInListOrder().Select(row => row.Mod).ToList();
+        if (mods.Count > 0 && await _removal.RemoveAsync(mods) > 0)
+        {
+            await ScanAsync(CancellationToken.None);
+        }
+    }
 
     // An update or sync changed the mods folder; its operation already passed the guard.
     private void OnRefreshRequested(object? sender, EventArgs e) =>
@@ -592,6 +671,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     {
         _loadOrder = loadOrder;
         var selected = SelectedMod;
+        var selectedRows = SelectedMods.ToList();
         foreach (var row in Mods)
         {
             UpdateLoadState(row);
@@ -608,6 +688,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         }
 
         SelectedMod = selected;
+        foreach (var row in selectedRows.Where(row => !SelectedMods.Contains(row)))
+        {
+            SelectedMods.Add(row);
+        }
+
         ShowProblems(_problemDetector.Detect(_mods, loadOrder));
     }
 
@@ -699,6 +784,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     private void ClearMods()
     {
         SelectedMod = null;
+        SelectedMods.Clear();
         foreach (var row in Mods)
         {
             row.Dispose();

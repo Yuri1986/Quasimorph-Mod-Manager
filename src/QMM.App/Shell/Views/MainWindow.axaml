@@ -26,8 +26,6 @@
             <MenuItem Header="_File" AutomationProperties.AutomationId="Menu.File">
                 <MenuItem Header="_Settings..." AutomationProperties.AutomationId="Menu.File.Settings"
                           Command="{Binding FileMenu.OpenSettingsCommand}" />
-                <MenuItem Header="Run first-run _wizard..." AutomationProperties.AutomationId="Menu.File.FirstRunWizard"
-                          Command="{Binding FileMenu.RunFirstRunWizardCommand}" />
                 <Separator />
                 <MenuItem Header="E_xit" AutomationProperties.AutomationId="Menu.File.Exit"
                           Command="{Binding FileMenu.ExitCommand}" />
