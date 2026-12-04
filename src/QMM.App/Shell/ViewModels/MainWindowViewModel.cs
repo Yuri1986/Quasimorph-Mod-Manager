@@ -5,8 +5,8 @@ using QMM.App.Queue.ViewModels;
 namespace QMM.App.Shell.ViewModels;
 
 /// <summary>
-/// View model for the main window: the menus, the setup banner, the status bar, the log pane, the library, the
-/// download queue and the drop target for archives.
+/// View model for the main window: the top bar's menus, the setup banner, the status bar, the log drawer, the
+/// library with the details panel, the download strip and the drop target for archives.
 /// </summary>
 public sealed class MainWindowViewModel(
     FileMenuViewModel fileMenu,
@@ -26,22 +26,22 @@ public sealed class MainWindowViewModel(
     public string Title { get; } = Core.ProductInfo.DisplayName;
 
     /// <summary>
-    /// The File menu.
+    /// Settings and Exit.
     /// </summary>
     public FileMenuViewModel FileMenu { get; } = fileMenu;
 
     /// <summary>
-    /// The Mods menu.
+    /// The Add mod menu, Workshop, Updates and the mod commands of the More menu.
     /// </summary>
     public ModsMenuViewModel ModsMenu { get; } = modsMenu;
 
     /// <summary>
-    /// The Game menu.
+    /// Launch game and the folder commands of the More menu.
     /// </summary>
     public GameMenuViewModel GameMenu { get; } = gameMenu;
 
     /// <summary>
-    /// The Help menu.
+    /// The help commands of the More menu.
     /// </summary>
     public HelpMenuViewModel HelpMenu { get; } = helpMenu;
 

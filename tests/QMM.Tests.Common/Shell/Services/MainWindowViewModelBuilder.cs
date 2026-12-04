@@ -34,6 +34,7 @@ using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Setup.Services;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Threading.Services;
+using QMM.Tests.Common.Time.Services;
 using QMM.Tests.Common.Versioning.Services;
 using QMM.Tests.Common.WorkshopBrowser.Services;
 
@@ -81,6 +82,16 @@ public sealed class MainWindowViewModelBuilder
     public RecordingFolderOpener Folders { get; } = new();
 
     /// <summary>
+    /// The pages opened by the details panel's "Source page".
+    /// </summary>
+    public RecordingPageOpener Pages { get; } = new();
+
+    /// <summary>
+    /// The clock the library reads the session start from ("New" badges).
+    /// </summary>
+    public FakeClock Clock { get; } = new();
+
+    /// <summary>
     /// The log session whose folder Help → Open log folder opens.
     /// </summary>
     public FakeLogSession LogSession { get; } = new();
@@ -106,7 +117,7 @@ public sealed class MainWindowViewModelBuilder
     public FakeLibraryLoader LibraryLoader { get; } = new();
 
     /// <summary>
-    /// The game's <c>modprefs.json</c>, written by enable/disable, reorder, auto-sort and clean up. Empty lists until a
+    /// The game's <c>modprefs.json</c>, written by Save and clean up. Empty lists until a
     /// test sets it (or calls <see cref="UseLibrary" />).
     /// </summary>
     public FakeModPrefsStore ModPrefs { get; } = new();
@@ -223,6 +234,9 @@ public sealed class MainWindowViewModelBuilder
             new ModStatusResolver(UpdateStatuses, new ModVersionComparer()),
             new ModProblemDetector(),
             new LoadOrderService(ModPrefs, new LoadOrderEditor(), new LoadOrderSorter(), NullLogger<LoadOrderService>.Instance),
+            new LoadOrderStaging(),
+            new LoadOrderSorter(),
+            new StagedLoadOrder(new LoadOrderStaging()),
             PlayerLog,
             new ModDisplayFormatter(new ModSourceDetector()),
             new ThumbnailLoader(FileSystem, NullLogger<ThumbnailLoader>.Instance),
@@ -234,6 +248,10 @@ public sealed class MainWindowViewModelBuilder
             UpdateStatuses,
             RefreshRequests,
             modUpdates,
+            new ModPageLinks(),
+            Pages,
+            Folders,
+            Clock,
             Dispatcher,
             NullLogger<LibraryViewModel>.Instance);
 
@@ -253,7 +271,7 @@ public sealed class MainWindowViewModelBuilder
             new GameMenuViewModel(Markers, Game),
             new HelpMenuViewModel(LogSession, Folders, Dialogs, new FixedVersionProvider(), Shell, SelfUpdate),
             new SetupBannerViewModel(SettingsWindow),
-            new StatusBarViewModel(notes, modUpdates),
+            new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs),
             new LogPaneViewModel(LogFeed, Dispatcher),
             library,
             import,

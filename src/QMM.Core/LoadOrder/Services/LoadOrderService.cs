@@ -131,6 +131,23 @@ public sealed class LoadOrderService(
         return new CleanUpResult(result, removed);
     }
 
+    /// <inheritdoc />
+    public async Task<ModLoadOrder?> SaveAsync(ModLoadOrder loadOrder, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(loadOrder);
+
+        var result = await UpdateAsync(_ => loadOrder, cancellationToken);
+        if (result is not null && logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
+                "Saved the load order: {Order} (disabled: {Disabled})",
+                string.Join(", ", result.Order),
+                string.Join(", ", result.Disabled));
+        }
+
+        return result;
+    }
+
     private static int IndexOf(IReadOnlyList<string> order, string name)
     {
         for (var index = 0; index < order.Count; index++)

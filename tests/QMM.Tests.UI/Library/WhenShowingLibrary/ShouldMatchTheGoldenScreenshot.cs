@@ -28,6 +28,11 @@ public class ShouldMatchTheGoldenScreenshot(HeadlessSession session)
             var window = new MainWindow { DataContext = viewModel };
             window.Show();
             await viewModel.Library.RefreshCommand.ExecuteAsync(null);
+
+            // A selected duplicate fills the details panel with its warning; a staged change lights up Save.
+            viewModel.Library.Active.Select([viewModel.Library.Mods.Single(row => row.Folder == "3469678797 Mod Configuration Menu")]);
+            await viewModel.Library.Mods.Single(row => row.Folder == "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
+            viewModel.Library.Active.Select([viewModel.Library.Mods.Single(row => row.Folder == "3469678797 Mod Configuration Menu")]);
             Dispatcher.UIThread.RunJobs();
             using Bitmap frame = window.CaptureRenderedFrame()
                 ?? throw new InvalidOperationException("The headless window rendered no frame.");

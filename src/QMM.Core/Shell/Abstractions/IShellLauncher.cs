@@ -15,9 +15,11 @@ public interface IShellLauncher
     Task OpenFolderAsync(string path, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Opens the web page <paramref name="url" /> in the system browser.
+    /// Opens the web page <paramref name="url" /> in the system browser, or a Workshop item page in the Steam client
+    /// (<c>steam://url/CommunityFilePage/&lt;id&gt;</c>; other <c>steam://</c> links are refused).
     /// </summary>
-    /// <exception cref="ArgumentException"><paramref name="url" /> isn't an absolute http or https address.</exception>
+    /// <exception cref="ArgumentException"><paramref name="url" /> isn't an absolute http or https address or a Steam
+    /// Workshop item page.</exception>
     /// <exception cref="ShellLaunchException">The browser couldn't be started or reported an error.</exception>
     Task OpenUrlAsync(Uri url, CancellationToken cancellationToken);
 }

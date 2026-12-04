@@ -29,8 +29,7 @@ public class ShouldQueueTheItem
         game.WriteSettings(withSteamCmdStub: true);
         using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), game.AppDataFolder);
 
-        await qmm.ClickAsync("Menu.Mods");
-        await qmm.ClickAsync("Menu.Mods.OpenWorkshopBrowser");
+        await qmm.ClickAsync("TopBar.Workshop");
         await qmm.FindAsync("WorkshopBrowser");
         await Assert.That(qmm.TryFind("WorkshopBrowser.EngineMissing")?.Text).IsNull()
             .Because("windows-latest has the WebView2 Runtime");

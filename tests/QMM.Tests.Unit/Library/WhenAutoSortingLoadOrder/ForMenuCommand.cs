@@ -1,7 +1,5 @@
 using QMM.App.Dialogs.Models;
-using QMM.App.Operations.Models;
 using QMM.Core.Library.Models;
-using QMM.Core.Operations.Models;
 
 namespace QMM.Tests.Unit.Library.WhenAutoSortingLoadOrder;
 
@@ -11,21 +9,28 @@ namespace QMM.Tests.Unit.Library.WhenAutoSortingLoadOrder;
 public class ForMenuCommand : LibraryViewModelTestBase
 {
     [Test]
-    public async Task ModConfigMenu_MovesBeforeTheIngameMenu()
+    public async Task ModConfigMenu_MovesBeforeTheIngameMenu_AsAStagedChange()
     {
         var library = await RefreshedLibrary(Fixture.ObservedMcmOrder());
-        await Assert.That(library.Problems.Select(problem => problem.Problem.Kind)).Contains(ModProblemKind.LoadsBeforeDependency);
+        await Assert.That(Row(library, "blvcknwh1te_QM_MCM_IngameMenu").HasWarning).IsTrue();
 
         await library.AutoSortCommand.ExecuteAsync(null);
 
-        await Assert.That(Builder.Guard.Requests[^1]).IsEqualTo(Operation.Reorder);
-        await Assert.That(FileOrder()).IsEqualTo("DoubleBackpackSize,Crynano_ModConfigMenu,blvcknwh1te_QM_MCM_IngameMenu,ShowHunger");
-        await Assert.That(Folders(library))
+        await Assert.That(ActiveFolders(library))
             .IsEqualTo("3348894966 Double Backpack Size,3469678797 Mod Configuration Menu,blvcknwh1te_QM_MCM_IngameMenu,ShowHunger");
-        await Assert.That(library.Problems).IsEmpty();
+        await Assert.That(library.WarningCount).IsEqualTo(0);
+        await Assert.That(library.HasChanges).IsTrue();
+        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0).Because("Save writes it");
         await Assert.That(Builder.Dialogs.Shown).IsEmpty();
-        await Assert.That(Builder.LibraryLoader.LoadCount).IsEqualTo(2).Because("auto-sort works on a fresh scan");
+
+        await library.SaveCommand.ExecuteAsync(null);
+
+        await Assert.That(FileOrder()).IsEqualTo("DoubleBackpackSize,Crynano_ModConfigMenu,blvcknwh1te_QM_MCM_IngameMenu,ShowHunger");
+        await Assert.That(library.HasChanges).IsFalse();
     }
+
+    private static string ActiveFolders(QMM.App.Library.ViewModels.LibraryViewModel library) =>
+        string.Join(",", library.Active.Rows.Select(row => row.Folder));
 
     [Test]
     public async Task ASortedOrder_IsLeftAlone_AndSaysSo()
@@ -54,15 +59,16 @@ public class ForMenuCommand : LibraryViewModelTestBase
     }
 
     [Test]
-    public async Task ARefusedGuard_ChangesNothing()
+    public async Task Restore_UndoesIt()
     {
         var library = await RefreshedLibrary(Fixture.ObservedMcmOrder());
-        Builder.Guard.Decision = GuardDecision.Refused;
-
         await library.AutoSortCommand.ExecuteAsync(null);
 
-        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
-        await Assert.That(Builder.LibraryLoader.LoadCount).IsEqualTo(1);
+        library.RestoreCommand.Execute(null);
+
+        await Assert.That(ActiveFolders(library))
+            .IsEqualTo("3348894966 Double Backpack Size,blvcknwh1te_QM_MCM_IngameMenu,3469678797 Mod Configuration Menu,ShowHunger");
+        await Assert.That(library.HasChanges).IsFalse();
     }
 
     [Test]

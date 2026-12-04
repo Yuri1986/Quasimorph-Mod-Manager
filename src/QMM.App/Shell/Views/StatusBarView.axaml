@@ -1,27 +1,91 @@
+<!-- The status bar: notes and the current update step, the Log button, and Refresh, Restore, Save and Launch game. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Shell.ViewModels"
+             xmlns:theme="using:QMM.App.Theme.Views"
              x:Class="QMM.App.Shell.Views.StatusBarView"
              x:DataType="vm:StatusBarViewModel"
              AutomationProperties.AutomationId="StatusBar">
-    <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0"
-            Padding="8,3" MinHeight="24">
+    <UserControl.Styles>
+        <Style Selector="Button.status">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <!-- Save is grey "Saved" until something changes, then a filled accent "Save (n)". -->
+        <Style Selector="Button.save:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <Border Background="{DynamicResource Qmm.PanelBrush}" BorderBrush="{DynamicResource Qmm.BorderBrush}"
+            BorderThickness="0,1,0,0" Padding="16,8" MinHeight="48">
         <DockPanel>
-        <TextBlock DockPanel.Dock="Right" Text="{Binding ModUpdates.Progress}" FontSize="12"
-                   VerticalAlignment="Center" IsVisible="{Binding ModUpdates.HasProgress}"
-                   AutomationProperties.AutomationId="StatusBar.ModUpdatesProgress" />
-        <ItemsControl ItemsSource="{Binding Notes}" AutomationProperties.AutomationId="StatusBar.Notes">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="16" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                    <TextBlock Text="{Binding}" FontSize="12" VerticalAlignment="Center" />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Classes="ghost status" Command="{Binding Library.RefreshCommand}"
+                        ToolTip.Tip="Scan the mods folder again (changes stay staged)"
+                        AutomationProperties.AutomationId="StatusBar.Refresh">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.Refresh}" Width="15" Height="15"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost status" Command="{Binding Library.RestoreCommand}"
+                        ToolTip.Tip="Drop the unsaved changes to the Active list"
+                        AutomationProperties.AutomationId="StatusBar.Restore">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.Undo}" Width="15" Height="15"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        <TextBlock Text="Restore" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="status save" Classes.accent="{Binding Library.HasChanges}"
+                        Command="{Binding Library.SaveCommand}"
+                        ToolTip.Tip="Write the Active list to the game's modprefs.json"
+                        AutomationProperties.AutomationId="StatusBar.Save">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.Save}" Width="15" Height="15" />
+                        <TextBlock Text="{Binding Library.SaveText}" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="StatusBar.Save.Text" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="accent status" Command="{Binding LaunchGameCommand}"
+                        ToolTip.Tip="{Binding ModUpdates.Progress, FallbackValue={x:Null}, TargetNullValue='Start Quasimorph'}"
+                        AutomationProperties.AutomationId="StatusBar.LaunchGame">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.Play}" Width="15" Height="15" />
+                        <TextBlock Text="Launch game" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <Button Classes="ghost status" Command="{Binding ToggleLogCommand}" Classes.raised="{Binding IsLogOpen}"
+                        ToolTip.Tip="Show or hide the log" AutomationProperties.AutomationId="StatusBar.Log">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.Log}" Width="14" Height="14"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        <TextBlock Text="Log" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Text="{Binding ModUpdates.Progress}" FontSize="12" VerticalAlignment="Center"
+                           IsVisible="{Binding ModUpdates.HasProgress}"
+                           AutomationProperties.AutomationId="StatusBar.ModUpdatesProgress" />
+                <ItemsControl ItemsSource="{Binding Notes}" VerticalAlignment="Center"
+                              AutomationProperties.AutomationId="StatusBar.Notes">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="16" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Text="{Binding}" FontSize="12" Classes="muted" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </DockPanel>
     </Border>
 </UserControl>

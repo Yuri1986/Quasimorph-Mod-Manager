@@ -19,8 +19,8 @@ public class ShouldTrashTheFolder
     private const string Folder = "E2E Remove Me";
     private const string UniqueModName = "QMM_E2E_RemoveMe";
 
-    // Past the 32-pixel thumbnail column, inside the title: selects the row without touching its check box.
-    private const int TitleOffset = 60;
+    // Past the drag handle, position and source icon, inside the title.
+    private const int TitleOffset = 90;
 
     [Test]
     [Explicit]

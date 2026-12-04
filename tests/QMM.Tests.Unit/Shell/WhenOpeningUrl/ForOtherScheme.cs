@@ -5,6 +5,8 @@ public class ForOtherScheme : ShellLauncherTestBase
     [Test]
     [Arguments("file:///etc/passwd")]
     [Arguments("steam://run/2059170")]
+    [Arguments("steam://url/CommunityFilePage/123/../../run/2059170")]
+    [Arguments("steam://install/2059170")]
     [Arguments("javascript:alert(1)")]
     public async Task ThrowsArgument_WithoutRunningAnything(string address)
     {

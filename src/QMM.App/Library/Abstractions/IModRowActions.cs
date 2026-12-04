@@ -3,38 +3,37 @@ using QMM.App.Library.ViewModels;
 namespace QMM.App.Library.Abstractions;
 
 /// <summary>
-/// What a library row's own commands do: the library view model runs them through the operation guard and writes
-/// <c>modprefs.json</c>, or hands updates to the mod update commands.
+/// What a library row's commands do; the library view model implements it.
 /// </summary>
 public interface IModRowActions
 {
     /// <summary>
-    /// Enables a disabled mod, or disables an enabled one.
+    /// Double-click: moves the row to the other list (staged).
     /// </summary>
-    Task ToggleEnabledAsync(ModRowViewModel row);
+    Task ToggleActiveAsync(ModRowViewModel row);
 
     /// <summary>
-    /// Updates an outdated mod (the Update operation).
+    /// Downloads and installs the newer version of the row's mod.
     /// </summary>
     Task UpdateAsync(ModRowViewModel row);
 
     /// <summary>
-    /// Reinstalls a mod with an unknown baseline, so it gets one (the Sync unknown operation).
+    /// Reinstalls the row's Workshop mod so QMM knows which version is installed.
     /// </summary>
     Task SyncAsync(ModRowViewModel row);
 
     /// <summary>
-    /// Moves the mod one place earlier in the load order.
+    /// Moves the active row one place up in the load order (staged).
     /// </summary>
     Task MoveUpAsync(ModRowViewModel row);
 
     /// <summary>
-    /// Moves the mod one place later in the load order.
+    /// Moves the active row one place down in the load order (staged).
     /// </summary>
     Task MoveDownAsync(ModRowViewModel row);
 
     /// <summary>
-    /// Removes the mod (guarded and confirmed), then scans again.
+    /// Removes the row's mod after a confirmation.
     /// </summary>
     Task RemoveAsync(ModRowViewModel row);
 }

@@ -1,17 +1,14 @@
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
+using Avalonia.Headless;
+using Avalonia.Input;
 
-using QMM.App.Shell.Views;
 using QMM.Tests.Common.Headless.Services;
-using QMM.Tests.Common.Library.Services;
-using QMM.Tests.Common.Shell.Services;
 
 namespace QMM.Tests.UI.Library.WhenShowingLibrary;
 
 /// <summary>
-/// Spec acceptance test 6: the duplicate <c>Crynano_ModConfigMenu</c> shows in the Problems panel with "keep one".
+/// Spec acceptance test 6: both copies of the duplicate <c>Crynano_ModConfigMenu</c> carry a warning, and the details
+/// panel offers "Keep this copy".
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
 public class ShouldOfferKeepOneForDuplicates(HeadlessSession session)
@@ -19,39 +16,29 @@ public class ShouldOfferKeepOneForDuplicates(HeadlessSession session)
     [Test]
     public async Task AndRemoveTheOtherFolderWhenOneIsKept()
     {
-        var (header, problemText, buttons, removed) = await session.Dispatch(async () =>
+        var (footer, warning, keepVisible, removed) = await session.Dispatch(async () =>
         {
-            var builder = new MainWindowViewModelBuilder();
-            builder.LibraryLoader.Snapshot = new LibraryFixture().ExistingInstall();
-            var viewModel = builder.Build();
-            var window = new MainWindow { DataContext = viewModel };
-            window.Show();
-            await viewModel.Library.RefreshCommand.ExecuteAsync(null);
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
-
-            var controls = window.GetVisualDescendants().OfType<Control>().ToList();
-            T Find<T>(string id)
-                where T : Control =>
-                controls.OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == id);
-            var keepButtons = controls.OfType<Button>()
-                .Where(b => AutomationProperties.GetAutomationId(b)?.StartsWith("Library.Problem.Keep.", StringComparison.Ordinal) == true)
-                .Select(b => AutomationProperties.GetAutomationId(b)!)
-                .ToList();
-            var headerText = Find<TextBlock>("Library.Problems.Header").Text;
-            var text = Find<TextBlock>("Library.Problem.Text").Text;
-
-            var keepWorkshopCopy = Find<Button>("Library.Problem.Keep.3469678797 Mod Configuration Menu");
-            keepWorkshopCopy.Command!.Execute(keepWorkshopCopy.CommandParameter);
-            Dispatcher.UIThread.RunJobs();
-            window.Close();
-            return (headerText, text, keepButtons, builder.Removal.Requests.Count(mod => mod.Folder == "MCM"));
+            var library = await LibraryWindow.ShowAsync();
+            var footerText = library.Find<TextBlock>("Library.Warnings.Text").Text;
+            var centre = library.CentreOf(library.Find<ListBoxItem>("Library.Mod.3469678797 Mod Configuration Menu"));
+            library.Window.MouseDown(centre, MouseButton.Left);
+            library.Window.MouseUp(centre, MouseButton.Left);
+            LibraryWindow.Settle(library.Window);
+            var warningText = library.Find<TextBlock>("Details.Warning.Text").Text;
+            var keep = library.Find<Button>("Details.KeepThisCopy");
+            var visible = keep.IsEffectivelyVisible;
+            var keepCentre = library.CentreOf(keep);
+            library.Window.MouseDown(keepCentre, MouseButton.Left);
+            library.Window.MouseUp(keepCentre, MouseButton.Left);
+            LibraryWindow.Settle(library.Window);
+            var result = (footerText, warningText, visible, string.Join(",", library.Builder.Removal.Requests.Select(mod => mod.Folder)));
+            library.Window.Close();
+            return result;
         });
 
-        await Assert.That(header).IsEqualTo("Problems (1)");
-        await Assert.That(problemText!).Contains("Crynano_ModConfigMenu");
-        await Assert.That(buttons)
-            .IsEquivalentTo(["Library.Problem.Keep.3469678797 Mod Configuration Menu", "Library.Problem.Keep.MCM"]);
-        await Assert.That(removed).IsEqualTo(1);
+        await Assert.That(footer).IsEqualTo("2 warnings");
+        await Assert.That(warning!).Contains("Crynano_ModConfigMenu");
+        await Assert.That(keepVisible).IsTrue();
+        await Assert.That(removed).IsEqualTo("MCM");
     }
 }

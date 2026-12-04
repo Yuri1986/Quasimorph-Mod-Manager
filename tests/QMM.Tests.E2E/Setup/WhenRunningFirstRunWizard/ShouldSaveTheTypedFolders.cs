@@ -40,8 +40,7 @@ public class ShouldSaveTheTypedFolders
         await Assert.That(saved["gameDataFolder"]?.GetValue<string>()).IsEqualTo(game.GameDataFolder);
         await Assert.That(saved["steamCmdFolder"]?.GetValue<string>()).IsEqualTo(game.SteamCmdStubFolder);
 
-        await qmm.ClickAsync("Menu.Mods");
-        await qmm.ClickAsync("Menu.Mods.Refresh");
+        await qmm.ClickAsync("StatusBar.Refresh");
         await qmm.FindAsync("Library.Mod.E2E Sample");
         await Assert.That(qmm.TryFind("SetupBanner.Text")).IsNull().Because("every required setting is valid now");
     }
