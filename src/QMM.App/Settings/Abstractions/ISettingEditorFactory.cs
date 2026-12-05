@@ -14,7 +14,7 @@ public interface ISettingEditorFactory
     IReadOnlyList<SettingEditorViewModel> CreateAll();
 
     /// <summary>
-    /// The wizard's editors: Game folder, Mods folder, Game data folder and SteamCMD folder.
+    /// The wizard's editors: Game folder, Mods folder, Game data folder, SteamCMD folder, Accent colour and Theme.
     /// </summary>
     IReadOnlyList<SettingEditorViewModel> CreateWizardEditors();
 }

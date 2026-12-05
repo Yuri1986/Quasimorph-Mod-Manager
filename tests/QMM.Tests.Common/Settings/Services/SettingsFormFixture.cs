@@ -33,6 +33,7 @@ using QMM.Tests.Common.Host.Services;
 using QMM.Tests.Common.Shell.Services;
 using QMM.Tests.Common.SteamCmd.Services;
 using QMM.Tests.Common.Storage.Services;
+using QMM.Tests.Common.Theme.Services;
 using QMM.Tests.Common.Threading.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -184,6 +185,11 @@ public sealed class SettingsFormFixture : IDisposable
     public RecordingFolderOpener Folders { get; } = new();
 
     /// <summary>
+    /// Records the wizard's look previews.
+    /// </summary>
+    public RecordingAppearanceSync Appearance { get; } = new();
+
+    /// <summary>
     /// The GitHub token storage behind the Settings window's token row.
     /// </summary>
     public FakeGitHubTokenStore GitHubToken { get; } = new();
@@ -209,6 +215,7 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddSingleton<IDialogService>(Dialogs);
         services.AddSingleton<IGameActions>(Game);
         services.AddSingleton<IFolderOpener>(Folders);
+        services.AddSingleton<IAppearanceSync>(Appearance);
         services.AddTransient<IAccentPalette, AccentPalette>();
         services.AddTransient<ISettingEditorFactory, SettingEditorFactory>();
         services.AddTransient<SettingsFormServices>();

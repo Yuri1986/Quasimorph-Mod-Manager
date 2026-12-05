@@ -72,21 +72,8 @@ public sealed class SettingEditorFactory(
             s => s.WorkshopStartPage ?? string.Empty,
             (s, text) => s.WorkshopStartPage = NullIfEmpty(text),
             (f, text) => f with { WorkshopStartPage = NullIfEmpty(text) }),
-        Choice(
-            SettingKey.Accent,
-            [.. Enum.GetValues<AccentSetting>().Select(accent =>
-                new ChoiceOption(accent.ToString(), accent.ToString(), accents.Get(accent).Dark.Fill))],
-            s => s.Accent.ToString(),
-            (s, value) => s.Accent = Enum.Parse<AccentSetting>(value),
-            (f, value) => f with { Accent = Enum.Parse<AccentSetting>(value) },
-            ChoicePresentation.Swatches),
-        Choice(
-            SettingKey.Theme,
-            [.. Enum.GetNames<ThemeSetting>().Select(name => new ChoiceOption(name, name))],
-            s => s.Theme.ToString(),
-            (s, value) => s.Theme = Enum.Parse<ThemeSetting>(value),
-            (f, value) => f with { Theme = Enum.Parse<ThemeSetting>(value) },
-            ChoicePresentation.Segmented),
+        Accent(),
+        Theme(),
         Folder(
             SettingKey.LogFolder,
             s => s.LogFolder,
@@ -114,12 +101,29 @@ public sealed class SettingEditorFactory(
 
     /// <inheritdoc />
     public IReadOnlyList<SettingEditorViewModel> CreateWizardEditors() =>
-        [GameFolder(), ModsFolder(), GameDataFolder(), SteamCmdFolder()];
+        [GameFolder(), ModsFolder(), GameDataFolder(), SteamCmdFolder(), Accent(), Theme()];
 
     private static string? NullIfEmpty(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     private static string[] SplitNames(string text) =>
         [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+    private ChoiceSettingViewModel Accent() => Choice(
+        SettingKey.Accent,
+        [.. Enum.GetValues<AccentSetting>().Select(accent =>
+            new ChoiceOption(accent.ToString(), accent.ToString(), accents.Get(accent).Dark.Fill))],
+        s => s.Accent.ToString(),
+        (s, value) => s.Accent = Enum.Parse<AccentSetting>(value),
+        (f, value) => f with { Accent = Enum.Parse<AccentSetting>(value) },
+        ChoicePresentation.Swatches);
+
+    private ChoiceSettingViewModel Theme() => Choice(
+        SettingKey.Theme,
+        [.. Enum.GetNames<ThemeSetting>().Select(name => new ChoiceOption(name, name))],
+        s => s.Theme.ToString(),
+        (s, value) => s.Theme = Enum.Parse<ThemeSetting>(value),
+        (f, value) => f with { Theme = Enum.Parse<ThemeSetting>(value) },
+        ChoicePresentation.Segmented);
 
     private FolderSettingViewModel GameFolder() => Folder(
         SettingKey.GameFolder,

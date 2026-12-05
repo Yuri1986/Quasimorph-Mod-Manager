@@ -1,29 +1,221 @@
+<!-- The first-run wizard: the step list on the left (number, ✓ once done, ! when passed with something missing), the
+     step on the right, and Skip for now, Back and Next (Finish on the last step) at the bottom. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Setup.ViewModels"
              xmlns:settings="using:QMM.App.Settings.Views"
              xmlns:steamcmd="using:QMM.App.SteamCmd.Views"
+             xmlns:theme="using:QMM.App.Theme.Views"
              x:Class="QMM.App.Setup.Views.FirstRunWizardView"
              x:DataType="vm:FirstRunWizardViewModel"
+             Width="880" Height="640"
              AutomationProperties.AutomationId="FirstRunWizard">
-    <DockPanel Width="600" Margin="16">
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
-                    Margin="0,12,0,0">
-            <Button Content="Finish" MinWidth="80" IsDefault="True" HorizontalContentAlignment="Center"
-                    Command="{Binding FinishCommand}" AutomationProperties.AutomationId="Wizard.Finish" />
-            <Button Content="Skip for now" MinWidth="80" IsCancel="True" HorizontalContentAlignment="Center"
-                    Command="{Binding SkipCommand}" AutomationProperties.AutomationId="Wizard.Skip" />
-        </StackPanel>
-        <StackPanel Spacing="8">
-            <TextBlock TextWrapping="Wrap"
-                       Text="QMM looked for Quasimorph. Check each folder, pick or browse where needed, then click Finish. Skip for now keeps what is valid; you can change everything later in File → Settings." />
-            <settings:FolderSettingView DataContext="{Binding GameFolder}" />
-            <settings:FolderSettingView DataContext="{Binding ModsFolder}" />
-            <settings:FolderSettingView DataContext="{Binding GameDataFolder}" />
-            <TextBlock TextWrapping="Wrap" Opacity="0.8" AutomationProperties.AutomationId="Wizard.SteamCmdNote"
-                       Text="SteamCMD downloads Workshop mods. QMM uses its own copy: click Download SteamCMD to install it into the folder below (anonymous, no Steam account needed)." />
-            <settings:FolderSettingView DataContext="{Binding SteamCmdFolder}" />
-            <steamcmd:SteamCmdDownloadView DataContext="{Binding SteamCmdDownload}" />
-        </StackPanel>
+    <UserControl.Styles>
+        <StyleInclude Source="avares://QMM/Settings/Views/SettingEditorStyles.axaml" />
+        <Style Selector="Button.footer">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.stepDot">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+        </Style>
+        <Style Selector="Border.stepDot.current">
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.TextBrush}" />
+        </Style>
+        <Style Selector="Border.stepDot.done">
+            <Setter Property="Background" Value="{DynamicResource Qmm.AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.AccentBrush}" />
+        </Style>
+        <Style Selector="Border.stepDot.problem">
+            <Setter Property="Background" Value="{DynamicResource Qmm.WarnBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.WarnBrush}" />
+        </Style>
+        <Style Selector="Border.stepDot.done TextBlock, Border.stepDot.problem TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.OnAccentBrush}" />
+        </Style>
+        <Style Selector="Border.stepRow.current">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+        </Style>
+        <Style Selector="Border.stepRow.current TextBlock.stepLabel">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel Background="{DynamicResource Qmm.BgBrush}">
+        <Border DockPanel.Dock="Bottom" Height="56" Padding="16,0" Background="{DynamicResource Qmm.PanelBrush}"
+                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,1,0,0">
+            <DockPanel VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="raised footer" Content="Back" Command="{Binding BackCommand}"
+                            AutomationProperties.AutomationId="Wizard.Back" />
+                    <Button Classes="accent footer" Content="{Binding NextText}" FontWeight="Bold"
+                            Command="{Binding NextCommand}" IsVisible="{Binding !IsReadyStep}"
+                            AutomationProperties.AutomationId="Wizard.Next" />
+                    <Button Classes="accent footer" Content="Finish" FontWeight="Bold" IsDefault="True"
+                            Command="{Binding FinishCommand}" IsVisible="{Binding IsReadyStep}"
+                            AutomationProperties.AutomationId="Wizard.Finish" />
+                </StackPanel>
+                <Button Classes="ghost footer" Content="Skip for now" IsCancel="True" HorizontalAlignment="Left"
+                        Command="{Binding SkipCommand}" ToolTip.Tip="Saves what is valid and opens QMM"
+                        AutomationProperties.AutomationId="Wizard.Skip" />
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Left" Width="220" Padding="14,16" Background="{DynamicResource Qmm.PanelBrush}"
+                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="4,0,0,18">
+                    <theme:LogoMark />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="QMM" FontWeight="Bold" />
+                        <TextBlock Text="Setup" Classes="hint" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Classes="hint" Margin="4,0"
+                           Text="You can change everything later in Settings, and run this setup again from there." />
+                <ItemsControl ItemsSource="{Binding Steps}" AutomationProperties.AutomationId="Wizard.Steps">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WizardStepViewModel">
+                            <Border Classes="stepRow" Classes.current="{Binding IsCurrent}" Height="36" Padding="8,0"
+                                    CornerRadius="6" AutomationProperties.AutomationId="{Binding AutomationId}">
+                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <Border Classes="stepDot" Classes.current="{Binding IsCurrent}"
+                                            Classes.done="{Binding IsDone}" Classes.problem="{Binding HasProblem}">
+                                        <TextBlock Text="{Binding Mark}" FontSize="11" FontWeight="Bold"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Classes="stepLabel" Text="{Binding Label}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+        <ScrollViewer AutomationProperties.AutomationId="Wizard.Scroll">
+            <Panel Margin="32,26">
+                <!-- 1. Welcome -->
+                <StackPanel Spacing="16" IsVisible="{Binding IsWelcomeStep}"
+                            AutomationProperties.AutomationId="Wizard.Welcome">
+                    <TextBlock Classes="heading" Text="Welcome to QMM" />
+                    <TextBlock TextWrapping="Wrap"
+                               Text="QMM installs and updates Quasimorph mods from the Steam Workshop, GitHub and archives, for copies of the game that don’t come from Steam. Setup takes about a minute: QMM looks for your game, then downloads SteamCMD, the tool it uses to fetch Workshop mods." />
+                    <StackPanel Spacing="10">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="1. Find the game" FontWeight="SemiBold" />
+                            <TextBlock Classes="hint" Text="Game folder, mods folder and the folder with modprefs.json." />
+                        </StackPanel>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="2. Get SteamCMD" FontWeight="SemiBold" />
+                            <TextBlock Classes="hint" Text="Downloaded from Valve. No Steam account needed." />
+                        </StackPanel>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="3. Pick a look" FontWeight="SemiBold" />
+                            <TextBlock Classes="hint" Text="Theme and accent colour." />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 2. Find your game -->
+                <StackPanel Spacing="18" IsVisible="{Binding IsGameStep}"
+                            AutomationProperties.AutomationId="Wizard.Game">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="heading" Text="Find your game" />
+                        <TextBlock Classes="hint"
+                                   Text="QMM searched the usual GOG, Heroic, Lutris and Wine places. Check what it found." />
+                    </StackPanel>
+                    <settings:FolderSettingView DataContext="{Binding GameFolder}" />
+                    <StackPanel Spacing="4">
+                        <settings:FolderSettingView DataContext="{Binding ModsFolder}" />
+                        <TextBlock Classes="hint" Text="Leave it empty to use the mods folder inside the game folder." />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <settings:FolderSettingView DataContext="{Binding GameDataFolder}" />
+                        <TextBlock Classes="hint"
+                                   Text="Where the game keeps its mod list and log. Saves are here too; QMM never touches them." />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 3. Get SteamCMD -->
+                <StackPanel Spacing="18" IsVisible="{Binding IsSteamCmdStep}"
+                            AutomationProperties.AutomationId="Wizard.SteamCmd">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="heading" Text="Get SteamCMD" />
+                        <TextBlock Classes="hint" AutomationProperties.AutomationId="Wizard.SteamCmdNote"
+                                   Text="SteamCMD is Valve’s command-line tool. QMM uses it to download Workshop mods anonymously, without a Steam account. It is downloaded from Valve now, not shipped with QMM." />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="✓" Classes="status ok" IsVisible="{Binding IsSteamCmdReady}" />
+                        <TextBlock Text="{Binding SteamCmdTitle}" FontWeight="SemiBold"
+                                   AutomationProperties.AutomationId="Wizard.SteamCmdTitle" />
+                    </StackPanel>
+                    <steamcmd:SteamCmdDownloadView DataContext="{Binding SteamCmdDownload}" />
+                    <settings:FolderSettingView DataContext="{Binding SteamCmdFolder}" />
+                    <TextBlock Classes="hint"
+                               Text="You can skip this and download SteamCMD later from Settings; Workshop mods need it. On Linux, SteamCMD needs 32-bit libraries (lib32gcc-s1 on Debian and Ubuntu); QMM says so if they’re missing." />
+                </StackPanel>
+
+                <!-- 4. Pick a look -->
+                <StackPanel Spacing="18" IsVisible="{Binding IsLookStep}"
+                            AutomationProperties.AutomationId="Wizard.Look">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="heading" Text="Pick a look" />
+                        <TextBlock Classes="hint" Text="Changes show here at once." />
+                    </StackPanel>
+                    <settings:ChoiceSettingView DataContext="{Binding Theme}" />
+                    <settings:ChoiceSettingView DataContext="{Binding Accent}" />
+                </StackPanel>
+
+                <!-- 5. Ready -->
+                <StackPanel Spacing="16" IsVisible="{Binding IsReadyStep}"
+                            AutomationProperties.AutomationId="Wizard.Ready">
+                    <TextBlock Classes="heading" Text="{Binding ReadyTitle}"
+                               AutomationProperties.AutomationId="Wizard.ReadyTitle" />
+                    <Border CornerRadius="8" BorderThickness="1" Background="{DynamicResource Qmm.PanelBrush}"
+                            BorderBrush="{DynamicResource Qmm.BorderBrush}">
+                        <ItemsControl ItemsSource="{Binding Summary}" AutomationProperties.AutomationId="Wizard.Summary">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WizardSummaryRowViewModel">
+                                    <Grid ColumnDefinitions="24,150,*,Auto" MinHeight="40" Margin="12,0"
+                                          AutomationProperties.AutomationId="{Binding AutomationId}">
+                                        <TextBlock Grid.Column="0" Classes="status" Classes.ok="{Binding IsOk}"
+                                                   Classes.warning="{Binding IsWarning}"
+                                                   Classes.invalid="{Binding IsInvalid}" Text="{Binding Symbol}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Value}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" Classes="muted" />
+                                        <Button Grid.Column="3" Classes="ghost" Content="Fix" Height="28" Padding="10,0"
+                                                VerticalContentAlignment="Center" Command="{Binding FixCommand}"
+                                                IsVisible="{Binding CanFix}"
+                                                AutomationProperties.AutomationId="{Binding AutomationId, StringFormat={}{0}.Fix}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <TextBlock Text="{Binding ReadyText}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="Wizard.ReadyText" />
+                </StackPanel>
+            </Panel>
+        </ScrollViewer>
     </DockPanel>
 </UserControl>
