@@ -38,3 +38,5 @@ standard runners.
 - The library stayed empty after the wizard's Finish until Refresh (fixed in PR 1).
 - The setup banner stayed after Settings' "Create folder" fixed the mods folder, because no setting changed; it now
   re-checks when the Settings window closes (fixed in PR 2).
+- Windows' file dialog opens a `.7z` like a folder (Explorer reads 7-Zip archives), so on Windows QMM's "unpack it
+  first" refusal is only reachable by dropping the file; the `.7z` case runs on Linux only.
