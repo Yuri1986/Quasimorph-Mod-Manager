@@ -39,7 +39,7 @@ public sealed class WorkshopItemsInstaller(
         }
 
         progress?.Report($"Downloading {requests.Count} Workshop items with SteamCMD");
-        var download = await steamCmd.DownloadAsync(requests.Select(request => request.Id), cancellationToken);
+        var download = await steamCmd.DownloadAsync(requests.Select(request => request.Id), progress, cancellationToken);
         var results = download.Items.ToDictionary(item => item.Id);
         foreach (var request in requests)
         {

@@ -30,6 +30,7 @@ public static class SteamCmdServiceCollectionExtensions
         services.AddTransient<ISteamCmdSelfUpdater, SteamCmdSelfUpdater>();
         services.AddTransient<ISteamCmdBootstrapper, SteamCmdBootstrapper>();
         services.AddTransient<ISteamCmdHealthChecker, SteamCmdHealthChecker>();
+        services.AddTransient<ISteamCmdDownloadFolderProbe, SteamCmdDownloadFolderProbe>();
         services.AddTransient<ISteamCmdClient, SteamCmdClient>();
         return services;
     }

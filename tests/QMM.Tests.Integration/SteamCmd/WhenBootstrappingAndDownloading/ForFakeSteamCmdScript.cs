@@ -105,7 +105,7 @@ public sealed class ForFakeSteamCmdScript : IDisposable
             .BootstrapAsync(SteamCmdFolder, null, CancellationToken.None);
 
         var result = await _services.GetRequiredService<ISteamCmdClient>()
-            .DownloadAsync([3348894966UL, 42UL], CancellationToken.None);
+            .DownloadAsync([3348894966UL, 42UL], null, CancellationToken.None);
 
         await Assert.That(result.Problem).IsNull();
         await Assert.That(result.Items.All(item => item.IsSuccess)).IsTrue();

@@ -16,4 +16,17 @@ public sealed record SteamCmdOptions
     /// How long downloading the SteamCMD archive may take.
     /// </summary>
     public TimeSpan ArchiveDownloadTimeout { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// The most Workshop items one SteamCMD run downloads. Larger downloads are split into runs of this size, which
+    /// keeps the command line far below Windows' 32,767-character limit (about 43 characters per item) and each
+    /// SteamCMD session short.
+    /// </summary>
+    public int MaxItemsPerRun { get; init; } = 30;
+
+    /// <summary>
+    /// How much older than the run's start a file in an item's download folder may look and still count as written by
+    /// that run (coarse file system timestamps).
+    /// </summary>
+    public TimeSpan DownloadFolderTimeTolerance { get; init; } = TimeSpan.FromSeconds(2);
 }

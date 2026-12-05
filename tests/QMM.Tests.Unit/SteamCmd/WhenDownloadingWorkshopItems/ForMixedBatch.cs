@@ -14,7 +14,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
         EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
         EnqueueRun(0);
 
-        await CreateClient().DownloadAsync([Downloaded, Failed, Downloaded, Silent], CancellationToken.None);
+        await CreateClient().DownloadAsync([Downloaded, Failed, Downloaded, Silent], null, CancellationToken.None);
 
         var request = Runner.Requests[0];
         await Assert.That(request.FileName).IsEqualTo(FileSystem.Path.Combine(Folder, "steamcmd.sh"));
@@ -35,7 +35,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
         EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
         EnqueueRun(0);
 
-        var result = await CreateClient().DownloadAsync([Downloaded, Failed, Silent], CancellationToken.None);
+        var result = await CreateClient().DownloadAsync([Downloaded, Failed, Silent], null, CancellationToken.None);
 
         await Assert.That(result.Problem).IsNull();
         await Assert.That(result.Items.Select(item => item.Id)).IsEquivalentTo([Downloaded, Failed, Silent]);
@@ -54,7 +54,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
         EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
         EnqueueRun(0, "Downloading item 1000000001 ...Success. Downloaded item 1000000001 to \"{folder}/x/1000000001\" (9 bytes)");
 
-        var result = await CreateClient().DownloadAsync([Downloaded, Failed, Silent], CancellationToken.None);
+        var result = await CreateClient().DownloadAsync([Downloaded, Failed, Silent], null, CancellationToken.None);
 
         await Assert.That(Runner.Requests.Count).IsEqualTo(2);
         await Assert.That(Runner.Requests[1].Arguments).IsEquivalentTo(
@@ -73,7 +73,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
     {
         EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
 
-        await CreateClient().DownloadAsync([Downloaded], CancellationToken.None);
+        await CreateClient().DownloadAsync([Downloaded], null, CancellationToken.None);
 
         await Assert.That(Runner.Requests.Count).IsEqualTo(1);
     }
@@ -83,7 +83,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
     {
         EnqueueRun(5, SteamCmdOutputSamples.MixedBatch);
 
-        var result = await CreateClient().DownloadAsync([Downloaded], CancellationToken.None);
+        var result = await CreateClient().DownloadAsync([Downloaded], null, CancellationToken.None);
 
         await Assert.That(result.Items.Single().IsSuccess).IsTrue();
     }
@@ -94,7 +94,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
         EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
         EnqueueRun(0);
 
-        var result = await CreateClient().DownloadAsync([Silent], CancellationToken.None);
+        var result = await CreateClient().DownloadAsync([Silent], null, CancellationToken.None);
 
         await Assert.That(result.Items.Single().Id).IsEqualTo(Silent);
         await Assert.That(result.Items.Single().IsSuccess).IsFalse();
@@ -103,7 +103,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
     [Test]
     public async Task NoIdsRunsNothing()
     {
-        var result = await CreateClient().DownloadAsync([], CancellationToken.None);
+        var result = await CreateClient().DownloadAsync([], null, CancellationToken.None);
 
         await Assert.That(result.Items).IsEmpty();
         await Assert.That(Runner.Requests).IsEmpty();

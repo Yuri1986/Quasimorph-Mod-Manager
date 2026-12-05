@@ -46,7 +46,7 @@ public class ForFailures : QueueRunnerTestBase
         var result = await Runner.RunAsync();
 
         await Assert.That(result.Failures.Single().Error).IsEqualTo("It is banned on the Workshop.");
-        await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>());
+        await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

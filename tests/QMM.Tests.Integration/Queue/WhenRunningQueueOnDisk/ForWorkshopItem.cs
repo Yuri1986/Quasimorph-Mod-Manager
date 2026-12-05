@@ -49,7 +49,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
             new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
                 [new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, 1, new WorkshopItemDetails(Id, "Double Backpack Size", Updated, 1, 2059170, null), 2059170)]));
         var steamCmdClient = Substitute.For<ISteamCmdClient>();
-        steamCmdClient.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>())
+        steamCmdClient.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(new SteamCmdDownloadResult([new SteamCmdItemResult(Id, download, null)], null));
         var runner = new DownloadQueueRunner(
             queue,
