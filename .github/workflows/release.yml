@@ -9,13 +9,24 @@ name: Release
 # 3. The release, created here and never by hand (docs/releasing.md); a tag with a "-" is a pre-release.
 # 4. Post-release verification (post-release.yml) of what users download. It is called from here because a release
 #    created with the workflow's token doesn't start other workflows.
+# Two ways to start it (docs/releasing.md):
+# - Actions -> Release -> Run workflow on main, with the version (for example 1.0.0-rc.2). Nothing is tagged until
+#   every check has passed: the release step then creates the tag v<version> on the commit that was tested. A tag
+#   created with the workflow's token doesn't start this workflow again.
+# - Pushing a tag v*.*.* from a local clone, as before.
 on:
   push:
     tags:
       - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without the v (1.0.0-rc.2 is a pre-release, 1.0.0 a stable release)"
+        required: true
+        type: string
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -27,17 +38,36 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - name: Version from the tag
+      - name: Version from the tag or the input
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::error::Run the release from main, not $GITHUB_REF_NAME"
+              exit 1
+            fi
+            version="${INPUT_VERSION#v}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
           if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
             echo "::error::'$version' is not a SemVer version"
             exit 1
           fi
+          tag="v$version"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] &&
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" > /dev/null 2>&1; then
+            echo "::error::The tag $tag already exists; tags are permanent, so pick the next version"
+            exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Version: $version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Version: $version, tag: $tag, commit: $GITHUB_SHA"
 
   full-suite:
     name: Full suite
@@ -62,6 +92,7 @@ jobs:
       contents: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
 
@@ -84,15 +115,20 @@ jobs:
         run: |
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+          # A pushed tag already exists; a manual run creates the tag here, on the commit the checks ran on.
+          tag_option="--verify-tag"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            tag_option="--target=$GITHUB_SHA"
+          fi
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" "$tag_option" \
             --title "QMM $VERSION" --generate-notes $prerelease
 
   post-release:
     name: Post-release verification
-    needs: release
+    needs: [version, release]
     permissions:
       contents: read
       issues: write
     uses: ./.github/workflows/post-release.yml
     with:
-      tag: ${{ github.ref_name }}
+      tag: ${{ needs.version.outputs.tag }}
