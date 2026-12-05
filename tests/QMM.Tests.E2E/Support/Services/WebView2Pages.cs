@@ -62,7 +62,17 @@ public sealed class WebView2Pages : IAsyncDisposable
         throw new TimeoutException(
             $"No WebView2 page with '{addressPart}' at {_endpoint} within {ConnectTimeout.TotalSeconds:0} s. Is "
                 + "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS set for the Appium server?" + (last is null ? string.Empty : $" Last error: {last.Message}")
-                + $" WebView2 processes running: {Process.GetProcessesByName("msedgewebview2").Length}.");
+                + $" Edge and WebView processes running: {EdgeProcesses()}.");
+    }
+
+    private static string EdgeProcesses()
+    {
+        var names = Process.GetProcesses()
+            .Select(process => process.ProcessName)
+            .Where(name => name.Contains("edge", StringComparison.OrdinalIgnoreCase) || name.Contains("webview", StringComparison.OrdinalIgnoreCase))
+            .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .Select(group => $"{group.Key} x{group.Count()}");
+        return string.Join(", ", names) is { Length: > 0 } list ? list : "none";
     }
 
     /// <summary>
