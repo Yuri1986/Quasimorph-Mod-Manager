@@ -183,7 +183,7 @@ public sealed class FakeGameInstall : IDisposable
     public void RecordWorkshopInstall(string folder, string uniqueModName, ulong workshopId, DateTimeOffset timeUpdated)
     {
         var stateFile = Path.Combine(AppDataFolder, "state.json");
-        var state = File.Exists(stateFile) ? JsonNode.Parse(File.ReadAllText(stateFile))!.AsObject() : new JsonObject { ["mods"] = new JsonObject() };
+        var state = File.Exists(stateFile) ? JsonNode.Parse(File.ReadAllText(stateFile))!.AsObject() : new JsonObject { ["schemaVersion"] = 1, ["mods"] = new JsonObject() };
         state["mods"]![folder] = new JsonObject
         {
             ["folder"] = folder,
