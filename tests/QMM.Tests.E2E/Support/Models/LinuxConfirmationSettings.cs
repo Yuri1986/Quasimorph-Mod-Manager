@@ -1,7 +1,7 @@
 namespace QMM.Tests.E2E.Support.Models;
 
 /// <summary>
-/// What the Linux confirmation job (<c>.github/workflows/linux-confirmation.yml</c>) hands the flows.
+/// What the Linux E2E job (<c>.github/workflows/e2e.yml</c>) hands the flows.
 /// </summary>
 /// <param name="AppPath">The published Linux QMM.</param>
 /// <param name="WinePrefix">A Wine prefix made by <c>wineboot</c>, as Heroic makes one.</param>

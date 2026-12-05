@@ -1,18 +1,20 @@
-name: Package tests
+name: Packages
 
-# The life cycle a user goes through with each packaged asset (plan 130): install, start, self-update and uninstall.
-# Called by release.yml after it built the assets (artifacts asset-win-x64 and asset-linux-x64 of the same run), so it
-# runs on every release dry run (packaging pull requests, manual runs, the nightly build) and as a gate before a real
-# release. The self-update step builds a second, higher version from the same commit and packs it into a local Velopack
-# feed, which the installed copy reads through the test-only --update-feed switch; no tag or GitHub release is made.
-# A real tag skips it (update: false).
+# Builds every release asset and puts it through what a user does with it (plans 121, 128, 130): publish, the
+# Velopack installers and update packages (ADR 0007) and the plain archives, smoke tests against the packaged app,
+# then install, start, self-update and uninstall on Windows and Linux, the Linux assets in bare distro containers, and
+# the asset names and checksums. The self-update builds a second, higher version of the same commit into a local
+# Velopack feed, which the installed copy reads through the test-only --update-feed switch; no tag or GitHub release
+# is made. It never creates a release: release.yml does that from the artifacts asset-win-x64 and asset-linux-x64.
+# Reusable only: the full suite calls it as a dry run (version 0.0.1-dryrun.<run number>, Velopack refuses versions
+# below 0.0.1), release.yml with the tag's version.
 on:
   workflow_call:
     inputs:
       version:
-        description: The version of the assets under test.
+        description: The version to build. Empty for a dry run.
         type: string
-        required: true
+        default: ""
       update:
         description: Also build a higher version and self-update the installed copies to it.
         type: boolean
@@ -28,20 +30,185 @@ permissions:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
-  # Keep in step with release.yml.
+  # Keep in step with the Velopack package in Directory.Packages.props.
   VPK_VERSION: "1.2.161"
+  # Not "QMM": Velopack installs to %LocalAppData%\<id> and deletes it on uninstall, and that is QMM's <AppData>.
   VELOPACK_ID: QuasimorphModManager
-  VERSION: ${{ inputs.version }}
 
 jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: The release's version (or a dry-run version)
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION:-0.0.1-dryrun.${GITHUB_RUN_NUMBER}}"
+          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$version' is not a SemVer version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+
+  publish:
+    name: Publish ${{ matrix.rid }}
+    needs: version
+    strategy:
+      # A real release stops at the first failure; a dry run reports every RID.
+      fail-fast: ${{ inputs.version != '' }}
+      matrix:
+        include:
+          # Both ship one file, so the native libraries (Skia, HarfBuzz, ...) go inside it and are extracted on first
+          # start. vpk-args: per-OS `vpk pack` options. macOS isn't a target (ADR 0009).
+          - rid: win-x64
+            os: windows-latest
+            publish-args: -p:IncludeNativeLibrariesForSelfExtract=true
+            vpk-args: --mainExe QMM.exe --icon src/QMM.App/Assets/QMM.ico
+          - rid: linux-x64
+            os: ubuntu-latest
+            publish-args: -p:IncludeNativeLibrariesForSelfExtract=true
+            vpk-args: --mainExe QMM
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Single-file on every OS (see docs/spec.md, Release pipeline).
+      - name: Publish
+        shell: bash
+        run: >
+          dotnet publish src/QMM.App/QMM.App.csproj -c Release -r "$RID"
+          --self-contained -p:PublishSingleFile=true -p:Version="$VERSION" ${{ matrix.publish-args }}
+          -o "publish/$RID"
+
+      # QMM never redistributes Valve's SteamCMD (spec "SteamCMD", Never bundled). The archive and the Velopack
+      # packages are both built from this folder, so checking it covers every asset.
+      - name: No SteamCMD in the build
+        shell: bash
+        run: |
+          found=$(find "publish/$RID" -iname '*steamcmd*' -o -iname 'steamclient*' -o -iname 'tier0_s*' -o -iname 'vstdlib_s*')
+          if [ -n "$found" ]; then
+            echo "::error::SteamCMD files must not be shipped:"; echo "$found"; exit 1
+          fi
+
+      # The archive holds the executable and the editable Workshop page script (spec "In-page badges").
+      - name: Package
+        shell: bash
+        run: |
+          name="QMM-$VERSION-$RID"
+          mkdir -p dist
+          case "$RUNNER_OS" in
+            Windows) (cd "publish/$RID" && 7z a -tzip "../../dist/$name.zip" QMM.exe Assets/workshop.js > /dev/null) ;;
+            Linux) (cd "publish/$RID" && chmod +x QMM && tar -czf "../../dist/$name.tar.gz" QMM Assets/workshop.js) ;;
+          esac
+          ls -l dist
+
+      - name: Velopack tools
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update && sudo apt-get install -y squashfs-tools zstd; fi
+          dotnet tool install -g vpk --version "$VPK_VERSION"
+
+      # Channel = RID, so each OS has its own feed. No delta packages yet: every release is
+      # self-contained and an update downloads the full package (see docs/spec.md, Release pipeline).
+      - name: Velopack package
+        shell: bash
+        run: |
+          vpk pack --packId "$VELOPACK_ID" --packVersion "$VERSION" --packDir "publish/$RID" --packTitle QMM \
+            --packAuthors Yuri1986 --channel "$RID" --delta None --outputDir velopack ${{ matrix.vpk-args }}
+          cp velopack/* dist/
+          ls -l dist
+
+      # The smoke tests run against the unpacked asset, so they cover the packaging too.
+      - name: Unpack the asset
+        id: unpack
+        shell: bash
+        run: |
+          target="$RUNNER_TEMP/unpacked"
+          mkdir -p "$target"
+          case "$RUNNER_OS" in
+            Windows)
+              7z x "dist/QMM-$VERSION-$RID.zip" -o"$target" > /dev/null
+              exe="$target/QMM.exe" ;;
+            Linux)
+              tar -xzf "dist/QMM-$VERSION-$RID.tar.gz" -C "$target"
+              exe="$target/QMM" ;;
+          esac
+          test -x "$exe"
+          echo "exe=$exe" >> "$GITHUB_OUTPUT"
+
+      # The Velopack portable zip (Windows) or AppImage (Linux) runs the same smoke tests, so a package that
+      # can't start, or a broken Velopack bootstrap in Main, fails the build.
+      - name: Unpack the Velopack package
+        id: unpack-velopack
+        shell: bash
+        run: |
+          target="$RUNNER_TEMP/velopack"
+          mkdir -p "$target"
+          case "$RUNNER_OS" in
+            Windows)
+              7z x "dist/$VELOPACK_ID-$RID-Portable.zip" -o"$target" > /dev/null
+              ls -R "$target" | head -n 20
+              exe="$target/current/QMM.exe" ;;
+            Linux)
+              cp "dist/$VELOPACK_ID-$RID.AppImage" "$target/QMM.AppImage"
+              chmod +x "$target/QMM.AppImage"
+              exe="$target/QMM.AppImage" ;;
+          esac
+          test -x "$exe"
+          echo "exe=$exe" >> "$GITHUB_OUTPUT"
+
+      - name: Install Xvfb (Linux smoke tests)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libfontconfig1 libice6 libsm6
+
+      - name: Smoke tests against the packaged app
+        shell: bash
+        env:
+          PLAIN_APP: ${{ steps.unpack.outputs.exe }}
+          VELOPACK_APP: ${{ steps.unpack-velopack.outputs.exe }}
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then prefix="xvfb-run -a"; else prefix=""; fi
+          for app in "$PLAIN_APP" "$VELOPACK_APP"; do
+            echo "::group::$app"
+            version_output="$("$app" --version 2>/dev/null | tr -d '\r')"
+            if [ "$version_output" != "$VERSION" ]; then
+              echo "::error::$app --version printed '$version_output', expected '$VERSION'"
+              exit 1
+            fi
+            QMM_SMOKE_APP="$app" $prefix dotnet test --project tests/QMM.Tests.Smoke
+            echo "::endgroup::"
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: asset-${{ matrix.rid }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
   windows:
     name: Windows installer (Setup.exe)
+    needs: [version, publish]
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
       run:
         shell: pwsh
     env:
+      VERSION: ${{ needs.version.outputs.version }}
       RID: win-x64
       UNINSTALL_KEY: HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QuasimorphModManager
       QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
@@ -189,12 +356,15 @@ jobs:
             appium.log
             ${{ env.QMM_APP_DATA }}/logs/
           if-no-files-found: ignore
+          retention-days: 7
 
   linux:
     name: Linux AppImage and tar.gz
+    needs: [version, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      VERSION: ${{ needs.version.outputs.version }}
       RID: linux-x64
     steps:
       - uses: actions/checkout@v7
@@ -305,14 +475,18 @@ jobs:
           name: package-tests-linux-logs
           path: ${{ env.QMM_APP_DATA }}/logs/
           if-no-files-found: ignore
+          retention-days: 7
 
   # The tar.gz and the AppImage in bare containers with only the packages the README's "Linux requirements" lists, so
   # that list stays checked (plan 130). Containers have no FUSE, so the AppImage runs extracted.
   distros:
     name: Linux distro ${{ matrix.name }}
+    needs: [version, publish]
     if: inputs.distros
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     strategy:
       fail-fast: false
       matrix:
@@ -354,3 +528,26 @@ jobs:
             su tester -c "
               echo ::group::tar.gz && bash /work/scripts/package-tests/distro-smoke.sh /opt/qmm/QMM \"$VERSION\" && echo ::endgroup:: &&
               echo ::group::AppImage && APPIMAGE_EXTRACT_AND_RUN=1 bash /work/scripts/package-tests/distro-smoke.sh /opt/qmm.AppImage \"$VERSION\" && echo ::endgroup::"'
+
+  # The names users will see and their checksums, as the release would publish them.
+  verify:
+    name: Asset names and checksums
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: asset-*
+          path: dist
+          merge-multiple: true
+
+      - name: SHA256SUMS.txt
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Verify asset names and checksums
+        run: scripts/verify-release-assets.sh dist "$VERSION"

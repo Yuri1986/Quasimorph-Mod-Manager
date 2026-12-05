@@ -30,5 +30,5 @@ public sealed class PackageTestSettingsReader(ISystemEnvironment environment)
         environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value
             : throw new InvalidOperationException(
-                $"Set {name} (see the package life-cycle job in .github/workflows/package-tests.yml).");
+                $"Set {name} (see the package life-cycle job in .github/workflows/packages.yml).");
 }

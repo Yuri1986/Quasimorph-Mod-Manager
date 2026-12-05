@@ -1,0 +1,97 @@
+name: Full suite
+
+# Everything there is to test, on Windows and Linux (plan 131, ADR 0011): the build group (build.yml), the Live tests
+# against the real Steam and GitHub, the E2E scenarios in a real window (e2e.yml), the default tests in the Docker test
+# image (linux-docker.yml) and a release dry run with the package life cycle (packages.yml).
+# - Group 6, on demand: Actions → Full suite → Run workflow, on any branch, so a risky pull request gets E2E before it
+#   merges.
+# - Pull requests that change what only this suite checks (workflows, E2E tests, platform code, packaging, the Docker
+#   image). Not a required check; the Live tests are left out, so a Steam outage can't block a pull request, and so is
+#   the build group, which build.yml already runs for every pull request.
+# - Called by nightly.yml (group 2) and release.yml (group 3, on the tag commit).
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Run the Live tests (real Steam and GitHub).
+        type: boolean
+        default: true
+      packages:
+        description: Run the release dry run with its package tests.
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - .github/workflows/**
+      - docker/**
+      - global.json
+      - scripts/ci/**
+      - scripts/linux-confirmation/**
+      - scripts/package-tests/**
+      - scripts/test-linux.*
+      - scripts/verify-release-assets.sh
+      - src/QMM.App/SelfUpdate/**
+      - src/QMM.Platform/**
+      - tests/QMM.Tests.E2E/**
+  workflow_call:
+    inputs:
+      live:
+        description: Run the Live tests (real Steam and GitHub).
+        type: boolean
+        default: true
+      packages:
+        description: Run the release dry run with its package tests (release.yml builds the real assets instead).
+        type: boolean
+        default: true
+
+concurrency:
+  group: full-suite-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  build:
+    name: Build
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/build.yml
+
+  live:
+    name: Live tests (${{ matrix.os }})
+    if: inputs.live
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build QMM.slnx
+      # AllowNoTests: projects without Live tests select nothing, which is fine here. The Steam markup tests run in
+      # the weekly health group (health.yml).
+      - name: Live tests
+        run: dotnet test --solution QMM.slnx --no-build --treenode-filter "/*/*/*/*[(Category=Live)&(Category!=SteamMarkup)]" -p:AllowNoTests=true
+
+  e2e:
+    name: E2E
+    uses: ./.github/workflows/e2e.yml
+
+  linux-docker:
+    name: Linux Docker
+    uses: ./.github/workflows/linux-docker.yml
+
+  # A pull request has no inputs (each reads as null), so it always runs the dry run.
+  packages:
+    name: Packages (release dry run)
+    if: github.event_name == 'pull_request' || inputs.packages
+    uses: ./.github/workflows/packages.yml

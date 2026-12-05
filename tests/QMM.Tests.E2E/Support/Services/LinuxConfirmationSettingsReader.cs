@@ -32,5 +32,5 @@ public sealed class LinuxConfirmationSettingsReader(ISystemEnvironment environme
         environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value
             : throw new InvalidOperationException(
-                $"Set {name} (see the Linux confirmation job in .github/workflows/linux-confirmation.yml).");
+                $"Set {name} (see the Linux job in .github/workflows/e2e.yml).");
 }

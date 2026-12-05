@@ -1,0 +1,291 @@
+name: Weekly health
+
+# Group 4 of the CI groups (plan 131, ADR 0011): problems that come from outside QMM's own changes, checked once a week
+# instead of on every pull request. Each check that fails on a scheduled run opens its own issue (or comments on the
+# open one) and closes it when it is green again (scripts/ci/report-issue.sh).
+# - CodeQL: C#, the Workshop page script (JavaScript) and the workflows themselves (actions). Results in the Security
+#   tab. The C# database is built on Windows, where every project builds; the Linux code is compiled there too.
+# - Vulnerable NuGet packages, direct and transitive, restored on Windows and Linux.
+# - Licences of every shipped package against an allow-list (QMM is MIT and ships its dependencies in one file).
+# - Broken links in the README and docs.
+# - The Workshop page script against the real Steam pages (CLAUDE.md, UI testing layer 3).
+# GitHub disables scheduled workflows in a public repository after 60 days without activity in it; re-enable it under
+# Actions → Weekly health → Enable workflow (docs/releasing.md).
+on:
+  schedule:
+    - cron: "0 4 * * 1"   # Mondays, 04:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            os: windows-latest
+            build-mode: manual
+          - language: javascript-typescript
+            os: ubuntu-latest
+            build-mode: none
+          - language: actions
+            os: ubuntu-latest
+            build-mode: none
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        if: matrix.language == 'csharp'
+        with:
+          global-json-file: global.json
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      # A full build without the analyzers' warnings-as-errors gate: CodeQL needs the compiler calls, not a clean build.
+      - name: Build
+        if: matrix.build-mode == 'manual'
+        run: dotnet build QMM.slnx -p:TreatWarningsAsErrors=false
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  packages:
+    name: Vulnerable packages (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore QMM.slnx
+
+      # `dotnet list package --vulnerable` exits 0 either way, so the JSON report decides.
+      - name: Vulnerable packages, direct and transitive
+        shell: bash
+        run: |
+          dotnet list QMM.slnx package --vulnerable --include-transitive --format json > vulnerable.json
+          found=$(python3 -c "import json,sys; r=json.load(open('vulnerable.json')); print(sum(len(f.get(k, [])) for p in r.get('projects', []) for f in p.get('frameworks', []) for k in ('topLevelPackages', 'transitivePackages')))")
+          dotnet list QMM.slnx package --vulnerable --include-transitive
+          if [ "$found" != "0" ]; then echo "::error::$found vulnerable package references"; exit 1; fi
+
+  licenses:
+    name: Package licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Only what ships: the app project and everything it pulls in, transitive packages included. Test-only packages
+      # aren't redistributed.
+      - name: Licences against .github/license-allowlist.json
+        run: |
+          dotnet tool install --global nuget-license --version 4.0.19
+          dotnet restore src/QMM.App/QMM.App.csproj
+          nuget-license -i src/QMM.App/QMM.App.csproj -t -a .github/license-allowlist.json -o Table
+
+  links:
+    name: Links in the docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Steam rate-limits runners and claude.ai needs a sign-in, so both are excluded (.lycheeignore).
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --max-retries 3 --retry-wait-time 10 --accept 200,206,429 README.md CLAUDE.md "docs/**/*.md"
+          fail: true
+
+  # One issue per failed check, scheduled runs only (a manual run reports to whoever started it). The Steam markup
+  # check keeps its own issues below.
+  report:
+    name: Tracking issues
+    needs: [codeql, packages, licenses, links]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CODEQL: ${{ needs.codeql.result }}
+      PACKAGES: ${{ needs.packages.result }}
+      LICENSES: ${{ needs.licenses.result }}
+      LINKS: ${{ needs.links.result }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Open, update or close the issues
+        run: |
+          report() {
+            local result="$1" title="$2" body="$3"
+            if [ "$result" = "success" ]; then scripts/ci/report-issue.sh success "$title" ""
+            elif [ "$result" = "failure" ]; then scripts/ci/report-issue.sh failure "$title" "$body"
+            fi
+          }
+          report "$CODEQL" "Weekly health: CodeQL failed" "The CodeQL analysis failed to run: $RUN_URL. Findings themselves are in the Security tab."
+          report "$PACKAGES" "Weekly health: vulnerable NuGet packages" "A direct or transitive NuGet package has a known vulnerability: $RUN_URL. Update it in Directory.Packages.props."
+          report "$LICENSES" "Weekly health: package licence not allowed" "A shipped package has a licence outside .github/license-allowlist.json: $RUN_URL."
+          report "$LINKS" "Weekly health: broken links in the docs" "Some links in the README or docs are broken: $RUN_URL."
+
+  # CLAUDE.md "UI testing" layer 3: the Workshop script's assertions against the real Steam pages. A scheduled failure
+  # opens one issue (or comments on the open one), so a Steam markup change is noticed before users report missing
+  # badges. The log also prints the markup the script depends on (WhenRefreshingFixtures), to compare the fixtures.
+  # When Steam rate-limits the runner, the detail page check skips instead of failing; three scheduled skips in a row
+  # open a separate issue (issue 20), so a throttled runner can't hide a markup change week after week. The streak is
+  # read from earlier runs' step results through the Actions API, so it needs no cache, variable or extra token.
+  steam-markup-check:
+    name: Weekly Steam markup check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    env:
+      MARKUP_JOB: Weekly Steam markup check
+      SKIP_STEP: Rate limited (detail page check skipped)
+      SKIP_ISSUE_TITLE: "Steam markup check skipped 3 weeks in a row: Steam rate-limits the runner"
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build tests/QMM.Tests.WebScript
+
+      - name: Install Playwright Chromium
+        shell: pwsh
+        run: tests/QMM.Tests.WebScript/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Steam markup tests
+        id: markup
+        run: >
+          dotnet test --project tests/QMM.Tests.WebScript --no-build
+          --treenode-filter "/*/*/*/*[Category=SteamMarkup]" --minimum-expected-tests 1
+          --report-trx --results-directory TestResults --output Detailed
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: steam-markup-results
+          path: TestResults/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Scheduled runs only: a manual run reports to whoever started it.
+      - name: Open an issue
+        if: failure() && steps.markup.outcome == 'failure' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Steam Workshop markup changed: the page script's checks failed"
+          body="The weekly Steam markup check failed: $RUN_URL
+
+          Assets/workshop.js may need new selectors (badges, Subscribe hiding or Required items). The toolbar Add to queue keeps working. Compare the live pages with the fixtures in tests/QMM.Tests.WebScript/Fixtures/."
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
+
+      # The detail page test skips (TRX outcome NotExecuted) when Steam keeps answering "too many requests".
+      - name: Check for a rate-limit skip
+        id: skip
+        if: always() && steps.markup.outcome == 'success'
+        shell: python3 {0}
+        run: |
+          import glob, os, xml.etree.ElementTree as ET
+          skipped = any(
+              result.get("outcome") == "NotExecuted"
+              for path in glob.glob("TestResults/**/*.trx", recursive=True)
+              for result in ET.parse(path).iter()
+              if result.tag.endswith("UnitTestResult")
+              and "ADetailPage_HidesSubscribe_AndReportsItsRequiredItems" in result.get("testName", ""))
+          print(f"Detail page check skipped: {skipped}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"skipped={'true' if skipped else 'false'}\n")
+
+      # Later runs count the streak from this step's result, so keep its name in SKIP_STEP.
+      - name: Rate limited (detail page check skipped)
+        if: steps.skip.outputs.skipped == 'true'
+        run: echo "::warning::Steam answered the detail page with its 'too many requests' page every time; the check was skipped."
+
+      # Scheduled runs only. Counts this skip plus the skips of the previous scheduled runs of this job, newest first,
+      # until one ran without skipping. Runs where the job didn't run don't count; a failed or older run (without
+      # the skip step) ends the streak.
+      - name: Open an issue after 3 skips in a row
+        if: steps.skip.outputs.skipped == 'true' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$SKIP_ISSUE_TITLE\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Skipped again: $RUN_URL"
+            exit 0
+          fi
+          streak=1
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/health.yml/runs?event=schedule&status=completed&per_page=40" \
+                         --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id"); do
+            step=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+              --jq ".jobs[] | select(.name == env.MARKUP_JOB and (.conclusion == \"success\" or .conclusion == \"failure\")) | ([.steps[] | select(.name == env.SKIP_STEP) | .conclusion][0] // \"none\")")
+            [ -z "$step" ] && continue
+            [ "$step" != "success" ] && break
+            streak=$((streak + 1))
+            [ "$streak" -ge 3 ] && break
+          done
+          echo "Scheduled skips in a row: $streak"
+          if [ "$streak" -ge 3 ]; then
+            body="The weekly Steam markup check skipped its detail page test 3 times in a row, because Steam answered with its \"too many requests\" page every time. The latest run: $RUN_URL
+
+          While the runner stays throttled, a Steam markup change to the detail page (Subscribe button, Required items) goes unnoticed. Run it by hand (Actions, Weekly health, Run workflow) or check the page in the app. This issue closes itself after the next scheduled run that isn't rate limited."
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$SKIP_ISSUE_TITLE" --body "$body"
+          fi
+
+      - name: Close the skip issue
+        if: steps.skip.outputs.skipped == 'false' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$SKIP_ISSUE_TITLE\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "The check ran without a rate limit: $RUN_URL"
+          fi

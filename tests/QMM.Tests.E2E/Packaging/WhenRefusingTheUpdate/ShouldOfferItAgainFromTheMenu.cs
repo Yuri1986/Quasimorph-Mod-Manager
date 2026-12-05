@@ -12,7 +12,7 @@ namespace QMM.Tests.E2E.Packaging.WhenRefusingTheUpdate;
 /// Scenario S20 (spec "Self-update", acceptance test 20): the installed copy started with <c>--update-feed</c> offers
 /// the higher build at startup; "Later" closes the prompt, startup goes on to the mod update check, and
 /// More → Check for QMM updates offers the same version again. Nothing is installed, so it runs before
-/// <c>WhenUpdatingTheInstalledCopy</c> (Order 1) in <c>package-tests.yml</c>.
+/// <c>WhenUpdatingTheInstalledCopy</c> (Order 1) in <c>packages.yml</c>.
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop, Order = 1)]
 public class ShouldOfferItAgainFromTheMenu : PackageUpdateTestBase

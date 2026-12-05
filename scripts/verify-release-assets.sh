@@ -11,7 +11,7 @@ fi
 
 dir="$1"
 version="$2"
-# Velopack's pack ID (see release.yml); its channel is the RID.
+# Velopack's pack ID (see packages.yml); its channel is the RID.
 id=QuasimorphModManager
 expected=(
   "QMM-$version-win-x64.zip"
