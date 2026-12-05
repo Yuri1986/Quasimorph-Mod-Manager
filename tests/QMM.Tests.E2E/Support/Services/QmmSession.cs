@@ -49,6 +49,7 @@ public sealed partial class QmmSession : IDisposable
 
         _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
         _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+        FitOnScreen();
         ProcessIds = [.. ProcessIdsOf(processName).Except(runningBefore)];
     }
 
@@ -272,6 +273,22 @@ public sealed partial class QmmSession : IDisposable
     }
 
     /// <summary>
+    /// Maximizes QMM's window. Its default size (1280 x 800) is larger than a CI runner's screen (1024 x 768), and a
+    /// click lands on the element's screen position, so the top bar's right end and the status bar were off screen.
+    /// </summary>
+    private void FitOnScreen()
+    {
+        try
+        {
+            _driver.Manage().Window.Maximize();
+        }
+        catch (WebDriverException)
+        {
+            // A driver without window commands; the flows then need a screen large enough for the default size.
+        }
+    }
+
+    /// <summary>
     /// The AutomationIds UI Automation exposes in each of QMM's windows now, so a timeout shows what the flow could
     /// have found instead (CI keeps no screenshots of the desktop).
     /// </summary>
@@ -290,7 +307,8 @@ public sealed partial class QmmSession : IDisposable
                 windows.Add($"[{string.Join(", ", ids)}]");
             }
 
-            return $"{windows.Count} window(s) {string.Join(" ", windows)}";
+            var window = _driver.Manage().Window;
+            return $"{windows.Count} window(s), the last at {window.Position} size {window.Size}: {string.Join(" ", windows)}";
         }
         catch (WebDriverException exception)
         {

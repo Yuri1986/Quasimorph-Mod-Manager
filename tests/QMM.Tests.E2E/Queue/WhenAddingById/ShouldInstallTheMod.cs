@@ -31,7 +31,10 @@ public class ShouldInstallTheMod
         game.WriteSettings(withSteamCmdStub: false);
         using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), game.AppDataFolder);
 
-        // SteamCMD isn't set up yet, so the wizard opens; its other folders are already valid.
+        // SteamCMD isn't set up yet, so the wizard opens; its other folders are already valid. UI Automation only exposes
+        // the current step, so walk to the SteamCMD step first (Welcome, Find your game, Get SteamCMD).
+        await qmm.ClickAsync("Wizard.Next");
+        await qmm.ClickAsync("Wizard.Next");
         await qmm.ClickAsync("SteamCmdDownload.Download");
         var status = await qmm.FindAsync("SteamCmdDownload.Status");
         try
@@ -45,6 +48,8 @@ public class ShouldInstallTheMod
         {
             throw new TimeoutException($"{exception.Message} The wizard says: \"{status.Text}\"", exception);
         }
+        await qmm.ClickAsync("Wizard.Next");
+        await qmm.ClickAsync("Wizard.Next");
         await qmm.ClickAsync("Wizard.Finish");
         await qmm.WaitUntilAsync(() => qmm.TryFind("FirstRunWizard") is null, "the wizard to close");
 
@@ -54,7 +59,10 @@ public class ShouldInstallTheMod
         await qmm.ClickAsync("AddById.Add");
         await qmm.FindAsync($"Queue.Entry.{KnownWorkshopMod.Id}", SteamTimeout);
 
-        await qmm.ClickAsync("Queue.Download");
+        // Download stays disabled until the queue has resolved the new entry.
+        var download = await qmm.FindAsync("Queue.Download");
+        await qmm.WaitUntilAsync(() => download.Enabled, "Download to be enabled", SteamTimeout);
+        download.Click();
         string? installed = null;
         await qmm.WaitUntilAsync(
             () => (installed = InstalledFolder(game)) is not null && qmm.TryFind($"Queue.Entry.{KnownWorkshopMod.Id}") is null,
