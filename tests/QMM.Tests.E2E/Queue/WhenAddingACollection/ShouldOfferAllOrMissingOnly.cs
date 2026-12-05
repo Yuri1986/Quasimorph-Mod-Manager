@@ -15,8 +15,8 @@ namespace QMM.Tests.E2E.Queue.WhenAddingACollection;
 [NotInParallel(E2ETestGroup.Desktop)]
 public partial class ShouldOfferAllOrMissingOnly
 {
-    // A public Quasimorph collection picked by Jerzy (2026-12-05).
-    private const string CollectionId = "3812704297";
+    // A public Quasimorph collection ("Vanilla QoL Mods", 10 of NBKRedSpy's mods), picked 2026-12-05.
+    private const string CollectionId = "3466778759";
     private const string CollectionPage = "https://steamcommunity.com/sharedfiles/filedetails/?id=" + CollectionId;
     private static readonly TimeSpan SteamTimeout = TimeSpan.FromMinutes(2);
 
