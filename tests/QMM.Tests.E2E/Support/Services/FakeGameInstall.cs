@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -96,6 +97,21 @@ public sealed class FakeGameInstall : IDisposable
     /// <returns>The mod's folder.</returns>
     public string AddMod(string folder, string uniqueModName, params string[] dependencies)
     {
+        var path = AddCopy(folder, uniqueModName, dependencies);
+        _order.Add(uniqueModName);
+        WriteModPrefs();
+        return path;
+    }
+
+    /// <summary>
+    /// Adds a mod folder with a manifest but leaves the load order alone, as a second copy of a mod already in it.
+    /// </summary>
+    /// <param name="folder">The mod's folder name in the mods folder.</param>
+    /// <param name="uniqueModName">The manifest's <c>UniqueModName</c>.</param>
+    /// <param name="dependencies">The manifest's <c>Dependencies</c>.</param>
+    /// <returns>The mod's folder.</returns>
+    public string AddCopy(string folder, string uniqueModName, params string[] dependencies)
+    {
         var path = Path.Combine(ModsFolder, folder);
         Directory.CreateDirectory(path);
         var manifest = new JsonObject
@@ -105,8 +121,6 @@ public sealed class FakeGameInstall : IDisposable
             ["Dependencies"] = new JsonArray([.. dependencies.Select(name => JsonValue.Create(name))]),
         };
         File.WriteAllText(Path.Combine(path, "modmanifest.json"), manifest.ToJsonString(Indented));
-        _order.Add(uniqueModName);
-        WriteModPrefs();
         return path;
     }
 
@@ -156,6 +170,30 @@ public sealed class FakeGameInstall : IDisposable
         var settings = ReadSettings() ?? throw new InvalidOperationException("Write settings.json first.");
         settings[key] = value;
         File.WriteAllText(SettingsFile, settings.ToJsonString(Indented));
+    }
+
+    /// <summary>
+    /// Records <paramref name="folder" /> in QMM's <c>state.json</c> as installed from the Workshop, as an earlier install
+    /// would have, keeping the other entries.
+    /// </summary>
+    /// <param name="folder">The mod's folder name in the mods folder.</param>
+    /// <param name="uniqueModName">The mod's UniqueModName.</param>
+    /// <param name="workshopId">Its Workshop ID.</param>
+    /// <param name="timeUpdated">The Workshop version installed; an old time makes the mod outdated.</param>
+    public void RecordWorkshopInstall(string folder, string uniqueModName, ulong workshopId, DateTimeOffset timeUpdated)
+    {
+        var stateFile = Path.Combine(AppDataFolder, "state.json");
+        var state = File.Exists(stateFile) ? JsonNode.Parse(File.ReadAllText(stateFile))!.AsObject() : new JsonObject { ["mods"] = new JsonObject() };
+        state["mods"]![folder] = new JsonObject
+        {
+            ["folder"] = folder,
+            ["title"] = folder,
+            ["uniqueModName"] = uniqueModName,
+            ["source"] = new JsonObject { ["kind"] = "workshop", ["workshopId"] = workshopId },
+            ["timeUpdated"] = timeUpdated.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+            ["installedAt"] = timeUpdated.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+        };
+        File.WriteAllText(stateFile, state.ToJsonString(Indented));
     }
 
     /// <summary>
