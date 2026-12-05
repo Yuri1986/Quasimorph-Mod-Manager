@@ -14,6 +14,28 @@ Valve's software under Valve's terms; QMM never redistributes it.
 The planned behaviour is specified in [docs/spec.md](docs/spec.md); the engineering rules are in
 [CLAUDE.md](CLAUDE.md).
 
+## Linux requirements
+
+QMM's Linux build is self-contained (.NET is inside), but it needs a few system libraries that minimal installs and
+containers leave out. The nightly package tests start QMM in bare containers of these distros with only the packages
+below (`.github/workflows/package-tests.yml`, job `distros`):
+
+| Distro | Packages |
+| --- | --- |
+| Ubuntu 24.04 | `sudo apt install libicu74 libfontconfig1` |
+| Debian 12 | `sudo apt install libicu72 libfontconfig1` |
+| Fedora | `sudo dnf install libicu fontconfig` |
+| Arch | `sudo pacman -S icu fontconfig` |
+
+- **ICU** (`libicu`) is the one most often missing: without it QMM exits at once, before any window opens.
+- **AppImage:** it mounts itself with FUSE through `fusermount3` (package `fuse3`, preinstalled on most desktops; the
+  old `libfuse2` isn't needed). Without FUSE, start it with `APPIMAGE_EXTRACT_AND_RUN=1 ./QuasimorphModManager-linux-x64.AppImage`.
+- **Workshop browser:** WebKitGTK (`libwebkit2gtk-4.1-0` on Debian/Ubuntu, `webkit2gtk4.1` on Fedora,
+  `webkit2gtk-4.1` on Arch). Without it QMM works, and the browser window says what to install.
+- **SteamCMD** needs 32-bit libraries: `lib32gcc-s1` on Debian/Ubuntu, `glibc.i686 libstdc++.i686` on Fedora,
+  `lib32-gcc-libs` on Arch (multilib).
+- A desktop session (X11, or Wayland with XWayland) provides the rest.
+
 ## Stack
 
 C# / .NET 10, Avalonia 12, CommunityToolkit.Mvvm, Microsoft.Extensions.DependencyInjection. Tests use TUnit,

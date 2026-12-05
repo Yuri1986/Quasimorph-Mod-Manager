@@ -17,6 +17,10 @@ on:
         description: Also build a higher version and self-update the installed copies to it.
         type: boolean
         default: true
+      distros:
+        description: Also start the Linux assets in bare containers of other distros.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -301,3 +305,52 @@ jobs:
           name: package-tests-linux-logs
           path: ${{ env.QMM_APP_DATA }}/logs/
           if-no-files-found: ignore
+
+  # The tar.gz and the AppImage in bare containers with only the packages the README's "Linux requirements" lists, so
+  # that list stays checked (plan 130). Containers have no FUSE, so the AppImage runs extracted.
+  distros:
+    name: Linux distro ${{ matrix.name }}
+    if: inputs.distros
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 24.04
+            image: ubuntu:24.04
+            install: export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends libicu74 libfontconfig1 xvfb xauth
+          - name: Debian 12
+            image: debian:12
+            install: export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends libicu72 libfontconfig1 xvfb xauth
+          - name: Fedora
+            image: fedora:latest
+            install: dnf install -y libicu fontconfig xorg-x11-server-Xvfb xorg-x11-xauth findutils shadow-utils
+          - name: Arch
+            image: archlinux:latest
+            install: pacman -Syu --noconfirm icu fontconfig xorg-server-xvfb xorg-xauth
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/package-tests
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: asset-linux-x64
+          path: dist
+
+      # xvfb, xauth and the tools the script uses stand in for a desktop session; the README lists only the rest.
+      # QMM runs as a normal user, as on a desktop.
+      - name: Start QMM in ${{ matrix.image }}
+        env:
+          IMAGE: ${{ matrix.image }}
+          INSTALL: ${{ matrix.install }}
+        run: |
+          docker run --rm -v "$PWD:/work:ro" -e VERSION -e VELOPACK_ID -e INSTALL "$IMAGE" bash -euo pipefail -c '
+            eval "$INSTALL" > /tmp/install.log 2>&1 || { tail -n 40 /tmp/install.log; exit 1; }
+            useradd -m tester
+            mkdir -p /opt/qmm && tar -xzf "/work/dist/QMM-$VERSION-linux-x64.tar.gz" -C /opt/qmm
+            cp "/work/dist/$VELOPACK_ID-linux-x64.AppImage" /opt/qmm.AppImage && chmod +x /opt/qmm.AppImage
+            su tester -c "
+              echo ::group::tar.gz && bash /work/scripts/package-tests/distro-smoke.sh /opt/qmm/QMM \"$VERSION\" && echo ::endgroup:: &&
+              echo ::group::AppImage && APPIMAGE_EXTRACT_AND_RUN=1 bash /work/scripts/package-tests/distro-smoke.sh /opt/qmm.AppImage \"$VERSION\" && echo ::endgroup::"'
