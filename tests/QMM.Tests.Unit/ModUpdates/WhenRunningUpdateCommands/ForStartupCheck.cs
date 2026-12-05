@@ -20,7 +20,7 @@ public class ForStartupCheck : WorkflowTestBase
 
         await Prompt.Received(1).ChooseAsync(Arg.Is<IReadOnlyList<ModUpdateCandidate>>(updates =>
             updates.Count == 1 && updates[0].Mod == outdated));
-        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default);
+        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default, default);
         await Assert.That(Dialogs.Shown).IsEmpty();
     }
 
@@ -93,6 +93,7 @@ public class ForStartupCheck : WorkflowTestBase
         await Updater.Received(1).UpdateAsync(
             Arg.Is<IReadOnlyList<InstalledMod>>(mods => mods.Single() == outdated),
             Arg.Any<IProgress<string>?>(),
+            Arg.Any<IProgress<ModUpdateItemProgress>?>(),
             Arg.Any<CancellationToken>());
         await Assert.That(RefreshCount).IsEqualTo(1);
     }

@@ -19,7 +19,8 @@ namespace QMM.App.ModUpdates.Services;
 
 /// <summary>
 /// <see cref="IModUpdateWorkflow" /> on a fresh library scan, <see cref="IModUpdateChecker" />,
-/// <see cref="IModUpdatePrompt" /> and <see cref="IModUpdater" />. Register it as a singleton: it remembers whether a
+/// <see cref="IModUpdatePrompt" /> and <see cref="IModUpdater" />, with each mod being updated shown as a tile of the
+/// download strip (<see cref="IUpdateStrip" />). Register it as a singleton: it remembers whether a
 /// command is running and which startup note it showed.
 /// </summary>
 public sealed class ModUpdateWorkflow(
@@ -30,6 +31,7 @@ public sealed class ModUpdateWorkflow(
     IModUpdateChecker checker,
     IModUpdateStatusCache statusCache,
     IModUpdater updater,
+    IUpdateStrip strip,
     IModUpdatePrompt prompt,
     IDialogService dialogs,
     IStatusNotes notes,
@@ -306,12 +308,13 @@ public sealed class ModUpdateWorkflow(
         {
             using (tracker.Begin(activity))
             {
-                result = await updater.UpdateAsync(mods, progress, cancellationToken);
+                result = await updater.UpdateAsync(mods, progress, strip, cancellationToken);
             }
         }
         finally
         {
             progress?.Report(string.Empty);
+            strip.Clear();
         }
 
         if (result.Updated.Count > 0)

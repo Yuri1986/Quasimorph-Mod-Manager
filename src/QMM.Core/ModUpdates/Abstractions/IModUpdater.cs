@@ -18,10 +18,13 @@ public interface IModUpdater
     /// </summary>
     /// <param name="mods">The mods to reinstall.</param>
     /// <param name="progress">Receives a short description of the current step.</param>
+    /// <param name="items">Receives each item's stage: every item starts <see cref="ModUpdateItemStage.Waiting" />,
+    /// then goes through downloading and installing to updated, failed or cancelled.</param>
     /// <param name="cancellationToken">Stops the download or install in progress.</param>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
     Task<ModUpdateResult> UpdateAsync(
         IReadOnlyList<InstalledMod> mods,
         IProgress<string>? progress = null,
+        IProgress<ModUpdateItemProgress>? items = null,
         CancellationToken cancellationToken = default);
 }

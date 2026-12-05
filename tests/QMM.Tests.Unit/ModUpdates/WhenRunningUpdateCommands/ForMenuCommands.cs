@@ -46,7 +46,28 @@ public class ForMenuCommands : WorkflowTestBase
         await Updater.Received(1).UpdateAsync(
             Arg.Is<IReadOnlyList<InstalledMod>>(mods => mods.Single() == outdated),
             Arg.Any<IProgress<string>?>(),
+            Arg.Any<IProgress<ModUpdateItemProgress>?>(),
             Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AnUpdate_ReportsItsItemsToTheStrip_AndClearsItAfterwards()
+    {
+        var outdated = WorkshopMod(1000001, Baseline);
+        var tilesDuringRun = -1;
+        Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<IProgress<ModUpdateItemProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var items = call.Arg<IProgress<ModUpdateItemProgress>?>()!;
+                items.Report(new ModUpdateItemProgress("workshop:1000001", "Mod", false, ModUpdateItemStage.Failed, "Broken"));
+                tilesDuringRun = Strip.Tiles.Count;
+                return new ModUpdateResult([], [new ModUpdateFailure("Mod", "Broken")], [], []);
+            });
+
+        await Workflow.UpdateAsync([outdated]);
+
+        await Assert.That(tilesDuringRun).IsEqualTo(1);
+        await Assert.That(Strip.HasTiles).IsFalse();
     }
 
     [Test]
@@ -73,13 +94,14 @@ public class ForMenuCommands : WorkflowTestBase
         await Updater.Received(1).UpdateAsync(
             Arg.Is<IReadOnlyList<InstalledMod>>(mods => mods.Count == 2),
             Arg.Any<IProgress<string>?>(),
+            Arg.Any<IProgress<ModUpdateItemProgress>?>(),
             Arg.Any<CancellationToken>());
     }
 
     [Test]
     public async Task AFailedUpdate_IsShownInAnErrorDialog()
     {
-        Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+        Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<IProgress<ModUpdateItemProgress>?>(), Arg.Any<CancellationToken>())
             .Returns(new ModUpdateResult([], [new ModUpdateFailure("Mod", "It was removed from the Workshop.")], [], []));
 
         await Workflow.UpdateAsync([WorkshopMod(1000001, Baseline)]);
@@ -102,6 +124,7 @@ public class ForMenuCommands : WorkflowTestBase
         await Updater.Received(1).UpdateAsync(
             Arg.Is<IReadOnlyList<InstalledMod>>(mods => mods.Single() == unknown),
             Arg.Any<IProgress<string>?>(),
+            Arg.Any<IProgress<ModUpdateItemProgress>?>(),
             Arg.Any<CancellationToken>());
         await Assert.That(RefreshCount).IsEqualTo(1);
     }
@@ -114,7 +137,7 @@ public class ForMenuCommands : WorkflowTestBase
 
         await Workflow.SyncAllUnknownAsync();
 
-        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default);
+        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default, default);
     }
 
     [Test]
@@ -125,7 +148,7 @@ public class ForMenuCommands : WorkflowTestBase
         await Workflow.SyncAllUnknownAsync();
 
         await Assert.That(Dialogs.Shown.Single().Kind).IsEqualTo(DialogKind.Information);
-        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default);
+        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default, default);
     }
 
     [Test]
@@ -134,6 +157,6 @@ public class ForMenuCommands : WorkflowTestBase
         await Workflow.SyncAsync([WorkshopMod(1000001, null)]);
 
         await Assert.That(Guard.Requests).IsEquivalentTo([Operation.SyncUnknown]);
-        await Updater.ReceivedWithAnyArgs(1).UpdateAsync(default!, default, default);
+        await Updater.ReceivedWithAnyArgs(1).UpdateAsync(default!, default, default, default);
     }
 }
