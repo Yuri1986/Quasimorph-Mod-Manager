@@ -52,9 +52,8 @@ jobs:
       QMM_E2E_APP: ${{ github.workspace }}\publish\QMM.exe
       QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
       QMM_E2E_AUTOMATION_NAME: NovaWindows
-      # Every WebView2 QMM starts under Appium listens for the DevTools Protocol, so the WebView2 flows can attach
-      # Playwright to the real page (plan 130, issues 22 and 23).
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
+      # The flows start QMM with --webview-debug-port 9222, so its WebView2 serves the DevTools Protocol and the
+      # WebView2 flows can attach Playwright to the real page (plan 130, issues 22 and 23).
       QMM_E2E_WEBVIEW2_PORT: "9222"
     steps:
       - uses: actions/checkout@v7
@@ -83,16 +82,6 @@ jobs:
 
       - name: Publish QMM
         run: dotnet publish src/QMM.App/QMM.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
-
-      - name: Pass the DevTools port to QMM's WebView2
-        shell: pwsh
-        # The environment variable didn't reach QMM's WebView2 on the runner (its browser process had no
-        # --remote-debugging-port), so also set WebView2's per-app policy, which it reads from the registry.
-        run: |
-          $key = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
-          New-Item -Path $key -Force | Out-Null
-          New-ItemProperty -Path $key -Name 'QMM.exe' -Value $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS -PropertyType String -Force | Out-Null
-          Get-ItemProperty -Path $key
 
       - name: Start the Appium server
         shell: pwsh

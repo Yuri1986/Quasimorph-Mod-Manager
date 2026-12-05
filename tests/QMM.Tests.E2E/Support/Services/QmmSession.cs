@@ -25,7 +25,7 @@ public sealed partial class QmmSession : IDisposable
     private readonly string? _appDataFolder;
 
     public QmmSession(E2ESettings settings, string appDataFolder)
-        : this(settings, ["--app-data", appDataFolder]) =>
+        : this(settings, WithDebugPort(settings, ["--app-data", appDataFolder])) =>
         _appDataFolder = appDataFolder;
 
     /// <summary>
@@ -55,6 +55,10 @@ public sealed partial class QmmSession : IDisposable
         FitOnScreen();
         ProcessIds = [.. ProcessIdsOf(processName).Except(runningBefore)];
     }
+
+    // QMM's test-only switch that opens its WebView2's DevTools port for the WebView2 flows (QMM_E2E_WEBVIEW2_PORT).
+    private static string[] WithDebugPort(E2ESettings settings, string[] arguments) =>
+        settings?.WebView2Port is { } port ? [.. arguments, "--webview-debug-port", port] : arguments;
 
     /// <summary>
     /// The QMM processes this session started.

@@ -8,8 +8,8 @@ namespace QMM.Tests.E2E.Support.Services;
 
 /// <summary>
 /// Playwright connected to QMM's WebView2 over the Chrome DevTools Protocol (plan 130, issues 22 and 23). The nightly
-/// E2E job starts Appium with <c>WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=&lt;port&gt;</c>, so every
-/// WebView2 QMM creates listens on that port (<c>QMM_E2E_WEBVIEW2_PORT</c>, default 9222). Playwright then sees the
+/// E2E job sets <c>QMM_E2E_WEBVIEW2_PORT</c> (default 9222 here), so <see cref="QmmSession" /> starts QMM with the
+/// test-only <c>--webview-debug-port</c> and its WebView2 listens on that port. Playwright then sees the
 /// real page inside QMM's window, with QMM's page script, profile and messages, which the Playwright tests on page
 /// snapshots can't. Disposing disconnects without closing QMM's web view.
 /// </summary>
@@ -66,7 +66,7 @@ public sealed class WebView2Pages : IAsyncDisposable
 
         throw new TimeoutException(
             $"No WebView2 page with '{addressPart}' at {_endpoint} within {ConnectTimeout.TotalSeconds:0} s. Is "
-                + "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS set for the Appium server?" + (last is null ? string.Empty : $" Last error: {last.Message}")
+                + "QMM_E2E_WEBVIEW2_PORT set, so QMM starts with --webview-debug-port?" + (last is null ? string.Empty : $" Last error: {last.Message}")
                 + $" Edge and WebView processes running: {EdgeProcesses()}."
                 + (_describeScreen is null ? string.Empty : $" {_describeScreen()}"));
     }

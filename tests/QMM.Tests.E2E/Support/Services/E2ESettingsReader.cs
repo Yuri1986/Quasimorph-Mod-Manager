@@ -33,6 +33,8 @@ public sealed class E2ESettingsReader(ISystemEnvironment environment)
             ? name
             : DefaultAutomationName;
 
-        return new E2ESettings(Path.GetFullPath(app), new Uri(url), automationName);
+        var webView2Port = environment.GetEnvironmentVariable("QMM_E2E_WEBVIEW2_PORT") is { Length: > 0 } port ? port : null;
+
+        return new E2ESettings(Path.GetFullPath(app), new Uri(url), automationName, webView2Port);
     }
 }

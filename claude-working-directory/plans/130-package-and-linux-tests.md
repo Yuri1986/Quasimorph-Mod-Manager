@@ -26,7 +26,7 @@ Ordinary pull requests run none of it, so the required checks stay as fast as to
    SteamCMD, driven over AT-SPI2 by a small C# client on Tmds.DBus. The spike passed on 2026-12-05: AutomationIds
    arrive as AT-SPI accessible IDs. ADR records the driver choice.
 5. **Workshop browser in WebView2** (issues #22, #23): Playwright for .NET connects over CDP
-   (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>`) inside the nightly Windows E2E job.
+   (planned with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`; on the runner neither it nor WebView2's policy reached QMM's WebView2, so QMM got the test-only `--webview-debug-port`) inside the nightly Windows E2E job.
 
 Issue #24 is closed by the nightly Live test `ForAcceptanceTestRepository`.
 

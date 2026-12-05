@@ -30,4 +30,11 @@ public sealed record StartupOptions(bool ShowVersion, string? AppDataPath, bool 
     /// without publishing a release. Never saved.
     /// </summary>
     public string? UpdateFeed { get; init; }
+
+    /// <summary>
+    /// A local port on which the Workshop browser's WebView2 serves the Chrome DevTools Protocol, or
+    /// <see langword="null" /> for none. Test-only (<c>--webview-debug-port</c>): the Windows E2E flows attach
+    /// Playwright to the real page. Never saved. Other engines ignore it.
+    /// </summary>
+    public int? WebViewDebugPort { get; init; }
 }
