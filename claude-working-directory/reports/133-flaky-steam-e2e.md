@@ -53,6 +53,17 @@ Fix (test): the start page's tiles are Steam's weekly most popular items, so a t
 flow answers "Not now" whenever that question is open; Required items keep their own scenario
 (`WhenAddingAModWithRequiredItems`).
 
+### 3. The same race in other scenarios that read QMM's files
+
+PR #65's first full-suite run failed `WhenTheReleaseHasSeveralArchives.ShouldAskOnceAndRememberTheChoice` (fake GitHub,
+no Steam) with `FileNotFoundException` for `state.json`: it waited for the mod's `version.txt`, then read `state.json`
+at once, before the installer had written it. Waits that read `version.txt` during an update can also hit the moment
+the mod's folder is renamed to `.qmm-old`.
+
+Fix: `FakeGameInstall.StateContains` and `TryReadModFile` return "not yet" while a file is missing or being written,
+and the scenarios wait on them (asset choice, GitHub update, Sync all unknown, Workshop update). Scenarios that read
+`state.json` only after a later step (the queue entry leaving, `Order` appended) already see the finished install.
+
 ## Not changed
 
 - No retry was added for live-Steam scenarios.

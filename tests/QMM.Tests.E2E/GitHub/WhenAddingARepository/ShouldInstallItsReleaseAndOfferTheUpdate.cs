@@ -61,7 +61,7 @@ public class ShouldInstallItsReleaseAndOfferTheUpdate
         await qmm.WaitForAsync("ModUpdates.List", TimeSpan.FromSeconds(60));
         await qmm.ClickAsync("ModUpdates.UpdateAll");
         await qmm.WaitUntilAsync(
-            () => Task.FromResult(File.ReadAllText(version) == "1.1.0"),
+            () => Task.FromResult(game.TryReadModFile(Path.Combine(UniqueModName, "version.txt")) == "1.1.0"),
             "Update all to install the newer release",
             TimeSpan.FromSeconds(60));
     }

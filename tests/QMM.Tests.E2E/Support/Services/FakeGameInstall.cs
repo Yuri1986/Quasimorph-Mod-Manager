@@ -209,6 +209,21 @@ public sealed class FakeGameInstall : IDisposable
         File.Exists(SettingsFile) ? JsonNode.Parse(File.ReadAllText(SettingsFile))?.AsObject() : null;
 
     /// <summary>
+    /// Whether QMM's <c>state.json</c> contains <paramref name="text" />; <see langword="false" /> while it doesn't exist
+    /// yet or QMM is writing it. QMM records an install after its files are in place (and after the old version left),
+    /// so a scenario waits on this, never reads the file right after the mod's files appear.
+    /// </summary>
+    public bool StateContains(string text) =>
+        TryRead(Path.Combine(AppDataFolder, "state.json"))?.Contains(text, StringComparison.Ordinal) == true;
+
+    /// <summary>
+    /// The text of a file in the mods folder, or <see langword="null" /> while it is missing or being written, as during
+    /// an update's swap, when the mod's folder is briefly renamed away.
+    /// </summary>
+    /// <param name="relativePath">The file's path under the mods folder.</param>
+    public string? TryReadModFile(string relativePath) => TryRead(Path.Combine(ModsFolder, relativePath));
+
+    /// <summary>
     /// Reads the game data folder's <c>modprefs.json</c>.
     /// </summary>
     public ModPrefsContent ReadModPrefs()
@@ -226,6 +241,19 @@ public sealed class FakeGameInstall : IDisposable
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             // QMM or SteamCMD may still hold a file for a moment; the runner's temp folder is thrown away anyway.
+        }
+    }
+
+    // UnauthorizedAccessException: Windows refuses to open a file that is being replaced.
+    private static string? TryRead(string path)
+    {
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 

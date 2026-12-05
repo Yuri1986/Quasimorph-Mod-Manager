@@ -39,14 +39,16 @@ public class ShouldAskOnceAndRememberTheChoice
         var version = Path.Combine(game.ModsFolder, UniqueModName, "version.txt");
         await qmm.WaitUntilAsync(() => Task.FromResult(File.Exists(version)), "the chosen archive to be installed");
         await Assert.That(File.ReadAllText(version)).IsEqualTo("release 1.0.0");
-        await Assert.That(File.ReadAllText(Path.Combine(game.AppDataFolder, "state.json"))).Contains("Two-Release-*.zip");
+        await qmm.WaitUntilAsync(
+            () => Task.FromResult(game.StateContains("Two-Release-*.zip")),
+            "state.json to remember the chosen file's pattern");
 
         github.Publish(Repository, "v1.1.0", DateTimeOffset.UtcNow.AddDays(-1), Assets("1.1.0"));
         await qmm.ClickAsync("TopBar.Updates");
         await qmm.WaitForAsync("ModUpdates.List", TimeSpan.FromSeconds(60));
         await qmm.ClickAsync("ModUpdates.UpdateAll");
         await qmm.WaitUntilAsync(
-            async () => !await qmm.ExistsAsync("AssetPicker.List") ? File.ReadAllText(version) == "release 1.1.0" : throw new InvalidOperationException("The update asked for the file again."),
+            async () => !await qmm.ExistsAsync("AssetPicker.List") ? game.TryReadModFile(Path.Combine(UniqueModName, "version.txt")) == "release 1.1.0" : throw new InvalidOperationException("The update asked for the file again."),
             "the update to install the newer release archive by the remembered pattern",
             TimeSpan.FromSeconds(60));
     }

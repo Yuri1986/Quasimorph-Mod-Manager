@@ -55,25 +55,12 @@ public class ShouldOfferAndInstallTheUpdate
         // as "<folder>.qmm-old" on its way to the trash and config.txt isn't copied back yet. The installer records the
         // new version in state.json only after the swap, so that is the end of the update.
         await qmm.WaitUntilAsync(
-            () => Task.FromResult(HasModFiles(folder) && RecordsNewVersion(game.AppDataFolder)),
+            () => Task.FromResult(HasModFiles(folder) && !game.StateContains("2020-01-01")),
             "Update selected to reinstall the mod from the Workshop and record the new version",
             DownloadTimeout);
 
         await Assert.That(File.ReadAllText(config)).IsEqualTo("kept").Because("an update keeps the user's own files");
         await Assert.That(Directory.EnumerateDirectories(game.ModsFolder, KnownWorkshopMod.Id + "*")).Count().IsEqualTo(1).Because("an update never renames or duplicates the folder");
-    }
-
-    private static bool RecordsNewVersion(string appDataFolder)
-    {
-        try
-        {
-            return !File.ReadAllText(Path.Combine(appDataFolder, "state.json")).Contains("2020-01-01", StringComparison.Ordinal);
-        }
-        catch (IOException)
-        {
-            // QMM is writing the file right now.
-            return false;
-        }
     }
 
     // The fake mod holds only its manifest and config.txt; the real one brings its assembly.

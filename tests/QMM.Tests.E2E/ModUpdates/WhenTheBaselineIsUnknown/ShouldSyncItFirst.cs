@@ -49,8 +49,7 @@ public class ShouldSyncItFirst
         await screens.WaitForDialogAsync("unknown baseline");
         await screens.AnswerDialogAsync("Sync");
         await qmm.WaitUntilAsync(
-            () => Task.FromResult(File.Exists(Path.Combine(game.AppDataFolder, "state.json"))
-                && File.ReadAllText(Path.Combine(game.AppDataFolder, "state.json")).Contains("timeUpdated\": \"", StringComparison.Ordinal)),
+            () => Task.FromResult(game.StateContains("timeUpdated\": \"")),
             "Sync to record the installed Workshop version",
             DownloadTimeout);
 
