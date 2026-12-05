@@ -1,268 +1,98 @@
 name: Nightly
 
+# Group 2 of the CI groups (plan 131, ADR 0011): the full suite (full-suite.yml) on main every night, on Windows and
+# Linux, so what the pull request checks leave out (Live, E2E, Docker image, packages) is caught within a day.
+# - Skips when main hasn't changed since the last green scheduled run (Actions history stays readable). A red run is
+#   never skipped: the next night tries again even without new commits.
+# - A failed scheduled run opens the issue "Nightly run failed" or comments on the open one; the next green run closes
+#   it. So red nights can't pile up unseen.
+# - GitHub disables scheduled workflows in a public repository after 60 days without activity in it, and only warns by
+#   e-mail. Re-enable it under Actions → Nightly → Enable workflow (docs/releasing.md).
 on:
   schedule:
-    - cron: "0 3 * * *"   # every night, 03:00 UTC: Live + E2E + Linux tests in Docker + Linux confirmation + package tests
-    - cron: "0 4 * * 1"   # Mondays, 04:00 UTC: Steam markup check
+    - cron: "0 3 * * *"   # every night, 03:00 UTC
   workflow_dispatch:
     inputs:
-      job:
-        description: Which job to run
-        type: choice
-        options: [all, live, e2e, linux-docker, linux-confirmation, packages, steam-markup-check]
-        default: all
+      force:
+        description: Run even when main hasn't changed since the last green run.
+        type: boolean
+        default: true
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
-env:
-  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-  DOTNET_NOLOGO: "1"
-
 jobs:
-  live:
-    name: Live tests (${{ matrix.os }})
-    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","live"]'), inputs.job))
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - name: Build
-        run: dotnet build QMM.slnx
-      # AllowNoTests: projects without Live tests select nothing, which is fine here. The Steam markup tests have
-      # their own weekly job.
-      - name: Live tests
-        run: dotnet test --solution QMM.slnx --no-build --treenode-filter "/*/*/*/*[(Category=Live)&(Category!=SteamMarkup)]" -p:AllowNoTests=true
-
-  # Appium 3 with the NovaWindows driver against the published QMM (ADR 0005). The Linux twin is linux-confirmation.yml,
-  # which runs the same shared scenarios over AT-SPI (ADR 0010); macOS isn't a target (ADR 0009).
-  e2e:
-    name: E2E (windows-latest)
-    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","e2e"]'), inputs.job))
-    runs-on: windows-latest
-    # Two flows bootstrap SteamCMD and download from the real Workshop (F24), so allow for a slow Steam.
-    timeout-minutes: 90
-    env:
-      QMM_E2E_APP: ${{ github.workspace }}\publish\QMM.exe
-      QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
-      QMM_E2E_AUTOMATION_NAME: NovaWindows
-      # The flows start QMM with --webview-debug-port 9222, so its WebView2 serves the DevTools Protocol and the
-      # WebView2 flows can attach Playwright to the real page (plan 130, issues 22 and 23).
-      QMM_E2E_WEBVIEW2_PORT: "9222"
-      # Scenario S01 may write GOG's registry key and LocalLow on this throwaway runner (never on a dev machine).
-      QMM_E2E_MACHINE_SETUP: "1"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-
-      - name: Install Appium 3 and the NovaWindows driver
-        run: |
-          npm install --global appium@3
-          appium driver install --source=npm appium-novawindows-driver@1.5.0
-          appium driver list --installed
-
-      - name: Show the WebView2 runtime
-        shell: pwsh
-        run: |
-          # The Workshop browser flows need the Evergreen WebView2 runtime; print its version (or its absence).
-          $key = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          foreach ($root in 'HKLM:', 'HKCU:') {
-            $pv = (Get-ItemProperty -Path "$root\$key" -ErrorAction SilentlyContinue).pv
-            Write-Host "$root WebView2 runtime: $(if ($pv) { $pv } else { 'not found' })"
-          }
-
-      - name: Publish QMM
-        run: dotnet publish src/QMM.App/QMM.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
-
-      - name: Start the Appium server
-        shell: pwsh
-        run: |
-          Start-Process -FilePath pwsh -WindowStyle Hidden `
-            -ArgumentList '-NoProfile', '-Command', 'appium --address 127.0.0.1 --port 4723 --log-timestamp *> appium.log'
-          foreach ($attempt in 1..60) {
-            try { Invoke-RestMethod "$env:QMM_E2E_APPIUM_URL/status" | Out-Null; Write-Host 'Appium is up'; exit 0 }
-            catch { Start-Sleep -Seconds 2 }
-          }
-          Get-Content appium.log -ErrorAction SilentlyContinue
-          throw 'Appium did not start within 2 minutes'
-
-      # The shared scenarios (plan 132, the same code the Linux job runs over AT-SPI) and the Windows-only WebView2
-      # flows (plan 130) run one at a time: they share one desktop. Flows that need Steam also carry
-      # [Category("Steam")], so a Steam outage shows up as those failing while the offline flows stay green. The
-      # package flows have their own job.
-      - name: E2E tests (explicit)
-        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Linux)]" --minimum-expected-tests 39
-
-      - name: Show the Appium errors
-        if: failure()
-        shell: pwsh
-        # Artifacts are not readable everywhere the results are; the driver's errors and gestures say most.
-        run: |
-          Select-String -Path appium.log -Pattern 'error|windows: click|windows: invoke' | Select-Object -Last 60 | ForEach-Object { $_.Line }
-
-      - name: Upload the Appium log
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: appium-log
-          path: appium.log
-          if-no-files-found: ignore
-
-  # PR CI runs Linux natively (ADR 0008); this runs the same tests in the Docker test image.
-  linux-docker:
-    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","linux-docker"]'), inputs.job))
-    uses: ./.github/workflows/linux-docker.yml
-
-  # Wine prefix, fake Heroic installs, fake game under Wine, real trash and SteamCMD, driven over AT-SPI (plan 130).
-  linux-confirmation:
-    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","linux-confirmation"]'), inputs.job))
-    uses: ./.github/workflows/linux-confirmation.yml
-
-  # A release dry run with its package tests (plan 130): build every asset, install, start, self-update and uninstall
-  # it. The release job inside needs contents: write for a real tag only; in this call it never creates a release,
-  # because the version is always a dry-run one here.
-  packages:
-    name: Packages (release dry run)
-    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","packages"]'), inputs.job))
-    permissions:
-      contents: write
-    uses: ./.github/workflows/release.yml
-
-  # CLAUDE.md "UI testing" layer 3: the Workshop script's assertions against the real Steam pages. A scheduled failure
-  # opens one issue (or comments on the open one), so a Steam markup change is noticed before users report missing
-  # badges. The log also prints the markup the script depends on (WhenRefreshingFixtures), to compare the fixtures.
-  # When Steam rate-limits the runner, the detail page check skips instead of failing; three scheduled skips in a row
-  # open a separate issue (issue 20), so a throttled runner can't hide a markup change week after week. The streak is
-  # read from earlier runs' step results through the Actions API, so it needs no cache, variable or extra token.
-  steam-markup-check:
-    name: Weekly Steam markup check
-    if: github.event.schedule == '0 4 * * 1' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","steam-markup-check"]'), inputs.job))
+  changed:
+    name: Changed since the last green run?
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Compare main with the last green scheduled run
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$FORCE" = "true" ]; then
+            echo "Forced run."; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=schedule&status=success&branch=main&per_page=1" \
+            --jq '.workflow_runs[0] | "\(.head_sha) \(.html_url)"')
+          if [ -n "$last" ] && [ "${last%% *}" = "$GITHUB_SHA" ]; then
+            echo "::notice::main is unchanged since the last green run (${last#* }); nothing to do."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "main changed since the last green run (${last:-none})."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  full-suite:
+    name: Full suite
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    uses: ./.github/workflows/full-suite.yml
+    with:
+      live: true
+      packages: true
+
+  # Scheduled runs only: a manual run reports to whoever started it.
+  report:
+    name: Tracking issue
+    needs: [changed, full-suite]
+    if: always() && github.event_name == 'schedule' && needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
       issues: write
     env:
-      MARKUP_JOB: Weekly Steam markup check
-      SKIP_STEP: Rate limited (detail page check skipped)
-      SKIP_ISSUE_TITLE: "Steam markup check skipped 3 weeks in a row: Steam rate-limits the runner"
+      GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      RESULT: ${{ needs.full-suite.result }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
         with:
-          global-json-file: global.json
+          sparse-checkout: scripts/ci
 
-      - name: Build
-        run: dotnet build tests/QMM.Tests.WebScript
-
-      - name: Install Playwright Chromium
-        shell: pwsh
-        run: tests/QMM.Tests.WebScript/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
-
-      - name: Steam markup tests
-        id: markup
-        run: >
-          dotnet test --project tests/QMM.Tests.WebScript --no-build
-          --treenode-filter "/*/*/*/*[Category=SteamMarkup]" --minimum-expected-tests 1
-          --report-trx --results-directory TestResults --output Detailed
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: steam-markup-results
-          path: TestResults/
-          if-no-files-found: ignore
-
-      # Scheduled runs only: a manual run reports to whoever started it.
-      - name: Open an issue
-        if: failure() && steps.markup.outcome == 'failure' && github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Open, update or close "Nightly run failed"
         run: |
-          title="Steam Workshop markup changed: the page script's checks failed"
-          body="The weekly Steam markup check failed: $RUN_URL
-
-          Assets/workshop.js may need new selectors (badges, Subscribe hiding or Required items). The toolbar Add to queue keeps working. Compare the live pages with the fixtures in tests/QMM.Tests.WebScript/Fixtures/."
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Failed again: $RUN_URL"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
-          fi
-
-      # The detail page test skips (TRX outcome NotExecuted) when Steam keeps answering "too many requests".
-      - name: Check for a rate-limit skip
-        id: skip
-        if: always() && steps.markup.outcome == 'success'
-        shell: python3 {0}
-        run: |
-          import glob, os, xml.etree.ElementTree as ET
-          skipped = any(
-              result.get("outcome") == "NotExecuted"
-              for path in glob.glob("TestResults/**/*.trx", recursive=True)
-              for result in ET.parse(path).iter()
-              if result.tag.endswith("UnitTestResult")
-              and "ADetailPage_HidesSubscribe_AndReportsItsRequiredItems" in result.get("testName", ""))
-          print(f"Detail page check skipped: {skipped}")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"skipped={'true' if skipped else 'false'}\n")
-
-      # Later runs count the streak from this step's result, so keep its name in SKIP_STEP.
-      - name: Rate limited (detail page check skipped)
-        if: steps.skip.outputs.skipped == 'true'
-        run: echo "::warning::Steam answered the detail page with its 'too many requests' page every time; the check was skipped."
-
-      # Scheduled runs only. Counts this skip plus the skips of the previous scheduled runs of this job, newest first,
-      # until one ran without skipping. Runs where the job didn't run (the nightly schedule) don't count; a failed or older run (without
-      # the skip step) ends the streak.
-      - name: Open an issue after 3 skips in a row
-        if: steps.skip.outputs.skipped == 'true' && github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$SKIP_ISSUE_TITLE\" in:title" --json number --jq '.[0].number')
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Skipped again: $RUN_URL"
+          if [ "$RESULT" = "success" ]; then
+            scripts/ci/report-issue.sh success "Nightly run failed" ""
             exit 0
           fi
-          streak=1
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=schedule&status=completed&per_page=40" \
-                         --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id"); do
-            step=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
-              --jq ".jobs[] | select(.name == env.MARKUP_JOB and (.conclusion == \"success\" or .conclusion == \"failure\")) | ([.steps[] | select(.name == env.SKIP_STEP) | .conclusion][0] // \"none\")")
-            [ -z "$step" ] && continue
-            [ "$step" != "success" ] && break
-            streak=$((streak + 1))
-            [ "$streak" -ge 3 ] && break
-          done
-          echo "Scheduled skips in a row: $streak"
-          if [ "$streak" -ge 3 ]; then
-            body="The weekly Steam markup check skipped its detail page test 3 times in a row, because Steam answered with its \"too many requests\" page every time. The latest run: $RUN_URL
+          failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "- \(.name)"')
+          body="The nightly full suite failed on main ($GITHUB_SHA): $RUN_URL
 
-          While the runner stays throttled, a Steam markup change to the detail page (Subscribe button, Required items) goes unnoticed. Run the job by hand (Actions, Nightly, Run workflow, job steam-markup-check) or check the page in the app. This issue closes itself after the next scheduled run that isn't rate limited."
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$SKIP_ISSUE_TITLE" --body "$body"
-          fi
+          Failed jobs:
+          ${failed:-"- (none reported; the run was $RESULT)"}
 
-      - name: Close the skip issue
-        if: steps.skip.outputs.skipped == 'false' && github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$SKIP_ISSUE_TITLE\" in:title" --json number --jq '.[0].number')
-          if [ -n "$existing" ]; then
-            gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "The check ran without a rate limit: $RUN_URL"
-          fi
+          Jobs that carry the Steam category fail together when Steam is down; check the other jobs first. This issue closes itself after the next green nightly run."
+          scripts/ci/report-issue.sh failure "Nightly run failed" "$body"

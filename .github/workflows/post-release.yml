@@ -1,0 +1,212 @@
+name: Post-release verification
+
+# Group 5 of the CI groups (plan 131, ADR 0011): checks what users actually download, after the release exists. The
+# release workflow already tested the files it built; this downloads them back from the GitHub release and checks:
+# - the names and SHA256SUMS.txt as published;
+# - Windows: Setup.exe installs silently, starts, reports its version and install kind, and uninstalls keeping
+#   <AppData>; Linux: the AppImage and the tar.gz start and report theirs;
+# - the real update feed: the installed release finds itself up to date on GitHub, and an installed copy of the
+#   previous release (the previous pre-release for a pre-release tag, else the previous stable) is offered this one,
+#   anonymously and without --update-feed. The first release of its kind has no previous one and skips that.
+# Called by release.yml after it created the release (a release made with the workflow's token starts no other
+# workflow), and by hand for any published tag: Actions → Post-release verification → Run workflow.
+# A failure opens an issue; the remedy is a new release candidate, never deleting the published release.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The published release's tag, such as v1.0.0-rc.2.
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The published release's tag, such as v1.0.0-rc.2.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  VELOPACK_ID: QuasimorphModManager
+  TAG: ${{ inputs.tag }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  assets:
+    name: Published assets
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.find.outputs.version }}
+      previous: ${{ steps.find.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find the release and the one before it
+        id: find
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isPrerelease,publishedAt
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | "\(.tag_name) \(.prerelease)"' | scripts/ci/previous-release.sh "$TAG")
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "Previous release to update from: ${previous:-none (first of its kind)}"
+
+      - name: Download
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist
+
+      - name: Checksums and names as published
+        run: |
+          (cd dist && sha256sum --check --strict SHA256SUMS.txt)
+          rm dist/SHA256SUMS.txt
+          scripts/verify-release-assets.sh dist "${TAG#v}"
+
+  windows:
+    name: Windows (downloaded Setup.exe)
+    needs: assets
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      VERSION: ${{ needs.assets.outputs.version }}
+      PREVIOUS: ${{ needs.assets.outputs.previous }}
+      UNINSTALL_KEY: HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QuasimorphModManager
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build the update check
+        run: dotnet build tests/QMM.Tests.E2E
+
+      # Velopack starts the app after installing; close it so the next step starts from a known state.
+      - name: Install the previous release and check it is offered this one
+        if: env.PREVIOUS != ''
+        run: |
+          gh release download $env:PREVIOUS --repo $env:GITHUB_REPOSITORY --pattern "$env:VELOPACK_ID-win-x64-Setup.exe" --dir previous
+          $process = Start-Process -FilePath (Get-Item "previous/$env:VELOPACK_ID-win-x64-Setup.exe").FullName -ArgumentList '--silent' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "The previous Setup.exe exited with $($process.ExitCode)" }
+          Start-Sleep -Seconds 10
+          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
+          $env:QMM_POST_RELEASE_APP = Join-Path $env:LOCALAPPDATA "$env:VELOPACK_ID\current\QMM.exe"
+          $env:QMM_POST_RELEASE_VERSION = $env:VERSION
+          dotnet run --project tests/QMM.Tests.E2E --no-build -- --treenode-filter "/*/*/*/*[Category=PostRelease]" --minimum-expected-tests 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Over the previous copy, if any, as a user's installer would run.
+      - name: Install this release (Setup.exe --silent)
+        run: |
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern "$env:VELOPACK_ID-win-x64-Setup.exe" --pattern "QMM-$env:VERSION-win-x64.zip" --dir dist
+          $process = Start-Process -FilePath (Get-Item "dist/$env:VELOPACK_ID-win-x64-Setup.exe").FullName -ArgumentList '--silent' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Setup.exe exited with $($process.ExitCode)" }
+          Start-Sleep -Seconds 10
+          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
+          "INSTALLED_APP=$(Join-Path $env:LOCALAPPDATA "$env:VELOPACK_ID\current\QMM.exe")" >> $env:GITHUB_ENV
+          "QMM_APP_DATA=$(Join-Path $env:LOCALAPPDATA 'QMM')" >> $env:GITHUB_ENV
+
+      - name: Start it, version and install kind
+        shell: bash
+        run: |
+          version_output="$("$INSTALLED_APP" --version 2>/dev/null | tr -d '\r')"
+          if [ "$version_output" != "$VERSION" ]; then echo "::error::--version printed '$version_output', expected '$VERSION'"; exit 1; fi
+          QMM_SMOKE_APP="$INSTALLED_APP" dotnet test --project tests/QMM.Tests.Smoke
+          scripts/package-tests/check-install-kind.sh "$INSTALLED_APP" Velopack
+          plain="$RUNNER_TEMP/plain"
+          7z x "dist/QMM-$VERSION-win-x64.zip" -o"$plain" > /dev/null
+          scripts/package-tests/check-install-kind.sh "$plain/QMM.exe" manual
+
+      - name: It is up to date on GitHub
+        run: |
+          $env:QMM_POST_RELEASE_APP = $env:INSTALLED_APP
+          $env:QMM_POST_RELEASE_VERSION = $env:VERSION
+          dotnet run --project tests/QMM.Tests.E2E --no-build -- --treenode-filter "/*/*/*/*[Category=PostRelease]" --minimum-expected-tests 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Uninstall keeps <AppData>
+        run: |
+          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
+          New-Item -ItemType Directory -Force $env:QMM_APP_DATA | Out-Null
+          $marker = Join-Path $env:QMM_APP_DATA 'post-release-marker.txt'
+          Set-Content $marker 'must survive the uninstall'
+          $command = (Get-ItemProperty $env:UNINSTALL_KEY).UninstallString
+          $process = Start-Process -FilePath cmd.exe -ArgumentList '/c', "$command --silent" -PassThru -Wait
+          "Exit code: $($process.ExitCode)"
+          $root = Join-Path $env:LOCALAPPDATA $env:VELOPACK_ID
+          foreach ($attempt in 1..30) { if (-not (Test-Path $root)) { break }; Start-Sleep -Seconds 2 }
+          if (Test-Path $root) { throw "$root is still there" }
+          if (-not (Test-Path $marker)) { throw "The uninstall deleted QMM's <AppData> ($env:QMM_APP_DATA)" }
+
+  linux:
+    name: Linux (downloaded AppImage and tar.gz)
+    needs: assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.assets.outputs.version }}
+      PREVIOUS: ${{ needs.assets.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install Xvfb and FUSE
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libfontconfig1 libice6 libsm6 fuse3
+
+      - name: Download
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$VELOPACK_ID-linux-x64.AppImage" --pattern "QMM-$VERSION-linux-x64.tar.gz" --dir dist
+          chmod +x "dist/$VELOPACK_ID-linux-x64.AppImage"
+          dotnet build tests/QMM.Tests.E2E
+
+      - name: The previous release is offered this one
+        if: env.PREVIOUS != ''
+        run: |
+          gh release download "$PREVIOUS" --repo "$GITHUB_REPOSITORY" --pattern "$VELOPACK_ID-linux-x64.AppImage" --dir previous
+          chmod +x "previous/$VELOPACK_ID-linux-x64.AppImage"
+          QMM_POST_RELEASE_APP="previous/$VELOPACK_ID-linux-x64.AppImage" QMM_POST_RELEASE_VERSION="$VERSION" xvfb-run -a \
+            dotnet run --project tests/QMM.Tests.E2E --no-build -- --treenode-filter "/*/*/*/*[Category=PostRelease]" --minimum-expected-tests 1
+
+      - name: Start them, version and install kind
+        run: |
+          app="dist/$VELOPACK_ID-linux-x64.AppImage"
+          version_output="$("$app" --version 2>/dev/null | tr -d '\r')"
+          if [ "$version_output" != "$VERSION" ]; then echo "::error::--version printed '$version_output', expected '$VERSION'"; exit 1; fi
+          QMM_SMOKE_APP="$app" xvfb-run -a dotnet test --project tests/QMM.Tests.Smoke
+          xvfb-run -a scripts/package-tests/check-install-kind.sh "$app" Velopack
+          plain="$RUNNER_TEMP/plain"
+          mkdir -p "$plain" && tar -xzf "dist/QMM-$VERSION-linux-x64.tar.gz" -C "$plain"
+          xvfb-run -a scripts/package-tests/check-install-kind.sh "$plain/QMM" manual
+
+      - name: It is up to date on GitHub
+        run: |
+          QMM_POST_RELEASE_APP="dist/$VELOPACK_ID-linux-x64.AppImage" QMM_POST_RELEASE_VERSION="$VERSION" xvfb-run -a \
+            dotnet run --project tests/QMM.Tests.E2E --no-build -- --treenode-filter "/*/*/*/*[Category=PostRelease]" --minimum-expected-tests 1
+
+  report:
+    name: Issue on failure
+    needs: [assets, windows, linux]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Open or update the issue
+        run: |
+          scripts/ci/report-issue.sh failure "Release $TAG failed post-release verification" \
+            "What users download from release $TAG failed a check: $RUN_URL
+
+          The release stays published (the tag ruleset forbids deleting it). Fix it on main and publish the next release candidate."
