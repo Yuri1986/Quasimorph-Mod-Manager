@@ -1,21 +1,10 @@
 name: Linux Docker
 
-# The Linux tests inside docker/linux-test.Dockerfile, the image `scripts/test-linux.*` uses locally. PR CI runs
-# Linux natively (ADR 0008), so this keeps the image honest: nightly (called from nightly.yml), on demand, and on PRs
-# that change the image or what it pins.
+# The Linux tests inside docker/linux-test.Dockerfile, the image `scripts/test-linux.*` uses locally. Pull requests run
+# Linux natively (ADR 0008), so this keeps the image honest. Reusable only: the full suite (full-suite.yml) calls it
+# nightly, on demand, on pull requests that change docker/** or global.json, and before a release.
 on:
   workflow_call:
-  workflow_dispatch:
-  pull_request:
-    paths:
-      - docker/**
-      - scripts/test-linux.*
-      - global.json
-      - .github/workflows/linux-docker.yml
-
-concurrency:
-  group: linux-docker-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -119,3 +108,4 @@ jobs:
           name: test-results-linux-docker
           path: TestResults/
           if-no-files-found: ignore
+          retention-days: 7
