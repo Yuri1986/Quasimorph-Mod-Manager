@@ -2,14 +2,14 @@ name: Nightly
 
 on:
   schedule:
-    - cron: "0 3 * * *"   # every night, 03:00 UTC: Live + E2E + Linux tests in Docker + package tests
+    - cron: "0 3 * * *"   # every night, 03:00 UTC: Live + E2E + Linux tests in Docker + Linux confirmation + package tests
     - cron: "0 4 * * 1"   # Mondays, 04:00 UTC: Steam markup check
   workflow_dispatch:
     inputs:
       job:
         description: Which job to run
         type: choice
-        options: [all, live, e2e, linux-docker, packages, steam-markup-check]
+        options: [all, live, e2e, linux-docker, linux-confirmation, packages, steam-markup-check]
         default: all
 
 permissions:
@@ -99,6 +99,11 @@ jobs:
   linux-docker:
     if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","linux-docker"]'), inputs.job))
     uses: ./.github/workflows/linux-docker.yml
+
+  # Wine prefix, fake Heroic installs, fake game under Wine, real trash and SteamCMD, driven over AT-SPI (plan 130).
+  linux-confirmation:
+    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","linux-confirmation"]'), inputs.job))
+    uses: ./.github/workflows/linux-confirmation.yml
 
   # A release dry run with its package tests (plan 130): build every asset, install, start, self-update and uninstall
   # it. The release job inside needs contents: write for a real tag only; in this call it never creates a release,
