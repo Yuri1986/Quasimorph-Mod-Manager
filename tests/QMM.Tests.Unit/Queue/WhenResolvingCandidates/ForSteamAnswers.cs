@@ -65,6 +65,21 @@ public class ForSteamAnswers
     }
 
     [Test]
+    public async Task ABannedItem_IsRejected_WithSteamsReason()
+    {
+        var details = new WorkshopItemDetails(4, "Bad", Updated, 100, 2059170, null);
+        _api.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>())
+            .Returns(new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
+                [new WorkshopItemLookup(4, WorkshopItemStatus.Banned, 1, details, 2059170, "Malware")]));
+
+        var result = await _resolver.ResolveAsync([4]);
+
+        await Assert.That(result.Entries).IsEmpty();
+        await Assert.That(result.Rejected).IsEquivalentTo(
+            [new RejectedInput("4", "is banned on the Workshop (Steam: Malware)")]);
+    }
+
+    [Test]
     public async Task WhenSteamCantBeAsked_EveryItemIsQueuedWithoutATitle_WithAWarning()
     {
         _api.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>())

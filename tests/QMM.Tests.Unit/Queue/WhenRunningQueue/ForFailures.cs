@@ -1,3 +1,5 @@
+using NSubstitute;
+
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Services;
 using QMM.Core.WorkshopApi.Models;
@@ -32,6 +34,19 @@ public class ForFailures : QueueRunnerTestBase
         await Assert.That(result.Failures.Select(failure => failure.Error)).IsEquivalentTo(
             [$"It {WorkshopQueueCandidateResolver.UnavailableReason}.", $"It {WorkshopQueueCandidateResolver.WrongAppReason}."]);
         await Assert.That(Queue.Entries.All(entry => entry.Error is not null)).IsTrue();
+    }
+
+    [Test]
+    public async Task AnItemBannedSinceItWasQueued_FailsWithoutDownloading()
+    {
+        SetLookup(new WorkshopItemLookup(
+            1000004, WorkshopItemStatus.Banned, 1, new WorkshopItemDetails(1000004, "Bad", Updated, 1, 2059170, null), 2059170));
+        Queue.With(Entry(1000004, "Bad"));
+
+        var result = await Runner.RunAsync();
+
+        await Assert.That(result.Failures.Single().Error).IsEqualTo("It is banned on the Workshop.");
+        await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

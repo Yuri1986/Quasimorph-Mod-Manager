@@ -31,4 +31,13 @@ public class ForSourcesAndStatuses
         await Assert.That(texts).Contains("Disabled");
         await Assert.That(texts.Distinct().Count()).IsEqualTo(texts.Count);
     }
+
+    [Test]
+    public async Task ABanSaysWhy_WhenSteamDoes()
+    {
+        await Assert.That(_formatter.FormatBan("Malware")).IsEqualTo(
+            "Steam banned this Workshop item (Malware). A ban can mean malware: consider removing the mod.");
+        await Assert.That(_formatter.FormatBan(" ")).IsEqualTo(
+            "Steam banned this Workshop item. A ban can mean malware: consider removing the mod.");
+    }
 }

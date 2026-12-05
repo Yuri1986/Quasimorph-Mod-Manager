@@ -33,4 +33,9 @@ public interface IModDisplayFormatter
     /// The text shown next to a mod that failed to load: the log's time (local) and the reason.
     /// </summary>
     string FormatLoadFailure(ModLoadFailure failure, DateTimeOffset loggedAt);
+
+    /// <summary>
+    /// The warning shown on a Workshop mod that Steam banned, with Steam's reason when it sent one.
+    /// </summary>
+    string FormatBan(string? banReason);
 }
