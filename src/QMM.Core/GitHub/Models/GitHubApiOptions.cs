@@ -6,9 +6,14 @@ namespace QMM.Core.GitHub.Models;
 public sealed record GitHubApiOptions
 {
     /// <summary>
-    /// The API's base address.
+    /// GitHub's own API address, the default <see cref="BaseAddress" />.
     /// </summary>
-    public Uri BaseAddress { get; init; } = new("https://api.github.com/");
+    public static readonly Uri GitHubBaseAddress = new("https://api.github.com/");
+
+    /// <summary>
+    /// The API's base address: GitHub's, or a local fake in the E2E tests (<c>--github-api</c>).
+    /// </summary>
+    public Uri BaseAddress { get; init; } = GitHubBaseAddress;
 
     /// <summary>
     /// How long one API request may take.

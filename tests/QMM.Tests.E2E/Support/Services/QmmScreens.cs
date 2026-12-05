@@ -125,6 +125,36 @@ public sealed class QmmScreens(IQmmDriver qmm)
     }
 
     /// <summary>
+    /// Add mod → Workshop or GitHub link or ID..., types <paramref name="line" /> and adds it to the queue.
+    /// </summary>
+    public async Task AddToQueueAsync(string line)
+    {
+        await _qmm.ClickAsync("TopBar.AddMod");
+        await _qmm.ClickAsync("TopBar.AddMod.ById");
+        await _qmm.TypeAsync("AddById.Input", line);
+        await _qmm.WaitUntilAsync(() => _qmm.IsEnabledAsync("AddById.Add"), "Add to queue to accept the line");
+        await _qmm.ClickAsync("AddById.Add");
+    }
+
+    /// <summary>
+    /// Waits until the queue can run, then clicks Download and install.
+    /// </summary>
+    public async Task DownloadQueueAsync()
+    {
+        await _qmm.WaitUntilAsync(() => _qmm.IsEnabledAsync("Queue.Download"), "Download and install to be enabled");
+        await _qmm.ClickAsync("Queue.Download");
+    }
+
+    /// <summary>
+    /// More → Exit, and waits for QMM to close, so the scenario can start it again.
+    /// </summary>
+    public async Task ExitAsync()
+    {
+        await ClickMoreAsync("More.Exit");
+        await _qmm.WaitUntilAsync(() => _qmm.WaitForExitAsync(TimeSpan.FromSeconds(1)), "QMM to exit");
+    }
+
+    /// <summary>
     /// Selects a library row and removes the mod through the details panel's Remove, confirming the question.
     /// </summary>
     public async Task RemoveAsync(string folder)
