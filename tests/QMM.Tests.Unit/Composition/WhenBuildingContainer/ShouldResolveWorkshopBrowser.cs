@@ -7,6 +7,9 @@ using QMM.Core.WorkshopBrowser.Abstractions;
 using QMM.Core.WorkshopBrowser.Models;
 using QMM.Core.WorkshopBrowser.Services;
 
+using QMM.Core.WorkshopRequirements.Abstractions;
+using QMM.Core.WorkshopRequirements.Services;
+
 namespace QMM.Tests.Unit.Composition.WhenBuildingContainer;
 
 public class ShouldResolveWorkshopBrowser : ContainerTestBase
@@ -34,6 +37,8 @@ public class ShouldResolveWorkshopBrowser : ContainerTestBase
             .IsSameReferenceAs(services.GetRequiredService<IWorkshopPageScriptHost>());
         await Assert.That(services.GetRequiredService<IInstalledWorkshopItems>()).IsTypeOf<LibraryInstalledWorkshopItems>();
         await Assert.That(services.GetRequiredService<IRequiredItemsOffer>()).IsTypeOf<RequiredItemsOffer>();
+        await Assert.That(services.GetRequiredService<IRequiredItemsCheck>()).IsTypeOf<RequiredItemsCheck>();
+        await Assert.That(services.GetRequiredService<IWorkshopRequiredItemsResolver>()).IsTypeOf<WorkshopRequiredItemsResolver>();
         await Assert.That(services.GetRequiredService<WorkshopBrowserViewModel>())
             .IsSameReferenceAs(services.GetRequiredService<WorkshopBrowserViewModel>());
     }

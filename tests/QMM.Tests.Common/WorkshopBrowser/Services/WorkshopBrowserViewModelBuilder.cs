@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.App.WorkshopBrowser.Services;
 using QMM.App.WorkshopBrowser.ViewModels;
+using QMM.Core.Operations.Services;
 using QMM.Core.WorkshopBrowser.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Operations.Services;
@@ -9,13 +10,14 @@ using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Shell.Services;
 using QMM.Tests.Common.Threading.Services;
+using QMM.Tests.Common.WorkshopRequirements.Services;
 
 namespace QMM.Tests.Common.WorkshopBrowser.Services;
 
 /// <summary>
 /// Builds a <see cref="WorkshopBrowserViewModel" /> over the real URL rules and fakes for the web view, the engine
 /// check, the queue, the guard, the system browser, the settings, the page script's file, the library and the dialogs.
-/// The page script host and the Required items offer are the real ones.
+/// The page script host, the Required items check and its offer are the real ones; pages read over HTTP are scripted.
 /// </summary>
 public sealed class WorkshopBrowserViewModelBuilder
 {
@@ -70,6 +72,11 @@ public sealed class WorkshopBrowserViewModelBuilder
     public RecordingDialogService Dialogs { get; } = new();
 
     /// <summary>
+    /// The required items read over HTTP; none unless a test says otherwise.
+    /// </summary>
+    public ScriptedWorkshopRequiredItemsResolver Requirements { get; } = new();
+
+    /// <summary>
     /// Builds the view model.
     /// </summary>
     public WorkshopBrowserViewModel Build() =>
@@ -91,7 +98,11 @@ public sealed class WorkshopBrowserViewModelBuilder
                 Installed,
                 new ImmediateUiDispatcher(),
                 NullLogger<WorkshopPageScriptHost>.Instance),
-            new RequiredItemsOffer(Installed, Queue, Dialogs, AddToQueue),
+            new RequiredItemsCheck(
+                Requirements,
+                new RequiredItemsOffer(Installed, Queue, Dialogs, AddToQueue),
+                new OperationTracker(),
+                NullLogger<RequiredItemsCheck>.Instance),
             Queue,
             NullLogger<WorkshopBrowserViewModel>.Instance);
 }

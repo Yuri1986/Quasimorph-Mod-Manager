@@ -208,6 +208,11 @@ public sealed class MainWindowViewModelBuilder
     public RecordingWorkshopBrowserOpener Browser { get; } = new();
 
     /// <summary>
+    /// The Required items check after Add by link or ID. Records the entries.
+    /// </summary>
+    public RecordingRequiredItemsCheck RequiredItems { get; } = new();
+
+    /// <summary>
     /// The mod lists file.
     /// </summary>
     public FakeModListStore ModLists { get; } = new();
@@ -231,7 +236,7 @@ public sealed class MainWindowViewModelBuilder
     /// Builds the queue panel's view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
     /// </summary>
     public DownloadQueueViewModel BuildQueue(LibraryViewModel library, IStatusNotes notes) =>
-        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Browser, notes, Dispatcher, Shell, Dialogs, UpdateStrip);
+        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Browser, notes, Dispatcher, Shell, Dialogs, UpdateStrip, RequiredItems);
 
     /// <summary>
     /// Builds the import view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.

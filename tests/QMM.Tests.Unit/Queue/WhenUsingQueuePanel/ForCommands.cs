@@ -154,6 +154,20 @@ public class ForCommands
     }
 
     [Test]
+    public async Task AddById_ChecksTheAddedItemsRequiredItems_AndAddsItsNotice()
+    {
+        _builder.AddToQueue.Notice = "Added 1 to the queue: Patch.";
+        _builder.AddToQueue.AddedEntries.Add(Entry(3842888790, "Patch"));
+        _builder.RequiredItems.Notice = "Added 1 to the queue: Base.";
+        var main = _builder.Build();
+
+        await main.Queue.AddByIdCommand.ExecuteAsync(null);
+
+        await Assert.That(_builder.RequiredItems.Checked.Single().Single().WorkshopId).IsEqualTo(3842888790UL);
+        await Assert.That(main.Queue.Notice).IsEqualTo("Added 1 to the queue: Patch. Added 1 to the queue: Base.");
+    }
+
+    [Test]
     public async Task AddById_AddToQueue_DownloadsNothing()
     {
         _builder.AddToQueue.Notice = "Added 1 item.";

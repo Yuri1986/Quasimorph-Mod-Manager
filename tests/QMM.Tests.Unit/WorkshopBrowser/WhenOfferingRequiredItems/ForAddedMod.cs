@@ -29,7 +29,7 @@ public class ForAddedMod
         _queue.With(new QueueEntry(new WorkshopModSource(Squad.Id), "Squad", null, DateTimeOffset.UnixEpoch));
         _dialogs.Answer(true);
 
-        var notice = await CreateOffer().OfferAsync("Visibly Flensed Augments", [Augments, Squad, Control]);
+        var notice = await CreateOffer().OfferAsync(["Visibly Flensed Augments"], [Augments, Squad, Control]);
 
         var question = _dialogs.Shown.Single();
         await Assert.That(question.Title).IsEqualTo(RequiredItemsOffer.Title);
@@ -46,7 +46,7 @@ public class ForAddedMod
     {
         _dialogs.Answer(false);
 
-        var notice = await CreateOffer().OfferAsync("Mod", [Augments]);
+        var notice = await CreateOffer().OfferAsync(["Mod"], [Augments]);
 
         await Assert.That(_dialogs.Shown.Count).IsEqualTo(1);
         await Assert.That(_add.Inputs).IsEmpty();
@@ -58,7 +58,7 @@ public class ForAddedMod
     {
         _installed.With(Augments.Id, Squad.Id);
 
-        var notice = await CreateOffer().OfferAsync("Mod", [Augments, Squad]);
+        var notice = await CreateOffer().OfferAsync(["Mod"], [Augments, Squad]);
 
         await Assert.That(_dialogs.Shown).IsEmpty();
         await Assert.That(notice).IsNull();

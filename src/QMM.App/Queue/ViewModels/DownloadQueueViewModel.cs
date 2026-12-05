@@ -43,6 +43,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private readonly IUiDispatcher _dispatcher;
     private readonly IShellLauncher _shell;
     private readonly IDialogService _dialogs;
+    private readonly IRequiredItemsCheck _requiredItems;
     private bool _rebuildPending;
 
     public DownloadQueueViewModel(
@@ -56,7 +57,8 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         IUiDispatcher dispatcher,
         IShellLauncher shell,
         IDialogService dialogs,
-        UpdateStripViewModel updates)
+        UpdateStripViewModel updates,
+        IRequiredItemsCheck requiredItems)
     {
         _queue = queue;
         _addWorkflow = addWorkflow;
@@ -77,6 +79,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
                 OnDownloadingChanged();
             }
         };
+        _requiredItems = requiredItems;
 
         ToggleStripCommand = new RelayCommand(() => IsStripHidden = !IsStripHidden);
         AddByIdCommand = new AsyncRelayCommand(AddByIdAsync, () => !IsBusy);
@@ -242,6 +245,10 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
             if (result is not null)
             {
                 Notice = result.Notice;
+                if (await _requiredItems.CheckAsync(result.AddedWorkshopEntries ?? []) is { Length: > 0 } required)
+                {
+                    Notice = string.IsNullOrEmpty(Notice) ? required : $"{Notice} {required}";
+                }
             }
         }
         finally

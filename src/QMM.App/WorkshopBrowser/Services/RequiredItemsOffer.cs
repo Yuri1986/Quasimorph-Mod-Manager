@@ -37,21 +37,25 @@ public sealed class RequiredItemsOffer(
 
     /// <inheritdoc />
     public async Task<string?> OfferAsync(
-        string title,
+        IReadOnlyList<string> neededBy,
         IReadOnlyList<WorkshopRequiredItem> required,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(neededBy);
         ArgumentNullException.ThrowIfNull(required);
         var installedIds = installed.Ids;
         var queuedIds = queue.Entries.Select(entry => entry.WorkshopId).OfType<ulong>().ToHashSet();
-        var missing = required.Where(item => !installedIds.Contains(item.Id) && !queuedIds.Contains(item.Id)).ToList();
+        var missing = required
+            .Where(item => !installedIds.Contains(item.Id) && !queuedIds.Contains(item.Id))
+            .DistinctBy(item => item.Id)
+            .ToList();
         if (missing.Count == 0)
         {
             return null;
         }
 
         var lines = string.Join(Environment.NewLine, missing.Select(item => "• " + Describe(item)));
-        var message = $"{title} needs these Workshop items, which aren't installed or queued:"
+        var message = $"{Subject(neededBy)} these Workshop items, which aren't installed or queued:"
             + $"{Environment.NewLine}{Environment.NewLine}{lines}{Environment.NewLine}{Environment.NewLine}Queue them too?";
         if (!await dialogs.ConfirmAsync(Title, message, QueueButton, SkipButton))
         {
@@ -63,6 +67,16 @@ public sealed class RequiredItemsOffer(
             .ToList();
         return await addWorkflow.AddInputsAsync(inputs, cancellationToken);
     }
+
+    // "Better Inventory needs", "A and B need", "A, B and 3 more mods need".
+    private static string Subject(IReadOnlyList<string> titles) => titles.Count switch
+    {
+        0 => "The added mod needs",
+        1 => $"{titles[0]} needs",
+        2 => $"{titles[0]} and {titles[1]} need",
+        3 => $"{titles[0]}, {titles[1]} and {titles[2]} need",
+        _ => string.Create(CultureInfo.InvariantCulture, $"{titles[0]}, {titles[1]} and {titles.Count - 2} more mods need"),
+    };
 
     private static string Text(ulong id) => id.ToString(CultureInfo.InvariantCulture);
 

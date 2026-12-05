@@ -43,7 +43,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly IShellLauncher _shell;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IWorkshopPageScriptHost _pageScript;
-    private readonly IRequiredItemsOffer _requiredItems;
+    private readonly IRequiredItemsCheck _requiredItems;
     private readonly IDownloadQueue _queue;
     private readonly ILogger<WorkshopBrowserViewModel> _logger;
     private readonly Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> _required = [];
@@ -61,7 +61,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         IShellLauncher shell,
         IOptionsMonitor<QmmSettings> settings,
         IWorkshopPageScriptHost pageScript,
-        IRequiredItemsOffer requiredItems,
+        IRequiredItemsCheck requiredItems,
         IDownloadQueue queue,
         ILogger<WorkshopBrowserViewModel> logger)
     {
@@ -347,15 +347,17 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
             }
 
             var text = url?.AbsoluteUri ?? id.ToString(CultureInfo.InvariantCulture);
-            var notice = await _addWorkflow.AddInputsAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
-            if (_required.TryGetValue(id, out var required) && required.Count > 0)
+            var result = await _addWorkflow.AddInputsWithEntriesAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
+            var notice = result.Notice;
+
+            // A page seen in this window gives the list; a tile's item or a collection's items are read over HTTP. An
+            // item that was already queued is still offered its page's list.
+            IReadOnlyList<QueueEntry> check = result.AddedWorkshopEntries.Count > 0
+                ? result.AddedWorkshopEntries
+                : _required.ContainsKey(id) ? [.. _queue.Entries.Where(entry => entry.WorkshopId == id)] : [];
+            if (await _requiredItems.CheckAsync(check, _required) is { Length: > 0 } added)
             {
-                var title = _queue.Entries.FirstOrDefault(entry => entry.WorkshopId == id)?.DisplayTitle
-                    ?? string.Create(CultureInfo.InvariantCulture, $"Workshop item {id}");
-                if (await _requiredItems.OfferAsync(title, required) is { Length: > 0 } added)
-                {
-                    notice = string.IsNullOrEmpty(notice) ? added : $"{notice} {added}";
-                }
+                notice = string.IsNullOrEmpty(notice) ? added : $"{notice} {added}";
             }
 
             Notice = notice;

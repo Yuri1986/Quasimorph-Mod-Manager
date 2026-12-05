@@ -20,7 +20,8 @@ public static class AppWorkshopBrowserServiceCollectionExtensions
     /// Adds <see cref="IWorkshopWebViewFactory" />, <see cref="IWebViewEngineProbe" />,
     /// <see cref="WorkshopBrowserViewModel" />, <see cref="IWorkshopBrowserOpener" />, the window's view,
     /// <see cref="IWorkshopPageScriptHost" /> with <c>Assets/workshop.js</c> next to the executable,
-    /// <see cref="IInstalledWorkshopItems" /> and <see cref="IRequiredItemsOffer" />. Needs
+    /// <see cref="IInstalledWorkshopItems" />, <see cref="IRequiredItemsOffer" /> and <see cref="IRequiredItemsCheck" />.
+    /// Needs <c>AddQmmWorkshopRequirements</c>,
     /// <c>AddQmmWorkshopBrowser</c>, <c>AddQmmPlatformWorkshopBrowser</c>, <c>AddQmmDialogs</c>,
     /// <c>AddQmmOperationGuard</c>, <c>AddQmmAppQueue</c> and <c>AddQmmLibraryView</c>.
     /// </summary>
@@ -40,6 +41,7 @@ public static class AppWorkshopBrowserServiceCollectionExtensions
         services.AddSingleton<IInstalledWorkshopItems, LibraryInstalledWorkshopItems>();
         // Transient: no state.
         services.AddTransient<IRequiredItemsOffer, RequiredItemsOffer>();
+        services.AddTransient<IRequiredItemsCheck, RequiredItemsCheck>();
         // The queue panel's view model is resolved when the window is created, not by the browser's view model, so
         // the queue panel (which opens the browser) and the browser don't depend on each other in a cycle.
         services.AddSingleton(provider => new ViewRegistration(
