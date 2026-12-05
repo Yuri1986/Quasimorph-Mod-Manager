@@ -4,6 +4,8 @@ namespace QMM.Tests.Unit.WorkshopApi.WhenCallingSteamWebApi;
 
 public class ForTimeout : WorkshopApiTestBase
 {
+    protected override TimeSpan RequestTimeout => TimeSpan.FromMilliseconds(200);
+
     [Test]
     public async Task IsRetriedOnce_ThenReportedAsTimeout()
     {

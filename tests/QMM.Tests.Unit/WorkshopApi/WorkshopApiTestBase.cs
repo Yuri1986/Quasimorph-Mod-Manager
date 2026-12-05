@@ -14,18 +14,18 @@ using QMM.Tests.Common.Http.Services;
 namespace QMM.Tests.Unit.WorkshopApi;
 
 /// <summary>
-/// The real client and transport over a <see cref="StubHttpMessageHandler" />, with a short timeout and no retry delay.
+/// The real client and transport over a <see cref="StubHttpMessageHandler" />, with no retry delay. The request timeout
+/// is generous so a busy CI runner can't turn an answered request into a timeout; timeout tests shorten it through
+/// <see cref="RequestTimeout" />.
 /// </summary>
 public abstract class WorkshopApiTestBase
 {
     protected const uint AppId = WorkshopApiOptions.QuasimorphAppId;
 
-    protected static WorkshopApiOptions Options { get; } = new()
-    {
-        BaseAddress = new Uri("https://steam.test/"),
-        Timeout = TimeSpan.FromMilliseconds(200),
-        RetryDelay = TimeSpan.Zero,
-    };
+    /// <summary>
+    /// The timeout of one request.
+    /// </summary>
+    protected virtual TimeSpan RequestTimeout => TimeSpan.FromSeconds(30);
 
     protected StubHttpMessageHandler Handler { get; private set; } = new();
 
@@ -41,8 +41,14 @@ public abstract class WorkshopApiTestBase
     {
         Handler = new StubHttpMessageHandler(respond);
         Factory = new StubHttpClientFactory(Handler);
-        var transport = new SteamWebApiTransport(Factory, Options, NullLogger<SteamWebApiTransport>.Instance);
-        return new WorkshopApiClient(transport, Options, NullLogger<WorkshopApiClient>.Instance);
+        var options = new WorkshopApiOptions
+        {
+            BaseAddress = new Uri("https://steam.test/"),
+            Timeout = RequestTimeout,
+            RetryDelay = TimeSpan.Zero,
+        };
+        var transport = new SteamWebApiTransport(Factory, options, NullLogger<SteamWebApiTransport>.Instance);
+        return new WorkshopApiClient(transport, options, NullLogger<WorkshopApiClient>.Instance);
     }
 
     protected WorkshopApiClient Client(Func<HttpRequestMessage, HttpResponseMessage> respond) =>
