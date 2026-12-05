@@ -22,11 +22,11 @@ public sealed partial class QmmSession : IDisposable
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
 
     private readonly WindowsDriver _driver;
+    private readonly string? _appDataFolder;
 
     public QmmSession(E2ESettings settings, string appDataFolder)
-        : this(settings, ["--app-data", appDataFolder])
-    {
-    }
+        : this(settings, ["--app-data", appDataFolder]) =>
+        _appDataFolder = appDataFolder;
 
     /// <summary>
     /// Starts QMM with <paramref name="arguments" /> (each one quoted), for example without <c>--app-data</c> when the
@@ -145,7 +145,22 @@ public sealed partial class QmmSession : IDisposable
     public async Task DoubleClickAsync(string automationId)
     {
         var element = await FindAsync(automationId);
-        new Actions(_driver).DoubleClick(element).Perform();
+        try
+        {
+            // The driver's own gesture holds each press briefly, like a person; the W3C double-click action didn't
+            // reach Avalonia's DoubleTapped on the CI runner.
+            _driver.ExecuteScript("windows: click", new Dictionary<string, object>
+            {
+                ["elementId"] = element.Id,
+                ["times"] = 2,
+                ["durationMs"] = 50,
+                ["interClickDelayMs"] = 100,
+            });
+        }
+        catch (WebDriverException)
+        {
+            new Actions(_driver).DoubleClick(element).Perform();
+        }
     }
 
     /// <summary>
@@ -176,9 +191,18 @@ public sealed partial class QmmSession : IDisposable
     public async Task TypeAsync(string automationId, string text)
     {
         var element = await FindAsync(automationId);
-        element.Click();
-        element.Clear();
-        element.SendKeys(text);
+        try
+        {
+            // UI Automation's Value pattern sets the text without needing the keyboard focus, which a mouse click
+            // didn't give on the CI runner.
+            _driver.ExecuteScript("windows: setValue", element, text);
+        }
+        catch (WebDriverException)
+        {
+            element.Click();
+            element.Clear();
+            element.SendKeys(text);
+        }
     }
 
     /// <summary>
@@ -205,7 +229,8 @@ public sealed partial class QmmSession : IDisposable
                 throw new TimeoutException(
                     $"Waited {limit.TotalSeconds:0} s for {description}."
                         + (dialog is null ? string.Empty : $" QMM shows a dialog: \"{dialog}\"")
-                        + $" Visible: {VisibleAutomationIds()}");
+                        + $" Visible: {VisibleAutomationIds()}"
+                        + LogTail());
             }
 
             await Task.Delay(PollInterval);
@@ -287,6 +312,32 @@ public sealed partial class QmmSession : IDisposable
         catch (ArgumentException)
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// The last lines of QMM's newest log file, when the session knows its <c>--app-data</c> folder.
+    /// </summary>
+    private string LogTail()
+    {
+        var logs = _appDataFolder is null ? null : new DirectoryInfo(Path.Combine(_appDataFolder, "logs"));
+        if (logs is not { Exists: true }
+            || logs.GetFiles("*.log").OrderByDescending(file => file.LastWriteTimeUtc).FirstOrDefault() is not { } newest)
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            using var stream = new FileStream(newest.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            var lines = reader.ReadToEnd().Split('\n');
+            return $"{Environment.NewLine}QMM log ({newest.Name}), last lines:{Environment.NewLine}"
+                + string.Join(Environment.NewLine, lines.TakeLast(25));
+        }
+        catch (IOException exception)
+        {
+            return $" (QMM log unreadable: {exception.Message})";
         }
     }
 

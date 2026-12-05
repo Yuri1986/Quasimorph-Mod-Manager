@@ -61,7 +61,8 @@ public sealed class WebView2Pages : IAsyncDisposable
 
         throw new TimeoutException(
             $"No WebView2 page with '{addressPart}' at {_endpoint} within {ConnectTimeout.TotalSeconds:0} s. Is "
-                + "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS set for the Appium server?" + (last is null ? string.Empty : $" Last error: {last.Message}"));
+                + "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS set for the Appium server?" + (last is null ? string.Empty : $" Last error: {last.Message}")
+                + $" WebView2 processes running: {Process.GetProcessesByName("msedgewebview2").Length}.");
     }
 
     /// <summary>
