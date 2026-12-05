@@ -4,7 +4,7 @@ How a release candidate (RC) and a stable release are made. The pipeline itself 
 pipeline" (`.github/workflows/release.yml`); this page is the checklist around it.
 
 Tags are permanent: the `v*` tag ruleset blocks deleting or moving them, and QMM's self-update trusts them. **Only
-Jerzy pushes a tag.** Everything before the tag can be repeated as often as needed.
+Jerzy starts a release.** Everything before the tag can be repeated as often as needed.
 
 ## Versions
 
@@ -42,10 +42,14 @@ Jerzy pushes a tag.** Everything before the tag can be repeated as often as need
    version `0.0.1-dryrun.<n>` and creates no release. Its package tests (`packages.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
    now", and uninstall it (keeping `%LocalAppData%\QMM`); on Linux they start the AppImage with and without FUSE,
    self-update it the same way, and start the tar.gz. Download the artifacts if you want to try the installers.
-4. **Tag (Jerzy):** `git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`. The Release workflow first runs
-   the full suite on the tag commit (Live, E2E on both systems, Docker), then builds the tagged assets and runs their
+4. **Release (Jerzy):** Actions → Release → Run workflow, branch `main`, version `1.0.0-rc.1` (without the `v`). No
+   git commands are needed. The run checks that the version is SemVer and its tag is unused, runs the full suite on
+   the `main` commit (Live, E2E on both systems, Docker), then builds the assets with that version and runs their
    package tests (install, start, self-update to a local higher build, uninstall, distros), and only then creates the
-   pre-release with generated notes. Expect 20 to 40 minutes, mostly the E2E jobs.
+   release with generated notes, creating the tag `v1.0.0-rc.1` on the tested commit. Nothing is tagged if a check
+   fails, so a failed run can simply be run again. A version with a `-` becomes a pre-release, one without it a
+   stable release. Expect 20 to 40 minutes, mostly the E2E jobs. Pushing the tag from a clone
+   (`git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`) starts the same workflow.
 5. **Post-release verification** runs by itself after that (`post-release.yml`): it downloads the published files,
    checks their checksums, installs and starts them on both systems, and checks that the previous release's installed
    copy is offered this one by the real GitHub. A failure opens an issue "Release <tag> failed post-release
@@ -60,7 +64,7 @@ Jerzy pushes a tag.** Everything before the tag can be repeated as often as need
    step proves the whole user experience on a real desktop:
    1. Install `rc.1` with the Velopack installer (Windows) and the AppImage (Linux); change a setting so you can see
       it survive.
-   2. Tag `v1.0.0-rc.2` from `main` (Jerzy), after a real fix or a harmless change merged since `rc.1`.
+   2. Release `1.0.0-rc.2` from `main` (Jerzy, Actions → Release → Run workflow), after a real fix or a harmless change merged since `rc.1`.
    3. Start the `rc.1` install: the prompt offers `1.0.0-rc.2`; "Update now" shows progress, QMM closes and comes back
       as `rc.2`, shows "Updated to 1.0.0-rc.2", and the setting is unchanged.
    4. Start the plain-archive `rc.1`: the prompt appears with the manual-copy note, and "Update now" opens the
@@ -72,7 +76,7 @@ Jerzy pushes a tag.** Everything before the tag can be repeated as often as need
 ## Stable release
 
 1. The last RC passed the checklist and nothing but release notes changed since (otherwise make another RC).
-2. `/release-check 1.0.0`, then Jerzy tags `v1.0.0`.
+2. `/release-check 1.0.0`, then Jerzy runs Actions → Release → Run workflow with version `1.0.0`.
 3. RC installs are offered `1.0.0` automatically (it is newer than any `1.0.0-rc.N`). Stable installs only ever see
    stable releases from now on.
 

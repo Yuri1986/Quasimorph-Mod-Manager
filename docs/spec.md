@@ -430,7 +430,7 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 
 `.github/workflows/release.yml` turns a version tag into a GitHub Release (the checklist around it, including release candidates, is `docs/releasing.md`; how it fits the other CI groups is ADR 0011) with both platform builds and their checksums: the Velopack packages (the main install method, ADR 0007) and the plain archives.
 
-- **Trigger:** a pushed tag `v*.*.*`. Tags with a `-` suffix (`v1.3.0-beta.1`) become pre-releases.
+- **Trigger:** a manual run (Actions → Release → Run workflow on `main`, with the version), which creates the tag `v<version>` on the tested commit only after every check passed, or a pushed tag `v*.*.*`. Versions with a `-` suffix (`1.3.0-beta.1`) become pre-releases.
 - **Order:** the full suite (`full-suite.yml`: build, Live, E2E on both systems, Docker image) on the tag commit itself; the assets with the tag's version and their package tests (`packages.yml`); the release; then post-release verification (`post-release.yml`). Any failure before the release stops it.
 - **Dry run:** `packages.yml` builds and tests every asset without creating a release, with the version `0.0.1-dryrun.<run number>` (Velopack refuses versions below 0.0.1), whenever the full suite runs: nightly, on demand (Actions → Full suite) and on pull requests that change workflows, packaging, self-update, platform or E2E code (`full-suite.yml`'s path list). The assets stay downloadable as workflow artifacts for 14 days.
 - **Plain archives** hold the executable and `Assets/workshop.js` (the editable Workshop page script).
