@@ -3,6 +3,7 @@ using QMM.App.WorkshopBrowser.ViewModels;
 using QMM.Core.Library.Models;
 using QMM.Core.Operations.Models;
 using QMM.Core.Queue.Models;
+using QMM.Core.WorkshopBrowser.Models;
 using QMM.Tests.Common.WorkshopBrowser.Services;
 
 namespace QMM.Tests.Unit.WorkshopBrowser.WhenUsingPageBadges;
@@ -80,6 +81,7 @@ public class ForPageMessages
     public async Task TheToolbarAdd_OffersTheRequiredItemsThePageReported()
     {
         _builder.AddToQueue.Notice = "Added.";
+        _builder.AddToQueue.AddedEntries.Add(Entry(3842888790, "Flensed"));
         _builder.Installed.With(3732022272);
         _builder.Dialogs.Answer(true);
         var browser = _builder.Build();
@@ -90,10 +92,44 @@ public class ForPageMessages
 
         await browser.AddToQueueCommand.ExecuteAsync(null);
 
+        await Assert.That(_builder.Requirements.Requests).IsEmpty();
+        await Assert.That(_builder.Dialogs.Shown.Single().Message!).Contains("Flensed needs");
         await Assert.That(_builder.Dialogs.Shown.Single().Message!).Contains("Squad (3776322157)");
         await Assert.That(_builder.AddToQueue.Inputs.Count).IsEqualTo(2);
         await Assert.That(_builder.AddToQueue.Inputs[1].Single().WorkshopId).IsEqualTo(3776322157UL);
         await Assert.That(browser.Notice).IsEqualTo("Added. Added.");
+    }
+
+    [Test]
+    public async Task AnItemAlreadyQueued_IsStillOfferedThePagesList()
+    {
+        _builder.Queue.With(Entry(3842888790, "Flensed"));
+        _builder.Dialogs.Answer(false);
+        var browser = _builder.Build();
+        browser.Open();
+        WebView.Follow(new Uri(Item));
+        WebView.Post("""{"type":"required","id":"3842888790","required":[{"id":"3776322157","title":"Squad"}]}""");
+
+        await browser.AddToQueueCommand.ExecuteAsync(null);
+
+        await Assert.That(_builder.Dialogs.Shown.Single().Message!).Contains("Squad (3776322157)");
+    }
+
+    [Test]
+    public async Task ATilesItem_WithoutAPageSeen_IsCheckedOverHttp()
+    {
+        _builder.AddToQueue.Notice = "Added.";
+        _builder.AddToQueue.AddedEntries.Add(Entry(3842888790, "Flensed"));
+        _builder.Requirements.With(3842888790, new WorkshopRequiredItem(3776322157, "Squad"));
+        _builder.Dialogs.Answer(false);
+        var browser = _builder.Build();
+        browser.Open();
+
+        WebView.Post($$"""{"type":"add","id":"3842888790","title":"Flensed","url":"{{Item}}"}""");
+        await WaitUntilIdle(browser);
+
+        await Assert.That(_builder.Requirements.Requests.Single()).IsEquivalentTo([3842888790UL]);
+        await Assert.That(_builder.Dialogs.Shown.Single().Message!).Contains("Squad (3776322157)");
     }
 
     [Test]
@@ -157,4 +193,7 @@ public class ForPageMessages
             await Task.Delay(10);
         }
     }
+
+    private static QueueEntry Entry(ulong id, string title) =>
+        new(new WorkshopModSource(id), title, null, DateTimeOffset.UnixEpoch);
 }

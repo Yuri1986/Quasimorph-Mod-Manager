@@ -22,4 +22,11 @@ public interface IAddToQueueWorkflow
     /// </summary>
     /// <returns>A short notice for the queue panel.</returns>
     Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// <see cref="AddInputsAsync" />, also returning the Workshop entries it put in the queue.
+    /// </summary>
+    Task<AddInputsResult> AddInputsWithEntriesAsync(
+        IReadOnlyList<ClassifiedInput> inputs,
+        CancellationToken cancellationToken = default);
 }

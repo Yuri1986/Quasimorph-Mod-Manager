@@ -82,13 +82,23 @@ public sealed class AddToQueueWorkflow(
         }
 
         var operation = inputs.Any(input => input.Kind == ModInputKind.Workshop) ? Operation.AddFromWorkshop : Operation.AddFromGitHub;
-        return await guard.EnsureAsync(operation, cancellationToken) != GuardDecision.Proceed
-            ? null
-            : new AddToQueueResult(await AddInputsAsync(inputs, cancellationToken), dialog.DownloadNow);
+        if (await guard.EnsureAsync(operation, cancellationToken) != GuardDecision.Proceed)
+        {
+            return null;
+        }
+
+        var added = await AddInputsWithEntriesAsync(inputs, cancellationToken);
+        return new AddToQueueResult(added.Notice, dialog.DownloadNow, added.AddedWorkshopEntries);
     }
 
     /// <inheritdoc />
-    public async Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default)
+    public async Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default) =>
+        (await AddInputsWithEntriesAsync(inputs, cancellationToken)).Notice;
+
+    /// <inheritdoc />
+    public async Task<AddInputsResult> AddInputsWithEntriesAsync(
+        IReadOnlyList<ClassifiedInput> inputs,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         var rejected = inputs
@@ -98,6 +108,7 @@ public sealed class AddToQueueWorkflow(
         var ids = inputs.Where(input => input.Kind == ModInputKind.Workshop).Select(input => input.WorkshopId!.Value).ToList();
 
         var notices = new List<string>();
+        var addedWorkshop = new List<QueueEntry>();
         if (ids.Count > 0)
         {
             using (tracker.Begin("Adding items to the download queue"))
@@ -132,7 +143,9 @@ public sealed class AddToQueueWorkflow(
                 {
                     var candidates = await resolver.ResolveAsync(itemIds, cancellationToken);
                     rejected.AddRange(candidates.Rejected);
-                    AddNotices(await queue.AddAsync(candidates.Entries, cancellationToken), notices);
+                    var result = await queue.AddAsync(candidates.Entries, cancellationToken);
+                    addedWorkshop.AddRange(result.Added);
+                    AddNotices(result, notices);
 
                     if (candidates.Warning is not null)
                     {
@@ -172,7 +185,7 @@ public sealed class AddToQueueWorkflow(
                 string.Join(Paragraph, rejected.Select(item => $"{item.Text}: {item.Reason}")));
         }
 
-        return string.Join(" ", notices);
+        return new AddInputsResult(string.Join(" ", notices), addedWorkshop);
     }
 
     private static void AddNotices(QueueAddResult result, List<string> notices)

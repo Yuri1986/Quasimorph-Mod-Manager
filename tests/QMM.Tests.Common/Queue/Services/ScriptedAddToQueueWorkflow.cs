@@ -31,18 +31,29 @@ public sealed class ScriptedAddToQueueWorkflow : IAddToQueueWorkflow
     /// </summary>
     public bool DownloadNow { get; set; }
 
+    /// <summary>
+    /// The Workshop entries every call reports as added.
+    /// </summary>
+    public List<QueueEntry> AddedEntries { get; } = [];
+
     /// <inheritdoc />
     public Task<AddToQueueResult?> AddAsync(CancellationToken cancellationToken = default)
     {
         AddCalls++;
-        return Task.FromResult(Notice is null ? null : new AddToQueueResult(Notice, DownloadNow));
+        return Task.FromResult(Notice is null ? null : new AddToQueueResult(Notice, DownloadNow, [.. AddedEntries]));
     }
 
     /// <inheritdoc />
-    public Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default)
+    public async Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default) =>
+        (await AddInputsWithEntriesAsync(inputs, cancellationToken)).Notice;
+
+    /// <inheritdoc />
+    public Task<AddInputsResult> AddInputsWithEntriesAsync(
+        IReadOnlyList<ClassifiedInput> inputs,
+        CancellationToken cancellationToken = default)
     {
         AddCalls++;
         _inputs.Add(inputs);
-        return Task.FromResult(Notice ?? string.Empty);
+        return Task.FromResult(new AddInputsResult(Notice ?? string.Empty, [.. AddedEntries]));
     }
 }

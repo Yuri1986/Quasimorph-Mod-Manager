@@ -12,10 +12,13 @@ public interface IRequiredItemsOffer
     /// Asks whether to queue the entries of <paramref name="required" /> that aren't installed or queued, and queues
     /// them if the user agrees. Asks nothing when every required item is installed or queued.
     /// </summary>
-    /// <param name="title">The added mod's title, for the question.</param>
-    /// <param name="required">The added mod's required items.</param>
+    /// <param name="neededBy">The titles of the added mods that need the items, for the question.</param>
+    /// <param name="required">The added mods' required items.</param>
     /// <param name="cancellationToken">Cancels the add.</param>
     /// <returns>A short notice of what was queued, or <see langword="null" /> when nothing was asked or the user
     /// declined.</returns>
-    Task<string?> OfferAsync(string title, IReadOnlyList<WorkshopRequiredItem> required, CancellationToken cancellationToken = default);
+    Task<string?> OfferAsync(
+        IReadOnlyList<string> neededBy,
+        IReadOnlyList<WorkshopRequiredItem> required,
+        CancellationToken cancellationToken = default);
 }
