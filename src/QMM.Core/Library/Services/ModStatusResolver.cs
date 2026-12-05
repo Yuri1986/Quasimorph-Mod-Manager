@@ -21,6 +21,7 @@ public sealed class ModStatusResolver(IModUpdateStatusCache updates, IModVersion
         {
             _ when IsDisabled(mod, loadOrder) => ModStatus.Disabled,
             GitHubModSource { Pinned: true } => ModStatus.Pinned,
+            WorkshopModSource when updates.Get(mod.Folder) is { Kind: RemoteModVersionKind.Banned } => ModStatus.BannedOnWorkshop,
             WorkshopModSource when mod.State?.TimeUpdated is null => ModStatus.UnknownBaseline,
             WorkshopModSource or GitHubModSource => FromLastCheck(mod),
             _ => ModStatus.NotUpdatable,

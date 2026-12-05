@@ -27,6 +27,11 @@ public enum ModStatus
     RemovedFromWorkshop,
 
     /// <summary>
+    /// Steam banned the Workshop item; the library warns about it (a ban can mean malware).
+    /// </summary>
+    BannedOnWorkshop,
+
+    /// <summary>
     /// The GitHub release or asset the mod came from is gone.
     /// </summary>
     ReleaseMissing,

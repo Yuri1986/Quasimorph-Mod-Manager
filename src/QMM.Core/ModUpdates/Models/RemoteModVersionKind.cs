@@ -19,4 +19,9 @@ public enum RemoteModVersionKind
     /// The repository has no usable release any more (GitHub answered 404).
     /// </summary>
     ReleaseMissing,
+
+    /// <summary>
+    /// Steam banned the Workshop item (a ban can mean malware); see <see cref="RemoteModVersion.BanReason" />.
+    /// </summary>
+    Banned,
 }

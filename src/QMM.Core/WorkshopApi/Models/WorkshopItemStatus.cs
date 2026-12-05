@@ -19,4 +19,10 @@ public enum WorkshopItemStatus
     /// The item belongs to another app and must not be installed.
     /// </summary>
     WrongApp,
+
+    /// <summary>
+    /// Steam banned the item (a ban can mean malware); it must not be downloaded. See
+    /// <see cref="WorkshopItemLookup.BanReason" />.
+    /// </summary>
+    Banned,
 }

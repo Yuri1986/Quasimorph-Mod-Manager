@@ -39,14 +39,32 @@ public class ForWorkshopMods : CheckerTestBase
     }
 
     [Test]
-    public async Task AcceptanceTestSeventeen_UnknownBaselines_AreNotAskedFor_NorListed()
+    public async Task AcceptanceTestSeventeen_UnknownBaselines_AreAskedForBans_ButNeverListed()
     {
         Items[1000001] = Baseline.AddDays(3);
+        var mod = WorkshopMod(1000001, null);
 
-        var result = await Checker.CheckAsync([WorkshopMod(1000001, null)]);
+        var result = await Checker.CheckAsync([mod, WorkshopMod(1000002, null)]);
 
         await Assert.That(result.Updates).IsEmpty();
-        await Workshop.DidNotReceive().GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>());
+        await Assert.That(result.Versions).IsEmpty();
+        await Workshop.Received(1).GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ABannedItem_IsBanned_WithSteamsReason_AndNotAnUpdate(bool knownBaseline)
+    {
+        Items[1000001] = Baseline.AddDays(3);
+        Banned[1000001] = "Malware";
+        var mod = WorkshopMod(1000001, knownBaseline ? Baseline : null);
+
+        var result = await Checker.CheckAsync([mod]);
+
+        await Assert.That(result.Versions[mod.Folder].Kind).IsEqualTo(RemoteModVersionKind.Banned);
+        await Assert.That(result.Versions[mod.Folder].BanReason).IsEqualTo("Malware");
+        await Assert.That(result.Updates).IsEmpty();
     }
 
     [Test]

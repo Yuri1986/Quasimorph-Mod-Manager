@@ -155,16 +155,23 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
     public partial string? Problems { get; private set; }
 
     /// <summary>
+    /// The warning about a Steam ban of the mod's Workshop item, from the last update check, or <see langword="null" />.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Warning), nameof(HasWarning))]
+    public partial string? BanWarning { get; private set; }
+
+    /// <summary>
     /// Whether the mod is one copy of a UniqueModName installed more than once, so "Keep this copy" applies.
     /// </summary>
     [ObservableProperty]
     public partial bool IsDuplicate { get; private set; }
 
     /// <summary>
-    /// The warning shown on the row (as an icon with this tooltip) and in the details panel: the problems, then the load
-    /// failure.
+    /// The warning shown on the row (as an icon with this tooltip) and in the details panel: a ban first, then the
+    /// problems, then the load failure.
     /// </summary>
-    public string? Warning => string.Join("\n", new[] { Problems, LoadFailure }.OfType<string>()) is { Length: > 0 } text
+    public string? Warning => string.Join("\n", new[] { BanWarning, Problems, LoadFailure }.OfType<string>()) is { Length: > 0 } text
         ? text
         : null;
 
@@ -241,6 +248,11 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
     /// Sets the load failure from <c>Player.log</c>.
     /// </summary>
     public void SetLoadFailure(string? loadFailure) => LoadFailure = loadFailure;
+
+    /// <summary>
+    /// Sets the warning about a Steam ban, or clears it.
+    /// </summary>
+    public void SetBanWarning(string? banWarning) => BanWarning = banWarning;
 
     /// <summary>
     /// Sets the scan's problems with this mod.

@@ -56,6 +56,17 @@ public class ForUpdateChecks
     }
 
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ABannedItem_IsBannedOnWorkshop_AlsoWithAnUnknownBaseline(bool knownBaseline)
+    {
+        Found("1000001 Mod", new RemoteModVersion(RemoteModVersionKind.Banned, Baseline.AddDays(1), BanReason: "Malware"));
+
+        await Assert.That(_resolver.Resolve(WorkshopMod(knownBaseline ? Baseline : null), null))
+            .IsEqualTo(ModStatus.BannedOnWorkshop);
+    }
+
+    [Test]
     public async Task AMissingRelease_IsReleaseMissing()
     {
         Found("Repo", RemoteModVersion.ReleaseMissing);
