@@ -36,8 +36,7 @@ public class ShouldKeepTheProfile
         await page.EvaluateAsync($"() => document.cookie = '{Cookie}=1; max-age=3600; path=/'");
 
         // Close the browser window as a user does, then open it again from the main window.
-        await qmm.ClickAsync("WorkshopBrowser.Address");
-        qmm.PressKeys(Keys.Alt + Keys.F4 + Keys.Alt);
+        await qmm.CloseWindowAsync("WorkshopBrowser");
         await qmm.WaitUntilAsync(() => qmm.TryFind("WorkshopBrowser") is null, "the browser window to close");
         await pages.DisconnectAsync();
         await qmm.ClickAsync("TopBar.Workshop");

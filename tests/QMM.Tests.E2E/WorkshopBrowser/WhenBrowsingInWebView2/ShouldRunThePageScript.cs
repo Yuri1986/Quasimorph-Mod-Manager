@@ -42,15 +42,16 @@ public class ShouldRunThePageScript
         // Two mods from the start page's tiles, through the badges QMM's page script adds.
         var badges = page.Locator(".qmm-badge:not([data-qmm-status='installed']):not([data-qmm-status='queued'])");
         await Assertions.Expect(badges.First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
-        var ids = new List<string>();
-        for (var i = 0; ids.Count < 2 && i < await badges.CountAsync(); i++)
+        // Take the ids first and click each badge by its id: a clicked badge turns "queued" and leaves the filtered
+        // list, so positions shift under a loop over Nth(i).
+        var ids = (await badges.EvaluateAllAsync<string[]>("badges => badges.map(badge => badge.dataset.qmmId)"))
+            .Where(id => !string.IsNullOrEmpty(id))
+            .Distinct(StringComparer.Ordinal)
+            .Take(2)
+            .ToList();
+        foreach (var id in ids)
         {
-            var id = await badges.Nth(i).GetAttributeAsync("data-qmm-id");
-            if (id is not null && !ids.Contains(id))
-            {
-                ids.Add(id);
-                await badges.Nth(i).ClickAsync();
-            }
+            await page.Locator($".qmm-badge[data-qmm-id='{id}']").First.ClickAsync();
         }
 
         await Assert.That(ids.Count).IsEqualTo(2).Because("the start page should show at least two mods with badges");

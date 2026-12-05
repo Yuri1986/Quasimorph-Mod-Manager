@@ -178,14 +178,7 @@ public sealed partial class QmmSession : IDisposable
     {
         try
         {
-            if (TryFind(automationId) is not { } element)
-            {
-                return null;
-            }
-
-            // A text box's Text is its name; its content is the Value pattern's value.
-            var value = element.GetAttribute("Value.Value");
-            return string.IsNullOrEmpty(value) ? element.Text : value;
+            return TryFind(automationId) is not { } element ? null : ReadValueOrText(element);
         }
         catch (WebDriverException)
         {
@@ -207,8 +200,7 @@ public sealed partial class QmmSession : IDisposable
                 _driver.SwitchTo().Window(handle);
                 foreach (var element in _driver.FindElements(MobileBy.AccessibilityId(automationId)))
                 {
-                    var value = element.GetAttribute("Value.Value");
-                    texts.Add(string.IsNullOrEmpty(value) ? element.Text : value);
+                    texts.Add(ReadValueOrText(element));
                 }
             }
         }
@@ -219,6 +211,13 @@ public sealed partial class QmmSession : IDisposable
 
         return texts;
     }
+
+    /// <summary>
+    /// Closes the window with <paramref name="automationId" /> through UI Automation's Window pattern, like its title
+    /// bar's close button.
+    /// </summary>
+    public async Task CloseWindowAsync(string automationId) =>
+        _driver.ExecuteScript("windows: close", await FindAsync(automationId));
 
     /// <summary>
     /// Replaces the text of a text box.
@@ -348,6 +347,24 @@ public sealed partial class QmmSession : IDisposable
         {
             return null;
         }
+    }
+
+    // A text box's Text is its name; its content is the Value pattern's value (NovaWindows' getValue).
+    private string ReadValueOrText(AppiumElement element)
+    {
+        try
+        {
+            if (_driver.ExecuteScript("windows: getValue", element) is string { Length: > 0 } value)
+            {
+                return value;
+            }
+        }
+        catch (WebDriverException)
+        {
+            // No Value pattern: a text block.
+        }
+
+        return element.Text;
     }
 
     /// <summary>
