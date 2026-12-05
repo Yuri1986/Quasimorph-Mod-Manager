@@ -214,6 +214,7 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
       update: ${{ needs.version.outputs.is-release != 'true' }}
+      distros: ${{ needs.version.outputs.is-release != 'true' }}
 
   release:
     name: GitHub Release (dry run unless a tag)

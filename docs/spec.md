@@ -454,6 +454,9 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
     (Windows install, Linux AppImage) is started with `--update-feed <feed>`, "Update now" is clicked (Appium on
     Windows, the AT-SPI driver on Linux), and QMM must restart as the new version, log and show "Updated to", and keep
     `settings.json`. A real tag skips this step, since it would need a second release.
+  - Distro matrix, dry runs only: the tar.gz and the AppImage (extracted, containers have no FUSE) start under Xvfb
+    and exit cleanly in bare `ubuntu:24.04`, `debian:12`, `fedora:latest` and `archlinux:latest` containers with only
+    the packages the README's "Linux requirements" lists, as a normal user. The README's list is checked this way.
   - The nightly run builds a dry-run release with these tests too.
 - `SHA256SUMS.txt` (`sha256sum` format) is generated over all assets, then `scripts/verify-release-assets.sh` checks that exactly the asset names above are present and that every checksum verifies. Only then is the release created with `gh release create` and all files attached.
 - The informational version embedded in the build must equal the tag, so the update comparison works.
