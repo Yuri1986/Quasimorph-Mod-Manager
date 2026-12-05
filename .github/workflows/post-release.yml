@@ -62,7 +62,6 @@ jobs:
       - name: Checksums and names as published
         run: |
           (cd dist && sha256sum --check --strict SHA256SUMS.txt)
-          rm dist/SHA256SUMS.txt
           scripts/verify-release-assets.sh dist "${TAG#v}"
 
   windows:
