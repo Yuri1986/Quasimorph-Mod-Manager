@@ -39,7 +39,7 @@ Entry points (what a person or an event starts) are thin. The work lives in reus
 | `linux-docker.yml` | reusable | inside 6 | Unchanged job; triggers trimmed to `workflow_call` only. |
 | `packages.yml` | reusable | inside 3 and 6 | Version, publish + Velopack + smoke per RID, then the package life cycle on both OSes and the distro matrix. Merges `package-tests.yml` with the build half of `release.yml`. Inputs `version`, `update`, `distros`. Never creates a release. |
 | `nightly.yml` | entry (schedule, manual) | 2 Nightly | Gate job, then calls `full-suite.yml`, then the tracking-issue job. |
-| `release.yml` | entry (tag) | 3 Release | Calls `full-suite.yml` on the tag commit, then `packages.yml` with the tag's version (no self-update), then creates the GitHub release, then calls `post-release.yml`. |
+| `release.yml` | entry (tag) | 3 Release | Calls `full-suite.yml` on the tag commit, then `packages.yml` with the tag's version, then creates the GitHub release, then calls `post-release.yml`. |
 | `post-release.yml` | entry (manual with a tag) + reusable | 5 Post-release verification | Downloads the published assets and checks them on both OSes. |
 | `health.yml` | entry (weekly, manual) | 4 Weekly security and health | CodeQL, vulnerable packages, licences, links, Steam markup check. |
 
@@ -81,7 +81,8 @@ choice (replaced by the full suite's inputs, see below).
 
 - Trigger: `push: tags: v*.*.*` only. Pull requests that touch packaging run the full suite (see 6) instead of a
   release dry run, which already contains the package dry run.
-- Order: `full-suite` (tag commit, `live: true`) → `packages` (tag version, `update: false`, `distros: false`) →
+- Order: `full-suite` (tag commit, `live: true`, no dry run) → `packages` (tag version, with the local-feed self-update
+  and distros: the feed is a local higher build, so a tag needs no second release) →
   `release` (checksums, `verify-release-assets.sh`, `gh release create`, unchanged) → `post-release`.
 - The full suite runs on the tag commit itself, so a tag never relies on last night's run (the tag can be newer).
 - About 15–20 minutes from tag to release instead of 8. Acceptable for a release; Jerzy can still re-run a single
@@ -114,15 +115,14 @@ choice (replaced by the full suite's inputs, see below).
   `release: published` event: a release created with the workflow's `GITHUB_TOKEN` does not start other workflows.
 - `gh release download <tag>`, then `sha256sum -c SHA256SUMS.txt` against the downloaded files, then
   `verify-release-assets.sh` (names as users see them).
-- Windows: `Setup.exe --silent`, start, `--version`, install kind; then the real self-update: install the **previous**
-  release (for an RC, the previous RC or stable; for a stable, the previous stable), start it with the default feed
-  (GitHub, anonymous), let it find this tag and "Update now" through Appium, check it restarts as the new version and
-  shows the release notes fetched from GitHub; uninstall keeps `<AppData>`.
-- Linux: AppImage and tar.gz start and `--version`; the AppImage self-updates from the previous release over the real
-  GitHub feed (Velopack's AT-SPI path from `package-tests`).
-- The first release (no previous one) skips the update step with a notice.
-- Reuses `scripts/package-tests/*` and the `Packaging` E2E flows, with `--update-feed` left out, so the real GitHub
-  feed is what's tested.
+- Windows: `Setup.exe --silent`, start, `--version`, install kind; uninstall keeps `<AppData>`. Linux: AppImage and
+  tar.gz start, `--version`, install kind.
+- Real feed (as built): the previous release (previous pre-release for an RC tag, previous stable for a stable tag,
+  `scripts/ci/previous-release.sh`) is installed and started with `--app-data`; it must log "QMM <new> is available"
+  from the real GitHub, and the new release must log "is up to date" (test `Packaging/WhenCheckingGitHubForUpdates`,
+  Category PostRelease). Only logs are read, because older releases have other controls (rc.1 predates the UI
+  redesign) and no `--update-feed`. Applying an update stays covered by the local-feed package test on the same files.
+- The first release of its kind skips the previous-release step.
 - A failure opens an issue "Release <tag> failed post-release verification": the release already exists, so the
   remedy is a new RC, never deleting the published release (v* tag ruleset forbids it anyway).
 

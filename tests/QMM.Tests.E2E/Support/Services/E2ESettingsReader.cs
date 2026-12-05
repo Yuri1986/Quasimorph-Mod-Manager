@@ -23,7 +23,7 @@ public sealed class E2ESettingsReader(ISystemEnvironment environment)
         if (string.IsNullOrWhiteSpace(app) || !File.Exists(app))
         {
             throw new InvalidOperationException(
-                "Set QMM_E2E_APP to the published QMM executable (see the E2E job in .github/workflows/nightly.yml).");
+                "Set QMM_E2E_APP to the published QMM executable (see .github/workflows/e2e.yml).");
         }
 
         var url = environment.GetEnvironmentVariable("QMM_E2E_APPIUM_URL") is { Length: > 0 } configuredUrl

@@ -11,7 +11,7 @@ namespace QMM.Tests.E2E.Packaging.WhenUpdatingTheInstalledCopy;
 /// <summary>
 /// Plan 130, package life cycle: the installed copy (Windows <c>Setup.exe</c>, Linux AppImage) starts with
 /// <c>--update-feed</c> on a local feed holding a higher build, offers it at startup, and "Update now" downloads it and
-/// restarts QMM as that version with its settings kept. Runs in <c>package-tests.yml</c> only, which checks the
+/// restarts QMM as that version with its settings kept. Runs in <c>packages.yml</c> only, which checks the
 /// installed version afterwards. Category E2E keeps them out of the default test runs; the nightly E2E job leaves out
 /// Category Package.
 /// </summary>

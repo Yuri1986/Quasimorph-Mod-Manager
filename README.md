@@ -18,7 +18,7 @@ The planned behaviour is specified in [docs/spec.md](docs/spec.md); the engineer
 
 QMM's Linux build is self-contained (.NET is inside), but it needs a few system libraries that minimal installs and
 containers leave out. The nightly package tests start QMM in bare containers of these distros with only the packages
-below (`.github/workflows/package-tests.yml`, job `distros`):
+below (`.github/workflows/packages.yml`, job `distros`):
 
 | Distro | Packages |
 | --- | --- |
@@ -78,11 +78,12 @@ export QMM_E2E_APP=<publish folder>/QMM          # QMM.exe on Windows
   `QMM_E2E_MACHINE_SETUP=1` also runs the detection scenario, which writes GOG's registry key (only on a machine
   without Quasimorph).
 - **Linux:** packages `xvfb at-spi2-core dbus libwebkit2gtk-4.1-0 xdg-desktop-portal-gtk lib32gcc-s1` (plus `wine64`
-  and `gcc-mingw-w64-x86-64` for the Wine scenarios, see `.github/workflows/linux-confirmation.yml` for their
-  variables), then inside `xvfb-run -a dbus-run-session --`: start `/usr/libexec/at-spi-bus-launcher
+  and `gcc-mingw-w64-x86-64` for the Wine scenarios, see the Linux job in `.github/workflows/e2e.yml` for
+  their variables), then inside `xvfb-run -a dbus-run-session --`: start `/usr/libexec/at-spi-bus-launcher
   --launch-immediately &` and run the same command with `(Category!=Windows)`.
-- CI runs them nightly (`nightly.yml`), on pull requests that touch the E2E tests, the Linux platform code or that workflow
-  (`linux-confirmation.yml`), and the `Package` ones from the installed Setup.exe and AppImage (`package-tests.yml`).
+- CI runs them in the full suite (`e2e.yml`): nightly, on demand (Actions → Full suite), before every release and on
+  pull requests that touch the E2E tests, platform code or workflows; the `Package` ones run from the installed
+  Setup.exe and AppImage (`packages.yml`). The CI groups are described in ADR 0011.
 
 ## Code style
 

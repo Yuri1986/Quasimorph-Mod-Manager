@@ -1,7 +1,7 @@
 namespace QMM.Tests.E2E.Support.Models;
 
 /// <summary>
-/// What the package life-cycle job (<c>.github/workflows/package-tests.yml</c>) hands the update flow.
+/// What the package life-cycle job (<c>.github/workflows/packages.yml</c>) hands the update flow.
 /// </summary>
 /// <param name="AppPath">The installed copy to start: Velopack's <c>current/QMM.exe</c> on Windows, the AppImage on
 /// Linux.</param>

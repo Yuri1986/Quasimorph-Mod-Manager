@@ -3,6 +3,7 @@
 - Date: 2026-11-29
 - Status: proposed in F23 (`plans/123-e2e-spike.md`); accepted when Jerzy merges it. The macOS (Mac2) follow-up is
   dropped: macOS isn't a target (ADR 0009)
+- Amended by: ADR 0011 (CI workflow groups), which moved these jobs into `e2e.yml`, `packages.yml` and the full suite
 
 ## Context
 
@@ -32,7 +33,7 @@ Result: green on the first run (nightly workflow, `workflow_dispatch`, run 46285
 
 - **Use Appium 3 with `appium-novawindows-driver` for Windows E2E tests.** WinAppDriver isn't needed; CLAUDE.md's
   tool table stays as it is, with WinAppDriver as the fallback.
-- The driver version is pinned in `nightly.yml` (`@1.5.0`) so a driver release can't break the nightly run silently;
+- The driver version is pinned in `e2e.yml` and `packages.yml` (`@1.5.0`) so a driver release can't break the nightly run silently;
   bump it on purpose.
 - The test reads `QMM_E2E_APP`, `QMM_E2E_APPIUM_URL` and `QMM_E2E_AUTOMATION_NAME` from the environment, so switching
   to WinAppDriver later is a workflow change (`QMM_E2E_AUTOMATION_NAME: Windows` with the `appium-windows-driver`),

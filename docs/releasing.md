@@ -34,24 +34,30 @@ Jerzy pushes a tag.** Everything before the tag can be repeated as often as need
 ## RC checklist
 
 1. **Freeze:** everything for the release is merged to `main`, CI is green on `main`, and the nightly run (Live, E2E,
-   Docker, packages, Steam markup check) is green or its failures are understood.
+   Docker, packages) is green or its failures are understood (no open "Nightly run failed" issue).
 2. **Readiness:** run `/release-check 1.0.0-rc.1` (`.claude/commands/release-check.md`): clean `main`, unused tag,
    Definition of done, `--version` prints the version, asset names match the spec.
-3. **Dry run:** run the Release workflow by hand (Actions → Release → Run workflow, on `main`). It builds, packs,
-   smoke-tests and verifies every asset with version `0.0.1-dryrun.<n>` and creates no release. Its package tests
-   (`package-tests.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
+3. **Dry run (optional):** run the full suite by hand (Actions → Full suite → Run workflow, on `main`); last night's
+   run did the same if `main` hasn't changed since. It builds, packs, smoke-tests and verifies every asset with
+   version `0.0.1-dryrun.<n>` and creates no release. Its package tests (`packages.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
    now", and uninstall it (keeping `%LocalAppData%\QMM`); on Linux they start the AppImage with and without FUSE,
    self-update it the same way, and start the tar.gz. Download the artifacts if you want to try the installers.
-4. **Tag (Jerzy):** `git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`. The workflow creates the
-   pre-release with generated notes, after the package tests install, start and uninstall the tagged build (no
-   self-update: that needs a second release).
-5. **Check the release page:** marked "Pre-release", 15 assets plus `SHA256SUMS.txt`, notes readable.
-6. **Smoke by hand:** CI already installed, started and uninstalled every package of this tag (step 4). By hand, only
-   look at what CI can't see: Windows SmartScreen's prompt on the downloaded `Setup.exe`, the Start menu entry and
+4. **Tag (Jerzy):** `git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`. The Release workflow first runs
+   the full suite on the tag commit (Live, E2E on both systems, Docker), then builds the tagged assets and runs their
+   package tests (install, start, self-update to a local higher build, uninstall, distros), and only then creates the
+   pre-release with generated notes. Expect 20 to 40 minutes, mostly the E2E jobs.
+5. **Post-release verification** runs by itself after that (`post-release.yml`): it downloads the published files,
+   checks their checksums, installs and starts them on both systems, and checks that the previous release's installed
+   copy is offered this one by the real GitHub. A failure opens an issue "Release <tag> failed post-release
+   verification"; the fix is the next RC. Run it again by hand under Actions → Post-release verification.
+6. **Check the release page:** marked "Pre-release", 15 assets plus `SHA256SUMS.txt`, notes readable.
+7. **Smoke by hand:** CI already installed, started and uninstalled every package of this tag (steps 4 and 5). By
+   hand, only look at what CI can't see: Windows SmartScreen's prompt on the downloaded `Setup.exe`, the Start menu entry and
    icon on a real desktop, the AppImage on a real Linux desktop (Wayland, HiDPI), and Help → About shows
    `1.0.0-rc.1`.
-7. **Self-update test (spec acceptance test 19) on RCs** instead of burning `v1.0.0` / `v1.0.1`. The package tests
-   prove the mechanics on every dry run with a local feed; this step proves the real GitHub feed:
+8. **Self-update test (spec acceptance test 19) on RCs** instead of burning `v1.0.0` / `v1.0.1`. The package tests
+   prove the mechanics with a local feed and post-release verification proves the real feed offers the update; this
+   step proves the whole user experience on a real desktop:
    1. Install `rc.1` with the Velopack installer (Windows) and the AppImage (Linux); change a setting so you can see
       it survive.
    2. Tag `v1.0.0-rc.2` from `main` (Jerzy), after a real fix or a harmless change merged since `rc.1`.
@@ -61,7 +67,7 @@ Jerzy pushes a tag.** Everything before the tag can be repeated as often as need
       `rc.2` release page without changing any file.
    5. "Later" goes on to the mod update check, and Help → Check for QMM updates offers it again (test 20).
    6. Record the result in the F22 report (`claude-working-directory/reports/122-self-update.md`).
-8. **Feedback:** fixes go to `main` as usual; each round is a new `rc.N`.
+9. **Feedback:** fixes go to `main` as usual; each round is a new `rc.N`.
 
 ## Stable release
 
@@ -69,6 +75,12 @@ Jerzy pushes a tag.** Everything before the tag can be repeated as often as need
 2. `/release-check 1.0.0`, then Jerzy tags `v1.0.0`.
 3. RC installs are offered `1.0.0` automatically (it is newer than any `1.0.0-rc.N`). Stable installs only ever see
    stable releases from now on.
+
+## Scheduled workflows stop after 60 days without activity
+
+GitHub disables scheduled workflows in a public repository after 60 days without activity in it (a push, a pull
+request, issue activity), and only warns by e-mail. That stops `nightly.yml` and `health.yml` silently. Re-enable each
+under Actions → the workflow → "Enable workflow" before the next release.
 
 ## Known gaps
 
