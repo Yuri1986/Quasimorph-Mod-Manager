@@ -27,11 +27,6 @@ public sealed class AppiumQmmDriver(QmmSession session, string appDataFolder) : 
 
     public string AppDataFolder { get; } = appDataFolder;
 
-    /// <summary>
-    /// The handle of QMM's main window, for example to drop a file on it with <see cref="ShellFileDrag" />.
-    /// </summary>
-    public nint MainWindowHandle => Process.GetProcessById(_session.ProcessIds[0]).MainWindowHandle;
-
     public async Task WaitForAsync(string automationId, TimeSpan? timeout = null) =>
         await _session.FindAsync(automationId, timeout);
 

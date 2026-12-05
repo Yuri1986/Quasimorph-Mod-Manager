@@ -3,8 +3,6 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>QMM.Tests.E2E</RootNamespace>
-    <!-- [LibraryImport] and [GeneratedComInterface] generate unsafe marshalling code (ShellFileDrag). -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
