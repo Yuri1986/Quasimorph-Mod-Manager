@@ -25,9 +25,20 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
 
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
-    private static readonly string[] ClickActions = ["click", "press", "activate"];
+    // Buttons and menu items click; list items (library rows, queue entries) select.
+    private static readonly string[] ClickActions = ["click", "press", "activate", "select"];
+
+    // AT-SPI state bits (atspi-constants.h): ATSPI_STATE_ENABLED and ATSPI_STATE_SENSITIVE, both in the first word.
+    private const uint EnabledState = 1u << 8;
+    private const uint SensitiveState = 1u << 24;
 
     private readonly DBusConnection _connection = connection;
+
+    /// <summary>
+    /// Limits every search to the application of this process, or searches every application when
+    /// <see langword="null" /> (the default). Lets a test ignore a QMM that an earlier test left on the bus.
+    /// </summary>
+    public int? ProcessId { get; set; }
 
     /// <summary>
     /// Waits for the element with <paramref name="automationId" /> in any application on the bus.
@@ -60,6 +71,11 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
     {
         foreach (var application in await ChildrenAsync(new AtSpiElement(RegistryName, RootPath)))
         {
+            if (ProcessId is { } processId && await ProcessIdOfAsync(application.BusName) != processId)
+            {
+                continue;
+            }
+
             if (await FindBelowAsync(application, automationId, depth: 0) is { } found)
             {
                 return found;
@@ -115,6 +131,37 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
         }
 
         return await PropertyAsync(element, "Name");
+    }
+
+    /// <summary>
+    /// Waits for the element and tells whether it is enabled (AT-SPI states Enabled and Sensitive).
+    /// </summary>
+    public async Task<bool> IsEnabledAsync(string automationId, TimeSpan? timeout = null)
+    {
+        var element = await FindAsync(automationId, timeout);
+        var states = await CallAsync(element, AccessibleInterface, "GetState", (message, _) => message.GetBodyReader().ReadArrayOfUInt32());
+        return states.Length > 0 && (states[0] & EnabledState) != 0 && (states[0] & SensitiveState) != 0;
+    }
+
+    /// <summary>
+    /// Waits for <paramref name="condition" />, polling.
+    /// </summary>
+    /// <exception cref="TimeoutException">When it isn't met in time; the message names <paramref name="description" />.</exception>
+    public static async Task WaitUntilAsync(Func<Task<bool>> condition, string description, TimeSpan? timeout = null)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+
+        var stopwatch = Stopwatch.StartNew();
+        var limit = timeout ?? DefaultTimeout;
+        while (!await condition())
+        {
+            if (stopwatch.Elapsed > limit)
+            {
+                throw new TimeoutException($"Waited {limit.TotalSeconds:0} s for {description}.");
+            }
+
+            await Task.Delay(PollInterval);
+        }
     }
 
     public void Dispose() => _connection.Dispose();
@@ -178,6 +225,21 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
         }
 
         return null;
+    }
+
+    private async Task<int?> ProcessIdOfAsync(string busName)
+    {
+        try
+        {
+            return (int)await _connection.CallMethodAsync(
+                Message("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetConnectionUnixProcessID", "s", busName),
+                (message, _) => message.GetBodyReader().ReadUInt32(),
+                null);
+        }
+        catch (DBusExceptionBase)
+        {
+            return null;
+        }
     }
 
     private Task<List<AtSpiElement>> ChildrenAsync(AtSpiElement element) =>

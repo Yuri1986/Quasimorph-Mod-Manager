@@ -17,12 +17,17 @@ public sealed class FakeGameInstall : IDisposable
 
     private readonly List<string> _order = [];
 
-    public FakeGameInstall()
+    /// <summary>
+    /// Makes the fake install in a new temp folder.
+    /// </summary>
+    /// <param name="gameDataFolder">An existing game data folder to use instead of a new one, for example inside a
+    /// Wine prefix (the Linux confirmation flows); it gets a fresh <c>modprefs.json</c> and isn't deleted.</param>
+    public FakeGameInstall(string? gameDataFolder = null)
     {
         Root = Directory.CreateTempSubdirectory("qmm-e2e-").FullName;
         GameFolder = Path.Combine(Root, "game");
         ModsFolder = Path.Combine(GameFolder, "mods");
-        GameDataFolder = Path.Combine(Root, "game data");
+        GameDataFolder = gameDataFolder ?? Path.Combine(Root, "game data");
         AppDataFolder = Path.Combine(Root, "app data");
         SteamCmdStubFolder = Path.Combine(Root, "steamcmd stub");
 

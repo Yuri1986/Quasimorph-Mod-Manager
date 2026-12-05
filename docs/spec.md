@@ -625,7 +625,7 @@ Its Workshop browser design, studied on 2026-11-29:
 
 ## Acceptance tests
 
-The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on Windows; test 15 needs a real Linux machine with Heroic.
+The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on Windows; test 15 needs a real Linux machine with Heroic. The nightly Linux confirmation job (`linux-confirmation.yml`, ADR 0010) covers test 15 up to what a real Heroic writes: detection for package, Flathub and Proton-style Heroic configs against a `wineboot` prefix, Linux SteamCMD, enable/disable, the guard against a fake game under Wine, the freedesktop trash and the Workshop browser window.
 
 **Settings and setup**
 
