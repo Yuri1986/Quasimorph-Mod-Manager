@@ -117,7 +117,7 @@ public sealed partial class ShellFileDrag(nint window)
                 // The button goes down on the source window, as on a file in Explorer, before the drag starts.
                 MoveMouse(from.X, from.Y);
                 SendMouse(NativeMethods.LeftDown);
-                Thread.Sleep(StepDelay);
+                WaitForLeftButtonDown();
 
                 var source = new MouseDropSource();
                 using var ended = new ManualResetEventSlim();
@@ -149,6 +149,28 @@ public sealed partial class ShellFileDrag(nint window)
         finally
         {
             NativeMethods.OleUninitialize();
+        }
+    }
+
+    // The drag loop reads this thread's key state, which only changes when the thread takes the button-down message out
+    // of its queue: without this pump the loop sees no button and drops at once, on the source window.
+    private static void WaitForLeftButtonDown()
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        while (NativeMethods.GetKeyState(NativeMethods.LeftButtonKey) >= 0)
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new InvalidOperationException("The left mouse button never went down on the drag source window.");
+            }
+
+            while (NativeMethods.PeekMessageW(out var message, 0, 0, 0, NativeMethods.RemoveMessage))
+            {
+                NativeMethods.TranslateMessage(message);
+                NativeMethods.DispatchMessageW(message);
+            }
+
+            Thread.Sleep(10);
         }
     }
 
@@ -254,6 +276,8 @@ public sealed partial class ShellFileDrag(nint window)
         internal const uint TopmostToolWindow = 0x00000008 | 0x00000080;
         internal const uint VisiblePopup = 0x80000000 | 0x10000000;
         internal const uint RootAncestor = 2;
+        internal const int LeftButtonKey = 0x01;
+        internal const uint RemoveMessage = 0x0001;
         internal const uint NoMoveSizeActivate = 0x0001 | 0x0002 | 0x0010;
         internal static readonly nint Topmost = -1;
         internal static readonly nint NotTopmost = -2;
@@ -312,6 +336,20 @@ public sealed partial class ShellFileDrag(nint window)
         internal static partial nint WindowFromPoint(Point point);
 
         [LibraryImport("user32.dll")]
+        internal static partial short GetKeyState(int key);
+
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static partial bool PeekMessageW(out Message message, nint window, uint first, uint last, uint remove);
+
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static partial bool TranslateMessage(in Message message);
+
+        [LibraryImport("user32.dll")]
+        internal static partial nint DispatchMessageW(in Message message);
+
+        [LibraryImport("user32.dll")]
         internal static partial nint GetAncestor(nint window, uint flags);
 
         [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
@@ -337,6 +375,19 @@ public sealed partial class ShellFileDrag(nint window)
         {
             public int X;
             public int Y;
+        }
+
+        // MSG.
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct Message
+        {
+            public nint Window;
+            public uint Id;
+            public nuint WParam;
+            public nint LParam;
+            public uint Time;
+            public Point Position;
+            public uint Private;
         }
 
         // INPUT holding a MOUSEINPUT: natural packing puts the union at 8 on 64-bit (40 bytes in all), at 4 on 32-bit.
