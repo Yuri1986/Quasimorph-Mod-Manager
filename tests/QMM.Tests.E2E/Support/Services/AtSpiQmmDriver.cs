@@ -99,8 +99,8 @@ public sealed class AtSpiQmmDriver(AtSpiDesktop desktop, Process process, string
 
     /// <summary>
     /// Answers GTK's file chooser, which QMM's own process or the desktop portal's shows: points at it, opens its
-    /// location box with Ctrl+L (it is hidden until then), types the path into it and presses Open (GTK names the
-    /// button "Select" when the portal shows the dialog).
+    /// location box with Ctrl+L (it is hidden until then), types the path into it and presses Enter, or Open when
+    /// Enter didn't close it (GTK names the button "Select" when the portal shows the dialog).
     /// </summary>
     public async Task ChooseFileAsync(string path)
     {
@@ -124,28 +124,39 @@ public sealed class AtSpiQmmDriver(AtSpiDesktop desktop, Process process, string
         await _desktop.SetTextAsync(location!, path);
         await Task.Delay(SettleTime);
 
-        // The element found may be the chooser widget inside GTK's dialog, whose buttons sit beside it: search the
-        // dialog's whole application (the portal's, or QMM's own when GTK runs in-process).
-        var dialog = await _desktop.ApplicationOfAsync(chooser!);
-        AtSpiElement? open = null;
-        foreach (var name in new[] { "Open", "Select", "_Open", "_Select" })
+        // Enter in the location box takes GTK's default response (Open), as a person would; the keys still go to the
+        // chooser under the pointer. The button is the fallback.
+        await _desktop.PressKeysAsync(ReturnKey);
+        await Task.Delay(SettleTime);
+        if (await _desktop.TryFindByRoleAsync("file chooser", showingOnly: true) is not null)
         {
-            if ((open = await _desktop.TryFindByRoleAsync("push button", name, dialog, showingOnly: true)) is not null)
-            {
-                break;
-            }
+            await PressOpenButtonAsync(chooser!);
         }
 
-        if (open is null)
-        {
-            var buttons = await _desktop.NamesByRoleAsync("push button", dialog);
-            throw new InvalidOperationException($"The file chooser has no Open button (buttons: {string.Join(", ", buttons)}).");
-        }
-
-        await _desktop.PressAsync(open);
         await WaitUntilAsync(
             async () => await _desktop.TryFindByRoleAsync("file chooser", showingOnly: true) is null,
             "the file chooser to close");
+    }
+
+    // The element found may be the chooser widget inside GTK's dialog, whose buttons sit beside it: search the dialog's
+    // whole application (the portal's, or QMM's own when GTK runs in-process).
+    private async Task PressOpenButtonAsync(AtSpiElement chooser)
+    {
+        var dialog = await _desktop.ApplicationOfAsync(chooser);
+        foreach (var name in new[] { "Open", "Select", "_Open", "_Select" })
+        {
+            foreach (var root in new[] { chooser, dialog })
+            {
+                if (await _desktop.TryFindByRoleAsync("push button", name, root, showingOnly: true) is { } open)
+                {
+                    await _desktop.PressAsync(open);
+                    return;
+                }
+            }
+        }
+
+        var buttons = await _desktop.NamesByRoleAsync("push button", dialog);
+        throw new InvalidOperationException($"The file chooser didn't take Enter and has no Open button (buttons: {string.Join(", ", buttons)}).");
     }
 
     public async Task<bool> WaitForExitAsync(TimeSpan timeout)
