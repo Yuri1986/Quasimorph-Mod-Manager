@@ -38,7 +38,7 @@ public class ShouldRestartAsTheNewVersion : PackageUpdateTestBase
     [RunOn(OS.Linux)]
     public async Task AfterUpdateNow_OnLinux()
     {
-        using var desktop = await new AtSpiConnector().ConnectAsync();
+        using var desktop = await new AtSpiConnector(new SystemEnvironment()).ConnectAsync();
         using var appImage = Process.Start(new ProcessStartInfo(Settings.AppPath) { ArgumentList = { "--update-feed", Settings.FeedFolder } })!;
 
         await desktop.ClickAsync("SelfUpdate.UpdateNow", TimeSpan.FromSeconds(90));
