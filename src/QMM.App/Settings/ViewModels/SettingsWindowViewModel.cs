@@ -4,17 +4,18 @@ using CommunityToolkit.Mvvm.Input;
 
 using Microsoft.Extensions.Logging;
 
-using QMM.App.Game.Abstractions;
 using QMM.App.GitHub.ViewModels;
 using QMM.App.Settings.Models;
 using QMM.App.Settings.Services;
 using QMM.App.SteamCmd.ViewModels;
+using QMM.Core.Settings.Models;
 
 namespace QMM.App.Settings.ViewModels;
 
 /// <summary>
-/// The Settings window: every setting with live validation, Save and Cancel, "Run first-run wizard", "Download
-/// SteamCMD", the GitHub token, and the Game actions (which use the saved settings).
+/// The Settings window: sections Game, Downloads, Updates, Appearance and Logging, every setting with live
+/// validation (a section with an invalid value gets a dot), "Save (n)" and Cancel, "Run first-run wizard", "Download
+/// SteamCMD" and the GitHub token.
 /// </summary>
 public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWindowResult>
 {
@@ -26,13 +27,11 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     /// </summary>
     public SettingsWindowViewModel(
         SettingsFormServices services,
-        IGameActions game,
         GitHubTokenViewModel gitHubToken,
         SteamCmdDownloadViewModel steamCmdDownload,
         ILogger<SettingsWindowViewModel> logger)
         : base(services?.Editors.CreateAll() ?? throw new ArgumentNullException(nameof(services)), services, logger)
     {
-        ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(gitHubToken);
         ArgumentNullException.ThrowIfNull(steamCmdDownload);
 
@@ -45,9 +44,27 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
             () => SaveAndCloseAsync(SettingsWindowResult.RunWizard),
             () => CanSave);
         CancelCommand = new RelayCommand(() => Close(SettingsWindowResult.Closed));
-        LaunchGameCommand = new AsyncRelayCommand(game.LaunchGameAsync);
-        OpenModsFolderCommand = new AsyncRelayCommand(game.OpenModsFolderAsync);
-        OpenGameDataFolderCommand = new AsyncRelayCommand(game.OpenGameDataFolderAsync);
+        Sections =
+        [
+            Section("Game", "Game", "Where Quasimorph and its mods live, and how QMM starts it.",
+                SettingKey.GameFolder, SettingKey.ModsFolder, SettingKey.GameDataFolder, SettingKey.LaunchCommand,
+                SettingKey.GameProcessNames),
+            new SettingsSectionViewModel(
+                "Downloads",
+                "Downloads",
+                "Downloads and sources",
+                "SteamCMD for Workshop mods, GitHub access and how new mod folders are named.",
+                [Editor(SettingKey.SteamCmdFolder)],
+                [Editor(SettingKey.ModFolderNaming), Editor(SettingKey.WorkshopStartPage)],
+                Pick),
+            Section("Updates", "Updates", "What QMM checks when it starts.",
+                SettingKey.CheckQmmUpdatesOnStartup, SettingKey.CheckModUpdatesOnStartup, SettingKey.IncludeQmmPreReleases),
+            Section("Appearance", "Appearance", "How QMM looks.", SettingKey.Accent, SettingKey.Theme),
+            Section("Logging", "Logging", "QMM's own log files, one per start.",
+                SettingKey.LogFolder, SettingKey.LogFileSizeLimitBytes, SettingKey.LogRetentionDays, SettingKey.LogLevel),
+        ];
+        Pick(Sections[0]);
+        OnRevalidated();
     }
 
     /// <inheritdoc />
@@ -84,25 +101,76 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     public ICommand RunFirstRunWizardCommand => _runWizardCommand;
 
     /// <summary>
-    /// Launches the game with the saved settings.
+    /// The sections, in navigation order.
     /// </summary>
-    public ICommand LaunchGameCommand { get; }
+    public IReadOnlyList<SettingsSectionViewModel> Sections { get; } = [];
 
     /// <summary>
-    /// Opens the saved mods folder.
+    /// The section shown.
     /// </summary>
-    public ICommand OpenModsFolderCommand { get; }
+    public SettingsSectionViewModel? SelectedSection
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(ShowsDownloadExtras));
+            }
+        }
+    }
 
     /// <summary>
-    /// Opens the saved game data folder.
+    /// Whether the Downloads section is shown, with "Download SteamCMD" and the GitHub token under its settings.
     /// </summary>
-    public ICommand OpenGameDataFolderCommand { get; }
+    public bool ShowsDownloadExtras => SelectedSection?.Id == "Downloads";
+
+    /// <summary>
+    /// How many values differ from the saved ones.
+    /// </summary>
+    public int ChangeCount => Editors.Count(editor => editor.IsChanged);
+
+    /// <summary>
+    /// The Save button: "Save (n)" with changes, "Save" without, "Fix the marked value" while a value can't be read.
+    /// </summary>
+    public string SaveText => !CanSave ? "Fix the marked value" : ChangeCount > 0 ? $"Save ({ChangeCount})" : "Save";
+
+    /// <summary>
+    /// The footer note: how many changes aren't saved yet, or that only changed values are written.
+    /// </summary>
+    public string FootNote => ChangeCount switch
+    {
+        0 => "Only values you change are written to settings.json.",
+        1 => "1 change not saved yet",
+        var count => $"{count} changes not saved yet",
+    };
 
     /// <inheritdoc />
     protected override void OnRevalidated()
     {
         _saveCommand?.NotifyCanExecuteChanged();
         _runWizardCommand?.NotifyCanExecuteChanged();
+        foreach (var section in Sections)
+        {
+            section.Refresh();
+        }
+
+        OnPropertyChanged(nameof(ChangeCount));
+        OnPropertyChanged(nameof(SaveText));
+        OnPropertyChanged(nameof(FootNote));
+    }
+
+    private SettingsSectionViewModel Section(string id, string title, string description, params SettingKey[] keys) =>
+        new(id, id, title, description, [.. keys.Select(Editor)], [], Pick);
+
+    private void Pick(SettingsSectionViewModel section)
+    {
+        foreach (var other in Sections)
+        {
+            other.IsSelected = other == section;
+        }
+
+        SelectedSection = section;
     }
 
     private async Task SaveAndCloseAsync(SettingsWindowResult result)

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Settings.Models;
+using QMM.App.Shell.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Settings.Models;
 
@@ -16,6 +17,7 @@ namespace QMM.App.Settings.ViewModels;
 /// </summary>
 public sealed class FolderSettingViewModel : TextSettingViewModel
 {
+    private readonly AsyncRelayCommand _openCommand;
     private readonly IFilePickerService _picker;
     private readonly Func<CancellationToken, Task<IReadOnlyList<DetectedFolder>>>? _detector;
     private bool _settingFromCandidate;
@@ -27,16 +29,22 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
     /// <param name="displayName">The setting's name as shown.</param>
     /// <param name="accessor">How the setting is read and written.</param>
     /// <param name="picker">The folder picker.</param>
+    /// <param name="folders">Opens the folder in the file manager.</param>
     /// <param name="detector">Finds candidate folders, or <see langword="null" /> for a setting without detection.</param>
     public FolderSettingViewModel(
         SettingKey key,
         string displayName,
         TextSettingAccessor accessor,
         IFilePickerService picker,
+        IFolderOpener folders,
         Func<CancellationToken, Task<IReadOnlyList<DetectedFolder>>>? detector)
         : base(key, displayName, accessor)
     {
+        ArgumentNullException.ThrowIfNull(folders);
         _picker = picker;
+        _openCommand = new AsyncRelayCommand(
+            () => folders.OpenAsync(Text.Trim(), DisplayName.ToLowerInvariant()),
+            () => IsValid && Text.Trim().Length > 0);
         _detector = detector;
         BrowseCommand = new AsyncRelayCommand(BrowseAsync);
         DetectCommand = new AsyncRelayCommand(() => DetectAsync(overwrite: true), () => _detector is not null);
@@ -52,6 +60,14 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
     /// Opens the folder picker.
     /// </summary>
     public ICommand BrowseCommand { get; }
+
+    /// <summary>
+    /// Opens the folder in the box in the file manager; available while it is valid and not empty.
+    /// </summary>
+    public IAsyncRelayCommand OpenCommand => _openCommand;
+
+    /// <inheritdoc />
+    public override bool IsWarning => IsValid && NeedsPick;
 
     /// <summary>
     /// "Detect again": runs the detector and takes what it finds.
@@ -190,6 +206,7 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
         base.ShowValidation(result);
         CreatableFolder = result.IsValid ? null : result.CreatableFolder;
         UpdatePickReason();
+        _openCommand.NotifyCanExecuteChanged();
     }
 
     /// <inheritdoc />

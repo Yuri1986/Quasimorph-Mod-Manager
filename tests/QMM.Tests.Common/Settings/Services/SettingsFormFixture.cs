@@ -12,7 +12,10 @@ using QMM.App.Settings.Abstractions;
 using QMM.App.Settings.Services;
 using QMM.App.Settings.ViewModels;
 using QMM.App.Setup.ViewModels;
+using QMM.App.Shell.Abstractions;
 using QMM.App.SteamCmd.ViewModels;
+using QMM.App.Theme.Abstractions;
+using QMM.App.Theme.Services;
 using QMM.App.Threading.Abstractions;
 using QMM.Core;
 using QMM.Core.AppData.Abstractions;
@@ -27,8 +30,10 @@ using QMM.Tests.Common.Game.Services;
 using QMM.Tests.Common.GameDetection.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Host.Services;
+using QMM.Tests.Common.Shell.Services;
 using QMM.Tests.Common.SteamCmd.Services;
 using QMM.Tests.Common.Storage.Services;
+using QMM.Tests.Common.Theme.Services;
 using QMM.Tests.Common.Threading.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -175,6 +180,16 @@ public sealed class SettingsFormFixture : IDisposable
         FileSystem.File.Exists(SettingsFile) ? FileSystem.File.ReadAllText(SettingsFile) : null;
 
     /// <summary>
+    /// Records the folders the folder editors' Open buttons open.
+    /// </summary>
+    public RecordingFolderOpener Folders { get; } = new();
+
+    /// <summary>
+    /// Records the wizard's look previews.
+    /// </summary>
+    public RecordingAppearanceSync Appearance { get; } = new();
+
+    /// <summary>
     /// The GitHub token storage behind the Settings window's token row.
     /// </summary>
     public FakeGitHubTokenStore GitHubToken { get; } = new();
@@ -199,6 +214,9 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddSingleton<IFilePickerService>(Picker);
         services.AddSingleton<IDialogService>(Dialogs);
         services.AddSingleton<IGameActions>(Game);
+        services.AddSingleton<IFolderOpener>(Folders);
+        services.AddSingleton<IAppearanceSync>(Appearance);
+        services.AddTransient<IAccentPalette, AccentPalette>();
         services.AddTransient<ISettingEditorFactory, SettingEditorFactory>();
         services.AddTransient<SettingsFormServices>();
         services.AddTransient<SettingsWindowViewModel>();

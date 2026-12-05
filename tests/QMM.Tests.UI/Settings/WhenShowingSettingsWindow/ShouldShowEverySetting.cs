@@ -27,7 +27,7 @@ public sealed class ShouldShowEverySetting(HeadlessSession session) : IDisposabl
         window.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
 
     [Test]
-    public async Task WithAnEditorPerSetting()
+    public async Task WithAnEditorPerSettingAcrossTheSections()
     {
         var viewModel = _fixture.CreateSettingsWindow();
 
@@ -35,7 +35,14 @@ public sealed class ShouldShowEverySetting(HeadlessSession session) : IDisposabl
         {
             var window = new Window { Content = new SettingsWindowView { DataContext = viewModel } };
             window.Show();
-            var result = AutomationIds(window);
+            var result = new List<string>();
+            foreach (var section in viewModel.Sections)
+            {
+                section.PickCommand.Execute(null);
+                window.UpdateLayout();
+                result.AddRange(AutomationIds(window));
+            }
+
             window.Close();
             return result;
         });
@@ -47,7 +54,11 @@ public sealed class ShouldShowEverySetting(HeadlessSession session) : IDisposabl
         await Assert.That(ids).Contains("Setting.LogLevel.Choice");
         await Assert.That(ids).Contains("Setting.CheckModUpdatesOnStartup.Check");
         await Assert.That(ids).Contains("Settings.RunFirstRunWizard");
-        await Assert.That(ids).Contains("Settings.LaunchGame");
+        await Assert.That(ids).Contains("Setting.GameFolder.Open");
+        await Assert.That(ids).Contains("Setting.Accent.Swatches");
+        await Assert.That(ids).Contains("Setting.Theme.Segments");
+        await Assert.That(ids).Contains("Settings.Section.Logging");
+        await Assert.That(ids).DoesNotContain("Settings.LaunchGame");
     }
 
     [Test]
@@ -59,6 +70,8 @@ public sealed class ShouldShowEverySetting(HeadlessSession session) : IDisposabl
         {
             var window = new Window { Content = new SettingsWindowView { DataContext = viewModel } };
             window.Show();
+            viewModel.Sections.Single(section => section.Id == "Logging").PickCommand.Execute(null);
+            window.UpdateLayout();
             var save = Find<Button>(window, "Settings.Save");
             var before = save.IsEffectivelyEnabled;
 

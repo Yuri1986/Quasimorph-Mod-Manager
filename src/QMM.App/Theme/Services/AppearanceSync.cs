@@ -28,6 +28,21 @@ public sealed class AppearanceSync(
         _subscription ??= settings.OnChange(changed => dispatcher.Post(() => Apply(changed)));
     }
 
+    /// <inheritdoc />
+    public void Preview(ThemeSetting theme, AccentSetting accent)
+    {
+        if (_applied == (theme, accent))
+        {
+            return;
+        }
+
+        appearance.Apply(theme, palette.Get(accent));
+        _applied = (theme, accent);
+    }
+
+    /// <inheritdoc />
+    public void EndPreview() => Apply(settings.CurrentValue);
+
     /// <summary>
     /// Stops listening to the settings.
     /// </summary>

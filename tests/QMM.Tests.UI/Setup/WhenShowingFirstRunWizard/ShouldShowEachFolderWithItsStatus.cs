@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
+using QMM.App.Setup.Models;
 using QMM.App.Setup.Views;
 using QMM.Core.GameDetection.Models;
 using QMM.Tests.Common.Headless.Services;
@@ -28,6 +29,7 @@ public sealed class ShouldShowEachFolderWithItsStatus(HeadlessSession session) :
         _fixture.GameLocator.Candidates = [new DetectedFolder(game, DetectionSource.GogRegistry)];
         var wizard = _fixture.CreateWizard();
         await wizard.DetectAsync();
+        wizard.GoTo(WizardStep.Game);
 
         var result = await session.Dispatch(() =>
         {
@@ -41,7 +43,10 @@ public sealed class ShouldShowEachFolderWithItsStatus(HeadlessSession session) :
 
             Find<TextBox>(window, "Setting.GameDataFolder.Text").Text = data;
             window.UpdateLayout();
-            var after = (Find<TextBlock>(window, "Setting.GameDataFolder.Status").Text, finish.IsEffectivelyEnabled);
+            var status = Find<TextBlock>(window, "Setting.GameDataFolder.Status").Text;
+            wizard.GoTo(WizardStep.Ready);
+            window.UpdateLayout();
+            var after = (status, finish.IsEffectivelyEnabled && finish.IsVisible);
 
             window.Close();
             return (gameStatus, dataStatus, dataReason, finishBefore, after);
@@ -51,8 +56,8 @@ public sealed class ShouldShowEachFolderWithItsStatus(HeadlessSession session) :
         await Assert.That(result.dataStatus).IsEqualTo("✗");
         await Assert.That(result.dataReason).IsEqualTo("Game data folder: not set");
         await Assert.That(result.finishBefore).IsFalse();
-        await Assert.That(result.after.Text).IsEqualTo("✓");
-        await Assert.That(result.after.IsEffectivelyEnabled).IsTrue();
+        await Assert.That(result.after.status).IsEqualTo("✓");
+        await Assert.That(result.after.Item2).IsTrue();
     }
 
     [Test]

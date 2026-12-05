@@ -6,19 +6,25 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Settings.Services;
 using QMM.App.Settings.ViewModels;
+using QMM.App.Setup.Models;
 using QMM.App.SteamCmd.ViewModels;
+using QMM.App.Theme.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.App.Setup.ViewModels;
 
 /// <summary>
-/// The first-run wizard: detected values for the game, mods, game data and SteamCMD folders with ✓/⚠/✗, pickers and
-/// "Detect again", and "Download SteamCMD". "Finish" needs the first three valid; both "Finish" and "Skip for now" save every valid value. Its
-/// result is <see langword="true" /> after "Finish".
+/// The first-run wizard, in five steps: Welcome, Find your game (game, mods and game data folders with ✓/⚠/✗, pickers,
+/// "Detect again" and "Create folder"), Get SteamCMD, Pick a look (theme and accent, previewed at once) and Ready (a
+/// summary with Fix links). "Finish" needs the first three folders valid; both "Finish" and "Skip for now" save every
+/// valid value. Its result is <see langword="true" /> after "Finish".
 /// </summary>
 public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
 {
+    private readonly IAppearanceSync _appearance;
     private readonly AsyncRelayCommand _finishCommand;
+    private readonly RelayCommand _backCommand;
+    private readonly RelayCommand _nextCommand;
 
     /// <summary>
     /// Creates the wizard from the effective settings. Call <see cref="DetectAsync" /> before showing it.
@@ -26,6 +32,7 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     public FirstRunWizardViewModel(
         SettingsFormServices services,
         SteamCmdDownloadViewModel steamCmdDownload,
+        IAppearanceSync appearance,
         ILogger<FirstRunWizardViewModel> logger)
         : base(
             services?.Editors.CreateWizardEditors() ?? throw new ArgumentNullException(nameof(services)),
@@ -33,14 +40,64 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
             logger)
     {
         ArgumentNullException.ThrowIfNull(steamCmdDownload);
+        ArgumentNullException.ThrowIfNull(appearance);
+        _appearance = appearance;
         SteamCmdDownload = steamCmdDownload;
         AttachSteamCmdDownload(steamCmdDownload);
         _finishCommand = new AsyncRelayCommand(() => SaveAndCloseAsync(true), () => CanFinish);
         SkipCommand = new AsyncRelayCommand(() => SaveAndCloseAsync(false));
+        _backCommand = new RelayCommand(() => GoTo(CurrentStep - 1), () => CurrentStep > WizardStep.Welcome);
+        _nextCommand = new RelayCommand(() => GoTo(CurrentStep + 1), () => CurrentStep < WizardStep.Ready);
+        Steps =
+        [
+            new WizardStepViewModel(WizardStep.Welcome, "Welcome"),
+            new WizardStepViewModel(WizardStep.Game, "Find your game"),
+            new WizardStepViewModel(WizardStep.SteamCmd, "Get SteamCMD"),
+            new WizardStepViewModel(WizardStep.Look, "Pick a look"),
+            new WizardStepViewModel(WizardStep.Ready, "Ready"),
+        ];
+        Accent.ValueChanged += (_, _) => PreviewLook();
+        Theme.ValueChanged += (_, _) => PreviewLook();
+        Refresh();
     }
 
     /// <inheritdoc />
     public override string Title => "Set up QMM";
+
+    /// <summary>
+    /// The steps, for the list on the left.
+    /// </summary>
+    public IReadOnlyList<WizardStepViewModel> Steps { get; }
+
+    /// <summary>
+    /// The step shown now.
+    /// </summary>
+    public WizardStep CurrentStep { get; private set; }
+
+    /// <summary>
+    /// Whether the Welcome step is shown.
+    /// </summary>
+    public bool IsWelcomeStep => CurrentStep == WizardStep.Welcome;
+
+    /// <summary>
+    /// Whether the Find your game step is shown.
+    /// </summary>
+    public bool IsGameStep => CurrentStep == WizardStep.Game;
+
+    /// <summary>
+    /// Whether the Get SteamCMD step is shown.
+    /// </summary>
+    public bool IsSteamCmdStep => CurrentStep == WizardStep.SteamCmd;
+
+    /// <summary>
+    /// Whether the Pick a look step is shown.
+    /// </summary>
+    public bool IsLookStep => CurrentStep == WizardStep.Look;
+
+    /// <summary>
+    /// Whether the Ready step is shown, with Finish in place of Next.
+    /// </summary>
+    public bool IsReadyStep => CurrentStep == WizardStep.Ready;
 
     /// <summary>
     /// The game folder.
@@ -63,6 +120,16 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     public FolderSettingViewModel SteamCmdFolder => Folder(SettingKey.SteamCmdFolder);
 
     /// <summary>
+    /// The accent colour.
+    /// </summary>
+    public ChoiceSettingViewModel Accent => (ChoiceSettingViewModel)Editor(SettingKey.Accent);
+
+    /// <summary>
+    /// The theme.
+    /// </summary>
+    public ChoiceSettingViewModel Theme => (ChoiceSettingViewModel)Editor(SettingKey.Theme);
+
+    /// <summary>
     /// "Download SteamCMD" into the SteamCMD folder.
     /// </summary>
     public SteamCmdDownloadViewModel SteamCmdDownload { get; }
@@ -71,6 +138,48 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     /// Whether the game, mods and game data folders are valid, so "Finish" is enabled.
     /// </summary>
     public bool CanFinish => GameFolder.IsValid && ModsFolder.IsValid && GameDataFolder.IsValid;
+
+    /// <summary>
+    /// Whether the SteamCMD folder holds SteamCMD.
+    /// </summary>
+    public bool IsSteamCmdReady => SteamCmdFolder.IsValid;
+
+    /// <summary>
+    /// The Ready step's lines.
+    /// </summary>
+    public IReadOnlyList<WizardSummaryRowViewModel> Summary { get; private set; } = [];
+
+    /// <summary>
+    /// The Ready step's heading.
+    /// </summary>
+    public string ReadyTitle => CanFinish && IsSteamCmdReady ? "All set" : "Almost there";
+
+    /// <summary>
+    /// The text under the Ready step's lines.
+    /// </summary>
+    public string ReadyText => CanFinish
+        ? "Finish saves these settings and opens your mod list."
+        : "Finish needs the game folder, the mods folder and the game data folder. Skip for now saves what is valid and opens QMM with the missing settings marked.";
+
+    /// <summary>
+    /// The SteamCMD step's heading line.
+    /// </summary>
+    public string SteamCmdTitle => IsSteamCmdReady ? "SteamCMD is ready" : "SteamCMD isn’t downloaded yet";
+
+    /// <summary>
+    /// "Start" on the Welcome step, "Next" after it.
+    /// </summary>
+    public string NextText => IsWelcomeStep ? "Start" : "Next";
+
+    /// <summary>
+    /// Goes to the previous step.
+    /// </summary>
+    public ICommand BackCommand => _backCommand;
+
+    /// <summary>
+    /// Goes to the next step.
+    /// </summary>
+    public ICommand NextCommand => _nextCommand;
 
     /// <summary>
     /// Saves every valid value and closes the wizard.
@@ -90,14 +199,103 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
             GameFolder.DetectAsync(overwrite: false, cancellationToken),
             GameDataFolder.DetectAsync(overwrite: false, cancellationToken));
 
+    /// <summary>
+    /// Shows <paramref name="step" />.
+    /// </summary>
+    public void GoTo(WizardStep step)
+    {
+        if (step is < WizardStep.Welcome or > WizardStep.Ready || step == CurrentStep)
+        {
+            return;
+        }
+
+        CurrentStep = step;
+        OnPropertyChanged(nameof(CurrentStep));
+        OnPropertyChanged(nameof(IsWelcomeStep));
+        OnPropertyChanged(nameof(IsGameStep));
+        OnPropertyChanged(nameof(IsSteamCmdStep));
+        OnPropertyChanged(nameof(IsLookStep));
+        OnPropertyChanged(nameof(IsReadyStep));
+        OnPropertyChanged(nameof(NextText));
+        _backCommand.NotifyCanExecuteChanged();
+        _nextCommand.NotifyCanExecuteChanged();
+        Refresh();
+    }
+
     /// <inheritdoc />
     protected override void OnRevalidated()
     {
         OnPropertyChanged(nameof(CanFinish));
         _finishCommand?.NotifyCanExecuteChanged();
+        if (Steps is not null)
+        {
+            Refresh();
+        }
     }
 
     private FolderSettingViewModel Folder(SettingKey key) => (FolderSettingViewModel)Editor(key);
+
+    private void Refresh()
+    {
+        foreach (var step in Steps)
+        {
+            step.Update(CurrentStep, step.Step switch
+            {
+                WizardStep.Game => CanFinish,
+                WizardStep.SteamCmd => IsSteamCmdReady,
+                _ => true,
+            });
+        }
+
+        Summary =
+        [
+            Row("GameFolder", "Game folder", GameFolder, "Not set", WizardStep.Game, isOptional: false),
+            Row("ModsFolder", "Mods folder", ModsFolder, "Not set", WizardStep.Game, isOptional: false),
+            Row("GameDataFolder", "Game data folder", GameDataFolder, "Not set", WizardStep.Game, isOptional: false),
+            new WizardSummaryRowViewModel(
+                "SteamCmd",
+                "SteamCMD",
+                IsSteamCmdReady ? "Ready" : "Not downloaded: Workshop mods won’t download",
+                IsSteamCmdReady,
+                isOptional: true,
+                () => GoTo(WizardStep.SteamCmd)),
+            new WizardSummaryRowViewModel(
+                "Look",
+                "Look",
+                $"{Theme.SelectedOption?.Label} theme, {Accent.SelectedOption?.Label.ToLowerInvariant()} accent",
+                true,
+                isOptional: true,
+                () => GoTo(WizardStep.Look)),
+        ];
+        OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(IsSteamCmdReady));
+        OnPropertyChanged(nameof(SteamCmdTitle));
+        OnPropertyChanged(nameof(ReadyTitle));
+        OnPropertyChanged(nameof(ReadyText));
+    }
+
+    private WizardSummaryRowViewModel Row(
+        string id,
+        string label,
+        FolderSettingViewModel folder,
+        string missing,
+        WizardStep step,
+        bool isOptional)
+    {
+        var value = string.IsNullOrWhiteSpace(folder.Text)
+            ? folder.IsValid ? "Inside the game folder" : missing
+            : folder.Text;
+        return new WizardSummaryRowViewModel(id, label, value, folder.IsValid, isOptional, () => GoTo(step));
+    }
+
+    private void PreviewLook()
+    {
+        if (Enum.TryParse<ThemeSetting>(Theme.SelectedOption?.Value, out var theme)
+            && Enum.TryParse<AccentSetting>(Accent.SelectedOption?.Value, out var accent))
+        {
+            _appearance.Preview(theme, accent);
+        }
+    }
 
     private async Task SaveAndCloseAsync(bool finished)
     {

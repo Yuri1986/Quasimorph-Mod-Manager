@@ -7,8 +7,8 @@ using TUnit.Core.Enums;
 namespace QMM.Tests.E2E.Setup.WhenRunningFirstRunWizard;
 
 /// <summary>
-/// Flow 1 (spec "First-run wizard"): a fresh app data folder opens the wizard; typing the game folder, the game data
-/// folder and a SteamCMD folder enables Finish, Finish writes them to <c>settings.json</c>, and Refresh then lists the
+/// Flow 1 (spec "First-run wizard"): a fresh app data folder opens the wizard; stepping through it and typing the game
+/// folder, the game data folder and a SteamCMD folder enables Finish on the Ready step, Finish writes them to <c>settings.json</c>, and Refresh then lists the
 /// fake game's mod. No network.
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop)]
@@ -25,10 +25,15 @@ public class ShouldSaveTheTypedFolders
         using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), game.AppDataFolder);
 
         // No settings.json yet, so the wizard opens over the main window; the runner has no Quasimorph to detect.
+        // Welcome → Find your game → Get SteamCMD → Pick a look → Ready.
         await qmm.FindAsync("FirstRunWizard");
+        await qmm.ClickAsync("Wizard.Next");
         await qmm.TypeAsync("Setting.GameFolder.Text", game.GameFolder);
         await qmm.TypeAsync("Setting.GameDataFolder.Text", game.GameDataFolder);
+        await qmm.ClickAsync("Wizard.Next");
         await qmm.TypeAsync("Setting.SteamCmdFolder.Text", game.SteamCmdStubFolder);
+        await qmm.ClickAsync("Wizard.Next");
+        await qmm.ClickAsync("Wizard.Next");
         var finish = await qmm.FindAsync("Wizard.Finish");
         await qmm.WaitUntilAsync(() => finish.Enabled, "Finish to be enabled by the typed folders");
         finish.Click();

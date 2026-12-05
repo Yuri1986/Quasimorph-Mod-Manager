@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
+using QMM.App.Setup.Models;
 using QMM.App.Setup.Views;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Settings.Services;
@@ -23,6 +24,7 @@ public sealed class ShouldDownloadSteamCmd(HeadlessSession session) : IDisposabl
     public async Task AndMarkTheSteamCmdFolderValid()
     {
         var wizard = _fixture.CreateWizard();
+        wizard.GoTo(WizardStep.SteamCmd);
 
         var result = await session.Dispatch(() =>
         {
@@ -36,7 +38,8 @@ public sealed class ShouldDownloadSteamCmd(HeadlessSession session) : IDisposabl
             var after = (
                 Find<TextBlock>(window, "Setting.SteamCmdFolder.Status").Text,
                 Find<TextBlock>(window, "SteamCmdDownload.Status").Text,
-                Find<TextBlock>(window, "SteamCmdDownload.Status").IsVisible);
+                Find<TextBlock>(window, "SteamCmdDownload.Status").IsVisible,
+                Find<TextBlock>(window, "Wizard.SteamCmdTitle").Text);
 
             window.Close();
             return (statusBefore, after);
@@ -46,5 +49,6 @@ public sealed class ShouldDownloadSteamCmd(HeadlessSession session) : IDisposabl
         await Assert.That(result.after.Item1).IsEqualTo("✓");
         await Assert.That(result.after.Item2).StartsWith("SteamCMD is ready in ");
         await Assert.That(result.after.IsVisible).IsTrue();
+        await Assert.That(result.after.Item4).IsEqualTo("SteamCMD is ready");
     }
 }

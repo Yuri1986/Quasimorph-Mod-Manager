@@ -5,23 +5,106 @@
              x:Class="QMM.App.Settings.Views.ChoiceSettingView"
              x:DataType="vm:ChoiceSettingViewModel"
              AutomationProperties.AutomationId="{Binding AutomationId}">
-    <StackPanel Spacing="4" Margin="0,0,0,10">
-        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
-        <Grid ColumnDefinitions="24,*">
-            <TextBlock Grid.Column="0" Text="{Binding StatusSymbol}" VerticalAlignment="Center"
+    <UserControl.Styles>
+        <StyleInclude Source="avares://QMM/Settings/Views/SettingEditorStyles.axaml" />
+        <!-- Joined buttons (Theme). -->
+        <Style Selector="ListBox.segmented">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="ListBox.segmented ListBoxItem">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="18,0" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+        </Style>
+        <Style Selector="ListBox.segmented ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Qmm.AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.OnAccentBrush}" />
+        </Style>
+        <!-- Colour swatches (Accent colour). -->
+        <Style Selector="ListBox.swatches">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.swatches ListBoxItem">
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style Selector="ListBox.swatches ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.swatches ListBoxItem Border.ring">
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.swatches ListBoxItem:selected Border.ring">
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.TextBrush}" />
+        </Style>
+        <Style Selector="ListBox.swatches ListBoxItem:selected TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Spacing="6">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="settingName" Text="{Binding DisplayName}" />
+            <TextBlock Classes="status" Classes.invalid="{Binding IsInvalid}" Text="{Binding StatusSymbol}"
+                       IsVisible="{Binding IsInvalid}"
                        AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Status'}" />
-            <ComboBox Grid.Column="1" MinWidth="200" ItemsSource="{Binding Options}"
-                      SelectedItem="{Binding SelectedOption}"
-                      AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Choice'}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="models:ChoiceOption">
-                        <TextBlock Text="{Binding Label}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-        </Grid>
-        <TextBlock Margin="24,0,0,0" Text="{Binding Reason}" IsVisible="{Binding HasReason}" TextWrapping="Wrap"
-                   Opacity="0.8"
+        </StackPanel>
+        <ComboBox Width="320" HorizontalAlignment="Left" ItemsSource="{Binding Options}"
+                  SelectedItem="{Binding SelectedOption}" IsVisible="{Binding IsList}"
+                  AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Choice'}">
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="models:ChoiceOption">
+                    <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <ListBox Classes="segmented" HorizontalAlignment="Left" ItemsSource="{Binding Options}"
+                 SelectedItem="{Binding SelectedOption}" IsVisible="{Binding IsSegmented}"
+                 AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Segments'}">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:ChoiceOption">
+                    <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <ListBox Classes="swatches" HorizontalAlignment="Left" ItemsSource="{Binding Options}"
+                 SelectedItem="{Binding SelectedOption}" IsVisible="{Binding IsSwatches}"
+                 AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Swatches'}">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:ChoiceOption">
+                    <StackPanel Spacing="6" ToolTip.Tip="{Binding Label}">
+                        <Border Classes="ring" Width="42" Height="42" CornerRadius="21" BorderThickness="2"
+                                Padding="2" HorizontalAlignment="Center">
+                            <Ellipse Width="34" Height="34">
+                                <Ellipse.Fill>
+                                    <SolidColorBrush Color="{Binding Swatch, FallbackValue=Gray, TargetNullValue=Gray}" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                        </Border>
+                        <TextBlock Text="{Binding Label}" FontSize="12" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Classes="reason" Classes.invalid="{Binding IsInvalid}" Text="{Binding Reason}"
+                   IsVisible="{Binding HasReason}"
                    AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Reason'}" />
     </StackPanel>
 </UserControl>
