@@ -102,7 +102,7 @@ jobs:
       # [Category("Steam")], so a Steam outage shows up as those failing while the offline flows stay green. The
       # package flows have their own job.
       - name: E2E tests (explicit)
-        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Linux)]" --minimum-expected-tests 13
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Linux)]" --minimum-expected-tests 29
 
       - name: Show the Appium errors
         if: failure()

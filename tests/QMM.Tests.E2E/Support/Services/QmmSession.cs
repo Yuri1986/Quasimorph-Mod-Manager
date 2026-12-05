@@ -152,6 +152,21 @@ public sealed partial class QmmSession : IDisposable
     }
 
     /// <summary>
+    /// Ctrl+clicks <paramref name="fromLeft" /> pixels from the element's left edge, for example to add a list row to
+    /// the selection.
+    /// </summary>
+    public async Task CtrlClickNearLeftEdgeAsync(string automationId, int fromLeft)
+    {
+        var element = await FindAsync(automationId);
+        new Actions(_driver)
+            .MoveToElement(element, (-element.Size.Width / 2) + fromLeft, 0)
+            .KeyDown(Keys.Control)
+            .Click()
+            .KeyUp(Keys.Control)
+            .Perform();
+    }
+
+    /// <summary>
     /// Double-clicks the element, for example a queue entry.
     /// </summary>
     public async Task DoubleClickAsync(string automationId)

@@ -88,10 +88,25 @@ public sealed class WindowsTestMachine : ITestMachine
         return driver;
     }
 
+    public string PrepareGameLaunchCommand() => $"\"{CopyFakeGame()}\" {FakeGameArguments}";
+
+    public async Task WaitForGameAsync(TimeSpan timeout)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        while (!GameIsRunning())
+        {
+            if (stopwatch.Elapsed > timeout)
+            {
+                throw new TimeoutException($"The fake game didn't run within {timeout.TotalSeconds:0} s.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+        }
+    }
+
     public async Task StartGameAsync()
     {
-        var exe = Path.Combine(Game.GameFolder, "Quasimorph.exe");
-        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe, overwrite: true);
+        var exe = CopyFakeGame();
         _game = Process.Start(new ProcessStartInfo(exe, FakeGameArguments) { UseShellExecute = false, CreateNoWindow = true })
             ?? throw new InvalidOperationException($"{exe} didn't start.");
         var stopwatch = Stopwatch.StartNew();
@@ -156,6 +171,14 @@ public sealed class WindowsTestMachine : ITestMachine
         return processes.Length > 0;
     }
 
+    private string CopyFakeGame()
+    {
+        var exe = Path.Combine(Game.GameFolder, "Quasimorph.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe, overwrite: true);
+        return exe;
+    }
+
+    // Ends the fake game this machine started, and any copy QMM's Launch game started (the same executable).
     private void StopGame()
     {
         if (_game is { HasExited: false })
@@ -166,5 +189,22 @@ public sealed class WindowsTestMachine : ITestMachine
 
         _game?.Dispose();
         _game = null;
+        foreach (var process in Process.GetProcessesByName("Quasimorph"))
+        {
+            using (process)
+            {
+                try
+                {
+                    if (string.Equals(process.MainModule?.FileName, Path.Combine(Game.GameFolder, "Quasimorph.exe"), StringComparison.OrdinalIgnoreCase))
+                    {
+                        process.Kill(entireProcessTree: true);
+                    }
+                }
+                catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                    // Already gone, or not ours to read.
+                }
+            }
+        }
     }
 }

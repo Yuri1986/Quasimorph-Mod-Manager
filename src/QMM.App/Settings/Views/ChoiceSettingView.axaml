@@ -68,6 +68,11 @@
         <ListBox Classes="segmented" HorizontalAlignment="Left" ItemsSource="{Binding Options}"
                  SelectedItem="{Binding SelectedOption}" IsVisible="{Binding IsSegmented}"
                  AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Segments'}">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="models:ChoiceOption">
+                    <Setter Property="AutomationProperties.AutomationId" Value="{Binding Value, StringFormat='Choice.{0}'}" />
+                </Style>
+            </ListBox.Styles>
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <StackPanel Orientation="Horizontal" />
@@ -82,6 +87,11 @@
         <ListBox Classes="swatches" HorizontalAlignment="Left" ItemsSource="{Binding Options}"
                  SelectedItem="{Binding SelectedOption}" IsVisible="{Binding IsSwatches}"
                  AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Swatches'}">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="models:ChoiceOption">
+                    <Setter Property="AutomationProperties.AutomationId" Value="{Binding Value, StringFormat='Choice.{0}'}" />
+                </Style>
+            </ListBox.Styles>
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <WrapPanel Orientation="Horizontal" />

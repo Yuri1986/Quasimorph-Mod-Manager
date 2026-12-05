@@ -62,10 +62,29 @@ public sealed class LinuxTestMachine : ITestMachine
         return driver;
     }
 
+    public string PrepareGameLaunchCommand()
+    {
+        var exe = CopyFakeGame();
+        return $"env \"WINEPREFIX={Settings.WinePrefix}\" WINEDEBUG=-all \"{Settings.Wine}\" \"{exe}\"";
+    }
+
+    public async Task WaitForGameAsync(TimeSpan timeout)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        while (!GameIsRunning())
+        {
+            if (stopwatch.Elapsed > timeout)
+            {
+                throw new TimeoutException($"The fake game didn't run under Wine within {timeout.TotalSeconds:0} s.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(500));
+        }
+    }
+
     public async Task StartGameAsync()
     {
-        var exe = Path.Combine(Game.GameFolder, "Quasimorph.exe");
-        File.Copy(Settings.FakeGameExe, exe, overwrite: true);
+        var exe = CopyFakeGame();
         var start = new ProcessStartInfo(Settings.Wine) { ArgumentList = { exe }, UseShellExecute = false };
         start.Environment["WINEPREFIX"] = Settings.WinePrefix;
         start.Environment["WINEDEBUG"] = "-all";
@@ -109,6 +128,13 @@ public sealed class LinuxTestMachine : ITestMachine
         StopGame();
         Game.Dispose();
         Heroic.Dispose();
+    }
+
+    private string CopyFakeGame()
+    {
+        var exe = Path.Combine(Game.GameFolder, "Quasimorph.exe");
+        File.Copy(Settings.FakeGameExe, exe, overwrite: true);
+        return exe;
     }
 
     private static HeroicLayout LayoutOf(DetectableInstall install) => install switch

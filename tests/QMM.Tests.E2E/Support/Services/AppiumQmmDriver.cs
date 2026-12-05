@@ -43,6 +43,12 @@ public sealed class AppiumQmmDriver(QmmSession session, string appDataFolder) : 
         await _session.ClickNearLeftEdgeAsync(automationId, RowTitleOffset);
     }
 
+    public async Task AddRowToSelectionAsync(string automationId, TimeSpan? timeout = null)
+    {
+        await _session.FindAsync(automationId, timeout);
+        await _session.CtrlClickNearLeftEdgeAsync(automationId, RowTitleOffset);
+    }
+
     public async Task TypeAsync(string automationId, string text, TimeSpan? timeout = null)
     {
         await _session.FindAsync(automationId, timeout);

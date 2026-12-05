@@ -22,8 +22,12 @@ standard runners.
 1. Harness, the 17 current flows ported (S01, S02, S05, S09, S11, S12, S18, S19 shared parts), archive import S13
    part 1 (proves the file dialog on both systems; GTK's chooser via the desktop portal on Linux). Found and fixed:
    no library scan after the wizard's Finish (acceptance test 1).
-2. Offline scenarios: S03, S09 (full), S10, S11 (multi-select), S12 (all five operations), S13 (rest), S15, S16, S17,
-   S18 (full).
+2. Offline scenarios: S03, S09 (full), S10, S11 (multi-select), S12 (every offline operation), S13 (rest), S16, S17,
+   S18 (full). S15 (offline start) moved to PR 3: Appium can't give QMM its own environment, so QMM has to be started
+   by the test and attached through `appTopLevelWindow`. Driver additions: Ctrl+click (`AddRowToSelectionAsync`, W3C
+   key actions on Windows, XTest Control on Linux); machine additions: a Launch command for the fake game and
+   waiting for it. Settings' segmented and swatch choices got AutomationIds (`Choice.<value>`). Update and the
+   download queue under the guard need the network (PR 3).
 3. Network scenarios: S04, S06, S07 (test 6 reworded in the spec), S08, S14 with `--github-api`, S19 Linux steps and
    test 13.
 4. S20 in package-tests.yml; README and spec.
@@ -32,3 +36,5 @@ standard runners.
 
 - A second Add click within a second or two in the Workshop browser is dropped silently (known, not fixed here).
 - The library stayed empty after the wizard's Finish until Refresh (fixed in PR 1).
+- The setup banner stayed after Settings' "Create folder" fixed the mods folder, because no setting changed; it now
+  re-checks when the Settings window closes (fixed in PR 2).
