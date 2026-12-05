@@ -6,6 +6,8 @@ using QMM.Core.Queue.Models;
 using QMM.Core.WorkshopBrowser.Models;
 using QMM.Tests.Common.WorkshopBrowser.Services;
 
+using TUnit.Assertions.Enums;
+
 namespace QMM.Tests.Unit.WorkshopBrowser.WhenUsingPageBadges;
 
 /// <summary>
@@ -35,6 +37,28 @@ public class ForPageMessages
         await Assert.That(_builder.AddToQueue.Inputs.Single().Single())
             .IsEqualTo(new ClassifiedInput(Item, ModInputKind.Workshop, WorkshopId: 3842888790));
         await Assert.That(browser.Notice).IsEqualTo("Added 1 to the queue.");
+    }
+
+    [Test]
+    public async Task ASecondAddBadge_WhileTheFirstIsRunning_WaitsItsTurn_InsteadOfBeingLost()
+    {
+        var answer = new TaskCompletionSource<GuardDecision>();
+        _builder.Guard.PendingAnswer = answer;
+        var browser = _builder.Build();
+        browser.Open();
+
+        WebView.Post("""{"type":"add","id":"3842888790"}""");
+        WebView.Post("""{"type":"add","id":"3732022272"}""");
+        await Assert.That(_builder.Guard.Requests).Count().IsEqualTo(1).Because("the second Add waits for the first");
+        await Assert.That(browser.IsBusy).IsTrue();
+
+        _builder.Guard.PendingAnswer = null;
+        answer.SetResult(GuardDecision.Proceed);
+        await WaitUntilIdle(browser);
+
+        await Assert.That(_builder.AddToQueue.Inputs.Select(inputs => inputs.Single().WorkshopId))
+            .IsEquivalentTo([(ulong?)3842888790, 3732022272], CollectionOrdering.Matching);
+        await Assert.That(browser.IsBusy).IsFalse();
     }
 
     [Test]

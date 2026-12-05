@@ -18,6 +18,12 @@ public sealed class ScriptedOperationGuard : IOperationGuard
     public GuardDecision Decision { get; set; } = GuardDecision.Proceed;
 
     /// <summary>
+    /// When set, every request waits for this answer instead of <see cref="Decision" />, like a guard dialog that is
+    /// still open.
+    /// </summary>
+    public TaskCompletionSource<GuardDecision>? PendingAnswer { get; set; }
+
+    /// <summary>
     /// The operations asked about, oldest first.
     /// </summary>
     public IReadOnlyList<Operation> Requests => _requests;
@@ -26,6 +32,6 @@ public sealed class ScriptedOperationGuard : IOperationGuard
     public Task<GuardDecision> EnsureAsync(Operation operation, CancellationToken cancellationToken = default)
     {
         _requests.Add(operation);
-        return Task.FromResult(Decision);
+        return PendingAnswer?.Task ?? Task.FromResult(Decision);
     }
 }
