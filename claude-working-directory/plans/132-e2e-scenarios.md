@@ -36,7 +36,7 @@ standard runners.
    needs a stable real Quasimorph collection, and the cloud can't browse Steam to pick one; S19's Linux browser
    steps and test 13 (renaming `Assets/workshop.js` in the published app) stay manual, like the other browser
    checks Jerzy runs locally.
-4. S20 in package-tests.yml; README and spec.
+4. S20 in package-tests.yml (`Packaging/WhenRefusingTheUpdate`, Order 1 before the update test, which installs the new build): "Later", startup goes on to the mod update check, More → Check for QMM updates offers it again. README: how to run the scenarios on both systems, and the test-only switches.
 
 ## Findings
 
