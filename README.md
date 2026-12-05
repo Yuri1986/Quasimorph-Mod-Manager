@@ -73,7 +73,7 @@ export QMM_E2E_APP=<publish folder>/QMM          # QMM.exe on Windows
 
 - **Windows:** `npm install --global appium@3`, `appium driver install --source=npm appium-novawindows-driver`, start
   `appium --port 4723`, then
-  `dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Linux)]"`.
+  `dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=PostRelease)&(Category!=Linux)]"`.
   Run `chcp 65001` first on a console with another code page, or NovaWindows' session start can time out.
   `QMM_E2E_MACHINE_SETUP=1` also runs the detection scenario, which writes GOG's registry key (only on a machine
   without Quasimorph).

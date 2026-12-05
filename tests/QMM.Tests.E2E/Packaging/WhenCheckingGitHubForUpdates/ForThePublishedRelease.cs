@@ -11,7 +11,8 @@ namespace QMM.Tests.E2E.Packaging.WhenCheckingGitHubForUpdates;
 /// and with no <c>--update-feed</c>, for QMM updates at startup. A copy of the previous release must be offered the
 /// release just published, and a copy of that release must find itself up to date. Only QMM's log is read, not its
 /// window, so older releases whose controls differ still pass. Runs in <c>post-release.yml</c> only
-/// (<c>[Category("PostRelease")]</c>), against releases that exist on GitHub.
+/// (<c>[Category("PostRelease")]</c>), against releases that exist on GitHub; Category E2E keeps it out of the default
+/// test runs, and the E2E jobs leave out Category PostRelease.
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop)]
 public class ForThePublishedRelease : IDisposable
@@ -22,6 +23,7 @@ public class ForThePublishedRelease : IDisposable
 
     [Test]
     [Explicit]
+    [Category("E2E")]
     [Category("PostRelease")]
     public async Task OffersItOrIsUpToDate()
     {

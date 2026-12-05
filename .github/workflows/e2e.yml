@@ -3,7 +3,8 @@ name: E2E
 # The end-to-end scenarios against the published QMM in a real window, on both systems (plan 132): the shared
 # scenarios S01-S19 run the same test code on Windows (Appium 3 + NovaWindows, ADR 0005) and on Linux (AT-SPI2,
 # ADR 0010); Windows also runs the WebView2 flows (Playwright over the DevTools Protocol), Linux the Wine/Heroic
-# setup. Category filters: E2E minus Package (packages.yml runs those) minus the other system's only flows.
+# setup. Category filters: E2E minus Package (packages.yml) and PostRelease (post-release.yml) minus the other
+# system's only flows.
 # Reusable only: the full suite (full-suite.yml) calls it nightly, on demand, on pull requests that touch E2E code, and
 # before a release.
 on:
@@ -76,7 +77,7 @@ jobs:
       # [Category("Steam")], so a Steam outage shows up as those failing while the offline flows stay green. The
       # package flows have their own job.
       - name: E2E tests (explicit)
-        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Linux)]" --minimum-expected-tests 39
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=PostRelease)&(Category!=Linux)]" --minimum-expected-tests 39
 
       - name: Show the Appium errors
         if: failure()
@@ -161,7 +162,7 @@ jobs:
             /usr/libexec/at-spi-bus-launcher --launch-immediately &
             sleep 2
             dotnet run --project tests/QMM.Tests.E2E --no-build -- \
-              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Windows)]" --minimum-expected-tests 38 \
+              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=PostRelease)&(Category!=Windows)]" --minimum-expected-tests 38 \
               --report-trx --results-directory "$RUNNER_TEMP/results"'
 
       - name: Upload the test results
