@@ -26,6 +26,8 @@ public sealed class GitHubReleaseClient(
 {
     private static readonly JsonSerializerOptions JsonOptions = new();
 
+    private bool _announcedTestApi;
+
     /// <inheritdoc />
     public async Task<GitHubReleaseLookup> GetReleaseAsync(
         string owner,
@@ -68,11 +70,24 @@ public sealed class GitHubReleaseClient(
             : GitHubReleaseLookup.Found(newest);
     }
 
+    // A test-only API address (--github-api) is logged as a warning once per run, like the other test switches.
+    private void AnnounceTestApi()
+    {
+        if (_announcedTestApi || options.BaseAddress == GitHubApiOptions.GitHubBaseAddress)
+        {
+            return;
+        }
+
+        _announcedTestApi = true;
+        logger.LogWarning("GitHub requests go to the test API {GitHubApi} (--github-api), not to GitHub", options.BaseAddress);
+    }
+
     private static GitHubApiError NotFound(string message) => new(GitHubApiErrorKind.NotFound, message);
 
     private async Task<Answer<T>> GetAsync<T>(string path, string name, string notFoundMessage, CancellationToken cancellationToken)
         where T : class
     {
+        AnnounceTestApi();
         var uri = new Uri(options.BaseAddress, path);
         var key = uri.AbsoluteUri;
         var cached = await cache.GetAsync(key, cancellationToken);

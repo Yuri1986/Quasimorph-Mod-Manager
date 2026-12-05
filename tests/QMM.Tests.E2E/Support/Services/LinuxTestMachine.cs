@@ -40,7 +40,13 @@ public sealed class LinuxTestMachine : ITestMachine
 
     public string DetectedGameDataFolder => Heroic.GameDataFolder;
 
-    public async Task<IQmmDriver> StartQmmAsync(params string[] arguments)
+    public Task<IQmmDriver> StartQmmAsync(params string[] arguments) =>
+        StartAsync(new Dictionary<string, string>(), arguments);
+
+    public Task<IQmmDriver> StartQmmWithoutNetworkAsync(params string[] arguments) =>
+        StartAsync(NoNetwork.Environment, arguments);
+
+    private async Task<IQmmDriver> StartAsync(IReadOnlyDictionary<string, string> environment, string[] arguments)
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
@@ -54,6 +60,11 @@ public sealed class LinuxTestMachine : ITestMachine
         start.Environment["HOME"] = Heroic.Home;
         start.Environment.Remove("XDG_CONFIG_HOME");
         start.Environment.Remove("XDG_DATA_HOME");
+        foreach (var (name, value) in environment)
+        {
+            start.Environment[name] = value;
+        }
+
         var process = Process.Start(start) ?? throw new InvalidOperationException($"{Settings.AppPath} didn't start.");
         desktop.ProcessId = process.Id;
         var driver = new AtSpiQmmDriver(desktop, process, Game.AppDataFolder);

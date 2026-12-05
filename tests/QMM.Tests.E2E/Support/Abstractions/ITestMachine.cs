@@ -21,6 +21,12 @@ public interface ITestMachine : IDisposable
     string DetectedGameDataFolder { get; }
 
     /// <summary>
+    /// Starts QMM like <see cref="StartQmmAsync" />, but with no network: its HTTP(S) proxy is a closed port of this
+    /// machine, so every Steam, GitHub and SteamCMD request fails at once, as it does offline.
+    /// </summary>
+    Task<IQmmDriver> StartQmmWithoutNetworkAsync(params string[] arguments);
+
+    /// <summary>
     /// Puts the fake game's executable in the game folder and returns a Launch command (the setting) that starts it the
     /// way this system would: directly on Windows, under Wine on Linux.
     /// </summary>

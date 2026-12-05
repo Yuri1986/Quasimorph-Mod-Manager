@@ -20,6 +20,11 @@
         </StackPanel>
         <ListBox ItemsSource="{Binding Assets}" SelectedItem="{Binding SelectedAsset}"
                  AutomationProperties.AutomationId="AssetPicker.List">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="models:GitHubReleaseAsset">
+                    <Setter Property="AutomationProperties.AutomationId" Value="{Binding Name, StringFormat='AssetPicker.Asset.{0}'}" />
+                </Style>
+            </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="models:GitHubReleaseAsset">
                     <TextBlock Text="{Binding Name}" />

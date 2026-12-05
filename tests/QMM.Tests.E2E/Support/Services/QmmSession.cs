@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 using OpenQA.Selenium;
@@ -59,6 +60,28 @@ public sealed partial class QmmSession : IDisposable
         _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
         FitOnScreen();
         ProcessIds = [.. ProcessIdsOf(processName).Except(runningBefore)];
+    }
+
+    /// <summary>
+    /// Attaches to a QMM the test started itself (for example with its own environment, which Appium can't give an app
+    /// it starts), through its main window's handle (<c>appTopLevelWindow</c>). Disposing kills that process.
+    /// </summary>
+    /// <param name="settings">Where Appium is.</param>
+    /// <param name="process">The running QMM, whose main window is open.</param>
+    /// <param name="appDataFolder">The <c>&lt;AppData&gt;</c> folder QMM uses, whose log a timeout quotes.</param>
+    public QmmSession(E2ESettings settings, Process process, string? appDataFolder)
+    {
+        _appDataFolder = appDataFolder;
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(process);
+
+        var options = new AppiumOptions { PlatformName = "Windows", AutomationName = settings.AutomationName };
+        options.AddAdditionalAppiumOption("newCommandTimeout", 600);
+        options.AddAdditionalAppiumOption("appTopLevelWindow", process.MainWindowHandle.ToInt64().ToString(CultureInfo.InvariantCulture));
+        _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
+        _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+        FitOnScreen();
+        ProcessIds = [process.Id];
     }
 
     // QMM's test-only switch that opens its WebView2's DevTools port for the WebView2 flows (QMM_E2E_WEBVIEW2_PORT).

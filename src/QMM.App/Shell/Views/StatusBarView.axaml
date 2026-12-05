@@ -107,7 +107,8 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="x:String">
-                            <TextBlock Text="{Binding}" FontSize="12" Classes="muted" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding}" FontSize="12" Classes="muted" VerticalAlignment="Center"
+                                       AutomationProperties.AutomationId="StatusBar.Note" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

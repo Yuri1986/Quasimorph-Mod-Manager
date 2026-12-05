@@ -69,6 +69,8 @@ public sealed class AtSpiQmmDriver(AtSpiDesktop desktop, Process process, string
         return await _desktop.ReadTextAsync(automationId);
     }
 
+    public Task<IReadOnlyList<string>> ReadTextsAsync(string automationId) => _desktop.ReadTextsAsync(automationId);
+
     public async Task<bool> IsEnabledAsync(string automationId, TimeSpan? timeout = null)
     {
         await Find(automationId, timeout);

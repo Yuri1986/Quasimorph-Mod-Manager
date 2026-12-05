@@ -21,7 +21,8 @@
         <Panel Grid.Column="0" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center">
             <theme:LucideIcon Data="{StaticResource Icon.Github}" Width="15" Height="15"
                               Foreground="{DynamicResource Qmm.MutedBrush}" IsVisible="{Binding IsGitHub}"
-                              ToolTip.Tip="GitHub"
+                              ToolTip.Tip="GitHub" AutomationProperties.Name="GitHub"
+                              AutomationProperties.AccessibilityView="Control"
                               AutomationProperties.AutomationId="Queue.Entry.GitHubIcon" />
             <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15"
                               Foreground="{DynamicResource Qmm.MutedBrush}" IsVisible="{Binding !IsGitHub}" />

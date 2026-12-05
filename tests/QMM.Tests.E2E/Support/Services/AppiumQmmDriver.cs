@@ -73,6 +73,8 @@ public sealed class AppiumQmmDriver(QmmSession session, string appDataFolder) : 
         return _session.TryReadText(automationId) ?? string.Empty;
     }
 
+    public Task<IReadOnlyList<string>> ReadTextsAsync(string automationId) => Task.FromResult(_session.ReadTexts(automationId));
+
     public async Task<bool> IsEnabledAsync(string automationId, TimeSpan? timeout = null) =>
         (await _session.FindAsync(automationId, timeout)).Enabled;
 

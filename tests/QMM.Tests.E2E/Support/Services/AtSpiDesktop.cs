@@ -124,9 +124,48 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
     /// <summary>
     /// Waits for the element and reads its text: the AT-SPI Text content, or its accessible name when it has none.
     /// </summary>
-    public async Task<string> ReadTextAsync(string automationId, TimeSpan? timeout = null)
+    public async Task<string> ReadTextAsync(string automationId, TimeSpan? timeout = null) =>
+        await ReadTextAsync(await FindAsync(automationId, timeout));
+
+    /// <summary>
+    /// The texts of every element with <paramref name="automationId" /> that the searched application shows now (an
+    /// item template repeats one AutomationId), in tree order.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> ReadTextsAsync(string automationId)
     {
-        var element = await FindAsync(automationId, timeout);
+        var elements = new List<AtSpiElement>();
+        foreach (var application in await ChildrenAsync(new AtSpiElement(RegistryName, RootPath)))
+        {
+            if (ProcessId is { } processId && await ProcessIdOfAsync(application.BusName) != processId)
+            {
+                continue;
+            }
+
+            await WalkAsync(
+                application,
+                async element =>
+                {
+                    if (await PropertyAsync(element, "AccessibleId") == automationId)
+                    {
+                        elements.Add(element);
+                    }
+
+                    return false;
+                },
+                depth: 0);
+        }
+
+        var texts = new List<string>();
+        foreach (var element in elements)
+        {
+            texts.Add(await ReadTextAsync(element));
+        }
+
+        return texts;
+    }
+
+    private async Task<string> ReadTextAsync(AtSpiElement element)
+    {
         try
         {
             var text = await _connection.CallMethodAsync(Message(element, TextInterface, "GetText", "ii", 0, -1), (message, _) => message.GetBodyReader().ReadString(), null);

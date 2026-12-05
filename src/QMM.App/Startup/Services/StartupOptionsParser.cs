@@ -34,6 +34,13 @@ public sealed class StartupOptionsParser : IStartupOptionsParser
                 case "--update-feed" when i + 1 < args.Count:
                     options = options with { UpdateFeed = args[++i] };
                     break;
+                case "--github-api" when i + 1 < args.Count:
+                    if (Uri.TryCreate(args[++i], UriKind.Absolute, out var api) && (api.Scheme == Uri.UriSchemeHttp || api.Scheme == Uri.UriSchemeHttps))
+                    {
+                        options = options with { GitHubApi = api.AbsoluteUri.EndsWith('/') ? api : new Uri(api.AbsoluteUri + "/") };
+                    }
+
+                    break;
                 case "--webview-debug-port" when i + 1 < args.Count:
                     if (int.TryParse(args[++i], NumberStyles.None, CultureInfo.InvariantCulture, out var port)
                         && port is > 0 and <= 65535)
