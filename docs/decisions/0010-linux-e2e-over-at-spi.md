@@ -33,3 +33,11 @@ found.
 - Not covered: what a real Heroic writes after installing the real game (GOG account), WebKitGTK page content,
   Wayland and HiDPI. Acceptance test 15 keeps a manual part for those.
 - Keys and pointer gestures (drag and drop, Delete) aren't driven; flows use buttons instead.
+
+## Update (2026-12-05, plan 131)
+
+The Linux flows and the Windows E2E flows became one set of shared scenarios over `IQmmDriver` (Appium/NovaWindows
+on Windows, this AT-SPI client on Linux) and `ITestMachine` (fake install, fake game, trash per system). Keys are
+now sent through AT-SPI's XTest bridge where a scenario needs them (Enter in the browser's address bar, Ctrl+L in GTK's
+file chooser), after pointing at the target, since Xvfb without a window manager sends keys to the window under the
+pointer.

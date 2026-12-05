@@ -1,17 +1,14 @@
-using OpenQA.Selenium;
-
 using QMM.Platform.Shared.Host.Services;
 using QMM.Tests.E2E.Support.Models;
 using QMM.Tests.E2E.Support.Services;
 
-using TUnit.Core.Enums;
-
 namespace QMM.Tests.E2E.WorkshopBrowser.WhenAddingThePageToTheQueue;
 
 /// <summary>
-/// Flow 4 (spec "Workshop browser", acceptance test 12): Mods → Open Workshop browser shows the real Workshop in
-/// WebView2; going to a mod's page in the address bar enables Add to queue, which queues it. It only queues, so the
-/// SteamCMD stub is enough. Needs the network (steamcommunity.com and the Steam Web API).
+/// Scenario S19, shared part (spec "Workshop browser", acceptance test 12): Workshop opens the browser with the web
+/// view (WebView2 on Windows, WebKitGTK on Linux) rather than the "engine missing" note; going to a mod's page in the
+/// address bar enables the toolbar's Add to queue, which queues it. It only queues, so the SteamCMD stub is enough.
+/// Needs the network (steamcommunity.com and the Steam Web API).
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop)]
 public class ShouldQueueTheItem
@@ -22,25 +19,27 @@ public class ShouldQueueTheItem
     [Explicit]
     [Category("E2E")]
     [Category("Steam")]
-    [RunOn(OS.Windows)]
     public async Task FromTheModsPage()
     {
-        using var game = new FakeGameInstall();
+        using var machine = new TestMachineFactory(new SystemEnvironment()).Create();
+        var game = machine.Game;
         game.WriteSettings(withSteamCmdStub: true);
-        using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), game.AppDataFolder);
+        var qmm = await machine.StartQmmAsync();
 
         await qmm.ClickAsync("TopBar.Workshop");
-        await qmm.FindAsync("WorkshopBrowser");
-        await Assert.That(qmm.TryFind("WorkshopBrowser.EngineMissing")?.Text).IsNull()
-            .Because("windows-latest has the WebView2 Runtime");
+        await qmm.WaitForAsync("WorkshopBrowser");
+        await Assert.That(await qmm.ExistsAsync("WorkshopBrowser.EngineMissing")).IsFalse()
+            .Because("the runner has the web engine, so the browser should show the page, not the install note");
 
         await qmm.TypeAsync("WorkshopBrowser.Address", KnownWorkshopMod.Page);
-        qmm.PressKeys(Keys.Enter);
-        var addToQueue = await qmm.FindAsync("WorkshopBrowser.AddToQueue");
-        await qmm.WaitUntilAsync(() => addToQueue.Enabled, "the mod's page to load and enable Add to queue", PageTimeout);
-        qmm.Click(addToQueue);
+        await qmm.PressEnterAsync("WorkshopBrowser.Address");
+        await qmm.WaitUntilAsync(
+            () => qmm.IsEnabledAsync("WorkshopBrowser.AddToQueue"),
+            "the mod's page to load and enable Add to queue",
+            PageTimeout);
+        await qmm.ClickAsync("WorkshopBrowser.AddToQueue");
 
-        await qmm.FindAsync($"Queue.Entry.{KnownWorkshopMod.Id}", PageTimeout);
+        await qmm.WaitForAsync($"Queue.Entry.{KnownWorkshopMod.Id}", PageTimeout);
         await Assert.That(File.ReadAllText(Path.Combine(game.AppDataFolder, "queue.json"))).Contains(KnownWorkshopMod.Id);
     }
 }
