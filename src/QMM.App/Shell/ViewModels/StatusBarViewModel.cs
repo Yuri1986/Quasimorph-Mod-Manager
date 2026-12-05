@@ -9,6 +9,7 @@ using QMM.App.Dialogs.ViewModels;
 using QMM.App.Game.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.ModUpdates.ViewModels;
+using QMM.App.Queue.ViewModels;
 using QMM.App.Shell.Abstractions;
 
 namespace QMM.App.Shell.ViewModels;
@@ -40,7 +41,8 @@ public sealed class StatusBarViewModel
         LibraryViewModel library,
         IGameActions game,
         IDialogService dialogs,
-        LogPaneViewModel logPane)
+        LogPaneViewModel logPane,
+        DownloadQueueViewModel queue)
     {
         ArgumentNullException.ThrowIfNull(notes);
         _game = game;
@@ -49,6 +51,7 @@ public sealed class StatusBarViewModel
         ModUpdates = modUpdates;
         Library = library;
         LogPane = logPane;
+        Queue = queue;
         LaunchGameCommand = new AsyncRelayCommand(LaunchGameAsync);
     }
 
@@ -71,6 +74,11 @@ public sealed class StatusBarViewModel
     /// The log drawer, which the Log button opens and closes and whose warning count it shows.
     /// </summary>
     public LogPaneViewModel LogPane { get; }
+
+    /// <summary>
+    /// The download strip, for the Downloads button (shown while downloading; hides or shows the strip).
+    /// </summary>
+    public DownloadQueueViewModel Queue { get; }
 
     /// <summary>
     /// Launch game. With unsaved changes it first asks whether to save them.

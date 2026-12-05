@@ -224,8 +224,9 @@
                 Background="{DynamicResource Qmm.PanelBrush}">
             <views:LogPaneView DataContext="{Binding LogPane}" />
         </Border>
-        <!-- The download strip, shown only while anything is queued or downloading. -->
-        <Border DockPanel.Dock="Bottom" IsVisible="{Binding Queue.IsShown}"
+        <!-- The download strip, shown only while anything is queued, downloading or updating, unless the status bar's
+             Downloads button hid it. -->
+        <Border DockPanel.Dock="Bottom" IsVisible="{Binding Queue.IsStripVisible}"
                 BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,1,0,0"
                 Background="{DynamicResource Qmm.PanelBrush}">
             <queueViews:DownloadQueueView DataContext="{Binding Queue}" />

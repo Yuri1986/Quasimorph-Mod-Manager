@@ -313,7 +313,7 @@ public sealed class MainWindowViewModelBuilder
             new GameMenuViewModel(Markers, Game),
             new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), Shell, SelfUpdate),
             new SetupBannerViewModel(SettingsWindow),
-            new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, logPane),
+            new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, logPane, queue),
             logPane,
             library,
             import,
