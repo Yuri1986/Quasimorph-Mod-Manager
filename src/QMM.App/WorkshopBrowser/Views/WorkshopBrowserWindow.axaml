@@ -4,45 +4,81 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:QMM.App.WorkshopBrowser.ViewModels"
         xmlns:queueViews="using:QMM.App.Queue.Views"
+        xmlns:theme="using:QMM.App.Theme.Views"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
         x:Class="QMM.App.WorkshopBrowser.Views.WorkshopBrowserWindow"
         x:DataType="vm:WorkshopBrowserViewModel"
         Title="{Binding Title}"
         Icon="avares://QMM/Assets/QMM.ico"
-        Width="1200" Height="800"
+        Width="1240" Height="780"
         AutomationProperties.AutomationId="WorkshopBrowser">
-    <DockPanel>
-        <!-- Toolbar: Back, Forward, Reload, Home, address bar, Browse all, Add to queue (spec "Window and navigation"). -->
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" Margin="6"
-              AutomationProperties.AutomationId="WorkshopBrowser.Toolbar">
-            <Button Grid.Column="0" Content="←" Command="{Binding BackCommand}" Margin="0,0,4,0" ToolTip.Tip="Back"
-                    AutomationProperties.AutomationId="WorkshopBrowser.Back" AutomationProperties.Name="Back" />
-            <Button Grid.Column="1" Content="→" Command="{Binding ForwardCommand}" Margin="0,0,4,0" ToolTip.Tip="Forward"
-                    AutomationProperties.AutomationId="WorkshopBrowser.Forward" AutomationProperties.Name="Forward" />
-            <Button Grid.Column="2" Content="⟳" Command="{Binding ReloadCommand}" Margin="0,0,4,0" ToolTip.Tip="Reload"
-                    AutomationProperties.AutomationId="WorkshopBrowser.Reload" AutomationProperties.Name="Reload" />
-            <Button Grid.Column="3" Content="Home" Command="{Binding HomeCommand}" Margin="0,0,6,0"
-                    ToolTip.Tip="The start page from the settings"
-                    AutomationProperties.AutomationId="WorkshopBrowser.Home" />
-            <TextBox Grid.Column="4" Text="{Binding Address}" VerticalContentAlignment="Center"
-                     PlaceholderText="steamcommunity.com address"
-                     AutomationProperties.AutomationId="WorkshopBrowser.Address" AutomationProperties.Name="Address">
-                <TextBox.KeyBindings>
-                    <KeyBinding Gesture="Enter" Command="{Binding GoCommand}" />
-                </TextBox.KeyBindings>
-            </TextBox>
-            <Button Grid.Column="5" Content="Browse all" Command="{Binding BrowseAllCommand}" Margin="6,0,4,0"
-                    ToolTip.Tip="Every Quasimorph Workshop item"
-                    AutomationProperties.AutomationId="WorkshopBrowser.BrowseAll" />
-            <Button Grid.Column="6" Content="Add to queue" Command="{Binding AddToQueueCommand}" FontWeight="SemiBold"
-                    ToolTip.Tip="Add this page's Workshop item to the download queue"
-                    ToolTip.ShowOnDisabled="True"
-                    AutomationProperties.AutomationId="WorkshopBrowser.AddToQueue" />
-        </Grid>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" TextWrapping="Wrap" Margin="8,0,8,6"
+    <Window.Styles>
+        <Style Selector="Button.nav">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.nav:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.nav:disabled theme|LucideIcon">
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+        </Style>
+    </Window.Styles>
+    <DockPanel Background="{DynamicResource Qmm.BgBrush}">
+        <!-- Toolbar: Back, Forward, Reload, Home, address bar, Add to queue (spec "Window and navigation"). -->
+        <Border DockPanel.Dock="Top" Height="50" Padding="12,0" Background="{DynamicResource Qmm.PanelBrush}"
+                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" VerticalAlignment="Center"
+                  AutomationProperties.AutomationId="WorkshopBrowser.Toolbar">
+                <Button Grid.Column="0" Classes="nav" Command="{Binding BackCommand}" Margin="0,0,6,0" ToolTip.Tip="Back"
+                        AutomationProperties.AutomationId="WorkshopBrowser.Back" AutomationProperties.Name="Back">
+                    <theme:LucideIcon Data="{StaticResource Icon.Back}" Width="16" Height="16" />
+                </Button>
+                <Button Grid.Column="1" Classes="nav" Command="{Binding ForwardCommand}" Margin="0,0,6,0"
+                        ToolTip.Tip="Forward"
+                        AutomationProperties.AutomationId="WorkshopBrowser.Forward" AutomationProperties.Name="Forward">
+                    <theme:LucideIcon Data="{StaticResource Icon.Forward}" Width="16" Height="16" />
+                </Button>
+                <Button Grid.Column="2" Classes="nav" Command="{Binding ReloadCommand}" Margin="0,0,6,0"
+                        ToolTip.Tip="Reload"
+                        AutomationProperties.AutomationId="WorkshopBrowser.Reload" AutomationProperties.Name="Reload">
+                    <theme:LucideIcon Data="{StaticResource Icon.Refresh}" Width="15" Height="15" />
+                </Button>
+                <Button Grid.Column="3" Classes="nav" Command="{Binding HomeCommand}"
+                        ToolTip.Tip="Home: the start page from the settings (all Quasimorph Workshop items by default)"
+                        AutomationProperties.AutomationId="WorkshopBrowser.Home" AutomationProperties.Name="Home">
+                    <theme:LucideIcon Data="{StaticResource Icon.Home}" Width="16" Height="16" />
+                </Button>
+                <TextBox Grid.Column="4" Text="{Binding Address}" VerticalContentAlignment="Center" Height="32"
+                         Margin="12,0" CornerRadius="6" Background="{DynamicResource Qmm.RaisedBrush}"
+                         PlaceholderText="steamcommunity.com address"
+                         AutomationProperties.AutomationId="WorkshopBrowser.Address" AutomationProperties.Name="Address">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding GoCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+                <Button Grid.Column="5" Classes="accent" Height="32" Padding="14,0" CornerRadius="6"
+                        VerticalContentAlignment="Center" Command="{Binding AddToQueueCommand}"
+                        ToolTip.Tip="Add this page's Workshop item to the download queue"
+                        ToolTip.ShowOnDisabled="True"
+                        AutomationProperties.AutomationId="WorkshopBrowser.AddToQueue">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.Plus}" Width="15" Height="15" />
+                        <TextBlock Text="Add to queue" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" TextWrapping="Wrap" Margin="12,6"
                    IsVisible="{Binding HasNotice}"
                    AutomationProperties.AutomationId="WorkshopBrowser.Notice" />
-        <Grid ColumnDefinitions="*,4,280">
+        <Grid ColumnDefinitions="*,4,290">
             <Panel Grid.Column="0">
                 <ContentControl Content="{Binding WebView.View, FallbackValue={x:Null}}" IsVisible="{Binding IsOpen}"
                                 AutomationProperties.AutomationId="WorkshopBrowser.Page" />
@@ -52,10 +88,10 @@
                                AutomationProperties.AutomationId="WorkshopBrowser.EngineMissing" />
                 </ScrollViewer>
             </Panel>
-            <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns"
+            <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" Background="Transparent"
                           AutomationProperties.AutomationId="WorkshopBrowser.QueueSplitter" />
-            <!-- The shared download queue panel, docked right; its data context is set by the view registration. -->
-            <queueViews:DownloadQueueView x:Name="QueuePanel" Grid.Column="2" />
+            <!-- The shared download queue, docked right; its data context is set by the view registration. -->
+            <queueViews:DownloadQueueSideView x:Name="QueuePanel" Grid.Column="2" />
         </Grid>
     </DockPanel>
 </Window>

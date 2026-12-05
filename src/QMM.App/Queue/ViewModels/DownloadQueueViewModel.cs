@@ -125,6 +125,11 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     public bool IsShown => !IsEmpty || IsBusy;
 
     /// <summary>
+    /// The docked queue's count: "n queued", or nothing when empty.
+    /// </summary>
+    public string QueuedCountText => IsEmpty ? string.Empty : string.Create(CultureInfo.CurrentCulture, $"{Entries.Count} queued");
+
+    /// <summary>
     /// The strip's header text: how many entries, and when the strip hides.
     /// </summary>
     public string Summary => string.Create(
@@ -302,6 +307,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsShown));
         OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(QueuedCountText));
         ClearCommand.NotifyCanExecuteChanged();
     }
 

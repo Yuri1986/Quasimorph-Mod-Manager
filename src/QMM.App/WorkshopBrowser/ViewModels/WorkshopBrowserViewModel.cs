@@ -84,7 +84,6 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         ForwardCommand = new RelayCommand(() => WebView?.GoForward(), () => CanGoForward);
         ReloadCommand = new RelayCommand(() => WebView?.Reload(), () => IsOpen);
         HomeCommand = new RelayCommand(() => Navigate(StartPage()), () => IsOpen);
-        BrowseAllCommand = new RelayCommand(() => Navigate(WorkshopBrowserAddresses.BrowseAll), () => IsOpen);
         GoCommand = new RelayCommand(GoToAddress, () => IsOpen);
         AddToQueueCommand = new AsyncRelayCommand(AddToQueueAsync, () => !IsBusy && Page.ItemId is not null);
     }
@@ -94,7 +93,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOpen))]
-    [NotifyCanExecuteChangedFor(nameof(ReloadCommand), nameof(HomeCommand), nameof(BrowseAllCommand), nameof(GoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReloadCommand), nameof(HomeCommand), nameof(GoCommand))]
     public partial IWorkshopWebView? WebView { get; private set; }
 
     /// <summary>
@@ -190,11 +189,6 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     /// Goes to the start page from the settings (the Quasimorph hub by default).
     /// </summary>
     public IRelayCommand HomeCommand { get; }
-
-    /// <summary>
-    /// Goes to the list of every Quasimorph Workshop item.
-    /// </summary>
-    public IRelayCommand BrowseAllCommand { get; }
 
     /// <summary>
     /// Goes to the address typed in the address bar.
@@ -295,7 +289,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         Uri.TryCreate(_settings.CurrentValue.WorkshopStartPage, UriKind.Absolute, out var page)
         && _policy.Decide(page) == NavigationDecision.Load
             ? page
-            : WorkshopBrowserAddresses.Hub;
+            : WorkshopBrowserAddresses.BrowseAll;
 
     private void Navigate(Uri uri)
     {
