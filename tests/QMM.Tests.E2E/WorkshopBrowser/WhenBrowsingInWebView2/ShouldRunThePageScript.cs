@@ -49,9 +49,12 @@ public class ShouldRunThePageScript
             .Distinct(StringComparer.Ordinal)
             .Take(2)
             .ToList();
+        // One at a time: QMM ignores a page's Add while the previous one is still running (guard, Steam details,
+        // required items), so the second badge waits for the first entry.
         foreach (var id in ids)
         {
             await page.Locator($".qmm-badge[data-qmm-id='{id}']").First.ClickAsync();
+            await qmm.FindAsync($"Queue.Entry.{id}", PageTimeout);
         }
 
         await Assert.That(ids.Count).IsEqualTo(2).Because("the start page should show at least two mods with badges");
