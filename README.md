@@ -25,9 +25,12 @@ below (`.github/workflows/package-tests.yml`, job `distros`):
 | Ubuntu 24.04 | `sudo apt install libicu74 libfontconfig1` |
 | Debian 12 | `sudo apt install libicu72 libfontconfig1` |
 | Fedora | `sudo dnf install libicu fontconfig` |
-| Arch | `sudo pacman -S icu fontconfig` |
+| Arch | `sudo pacman -S icu fontconfig ttf-dejavu` |
 
 - **ICU** (`libicu`) is the one most often missing: without it QMM exits at once, before any window opens.
+- **At least one font** that fontconfig knows: without any, QMM stops at startup ("Default font family name can't be
+  null or empty"). Debian, Ubuntu and Fedora pull one in with fontconfig; on Arch, install one (for example
+  `ttf-dejavu`).
 - **AppImage:** it mounts itself with FUSE through `fusermount3` (package `fuse3`, preinstalled on most desktops; the
   old `libfuse2` isn't needed). Without FUSE, start it with `APPIMAGE_EXTRACT_AND_RUN=1 ./QuasimorphModManager-linux-x64.AppImage`.
 - **Workshop browser:** WebKitGTK (`libwebkit2gtk-4.1-0` on Debian/Ubuntu, `webkit2gtk4.1` on Fedora,

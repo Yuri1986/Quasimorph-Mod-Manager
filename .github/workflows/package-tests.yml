@@ -328,7 +328,7 @@ jobs:
             install: dnf install -y libicu fontconfig xorg-x11-server-Xvfb xorg-x11-xauth findutils shadow-utils
           - name: Arch
             image: archlinux:latest
-            install: pacman -Syu --noconfirm icu fontconfig xorg-server-xvfb xorg-xauth
+            install: pacman -Syu --noconfirm icu fontconfig ttf-dejavu xorg-server-xvfb xorg-xauth
     steps:
       - uses: actions/checkout@v7
         with:
