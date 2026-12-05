@@ -37,17 +37,28 @@ public class ShouldQueueTheItem
             async () => (await qmm.ReadTextAsync("WorkshopBrowser.Address")).Length > 0,
             "the start page's address in the address bar",
             PageTimeout);
-        await qmm.TypeAsync("WorkshopBrowser.Address", KnownWorkshopMod.Page);
-        await qmm.PressEnterAsync("WorkshopBrowser.Address");
+        // A slow start page can still redirect after the address shows, replacing the typed address; type it again
+        // every 15 s until the mod's page is the one showing.
         var address = string.Empty;
+        var typedAt = TimeSpan.MinValue;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         await qmm.WaitUntilAsync(
             async () =>
             {
                 address = await qmm.ReadTextAsync("WorkshopBrowser.Address");
+                if (!address.Contains(KnownWorkshopMod.Id, StringComparison.Ordinal) && stopwatch.Elapsed - typedAt > TimeSpan.FromSeconds(15))
+                {
+                    await qmm.TypeAsync("WorkshopBrowser.Address", KnownWorkshopMod.Page);
+                    await qmm.PressEnterAsync("WorkshopBrowser.Address");
+                    typedAt = stopwatch.Elapsed;
+                    return false;
+                }
+
                 return await qmm.IsEnabledAsync("WorkshopBrowser.AddToQueue");
             },
-            $"the mod's page to load and enable Add to queue (the address bar shows \"{address}\")",
-            PageTimeout);
+            "the mod's page to load and enable Add to queue",
+            PageTimeout * 2);
+        await Assert.That(address).Contains(KnownWorkshopMod.Id);
         await qmm.ClickAsync("WorkshopBrowser.AddToQueue");
 
         await qmm.WaitForAsync($"Queue.Entry.{KnownWorkshopMod.Id}", PageTimeout);
