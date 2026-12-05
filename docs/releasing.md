@@ -34,18 +34,24 @@ Jerzy pushes a tag.** Everything before the tag can be repeated as often as need
 ## RC checklist
 
 1. **Freeze:** everything for the release is merged to `main`, CI is green on `main`, and the nightly run (Live, E2E,
-   Docker, Steam markup check) is green or its failures are understood.
+   Docker, packages, Steam markup check) is green or its failures are understood.
 2. **Readiness:** run `/release-check 1.0.0-rc.1` (`.claude/commands/release-check.md`): clean `main`, unused tag,
    Definition of done, `--version` prints the version, asset names match the spec.
 3. **Dry run:** run the Release workflow by hand (Actions → Release → Run workflow, on `main`). It builds, packs,
-   smoke-tests and verifies every asset with version `0.0.1-dryrun.<n>` and creates no release. Download the
-   artifacts if you want to try the installers.
+   smoke-tests and verifies every asset with version `0.0.1-dryrun.<n>` and creates no release. Its package tests
+   (`package-tests.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
+   now", and uninstall it (keeping `%LocalAppData%\QMM`); on Linux they start the AppImage with and without FUSE,
+   self-update it the same way, and start the tar.gz. Download the artifacts if you want to try the installers.
 4. **Tag (Jerzy):** `git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`. The workflow creates the
-   pre-release with generated notes.
+   pre-release with generated notes, after the package tests install, start and uninstall the tagged build (no
+   self-update: that needs a second release).
 5. **Check the release page:** marked "Pre-release", 15 assets plus `SHA256SUMS.txt`, notes readable.
-6. **Smoke by hand** on Windows and Linux: the Setup.exe and the AppImage install and start; the plain archives start;
-   Help → About shows `1.0.0-rc.1`.
-7. **Self-update test (spec acceptance test 19) on RCs** instead of burning `v1.0.0` / `v1.0.1`:
+6. **Smoke by hand:** CI already installed, started and uninstalled every package of this tag (step 4). By hand, only
+   look at what CI can't see: Windows SmartScreen's prompt on the downloaded `Setup.exe`, the Start menu entry and
+   icon on a real desktop, the AppImage on a real Linux desktop (Wayland, HiDPI), and Help → About shows
+   `1.0.0-rc.1`.
+7. **Self-update test (spec acceptance test 19) on RCs** instead of burning `v1.0.0` / `v1.0.1`. The package tests
+   prove the mechanics on every dry run with a local feed; this step proves the real GitHub feed:
    1. Install `rc.1` with the Velopack installer (Windows) and the AppImage (Linux); change a setting so you can see
       it survive.
    2. Tag `v1.0.0-rc.2` from `main` (Jerzy), after a real fix or a harmless change merged since `rc.1`.

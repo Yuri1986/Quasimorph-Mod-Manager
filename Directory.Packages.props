@@ -47,5 +47,7 @@
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
     <!-- Apache-2.0. Appium client for the E2E tests (ADR 0005); brings Selenium.WebDriver (Apache-2.0). -->
     <PackageVersion Include="Appium.WebDriver" Version="9.0.0" />
+    <!-- MIT. D-Bus client for the Linux E2E driver over AT-SPI2 (plan 130); the version Avalonia 12 uses. -->
+    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
   </ItemGroup>
 </Project>

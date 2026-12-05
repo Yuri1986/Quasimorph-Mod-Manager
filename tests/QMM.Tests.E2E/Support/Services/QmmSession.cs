@@ -23,8 +23,18 @@ public sealed class QmmSession : IDisposable
     private readonly WindowsDriver _driver;
 
     public QmmSession(E2ESettings settings, string appDataFolder)
+        : this(settings, ["--app-data", appDataFolder])
+    {
+    }
+
+    /// <summary>
+    /// Starts QMM with <paramref name="arguments" /> (each one quoted), for example without <c>--app-data</c> when the
+    /// copy under test must use its default <c>&lt;AppData&gt;</c> also after it restarts itself.
+    /// </summary>
+    public QmmSession(E2ESettings settings, IReadOnlyList<string> arguments)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(arguments);
 
         var processName = Path.GetFileNameWithoutExtension(settings.AppPath);
         var runningBefore = ProcessIdsOf(processName);
@@ -34,7 +44,7 @@ public sealed class QmmSession : IDisposable
             AutomationName = settings.AutomationName,
             App = settings.AppPath,
         };
-        options.AddAdditionalAppiumOption("appArguments", $"--app-data \"{appDataFolder}\"");
+        options.AddAdditionalAppiumOption("appArguments", string.Join(' ', arguments.Select(argument => $"\"{argument}\"")));
 
         _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
         _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
