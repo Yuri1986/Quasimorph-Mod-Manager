@@ -104,7 +104,16 @@ public sealed partial class ShellFileDrag(nint window)
             {
                 var from = (X: bounds.Right - (SourceWidth / 2) - 40, Y: bounds.Bottom - (SourceHeight / 2) - 60);
                 var to = (X: (bounds.Left + bounds.Right) / 2, Y: (bounds.Top + bounds.Bottom) / 2);
+                // Something else (a console window, a closed dialog's leftover) may cover the target: raise it, without
+                // activating it, and check that the drop point shows it.
+                NativeMethods.SetWindowPos(_window, NativeMethods.Topmost, 0, 0, 0, 0, NativeMethods.NoMoveSizeActivate);
+                NativeMethods.SetWindowPos(_window, NativeMethods.NotTopmost, 0, 0, 0, 0, NativeMethods.NoMoveSizeActivate);
                 Thread.Sleep(Hover);
+                if (CoveringWindow(_window, to) is { } before)
+                {
+                    throw new InvalidOperationException($"The drop point {to} shows {before}, not the target window.");
+                }
+
                 // The button goes down on the source window, as on a file in Explorer, before the drag starts.
                 MoveMouse(from.X, from.Y);
                 SendMouse(NativeMethods.LeftDown);
@@ -112,15 +121,23 @@ public sealed partial class ShellFileDrag(nint window)
 
                 var source = new MouseDropSource();
                 using var ended = new ManualResetEventSlim();
-                var mover = Task.Run(() => MoveAndRelease(from, to, source, ended));
+                var mover = Task.Run(() => MoveAndRelease(_window, from, to, source, ended));
                 var result = NativeMethods.DoDragDrop(dataObject, source, DropEffectCopy, out var effect);
                 ended.Set();
-                mover.Wait();
+                if (mover.Result is { } covering)
+                {
+                    throw new InvalidOperationException(
+                        $"The drop point {to} showed {covering} when the button was to be released, so the drag was cancelled; {source.Describe()}.");
+                }
+
                 if (result != DragDropDropped)
                 {
                     throw new InvalidOperationException(
                         $"Dragging {path} ended with 0x{result:X8} (effect {effect}) instead of a drop; {source.Describe()}.");
                 }
+
+                // For the test's output, in case the target got the drop but did nothing with it.
+                Console.WriteLine($"Dropped {path} with effect {effect}; {source.Describe()}.");
             }
             finally
             {
@@ -135,9 +152,15 @@ public sealed partial class ShellFileDrag(nint window)
         }
     }
 
-    // Moves the cursor into the target in steps, hovers, and releases the button. If the drag loop still runs after that,
-    // the source aborts it and a few more moves make the loop ask again.
-    private static async Task MoveAndRelease((int X, int Y) from, (int X, int Y) to, MouseDropSource source, ManualResetEventSlim ended)
+    // Moves the cursor into the target in steps, hovers, and releases the button. If another window shows at the drop
+    // point, or the drag loop still runs after the release, the source aborts the drag and a few more moves make the
+    // loop ask again. Returns the covering window, if any.
+    private static async Task<string?> MoveAndRelease(
+        nint target,
+        (int X, int Y) from,
+        (int X, int Y) to,
+        MouseDropSource source,
+        ManualResetEventSlim ended)
     {
         await Task.Delay(StepDelay);
         for (var step = 1; step <= Steps; step++)
@@ -153,18 +176,41 @@ public sealed partial class ShellFileDrag(nint window)
         }
 
         MoveMouse(to.X, to.Y);
-        SendMouse(NativeMethods.LeftUp);
-        if (ended.Wait(DropTimeout))
+        await Task.Delay(StepDelay);
+        var covering = CoveringWindow(target, to);
+        if (covering is not null)
         {
-            return;
+            source.Abort();
         }
 
-        source.Abort();
-        for (var nudge = 0; nudge < 20 && !ended.IsSet; nudge++)
+        SendMouse(NativeMethods.LeftUp);
+        if (!ended.Wait(DropTimeout))
         {
-            MoveMouse(to.X + (nudge % 2), to.Y);
-            await Task.Delay(StepDelay);
+            source.Abort();
+            for (var nudge = 0; nudge < 20 && !ended.IsSet; nudge++)
+            {
+                MoveMouse(to.X + (nudge % 2), to.Y);
+                await Task.Delay(StepDelay);
+            }
         }
+
+        return covering;
+    }
+
+    // The top-level window at the point when it isn't the target: its class and title, for the failure message.
+    private static string? CoveringWindow(nint target, (int X, int Y) point)
+    {
+        var root = NativeMethods.GetAncestor(NativeMethods.WindowFromPoint(new NativeMethods.Point { X = point.X, Y = point.Y }), NativeMethods.RootAncestor);
+        if (root == target)
+        {
+            return null;
+        }
+
+        var className = new char[256];
+        var title = new char[256];
+        var classLength = NativeMethods.GetClassNameW(root, className, className.Length);
+        var titleLength = NativeMethods.GetWindowTextW(root, title, title.Length);
+        return $"window {root} of class '{new string(className, 0, Math.Max(classLength, 0))}' titled '{new string(title, 0, Math.Max(titleLength, 0))}'";
     }
 
     private static void MoveMouse(int x, int y)
@@ -207,6 +253,10 @@ public sealed partial class ShellFileDrag(nint window)
         internal const int ScreenHeight = 1;
         internal const uint TopmostToolWindow = 0x00000008 | 0x00000080;
         internal const uint VisiblePopup = 0x80000000 | 0x10000000;
+        internal const uint RootAncestor = 2;
+        internal const uint NoMoveSizeActivate = 0x0001 | 0x0002 | 0x0010;
+        internal static readonly nint Topmost = -1;
+        internal static readonly nint NotTopmost = -2;
 
         [LibraryImport("ole32.dll")]
         internal static partial int OleInitialize(nint reserved);
@@ -254,6 +304,22 @@ public sealed partial class ShellFileDrag(nint window)
         [LibraryImport("user32.dll")]
         internal static partial int GetSystemMetrics(int index);
 
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static partial bool SetWindowPos(nint window, nint insertAfter, int x, int y, int width, int height, uint flags);
+
+        [LibraryImport("user32.dll")]
+        internal static partial nint WindowFromPoint(Point point);
+
+        [LibraryImport("user32.dll")]
+        internal static partial nint GetAncestor(nint window, uint flags);
+
+        [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
+        internal static partial int GetClassNameW(nint window, [Out] char[] name, int size);
+
+        [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
+        internal static partial int GetWindowTextW(nint window, [Out] char[] text, int size);
+
         [LibraryImport("user32.dll", SetLastError = true)]
         internal static partial uint SendInput(uint count, [In] Input[] inputs, int size);
 
@@ -264,6 +330,13 @@ public sealed partial class ShellFileDrag(nint window)
             public int Top;
             public int Right;
             public int Bottom;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct Point
+        {
+            public int X;
+            public int Y;
         }
 
         // INPUT holding a MOUSEINPUT: natural packing puts the union at 8 on 64-bit (40 bytes in all), at 4 on 32-bit.
