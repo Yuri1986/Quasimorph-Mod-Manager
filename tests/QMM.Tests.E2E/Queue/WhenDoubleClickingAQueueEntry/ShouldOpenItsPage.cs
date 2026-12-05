@@ -37,7 +37,7 @@ public class ShouldOpenItsPage
 
         await qmm.FindAsync("WorkshopBrowser");
         await qmm.WaitUntilAsync(
-            () => qmm.TryReadText("WorkshopBrowser.Address")?.Contains(KnownWorkshopMod.Id, StringComparison.Ordinal) == true,
+            () => qmm.ReadTexts("WorkshopBrowser.Address").Any(address => address.Contains(KnownWorkshopMod.Id, StringComparison.Ordinal)),
             "the browser to open on the queued item",
             SteamTimeout);
     }

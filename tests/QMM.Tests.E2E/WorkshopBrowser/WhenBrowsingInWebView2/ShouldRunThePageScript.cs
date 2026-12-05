@@ -68,7 +68,7 @@ public class ShouldRunThePageScript
         var detailId = new Uri(page.Url).Query.Split(['?', '&'], StringSplitOptions.RemoveEmptyEntries)
             .Select(pair => pair.Split('=')).First(pair => pair[0] == "id")[1];
         await qmm.WaitUntilAsync(
-            () => qmm.TryReadText("WorkshopBrowser.Address")?.Contains(detailId, StringComparison.Ordinal) == true,
+            () => qmm.ReadTexts("WorkshopBrowser.Address").Any(address => address.Contains(detailId, StringComparison.Ordinal)),
             "the address bar to follow the page",
             PageTimeout);
         var addToQueue = await qmm.FindAsync("WorkshopBrowser.AddToQueue");

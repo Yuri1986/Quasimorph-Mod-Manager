@@ -190,6 +190,33 @@ public sealed partial class QmmSession : IDisposable
     }
 
     /// <summary>
+    /// The texts of every element with <paramref name="automationId" /> in all of QMM's windows, for controls that
+    /// exist more than once (the browser docked in the main window and the one a queue double-click opens).
+    /// </summary>
+    public IReadOnlyList<string> ReadTexts(string automationId)
+    {
+        var texts = new List<string>();
+        try
+        {
+            foreach (var handle in _driver.WindowHandles)
+            {
+                _driver.SwitchTo().Window(handle);
+                foreach (var element in _driver.FindElements(MobileBy.AccessibilityId(automationId)))
+                {
+                    var value = element.GetAttribute("Value.Value");
+                    texts.Add(string.IsNullOrEmpty(value) ? element.Text : value);
+                }
+            }
+        }
+        catch (WebDriverException)
+        {
+            // A window closed meanwhile; the caller polls again.
+        }
+
+        return texts;
+    }
+
+    /// <summary>
     /// Replaces the text of a text box.
     /// </summary>
     public async Task TypeAsync(string automationId, string text)
