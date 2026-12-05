@@ -5,8 +5,6 @@ using CommunityToolkit.Mvvm.Input;
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Help.ViewModels;
 using QMM.App.SelfUpdate.Abstractions;
-using QMM.App.Shell.Abstractions;
-using QMM.Core.Logging.Abstractions;
 using QMM.Core.Shell.Abstractions;
 using QMM.Core.Versioning.Abstractions;
 
@@ -17,8 +15,6 @@ namespace QMM.App.Shell.ViewModels;
 /// </summary>
 public sealed class HelpMenuViewModel
 {
-    private readonly ILogSession _logSession;
-    private readonly IFolderOpener _folders;
     private readonly IDialogService _dialogs;
     private readonly IVersionProvider _version;
     private readonly IShellLauncher _shell;
@@ -27,20 +23,18 @@ public sealed class HelpMenuViewModel
     /// Creates the menu's commands.
     /// </summary>
     public HelpMenuViewModel(
-        ILogSession logSession,
-        IFolderOpener folders,
+        LogPaneViewModel logPane,
         IDialogService dialogs,
         IVersionProvider version,
         IShellLauncher shell,
         ISelfUpdateWorkflow selfUpdate)
     {
         ArgumentNullException.ThrowIfNull(selfUpdate);
-        _logSession = logSession;
-        _folders = folders;
+        ArgumentNullException.ThrowIfNull(logPane);
         _dialogs = dialogs;
         _version = version;
         _shell = shell;
-        OpenLogFolderCommand = new AsyncRelayCommand(OpenLogFolderAsync);
+        OpenLogFolderCommand = logPane.OpenLogFolderCommand;
         AboutCommand = new AsyncRelayCommand(ShowAboutAsync);
         CheckForQmmUpdatesCommand = new AsyncRelayCommand(() => selfUpdate.CheckAsync());
     }
@@ -51,7 +45,7 @@ public sealed class HelpMenuViewModel
     public ICommand CheckForQmmUpdatesCommand { get; }
 
     /// <summary>
-    /// Help → Open log folder: the folder this run logs to.
+    /// Help → Open log folder: the folder this run logs to (the log drawer's command).
     /// </summary>
     public ICommand OpenLogFolderCommand { get; }
 
@@ -59,16 +53,6 @@ public sealed class HelpMenuViewModel
     /// Help → About.
     /// </summary>
     public ICommand AboutCommand { get; }
-
-    private Task OpenLogFolderAsync()
-    {
-        var target = _logSession.Target;
-        return target.Folder is { } folder
-            ? _folders.OpenAsync(folder, "the log folder")
-            : _dialogs.ShowMessageAsync(
-                "Open log folder",
-                $"This run doesn't write a log file. {target.Problem}".TrimEnd());
-    }
 
     private Task<bool> ShowAboutAsync() =>
         _dialogs.ShowDialogAsync(new AboutViewModel(_version.InformationalVersion, _shell));

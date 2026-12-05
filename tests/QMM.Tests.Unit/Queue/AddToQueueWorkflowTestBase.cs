@@ -80,6 +80,16 @@ public abstract class AddToQueueWorkflowTestBase
     });
 
     /// <summary>
+    /// The next Add by link or ID dialog gets <paramref name="text" /> and is closed with "Add and download all".
+    /// </summary>
+    protected void TypeAndDownload(string text) => Dialogs.AnswerDialog<AddByIdViewModel>(dialog =>
+    {
+        dialog.Text = text;
+        dialog.AddAndDownloadCommand.Execute(null);
+        return dialog.Result;
+    });
+
+    /// <summary>
     /// Makes the expander report <paramref name="collections" /> as collections; every other ID stays an item.
     /// </summary>
     protected void WithCollections(params WorkshopCollection[] collections) =>

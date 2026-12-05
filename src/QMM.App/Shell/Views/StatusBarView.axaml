@@ -13,6 +13,13 @@
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
+        <Style Selector="Button.log">
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.log.open">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.AccentBrush}" />
+        </Style>
         <!-- Save is grey "Saved" until something changes, then a filled accent "Save (n)". -->
         <Style Selector="Button.save:disabled /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
@@ -61,12 +68,21 @@
                 </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <Button Classes="ghost status" Command="{Binding ToggleLogCommand}" Classes.raised="{Binding IsLogOpen}"
+                <Button Classes="ghost status log" Command="{Binding LogPane.ToggleCommand}"
+                        Classes.open="{Binding LogPane.IsOpen}"
                         ToolTip.Tip="Show or hide the log" AutomationProperties.AutomationId="StatusBar.Log">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <theme:LucideIcon Data="{StaticResource Icon.Log}" Width="14" Height="14"
                                           Foreground="{DynamicResource Qmm.MutedBrush}" />
                         <TextBlock Text="Log" VerticalAlignment="Center" />
+                        <!-- Warnings and errors of this run, while the drawer is closed. -->
+                        <Border MinWidth="16" Height="16" Padding="4,0" CornerRadius="8"
+                                Background="{DynamicResource Qmm.WarnBrush}" VerticalAlignment="Center"
+                                IsVisible="{Binding LogPane.ShowsProblemBadge}">
+                            <TextBlock Text="{Binding LogPane.ProblemCount}" FontSize="10" FontWeight="Bold"
+                                       Foreground="#14110F" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       AutomationProperties.AutomationId="StatusBar.Log.ProblemCount" />
+                        </Border>
                     </StackPanel>
                 </Button>
                 <TextBlock Text="{Binding ModUpdates.Progress}" FontSize="12" VerticalAlignment="Center"

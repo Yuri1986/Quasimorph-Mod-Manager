@@ -31,6 +31,7 @@ public class ForGameDataFolder
 
         await Assert.That(report!.LoggedAt).IsEqualTo(new DateTimeOffset(written));
         await Assert.That(report.Failures.Single().Folder).IsEqualTo("MCM");
+        await Assert.That(report.Path).IsEqualTo(path);
     }
 
     [Test]

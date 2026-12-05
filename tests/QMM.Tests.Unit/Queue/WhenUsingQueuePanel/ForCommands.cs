@@ -51,6 +51,16 @@ public class ForCommands
     }
 
     [Test]
+    public async Task TheSummary_CountsTheEntries()
+    {
+        _builder.Queue.With(Entry(3348894966), Entry(3469678797));
+
+        var panel = await LoadedPanel();
+
+        await Assert.That(panel.Summary).IsEqualTo("2 items · hides when empty");
+    }
+
+    [Test]
     public async Task AProblemWithQueueJson_BecomesAStatusNote()
     {
         _builder.Queue.Problem = "The download queue couldn't be read and starts empty.";
@@ -141,6 +151,30 @@ public class ForCommands
         await Assert.That(_builder.AddToQueue.AddCalls).IsEqualTo(1);
         await Assert.That(main.Queue.Notice).IsEqualTo("Already queued: Double Backpack Size.");
         await Assert.That(main.Queue.HasNotice).IsTrue();
+    }
+
+    [Test]
+    public async Task AddById_AddToQueue_DownloadsNothing()
+    {
+        _builder.AddToQueue.Notice = "Added 1 item.";
+        var main = _builder.Build();
+
+        await main.Queue.AddByIdCommand.ExecuteAsync(null);
+
+        await Assert.That(_builder.DownloadQueue.RunCalls).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task AddById_AddAndDownloadAll_DownloadsTheQueue()
+    {
+        _builder.AddToQueue.Notice = "Added 1 item.";
+        _builder.AddToQueue.DownloadNow = true;
+        var main = _builder.Build();
+
+        await main.Queue.AddByIdCommand.ExecuteAsync(null);
+
+        await Assert.That(_builder.DownloadQueue.RunCalls).IsEqualTo(1);
+        await Assert.That(main.Queue.IsBusy).IsFalse();
     }
 
     [Test]

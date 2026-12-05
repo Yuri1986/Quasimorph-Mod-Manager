@@ -1,19 +1,32 @@
+using System.Globalization;
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.ViewModels;
+using QMM.App.Queue.Models;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 
 namespace QMM.App.Queue.ViewModels;
 
 /// <summary>
-/// The Add by ID/URL dialog: one box for Workshop IDs and URLs (items or collections) and GitHub repository URLs
-/// (newline or comma separated), with a live list of the lines that can't be added and why. Its result is every
-/// classified line; closing it or "Cancel" gives none.
+/// The Add by link or ID dialog: one box for Workshop IDs and links (items or collections) and GitHub repository
+/// links, one per line (commas also separate), with a live preview of how each line was read. Its result is every
+/// classified line; closing it or "Cancel" gives none. "Add and download all" also sets <see cref="DownloadNow" />.
 /// </summary>
 public sealed partial class AddByIdViewModel : DialogViewModel<IReadOnlyList<ClassifiedInput>>
 {
+    /// <summary>
+    /// The preview note of a Workshop line.
+    /// </summary>
+    public const string WorkshopNote = "Workshop item or collection";
+
+    /// <summary>
+    /// The preview note of a GitHub line.
+    /// </summary>
+    public const string GitHubNote = "GitHub repository";
+
     private readonly IModInputClassifier _classifier;
     private IReadOnlyList<ClassifiedInput> _inputs = [];
 
@@ -22,17 +35,24 @@ public sealed partial class AddByIdViewModel : DialogViewModel<IReadOnlyList<Cla
         ArgumentNullException.ThrowIfNull(classifier);
         _classifier = classifier;
         AddCommand = new RelayCommand(() => Close(_inputs), () => UsableCount > 0);
+        AddAndDownloadCommand = new RelayCommand(
+            () =>
+            {
+                DownloadNow = true;
+                Close(_inputs);
+            },
+            () => UsableCount > 0);
         CancelCommand = new RelayCommand(() => Close(null));
     }
 
     /// <inheritdoc />
-    public override string Title => "Add by ID or URL";
+    public override string Title => "Add by link or ID";
 
     /// <summary>
     /// What the dialog asks.
     /// </summary>
     public string Message { get; } =
-        "Paste Steam Workshop IDs or URLs of items or collections, or GitHub repository URLs, one per line or separated by commas. They join the download queue; nothing downloads until you click \"Download queue\".";
+        "Paste one link or ID per line: Workshop items, Workshop collections, GitHub repositories.";
 
     /// <summary>
     /// What the user typed.
@@ -44,25 +64,35 @@ public sealed partial class AddByIdViewModel : DialogViewModel<IReadOnlyList<Cla
     /// How many lines can be added.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AddCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddCommand), nameof(AddAndDownloadCommand))]
     public partial int UsableCount { get; private set; }
 
     /// <summary>
-    /// The lines that can't be added, each with its reason.
+    /// How each line was read, in order.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasRejections))]
-    public partial IReadOnlyList<string> Rejections { get; private set; } = [];
+    public partial IReadOnlyList<AddByIdPreviewLine> Lines { get; private set; } = [];
 
     /// <summary>
-    /// Whether <see cref="Rejections" /> is shown.
+    /// One line above the preview: how many lines can be added and how many are skipped.
     /// </summary>
-    public bool HasRejections => Rejections.Count > 0;
+    [ObservableProperty]
+    public partial string Summary { get; private set; } = string.Empty;
 
     /// <summary>
-    /// Closes the dialog with the classified lines; available while at least one line can be added.
+    /// Whether the user chose "Add and download all".
+    /// </summary>
+    public bool DownloadNow { get; private set; }
+
+    /// <summary>
+    /// "Add to queue": closes the dialog with the classified lines; available while at least one line can be added.
     /// </summary>
     public IRelayCommand AddCommand { get; }
+
+    /// <summary>
+    /// "Add and download all": as <see cref="AddCommand" />, then the queue downloads.
+    /// </summary>
+    public IRelayCommand AddAndDownloadCommand { get; }
 
     /// <summary>
     /// Adds nothing.
@@ -73,6 +103,21 @@ public sealed partial class AddByIdViewModel : DialogViewModel<IReadOnlyList<Cla
     {
         _inputs = _classifier.Classify(value ?? string.Empty);
         UsableCount = _inputs.Count(input => input.Kind != ModInputKind.Rejected);
-        Rejections = [.. _inputs.Where(input => input.Kind == ModInputKind.Rejected).Select(input => $"{input.Text}: {input.Reason}")];
+        Lines = [.. _inputs.Select(Preview)];
+        var skipped = _inputs.Count - UsableCount;
+        Summary = _inputs.Count == 0
+            ? string.Empty
+            : string.Create(
+                CultureInfo.CurrentCulture,
+                $"{UsableCount} of {_inputs.Count} {(_inputs.Count == 1 ? "line" : "lines")} can be added{(skipped > 0 ? $", {skipped} skipped" : string.Empty)}.");
     }
+
+    private static AddByIdPreviewLine Preview(ClassifiedInput input) => input.Kind switch
+    {
+        ModInputKind.Workshop => new AddByIdPreviewLine(
+            string.Create(CultureInfo.InvariantCulture, $"Workshop {input.WorkshopId}"), WorkshopNote, input.Kind),
+        ModInputKind.GitHub => new AddByIdPreviewLine(
+            input.GitHub is { } repo ? $"{repo.Owner}/{repo.Repository}" : input.Text, GitHubNote, input.Kind),
+        _ => new AddByIdPreviewLine(input.Text, $"Skipped: {input.Reason}", input.Kind),
+    };
 }

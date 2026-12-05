@@ -37,6 +37,7 @@ public static class AppServiceCollectionExtensions
         services.AddSingleton<SetupBannerViewModel>();
         services.AddSingleton<LogPaneViewModel>();
         services.AddTransient<IStartupStatusNotes, StartupStatusNotes>();
+        services.AddTransient<IClipboardService, AvaloniaClipboardService>();
 
         services.AddTransient<FileMenuViewModel>();
         services.AddTransient<ModsMenuViewModel>();

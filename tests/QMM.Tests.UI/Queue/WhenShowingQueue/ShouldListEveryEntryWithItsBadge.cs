@@ -15,7 +15,7 @@ using QMM.Tests.Common.Time.Services;
 namespace QMM.Tests.UI.Queue.WhenShowingQueue;
 
 /// <summary>
-/// Spec "Download queue": the panel next to the library shows each entry's title, ID and badge.
+/// Spec "Download queue": the download strip shows each entry's title, ID and badge.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
 public class ShouldListEveryEntryWithItsBadge(HeadlessSession session)
@@ -88,7 +88,6 @@ public class ShouldListEveryEntryWithItsBadge(HeadlessSession session)
         await Assert.That(hintVisible).IsTrue();
         await Assert.That(buttons).IsEquivalentTo(new Dictionary<string, bool>
         {
-            ["Queue.AddById"] = true,
             ["Queue.Clear"] = false,
             ["Queue.Download"] = true,
         });

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
+using QMM.App.Library.Views;
 
 namespace QMM.App;
 
@@ -24,6 +25,7 @@ public static class LibraryViewServiceCollectionExtensions
         // Singleton: shared state (the rows and problems) and it owns the thumbnails (disposable).
         services.AddSingleton<IStagedLoadOrder, StagedLoadOrder>();
         services.AddSingleton<LibraryViewModel>();
+        services.AddQmmView<PlayerLogCheckViewModel, PlayerLogCheckView>();
         return services;
     }
 }

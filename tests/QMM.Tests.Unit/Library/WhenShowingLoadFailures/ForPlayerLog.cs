@@ -1,4 +1,5 @@
 using QMM.App.Dialogs.Models;
+using QMM.App.Library.ViewModels;
 using QMM.App.Operations.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Models;
@@ -67,7 +68,27 @@ public class ForPlayerLog : LibraryViewModelTestBase
         await Assert.That(Builder.Guard.Requests[^1]).IsEqualTo(Operation.LoadFailurePanel);
         await Assert.That(Row(library, "MCM").HasLoadFailure).IsTrue();
         await Assert.That(Row(library, "MCM").Warning).Contains("broken");
-        await Assert.That(Builder.Dialogs.Shown.Single().Message).Contains("broken");
+        var dialog = (PlayerLogCheckViewModel)Builder.Dialogs.Shown.Single().ViewModel!;
+        await Assert.That(dialog.Failures.Single().Reason).IsEqualTo("broken");
+    }
+
+    [Test]
+    public async Task CheckPlayerLog_ShowModSelectsTheMod()
+    {
+        var library = await RefreshedLibrary(Fixture.ExistingInstall());
+        Builder.PlayerLog.Report = Report(new ModLoadFailure("mcm", "broken"));
+        Builder.Dialogs.AnswerDialog<PlayerLogCheckViewModel>(dialog =>
+        {
+            dialog.Failures.Single().ShowCommand.Execute(null);
+            return dialog.Result;
+        });
+
+        await library.CheckLoadFailuresCommand.ExecuteAsync(null);
+
+        var row = Row(library, "MCM");
+        await Assert.That(library.SelectedMod).IsSameReferenceAs(row);
+        var list = row.IsActive ? library.Active : library.Inactive;
+        await Assert.That(list.SelectedRows).IsEquivalentTo([row]);
     }
 
     [Test]
@@ -78,7 +99,9 @@ public class ForPlayerLog : LibraryViewModelTestBase
 
         await library.CheckLoadFailuresCommand.ExecuteAsync(null);
 
-        await Assert.That(Builder.Dialogs.Shown.Single().Message).Contains("no mods that failed to load");
+        var dialog = (PlayerLogCheckViewModel)Builder.Dialogs.Shown.Single().ViewModel!;
+        await Assert.That(dialog.HasNoFailures).IsTrue();
+        await Assert.That(dialog.Heading).IsEqualTo("Player.log check");
     }
 
     [Test]

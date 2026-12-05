@@ -1,20 +1,15 @@
-using QMM.App.Shell.ViewModels;
-using QMM.Core.Logging.Services;
-using QMM.Tests.Common.Threading.Services;
-
 namespace QMM.Tests.Unit.Shell.WhenShowingLogPane;
 
 public class ForEntriesLoggedBefore : LogPaneTestBase
 {
     [Test]
-    public async Task ShowsThemOldestFirst()
+    public async Task ShowsThemNewestFirst()
     {
-        var feed = new LogFeed();
-        feed.Add(Entry("first"));
-        feed.Add(Entry("second"));
+        Builder.LogFeed.Add(Entry("first"));
+        Builder.LogFeed.Add(Entry("second"));
 
-        using var pane = new LogPaneViewModel(feed, new ImmediateUiDispatcher());
+        using var pane = Pane();
 
-        await Assert.That(pane.Entries.Select(e => e.Message)).IsEquivalentTo(["first", "second"]);
+        await Assert.That(pane.Entries.Select(e => e.Message)).IsEquivalentTo(["second", "first"]);
     }
 }

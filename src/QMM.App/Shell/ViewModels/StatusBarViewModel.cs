@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.Abstractions;
@@ -18,7 +17,7 @@ namespace QMM.App.Shell.ViewModels;
 /// The status bar at the bottom of the main window: problem notes, the current mod update step, the Log button, and
 /// Refresh, Restore, Save and Launch game.
 /// </summary>
-public sealed partial class StatusBarViewModel : ObservableObject
+public sealed class StatusBarViewModel
 {
     /// <summary>
     /// The launch prompt's buttons.
@@ -40,7 +39,8 @@ public sealed partial class StatusBarViewModel : ObservableObject
         ModUpdatesViewModel modUpdates,
         LibraryViewModel library,
         IGameActions game,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        LogPaneViewModel logPane)
     {
         ArgumentNullException.ThrowIfNull(notes);
         _game = game;
@@ -48,8 +48,8 @@ public sealed partial class StatusBarViewModel : ObservableObject
         Notes = notes.Notes;
         ModUpdates = modUpdates;
         Library = library;
+        LogPane = logPane;
         LaunchGameCommand = new AsyncRelayCommand(LaunchGameAsync);
-        ToggleLogCommand = new RelayCommand(() => IsLogOpen = !IsLogOpen);
     }
 
     /// <summary>
@@ -68,15 +68,9 @@ public sealed partial class StatusBarViewModel : ObservableObject
     public LibraryViewModel Library { get; }
 
     /// <summary>
-    /// Whether the log drawer is open.
+    /// The log drawer, which the Log button opens and closes and whose warning count it shows.
     /// </summary>
-    [ObservableProperty]
-    public partial bool IsLogOpen { get; set; }
-
-    /// <summary>
-    /// The Log button: opens or closes the log drawer.
-    /// </summary>
-    public IRelayCommand ToggleLogCommand { get; }
+    public LogPaneViewModel LogPane { get; }
 
     /// <summary>
     /// Launch game. With unsaved changes it first asks whether to save them.

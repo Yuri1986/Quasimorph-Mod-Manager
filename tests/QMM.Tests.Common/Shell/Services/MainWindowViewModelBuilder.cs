@@ -61,6 +61,11 @@ public sealed class MainWindowViewModelBuilder
     public LogFeed LogFeed { get; } = new();
 
     /// <summary>
+    /// The clipboard the log drawer's Copy writes to.
+    /// </summary>
+    public RecordingClipboard Clipboard { get; } = new();
+
+    /// <summary>
     /// The ⚠ markers shown by the Mods and Game menus. All hidden until a test updates them.
     /// </summary>
     public OperationMarkersViewModel Markers { get; } = new();
@@ -275,9 +280,16 @@ public sealed class MainWindowViewModelBuilder
             new ModPageLinks(),
             Pages,
             Folders,
+            Shell,
             Clock,
             Dispatcher,
             NullLogger<LibraryViewModel>.Instance);
+
+    /// <summary>
+    /// Builds the log drawer over <see cref="LogFeed" />.
+    /// </summary>
+    public LogPaneViewModel BuildLogPane() =>
+        new(LogFeed, Dispatcher, Clipboard, FilePicker, FileSystem, Dialogs, LogSession, Folders, Clock);
 
     /// <summary>
     /// Builds the view model. Each call creates new notes, banner, log pane and library.
@@ -289,14 +301,15 @@ public sealed class MainWindowViewModelBuilder
         var library = BuildLibrary(modUpdates);
         var import = BuildImport(library);
         var queue = BuildQueue(library, notes);
+        var logPane = BuildLogPane();
         return new MainWindowViewModel(
             new FileMenuViewModel(Lifetime, SettingsWindow),
             new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser),
             new GameMenuViewModel(Markers, Game),
-            new HelpMenuViewModel(LogSession, Folders, Dialogs, new FixedVersionProvider(), Shell, SelfUpdate),
+            new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), Shell, SelfUpdate),
             new SetupBannerViewModel(SettingsWindow),
-            new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs),
-            new LogPaneViewModel(LogFeed, Dispatcher),
+            new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, logPane),
+            logPane,
             library,
             import,
             queue,

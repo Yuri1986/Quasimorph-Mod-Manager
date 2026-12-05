@@ -1,33 +1,66 @@
+<!-- The download strip: the queue as tiles in three columns, Clear and Download and install. The main window shows it
+     only while anything is queued or downloading. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Queue.ViewModels"
+             xmlns:theme="using:QMM.App.Theme.Views"
              x:Class="QMM.App.Queue.Views.DownloadQueueView"
              x:DataType="vm:DownloadQueueViewModel"
              AutomationProperties.AutomationId="Queue">
-    <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="Download queue" FontWeight="SemiBold" Margin="8,6,8,2" />
-        <StackPanel DockPanel.Dock="Bottom" Margin="8" Spacing="6">
-            <TextBlock Text="{Binding Progress}" TextWrapping="Wrap" IsVisible="{Binding IsBusy}"
-                       AutomationProperties.AutomationId="Queue.Progress" />
-            <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" IsVisible="{Binding HasNotice}"
-                       AutomationProperties.AutomationId="Queue.Notice" />
-            <WrapPanel Orientation="Horizontal">
-                <Button Content="Add by ID/URL..." Command="{Binding AddByIdCommand}" Margin="0,0,6,6"
-                        AutomationProperties.AutomationId="Queue.AddById" />
-                <Button Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,6,6"
-                        AutomationProperties.AutomationId="Queue.Clear" />
-                <Button Content="Download queue" Command="{Binding DownloadCommand}" Margin="0,0,6,6"
+    <UserControl.Styles>
+        <Style Selector="Button.strip">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ListBox#QueueList ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+        </Style>
+        <Style Selector="ListBox#QueueList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel Margin="16,10,8,4">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,8,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Classes="ghost strip" Content="Clear" Command="{Binding ClearCommand}"
+                        ToolTip.Tip="Empty the queue" AutomationProperties.AutomationId="Queue.Clear" />
+                <Button Classes="accent strip" Content="Download and install" Command="{Binding DownloadCommand}"
+                        ToolTip.Tip="Download every queued mod and install it"
                         AutomationProperties.AutomationId="Queue.Download" />
-            </WrapPanel>
-        </StackPanel>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <theme:LucideIcon Data="{StaticResource Icon.Download}" Width="16" Height="16"
+                                  Foreground="{DynamicResource Qmm.AccentTextBrush}" />
+                <TextBlock Text="Download queue" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Summary}" Classes="muted" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="Queue.Summary" />
+                <TextBlock Text="{Binding Progress}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           IsVisible="{Binding IsBusy}" MaxWidth="480"
+                           AutomationProperties.AutomationId="Queue.Progress" />
+                <TextBlock Text="{Binding Notice}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           IsVisible="{Binding HasNotice}" MaxWidth="480" ToolTip.Tip="{Binding Notice}"
+                           AutomationProperties.AutomationId="Queue.Notice" />
+            </StackPanel>
+        </DockPanel>
         <Panel>
-            <TextBlock Text="The queue is empty. Add Workshop mods by ID or URL, or GitHub repositories by URL." TextWrapping="Wrap" Opacity="0.7"
-                       Margin="8" IsVisible="{Binding IsEmpty}"
+            <TextBlock Text="The queue is empty. Add Workshop mods or GitHub repositories with Add mod." TextWrapping="Wrap"
+                       Classes="muted" Margin="0,0,0,8" IsVisible="{Binding IsEmpty}"
                        AutomationProperties.AutomationId="Queue.Empty" />
             <!-- Double-click opens the item's page (wired in code-behind). -->
             <ListBox x:Name="QueueList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
-                     IsVisible="{Binding !IsEmpty}"
+                     IsVisible="{Binding !IsEmpty}" Background="Transparent" MaxHeight="150"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      AutomationProperties.AutomationId="Queue.List">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="3" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
                 <!-- The entry's AutomationId goes on the list item, which UI Automation exposes (the Grid isn't). -->
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem" x:DataType="vm:QueueEntryViewModel">
@@ -36,7 +69,8 @@
                 </ListBox.Styles>
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:QueueEntryViewModel">
-                        <Grid ColumnDefinitions="*,Auto" Background="Transparent" ToolTip.Tip="{Binding Error}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" Background="Transparent" Margin="10,6,4,6"
+                              ToolTip.Tip="{Binding Error}">
                             <Grid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="_Open page" Command="{Binding OpenPageCommand}"
@@ -47,24 +81,31 @@
                                               AutomationProperties.AutomationId="Queue.Entry.Remove" />
                                 </ContextMenu>
                             </Grid.ContextMenu>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <!-- Octicons "mark-github" (MIT), shown for GitHub entries. -->
-                                    <PathIcon Width="12" Height="12" Opacity="0.7" IsVisible="{Binding IsGitHub}"
-                                              ToolTip.Tip="GitHub"
-                                              AutomationProperties.AutomationId="Queue.Entry.GitHubIcon"
-                                              Data="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-                                    <TextBlock Text="{Binding IdText}" Opacity="0.7" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="#C42B1C"
-                                           IsVisible="{Binding IsFailed}" />
+                            <Panel Grid.Column="0" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center">
+                                <theme:LucideIcon Data="{StaticResource Icon.Github}" Width="15" Height="15"
+                                                  Foreground="{DynamicResource Qmm.MutedBrush}" IsVisible="{Binding IsGitHub}"
+                                                  ToolTip.Tip="GitHub"
+                                                  AutomationProperties.AutomationId="Queue.Entry.GitHubIcon" />
+                                <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15"
+                                                  Foreground="{DynamicResource Qmm.MutedBrush}" IsVisible="{Binding !IsGitHub}" />
+                            </Panel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding IdText}" FontSize="11" Classes="muted"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Error}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource Qmm.ErrBrush}" IsVisible="{Binding IsFailed}" />
                             </StackPanel>
-                            <Border Grid.Column="1" VerticalAlignment="Top" Margin="6,2,0,0" Padding="6,1"
-                                    CornerRadius="3" BorderThickness="1" BorderBrush="Gray">
-                                <TextBlock Text="{Binding StatusText}" FontSize="11"
-                                           AutomationProperties.AutomationId="Queue.Entry.Status" />
-                            </Border>
+                            <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" Classes="muted"
+                                       VerticalAlignment="Center" Margin="8,0,4,0"
+                                       AutomationProperties.AutomationId="Queue.Entry.Status" />
+                            <Button Grid.Column="3" Classes="ghostIcon" Width="26" Height="26"
+                                    Command="{Binding RemoveCommand}" CommandParameter="{Binding}"
+                                    ToolTip.Tip="Remove from queue" AutomationProperties.Name="Remove from queue"
+                                    AutomationProperties.AutomationId="Queue.Entry.RemoveButton">
+                                <theme:LucideIcon Data="{StaticResource Icon.X}" Width="14" Height="14"
+                                                  Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            </Button>
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
