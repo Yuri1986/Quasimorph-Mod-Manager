@@ -21,6 +21,18 @@ public interface ITestMachine : IDisposable
     string DetectedGameDataFolder { get; }
 
     /// <summary>
+    /// Puts the fake game's executable in the game folder and returns a Launch command (the setting) that starts it the
+    /// way this system would: directly on Windows, under Wine on Linux.
+    /// </summary>
+    string PrepareGameLaunchCommand();
+
+    /// <summary>
+    /// Waits until the fake game runs, for example after QMM's Launch game.
+    /// </summary>
+    /// <exception cref="TimeoutException">When it doesn't run within <paramref name="timeout" />.</exception>
+    Task WaitForGameAsync(TimeSpan timeout);
+
+    /// <summary>
     /// Starts the published QMM with <c>--app-data</c> set to the fake install's app data folder and waits for its
     /// window.
     /// </summary>

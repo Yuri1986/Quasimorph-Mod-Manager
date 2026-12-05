@@ -44,6 +44,13 @@ public sealed class AtSpiQmmDriver(AtSpiDesktop desktop, Process process, string
     // A list item's AT-SPI action selects it.
     public Task SelectRowAsync(string automationId, TimeSpan? timeout = null) => ClickAsync(automationId, timeout);
 
+    // Control held through the accessibility bus (XTest) while the pointer clicks the row.
+    public async Task AddRowToSelectionAsync(string automationId, TimeSpan? timeout = null)
+    {
+        var row = await Find(automationId, timeout);
+        await _desktop.ClickWithKeyHeldAsync(row, ControlKey);
+    }
+
     public async Task TypeAsync(string automationId, string text, TimeSpan? timeout = null)
     {
         await Find(automationId, timeout);

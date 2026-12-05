@@ -13,6 +13,14 @@ public sealed class RecordingSettingsWindowOpener : ISettingsWindowOpener
     public int OpenCount { get; private set; }
 
     /// <inheritdoc />
+    public event EventHandler? Closed;
+
+    /// <summary>
+    /// Raises <see cref="Closed" />, as closing the real window does.
+    /// </summary>
+    public void Close() => Closed?.Invoke(this, EventArgs.Empty);
+
+    /// <inheritdoc />
     public Task OpenAsync()
     {
         OpenCount++;

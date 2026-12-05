@@ -40,7 +40,19 @@ public sealed class AppiumQmmDriver(QmmSession session, string appDataFolder) : 
     public async Task SelectRowAsync(string automationId, TimeSpan? timeout = null)
     {
         await _session.FindAsync(automationId, timeout);
-        await _session.ClickNearLeftEdgeAsync(automationId, RowTitleOffset);
+        if (!await _session.TrySelectItemAsync(automationId, add: false))
+        {
+            await _session.ClickNearLeftEdgeAsync(automationId, RowTitleOffset);
+        }
+    }
+
+    public async Task AddRowToSelectionAsync(string automationId, TimeSpan? timeout = null)
+    {
+        await _session.FindAsync(automationId, timeout);
+        if (!await _session.TrySelectItemAsync(automationId, add: true))
+        {
+            await _session.CtrlClickNearLeftEdgeAsync(automationId, RowTitleOffset);
+        }
     }
 
     public async Task TypeAsync(string automationId, string text, TimeSpan? timeout = null)
@@ -64,7 +76,8 @@ public sealed class AppiumQmmDriver(QmmSession session, string appDataFolder) : 
     public async Task<bool> IsEnabledAsync(string automationId, TimeSpan? timeout = null) =>
         (await _session.FindAsync(automationId, timeout)).Enabled;
 
-    public Task<string?> DialogMessageAsync() => Task.FromResult(_session.OpenDialogMessage());
+    // Searches every window: after the system's file dialog the session may still point at that closed window.
+    public Task<string?> DialogMessageAsync() => Task.FromResult(_session.TryReadText("Dialog.Message"));
 
     public async Task WaitUntilAsync(Func<Task<bool>> condition, string description, TimeSpan? timeout = null)
     {

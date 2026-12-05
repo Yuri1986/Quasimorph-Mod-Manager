@@ -78,14 +78,32 @@ public sealed class FakeGameInstall : IDisposable
     public string SettingsFile => Path.Combine(AppDataFolder, "settings.json");
 
     /// <summary>
+    /// QMM's <c>modlists.json</c> in the app data folder.
+    /// </summary>
+    public string ModListsFile => Path.Combine(AppDataFolder, "modlists.json");
+
+    /// <summary>
+    /// The game's <c>Player.log</c> in the game data folder.
+    /// </summary>
+    public string PlayerLogFile => Path.Combine(GameDataFolder, "Player.log");
+
+    /// <summary>
     /// Adds a mod folder with a manifest, enabled and last in the load order.
     /// </summary>
+    /// <param name="folder">The mod's folder name in the mods folder.</param>
+    /// <param name="uniqueModName">The manifest's <c>UniqueModName</c>.</param>
+    /// <param name="dependencies">The manifest's <c>Dependencies</c> (other mods' UniqueModName values).</param>
     /// <returns>The mod's folder.</returns>
-    public string AddMod(string folder, string uniqueModName)
+    public string AddMod(string folder, string uniqueModName, params string[] dependencies)
     {
         var path = Path.Combine(ModsFolder, folder);
         Directory.CreateDirectory(path);
-        var manifest = new JsonObject { ["UniqueModName"] = uniqueModName, ["Assemblies"] = new JsonArray() };
+        var manifest = new JsonObject
+        {
+            ["UniqueModName"] = uniqueModName,
+            ["Assemblies"] = new JsonArray(),
+            ["Dependencies"] = new JsonArray([.. dependencies.Select(name => JsonValue.Create(name))]),
+        };
         File.WriteAllText(Path.Combine(path, "modmanifest.json"), manifest.ToJsonString(Indented));
         _order.Add(uniqueModName);
         WriteModPrefs();
@@ -129,6 +147,22 @@ public sealed class FakeGameInstall : IDisposable
         };
         File.WriteAllText(SettingsFile, settings.ToJsonString(Indented));
     }
+
+    /// <summary>
+    /// Sets one value in <c>settings.json</c>, keeping the others (call <see cref="WriteSettings" /> first).
+    /// </summary>
+    public void SetSetting(string key, JsonNode value)
+    {
+        var settings = ReadSettings() ?? throw new InvalidOperationException("Write settings.json first.");
+        settings[key] = value;
+        File.WriteAllText(SettingsFile, settings.ToJsonString(Indented));
+    }
+
+    /// <summary>
+    /// The timestamped <c>modprefs.json</c> backups QMM keeps next to it before every write.
+    /// </summary>
+    public IReadOnlyList<string> ModPrefsBackups() =>
+        [.. Directory.EnumerateFiles(GameDataFolder, "modprefs.json.qmm-*.bak")];
 
     /// <summary>
     /// Reads <c>settings.json</c>, or <see langword="null" /> when QMM hasn't written it.

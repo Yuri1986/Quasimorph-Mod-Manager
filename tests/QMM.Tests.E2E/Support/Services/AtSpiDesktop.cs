@@ -254,20 +254,12 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
     /// </summary>
     public async Task FocusAsync(AtSpiElement element, bool click = false)
     {
-        var (x, y, width, height) = await _connection.CallMethodAsync(
-            Message(element, ComponentInterface, "GetExtents", "u", ScreenCoordinates),
-            (message, _) =>
-            {
-                var reader = message.GetBodyReader();
-                reader.AlignStruct();
-                return (reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
-            },
-            null);
-        await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x + (width / 2), y + Math.Min(height / 2, 20), "abs"));
+        var (x, y) = await ClickPointAsync(element);
+        await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x, y, "abs"));
         await Task.Delay(TimeSpan.FromMilliseconds(300));
         if (click)
         {
-            await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x + (width / 2), y + Math.Min(height / 2, 20), "b1c"));
+            await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x, y, "b1c"));
             await Task.Delay(TimeSpan.FromMilliseconds(300));
         }
 
@@ -278,6 +270,27 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
         catch (DBusExceptionBase)
         {
             // A window (rather than a control) may not take the focus itself; the pointer is over it, which is enough.
+        }
+    }
+
+    /// <summary>
+    /// Clicks the element's middle (at most 20 pixels down) with the mouse while holding an X key code, for example
+    /// Control (37) for Ctrl+click.
+    /// </summary>
+    public async Task ClickWithKeyHeldAsync(AtSpiElement element, int keyCode)
+    {
+        var (x, y) = await ClickPointAsync(element);
+        await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x, y, "abs"));
+        await Task.Delay(TimeSpan.FromMilliseconds(300));
+        await GenerateKeyAsync(keyCode, KeyPress);
+        try
+        {
+            await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x, y, "b1c"));
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+        }
+        finally
+        {
+            await GenerateKeyAsync(keyCode, KeyRelease);
         }
     }
 
@@ -331,6 +344,21 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
     }
 
     public void Dispose() => _connection.Dispose();
+
+    // The element's middle, at most 20 pixels down (a tall element's first line), in screen coordinates.
+    private async Task<(int X, int Y)> ClickPointAsync(AtSpiElement element)
+    {
+        var (x, y, width, height) = await _connection.CallMethodAsync(
+            Message(element, ComponentInterface, "GetExtents", "u", ScreenCoordinates),
+            (message, _) =>
+            {
+                var reader = message.GetBodyReader();
+                reader.AlignStruct();
+                return (reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            },
+            null);
+        return (x + (width / 2), y + Math.Min(height / 2, 20));
+    }
 
     private Task GenerateKeyAsync(int keyCode, uint type) =>
         _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateKeyboardEvent", "isu", keyCode, string.Empty, type));

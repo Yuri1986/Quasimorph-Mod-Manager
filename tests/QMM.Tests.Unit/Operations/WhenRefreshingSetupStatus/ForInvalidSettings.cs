@@ -16,6 +16,7 @@ public class ForInvalidSettings : OperationsTestBase
 {
     private readonly SetupBannerViewModel _banner = new(new RecordingSettingsWindowOpener());
     private readonly OperationMarkersViewModel _markers = new();
+    private readonly RecordingSettingsWindowOpener _settingsWindow = new();
     private Action<QmmSettings, string?>? _onChange;
 
     private SetupStatusMonitor CreateMonitor()
@@ -23,7 +24,7 @@ public class ForInvalidSettings : OperationsTestBase
         Settings.OnChange(Arg.Do<Action<QmmSettings, string?>>(listener => _onChange = listener))
             .Returns(Substitute.For<IDisposable>());
         return new SetupStatusMonitor(Settings, Preflight, Catalogue, Validation, _banner, _markers,
-            new ImmediateUiDispatcher());
+            _settingsWindow, new ImmediateUiDispatcher());
     }
 
     [Test]
@@ -85,12 +86,41 @@ public class ForInvalidSettings : OperationsTestBase
     }
 
     [Test]
+    public async Task RechecksWhenTheSettingsWindowCloses()
+    {
+        // "Create folder" in the Settings window makes the folder without changing a setting.
+        Invalidate(SettingKey.ModsFolder, "Mods folder: <game folder>/mods doesn't exist");
+        using var monitor = CreateMonitor();
+        monitor.Start();
+        await Assert.That(_banner.IsVisible).IsTrue();
+
+        CreateValidSetup();
+        _settingsWindow.Close();
+
+        await Assert.That(_banner.IsVisible).IsFalse();
+        await Assert.That(_markers.All.Any(marker => marker.HasWarning)).IsFalse();
+    }
+
+    [Test]
+    public async Task Dispose_StopsWatchingTheSettingsWindow()
+    {
+        var monitor = CreateMonitor();
+        monitor.Start();
+        monitor.Dispose();
+
+        Invalidate(SettingKey.ModsFolder, "Mods folder: not set");
+        _settingsWindow.Close();
+
+        await Assert.That(_banner.IsVisible).IsFalse();
+    }
+
+    [Test]
     public async Task Dispose_StopsFollowingChanges()
     {
         var subscription = Substitute.For<IDisposable>();
         Settings.OnChange(Arg.Any<Action<QmmSettings, string?>>()).Returns(subscription);
         var monitor = new SetupStatusMonitor(Settings, Preflight, Catalogue, Validation, _banner, _markers,
-            new ImmediateUiDispatcher());
+            _settingsWindow, new ImmediateUiDispatcher());
         monitor.Start();
 
         monitor.Dispose();

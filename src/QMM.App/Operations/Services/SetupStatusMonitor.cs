@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.ViewModels;
+using QMM.App.Settings.Abstractions;
 using QMM.App.Shell.ViewModels;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Operations.Abstractions;
@@ -21,15 +22,22 @@ public sealed class SetupStatusMonitor(
     ISettingsValidationService validation,
     SetupBannerViewModel banner,
     OperationMarkersViewModel markers,
+    ISettingsWindowOpener settingsWindow,
     IUiDispatcher dispatcher) : ISetupStatusMonitor, IDisposable
 {
     private IDisposable? _subscription;
+    private bool _watchesSettingsWindow;
 
     /// <inheritdoc />
     public void Start()
     {
         Refresh();
         _subscription ??= settings.OnChange((_, _) => dispatcher.Post(Refresh));
+        if (!_watchesSettingsWindow)
+        {
+            settingsWindow.Closed += OnSettingsWindowClosed;
+            _watchesSettingsWindow = true;
+        }
     }
 
     /// <inheritdoc />
@@ -48,5 +56,15 @@ public sealed class SetupStatusMonitor(
     }
 
     /// <inheritdoc />
-    public void Dispose() => _subscription?.Dispose();
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        if (_watchesSettingsWindow)
+        {
+            settingsWindow.Closed -= OnSettingsWindowClosed;
+            _watchesSettingsWindow = false;
+        }
+    }
+
+    private void OnSettingsWindowClosed(object? sender, EventArgs e) => dispatcher.Post(Refresh);
 }

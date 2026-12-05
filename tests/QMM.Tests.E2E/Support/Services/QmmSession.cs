@@ -152,6 +152,41 @@ public sealed partial class QmmSession : IDisposable
     }
 
     /// <summary>
+    /// Selects a list item through UI Automation's SelectionItem pattern (<c>windows: select</c>, or
+    /// <c>windows: addToSelection</c> with <paramref name="add" />), which doesn't depend on where the pointer lands:
+    /// on the runner a click 90 pixels into a narrow item (Settings' Light segment) or some library rows selected nothing.
+    /// </summary>
+    /// <returns><see langword="false" /> when the item has no SelectionItem pattern or the driver lacks the command.</returns>
+    public async Task<bool> TrySelectItemAsync(string automationId, bool add)
+    {
+        var element = await FindAsync(automationId);
+        try
+        {
+            _driver.ExecuteScript(add ? "windows: addToSelection" : "windows: select", element);
+            return true;
+        }
+        catch (WebDriverException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Ctrl+clicks <paramref name="fromLeft" /> pixels from the element's left edge, for example to add a list row to
+    /// the selection.
+    /// </summary>
+    public async Task CtrlClickNearLeftEdgeAsync(string automationId, int fromLeft)
+    {
+        var element = await FindAsync(automationId);
+        new Actions(_driver)
+            .MoveToElement(element, (-element.Size.Width / 2) + fromLeft, 0)
+            .KeyDown(Keys.Control)
+            .Click()
+            .KeyUp(Keys.Control)
+            .Perform();
+    }
+
+    /// <summary>
     /// Double-clicks the element, for example a queue entry.
     /// </summary>
     public async Task DoubleClickAsync(string automationId)

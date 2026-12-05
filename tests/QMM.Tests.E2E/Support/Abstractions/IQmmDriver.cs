@@ -42,6 +42,11 @@ public interface IQmmDriver : IDisposable
     Task SelectRowAsync(string automationId, TimeSpan? timeout = null);
 
     /// <summary>
+    /// Adds a list row to the list's selection, as Ctrl+click does, keeping the rows already selected.
+    /// </summary>
+    Task AddRowToSelectionAsync(string automationId, TimeSpan? timeout = null);
+
+    /// <summary>
     /// Waits for a text box and replaces its text.
     /// </summary>
     Task TypeAsync(string automationId, string text, TimeSpan? timeout = null);
