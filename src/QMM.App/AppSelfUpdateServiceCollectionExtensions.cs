@@ -19,13 +19,14 @@ namespace QMM.App;
 public static class AppSelfUpdateServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IVelopackUpdateManager" />, <see cref="VelopackSelfUpdateService" />,
+    /// Adds <see cref="IVelopackUpdateSourceFactory" />, <see cref="IVelopackUpdateManager" />, <see cref="VelopackSelfUpdateService" />,
     /// <see cref="ISelfUpdateService" />, <see cref="ISelfUpdateWorkflow" />, <see cref="IStartupSelfUpdateCheck" /> and
     /// <see cref="IUpdatedToNotice" />.
     /// </summary>
     public static IServiceCollection AddQmmAppSelfUpdate(this IServiceCollection services)
     {
-        // Singleton: a value computed once (whether Velopack installed this copy).
+        // Singleton: values computed once (the update feed; whether Velopack installed this copy).
+        services.AddSingleton<IVelopackUpdateSourceFactory, VelopackUpdateSourceFactory>();
         services.AddSingleton<IVelopackUpdateManager, VelopackUpdateManager>();
         services.AddTransient<VelopackSelfUpdateService>();
         // The install kind decides (spec "QMM self-update"): Velopack installs update in place, others are notify only.
