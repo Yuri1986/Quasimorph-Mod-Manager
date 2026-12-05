@@ -23,4 +23,11 @@ public sealed record StartupOptions(bool ShowVersion, string? AppDataPath, bool 
     /// doesn't follow an update.
     /// </summary>
     public string? UpdatedToVersion { get; init; }
+
+    /// <summary>
+    /// A Velopack feed (a local folder or an <c>http(s)</c> URL) that replaces GitHub for this run's self-update, or
+    /// <see langword="null" /> for GitHub. Test-only (<c>--update-feed</c>): the package tests update an installed copy
+    /// without publishing a release. Never saved.
+    /// </summary>
+    public string? UpdateFeed { get; init; }
 }

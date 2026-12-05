@@ -416,7 +416,7 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 - **Update now (Velopack):** the prompt shows the download's progress with **Cancel**. When the download is verified, Velopack's updater is started to wait for QMM to exit, and QMM shuts down normally (logs flushed); the updater applies the package and starts the new version. A cancelled or failed download changes nothing; the message stays in the prompt, so the user can try again or choose "Later". QMM's own update runs as an operation ("Updating QMM"), so nothing else starts meanwhile.
 - **Manual check:** **More → Check for QMM updates** runs the same check and prompt, or says "You're on the latest version (\<current>)".
 - **Release assets** (built by CI): see Release pipeline.
-- **Velopack feed:** Velopack's GitHub source on `UpdateRepository`. The channel is the RID and is stored in the installed copy, so QMM doesn't pass one.
+- **Velopack feed:** Velopack's GitHub source on `UpdateRepository`. The channel is the RID and is stored in the installed copy, so QMM doesn't pass one. Only the test-only `--update-feed` switch (see Command line) replaces it, for one run, with a local folder or a web feed; the release notes lookup still asks GitHub and shows the update without notes when there is no such release.
 - **Pre-releases:** a setting chooses whether pre-releases count as updates. A copy that is itself a pre-release (a release candidate such as `1.0.0-rc.1`) always counts them, so testers get the next candidate without changing the setting; stable copies with the setting off are never offered one. For Velopack copies it is the GitHub source's pre-release switch (`GithubSource(repoUrl, token, prerelease)`); there are no separate beta channels. Turning it off while on a pre-release doesn't downgrade: the copy stays on the pre-release until a newer stable release exists. The release-candidate process is in `docs/releasing.md`.
 - **No GitHub account needed:** without a stored token every check is anonymous (60 requests an hour per IP address; one per start or menu check). No eligible release yet (GitHub's 404 for `/releases/latest`, for example while only pre-releases exist) counts as up to date, not as a failure.
 - After a Velopack update restart, show "Updated to \<version>" once, in a message. Velopack's `OnRestarted` hook (in `Main`, before anything else) reports it; no command-line switch is needed.
@@ -453,6 +453,7 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 | `--app-data <folder>` | Use `<folder>` instead of the platform `<AppData>` (portable use, tests). |
 | `--exit-after-startup` | Close as soon as the main window has opened; the smoke tests use it. |
 | `--<Setting>=<value>` | Override a setting for this run, for example `--LogLevel=Debug` (see Settings). Never saved. |
+| `--update-feed <folder or URL>` | Test only: a Velopack copy updates from this Velopack feed (a local folder, or an `http`/`https` URL) instead of GitHub, for this run. Never saved; logged as a warning. The package tests use it to update an installed copy without publishing a release. Manual copies ignore it. |
 
 Unknown arguments are ignored.
 

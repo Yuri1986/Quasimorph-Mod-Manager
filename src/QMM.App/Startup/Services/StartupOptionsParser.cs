@@ -29,6 +29,9 @@ public sealed class StartupOptionsParser : IStartupOptionsParser
                 case "--app-data" when i + 1 < args.Count:
                     options = options with { AppDataPath = args[++i] };
                     break;
+                case "--update-feed" when i + 1 < args.Count:
+                    options = options with { UpdateFeed = args[++i] };
+                    break;
                 case var argument when IsSettingArgument(argument):
                     settingArguments.Add(argument);
                     break;
