@@ -10,6 +10,7 @@ using QMM.App.Logging.Abstractions;
 using QMM.App.ModLists.ViewModels;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Queue.ViewModels;
+using QMM.App.Setup.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Views;
 using QMM.App.Startup.Abstractions;
@@ -44,6 +45,8 @@ public partial class App(StartupOptions options) : Application
             desktop.MainWindow = window;
             var library = services.GetRequiredService<LibraryViewModel>();
             window.Opened += async (_, _) => await library.LoadOnStartupAsync();
+            // The startup scan is skipped while the settings are invalid; a finished wizard has just made them valid.
+            services.GetRequiredService<IFirstRunWizardOpener>().Finished += async (_, _) => await library.LoadOnStartupAsync();
             var modLists = services.GetRequiredService<ModListMenuViewModel>();
             window.Opened += async (_, _) => await modLists.LoadAsync();
             var queue = services.GetRequiredService<DownloadQueueViewModel>();

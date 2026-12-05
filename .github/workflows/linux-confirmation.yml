@@ -3,7 +3,8 @@ name: Linux confirmation
 # A real Linux setup the way a Heroic user has it, minus the game itself (plan 130, issue 25): a Wine prefix made by
 # wineboot, Heroic's config files for a package, Flathub and Proton-style install, a fake Quasimorph.exe running under
 # Wine, the real freedesktop trash, WebKitGTK and Valve's real Linux SteamCMD. The published QMM runs in a real X window
-# (Xvfb) and the flows drive it over the AT-SPI2 accessibility bus (QMM.Tests.E2E, Category LinuxConfirmation).
+# (Xvfb) and the shared E2E scenarios (plan 132, the same code the Windows E2E job runs through Appium) drive it over
+# the AT-SPI2 accessibility bus (QMM.Tests.E2E, Category E2E minus the Windows-only and package flows).
 # Nightly, and on pull requests that change the Linux platform code, the E2E flows or this job.
 on:
   workflow_call:
@@ -42,12 +43,13 @@ jobs:
           global-json-file: global.json
 
       # Xvfb + AT-SPI for the window and the driver, WebKitGTK for the Workshop browser, gio for the trash,
-      # lib32gcc-s1 for SteamCMD, Wine and mingw-w64 for the fake game.
+      # lib32gcc-s1 for SteamCMD, Wine and mingw-w64 for the fake game, the GTK desktop portal for the file chooser
+      # the archive scenario answers.
       - name: Install the Linux setup
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth libfontconfig1 libice6 libsm6 at-spi2-core dbus \
-            libwebkit2gtk-4.1-0 libglib2.0-bin lib32gcc-s1 wine64 gcc-mingw-w64-x86-64
+            libwebkit2gtk-4.1-0 libglib2.0-bin lib32gcc-s1 wine64 gcc-mingw-w64-x86-64 xdg-desktop-portal-gtk
 
       # The game is 64-bit, so the 64-bit Wine is enough. Where its launcher lives depends on the package version
       # (/usr/bin/wine64, /usr/bin/wine, or only /usr/lib/wine/wine64), so look it up.
@@ -83,13 +85,13 @@ jobs:
         run: dotnet build tests/QMM.Tests.E2E
 
       # One flow at a time on one screen. Flows that need Steam also carry [Category("Steam")].
-      - name: Linux confirmation flows
+      - name: E2E scenarios on Linux
         run: |
           xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- bash -c '
             /usr/libexec/at-spi-bus-launcher --launch-immediately &
             sleep 2
             dotnet run --project tests/QMM.Tests.E2E --no-build -- \
-              --treenode-filter "/*/*/*/*[Category=LinuxConfirmation]" --minimum-expected-tests 7 \
+              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Windows)]" --minimum-expected-tests 11 \
               --report-trx --results-directory "$RUNNER_TEMP/results"'
 
       - name: Upload the test results

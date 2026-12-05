@@ -21,6 +21,9 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
     private const string TextInterface = "org.a11y.atspi.Text";
     private const string EditableTextInterface = "org.a11y.atspi.EditableText";
     private const string PropertiesInterface = "org.freedesktop.DBus.Properties";
+    private const string ComponentInterface = "org.a11y.atspi.Component";
+    private const string DeviceEventControllerPath = "/org/a11y/atspi/registry/deviceeventcontroller";
+    private const string DeviceEventControllerInterface = "org.a11y.atspi.DeviceEventController";
     private const int MaxDepth = 64;
 
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
@@ -31,6 +34,13 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
     // AT-SPI state bits (atspi-constants.h): ATSPI_STATE_ENABLED and ATSPI_STATE_SENSITIVE, both in the first word.
     private const uint EnabledState = 1u << 8;
     private const uint SensitiveState = 1u << 24;
+    private const uint ShowingState = 1u << 25;
+
+    // AtspiKeySynthType and AtspiCoordType values.
+    private const uint KeyPress = 0;
+    private const uint KeyRelease = 1;
+    private const uint KeyPressRelease = 2;
+    private const uint ScreenCoordinates = 0;
 
     private readonly DBusConnection _connection = connection;
 
@@ -164,7 +174,203 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
         }
     }
 
+    /// <summary>
+    /// The first element, in any application on the bus (ignoring <see cref="ProcessId" />), whose AT-SPI role name and
+    /// accessible name match, for windows another process shows on QMM's behalf, such as the desktop portal's file
+    /// chooser.
+    /// </summary>
+    /// <param name="roleName">The role name, for example <c>file chooser</c> or <c>push button</c>.</param>
+    /// <param name="name">The accessible name, or <see langword="null" /> for any.</param>
+    /// <param name="within">Search below this element instead of every application.</param>
+    /// <param name="showingOnly">Only elements in the Showing state.</param>
+    public async Task<AtSpiElement?> TryFindByRoleAsync(string roleName, string? name = null, AtSpiElement? within = null, bool showingOnly = false)
+    {
+        var roots = within is null ? await ChildrenAsync(new AtSpiElement(RegistryName, RootPath)) : [within];
+        foreach (var root in roots)
+        {
+            var found = await WalkAsync(
+                root,
+                async element => await CallAsync(element, AccessibleInterface, "GetRoleName", (message, _) => message.GetBodyReader().ReadString()) == roleName
+                    && (name is null || await PropertyAsync(element, "Name") == name)
+                    && (!showingOnly || await IsShowingAsync(element)),
+                depth: 0);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Runs the first action of an element found before (a push button's click).
+    /// </summary>
+    public Task PressAsync(AtSpiElement element) =>
+        _connection.CallMethodAsync(Message(element, ActionInterface, "DoAction", "i", 0), (message, _) => message.GetBodyReader().ReadBool(), null);
+
+    /// <summary>
+    /// Replaces the text of an element found before (AT-SPI EditableText).
+    /// </summary>
+    public Task SetTextAsync(AtSpiElement element, string text) =>
+        _connection.CallMethodAsync(Message(element, EditableTextInterface, "SetTextContents", "s", text), (message, _) => message.GetBodyReader().ReadBool(), null);
+
+    /// <summary>
+    /// The application root an element belongs to (AT-SPI <c>GetApplication</c>), to search a whole dialog when the
+    /// element found is a widget inside it.
+    /// </summary>
+    public Task<AtSpiElement> ApplicationOfAsync(AtSpiElement element) =>
+        CallAsync(element, AccessibleInterface, "GetApplication", (message, _) =>
+        {
+            var reader = message.GetBodyReader();
+            reader.AlignStruct();
+            return new AtSpiElement(reader.ReadString(), reader.ReadObjectPathAsString());
+        });
+
+    /// <summary>
+    /// The accessible names of the elements below <paramref name="within" /> with this role, for failure messages.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> NamesByRoleAsync(string roleName, AtSpiElement within)
+    {
+        var names = new List<string>();
+        await WalkAsync(
+            within,
+            async element =>
+            {
+                if (await CallAsync(element, AccessibleInterface, "GetRoleName", (message, _) => message.GetBodyReader().ReadString()) == roleName)
+                {
+                    names.Add(await PropertyAsync(element, "Name"));
+                }
+
+                return false;
+            },
+            depth: 0);
+        return names;
+    }
+
+    /// <summary>
+    /// Moves the pointer to the centre of an element (clicking it when <paramref name="click" /> is set) and gives it the
+    /// keyboard focus. Under Xvfb, with no window manager, X sends key presses to the window under the pointer.
+    /// </summary>
+    public async Task FocusAsync(AtSpiElement element, bool click = false)
+    {
+        var (x, y, width, height) = await _connection.CallMethodAsync(
+            Message(element, ComponentInterface, "GetExtents", "u", ScreenCoordinates),
+            (message, _) =>
+            {
+                var reader = message.GetBodyReader();
+                reader.AlignStruct();
+                return (reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            },
+            null);
+        await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x + (width / 2), y + Math.Min(height / 2, 20), "abs"));
+        await Task.Delay(TimeSpan.FromMilliseconds(300));
+        if (click)
+        {
+            await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x + (width / 2), y + Math.Min(height / 2, 20), "b1c"));
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+        }
+
+        try
+        {
+            await _connection.CallMethodAsync(Message(element, ComponentInterface, "GrabFocus", signature: null), (message, _) => message.GetBodyReader().ReadBool(), null);
+        }
+        catch (DBusExceptionBase)
+        {
+            // A window (rather than a control) may not take the focus itself; the pointer is over it, which is enough.
+        }
+    }
+
+    /// <summary>
+    /// Presses and releases X key codes through the accessibility bus (XTest), holding every key but the last while
+    /// pressing the last, for example Control (37) and L (46). Key codes are the X server's (evdev) codes.
+    /// </summary>
+    public async Task PressKeysAsync(params int[] keyCodes)
+    {
+        ArgumentNullException.ThrowIfNull(keyCodes);
+        for (var index = 0; index < keyCodes.Length - 1; index++)
+        {
+            await GenerateKeyAsync(keyCodes[index], KeyPress);
+        }
+
+        await GenerateKeyAsync(keyCodes[^1], KeyPressRelease);
+        for (var index = keyCodes.Length - 2; index >= 0; index--)
+        {
+            await GenerateKeyAsync(keyCodes[index], KeyRelease);
+        }
+    }
+
+    /// <summary>
+    /// The AutomationIds the searched application exposes now, for failure messages.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> AutomationIdsAsync()
+    {
+        var ids = new List<string>();
+        foreach (var application in await ChildrenAsync(new AtSpiElement(RegistryName, RootPath)))
+        {
+            if (ProcessId is { } processId && await ProcessIdOfAsync(application.BusName) != processId)
+            {
+                continue;
+            }
+
+            await WalkAsync(
+                application,
+                async element =>
+                {
+                    if (await PropertyAsync(element, "AccessibleId") is { Length: > 0 } id && !ids.Contains(id))
+                    {
+                        ids.Add(id);
+                    }
+
+                    return false;
+                },
+                depth: 0);
+        }
+
+        return ids;
+    }
+
     public void Dispose() => _connection.Dispose();
+
+    private Task GenerateKeyAsync(int keyCode, uint type) =>
+        _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateKeyboardEvent", "isu", keyCode, string.Empty, type));
+
+    private async Task<bool> IsShowingAsync(AtSpiElement element)
+    {
+        var states = await CallAsync(element, AccessibleInterface, "GetState", (message, _) => message.GetBodyReader().ReadArrayOfUInt32());
+        return states.Length > 0 && (states[0] & ShowingState) != 0;
+    }
+
+    // Depth-first; the first element that matches, or null. Elements that vanish while walking are skipped.
+    private async Task<AtSpiElement?> WalkAsync(AtSpiElement element, Func<AtSpiElement, Task<bool>> matches, int depth)
+    {
+        try
+        {
+            if (await matches(element))
+            {
+                return element;
+            }
+
+            if (depth >= MaxDepth)
+            {
+                return null;
+            }
+
+            foreach (var child in await ChildrenAsync(element))
+            {
+                if (await WalkAsync(child, matches, depth + 1) is { } found)
+                {
+                    return found;
+                }
+            }
+        }
+        catch (DBusExceptionBase)
+        {
+            // Gone meanwhile.
+        }
+
+        return null;
+    }
 
     private static List<string> ReadActionNames(Message message, object? state)
     {
@@ -257,7 +463,7 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
     private MessageBuffer Message(AtSpiElement element, string @interface, string member, string? signature, params object[] arguments) =>
         Message(element.BusName, element.Path, @interface, member, signature, arguments);
 
-    // MessageWriter is a ref struct, so the message is built here, before any await. Arguments are strings or ints.
+    // MessageWriter is a ref struct, so the message is built here, before any await. Arguments are strings, ints or uints.
     private MessageBuffer Message(string destination, string path, string @interface, string member, string? signature, params object[] arguments)
     {
         using var writer = _connection.GetMessageWriter();
@@ -271,6 +477,9 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
                     break;
                 case int number:
                     writer.WriteInt32(number);
+                    break;
+                case uint number:
+                    writer.WriteUInt32(number);
                     break;
                 default:
                     throw new ArgumentException($"Unsupported D-Bus argument type {argument.GetType()}.", nameof(arguments));
