@@ -113,7 +113,7 @@ public sealed class ModUpdater(
             }
             else if (lookup is { Status: WorkshopItemStatus.Banned })
             {
-                Fail(run, TitleOf(mod), $"It {lookup.BannedDescription}.");
+                Fail(run, WorkshopKey(mod), TitleOf(mod), false, $"It {lookup.BannedDescription}.");
             }
             else
             {
