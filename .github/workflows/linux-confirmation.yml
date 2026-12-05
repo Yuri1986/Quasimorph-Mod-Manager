@@ -34,8 +34,6 @@ jobs:
     env:
       WINEDEBUG: -all
       WINEPREFIX: ${{ github.workspace }}/../wineprefix
-      # wine64 from Ubuntu has no /usr/bin/wine without the 32-bit part; the game is 64-bit.
-      QMM_LINUX_WINE: /usr/lib/wine/wine64
     steps:
       - uses: actions/checkout@v7
 
@@ -51,10 +49,19 @@ jobs:
           sudo apt-get install -y --no-install-recommends xvfb xauth libfontconfig1 libice6 libsm6 at-spi2-core dbus \
             libwebkit2gtk-4.1-0 libglib2.0-bin lib32gcc-s1 wine64 gcc-mingw-w64-x86-64
 
+      # The game is 64-bit, so the 64-bit Wine is enough. Where its launcher lives depends on the package version
+      # (/usr/bin/wine64, /usr/bin/wine, or only /usr/lib/wine/wine64), so look it up.
       - name: Make a Wine prefix (wineboot)
         run: |
-          xvfb-run -a "$QMM_LINUX_WINE" wineboot -i
-          /usr/lib/wine/wineserver -w
+          wine="$(command -v wine64 || command -v wine || ls /usr/lib/wine/wine64 /usr/lib/x86_64-linux-gnu/wine/wine64 2>/dev/null | head -n 1 || true)"
+          wineserver="$(command -v wineserver || ls /usr/lib/wine/wineserver /usr/lib/x86_64-linux-gnu/wine/wineserver 2>/dev/null | head -n 1 || true)"
+          if [ -z "$wine" ] || [ -z "$wineserver" ]; then
+            echo "::error::No Wine launcher found"; dpkg -L wine64 | grep -E 'bin/|wine64$|wineserver' || true; exit 1
+          fi
+          echo "Wine: $wine ($("$wine" --version 2>/dev/null || true)), server: $wineserver"
+          echo "QMM_LINUX_WINE=$wine" >> "$GITHUB_ENV"
+          xvfb-run -a "$wine" wineboot -i
+          "$wineserver" -w
           ls "$WINEPREFIX/drive_c/users/"
           ls "$WINEPREFIX/drive_c/users/$USER/AppData"
           echo "QMM_LINUX_WINE_PREFIX=$(realpath "$WINEPREFIX")" >> "$GITHUB_ENV"
