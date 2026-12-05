@@ -213,8 +213,9 @@ jobs:
           echo "XDG_DATA_HOME=$RUNNER_TEMP/xdg" >> "$GITHUB_ENV"
           echo "QMM_APP_DATA=$RUNNER_TEMP/xdg/qmm" >> "$GITHUB_ENV"
 
-      # Velopack's AppImage runtime mounts itself with FUSE through fusermount (fuse3; libfuse2 isn't used) and
-      # extracts itself to a temp folder when it can't.
+      # Velopack's AppImage runtime (the static type-2 runtime) mounts itself with FUSE through fusermount3 or
+      # fusermount; it never loads libfuse2. Without FUSE it stops with "Cannot mount AppImage" and only runs when told
+      # to extract itself (APPIMAGE_EXTRACT_AND_RUN=1 or --appimage-extract-and-run), as the README says.
       - name: AppImage with FUSE
         run: |
           ls -l /dev/fuse; command -v fusermount3 fusermount || true
@@ -227,7 +228,14 @@ jobs:
           mkdir -p "$hidden"
           for tool in $(command -v fusermount3 fusermount || true); do sudo mv "$tool" "$hidden/"; done
           status=0
-          xvfb-run -a scripts/package-tests/appimage-mode.sh "$APPIMAGE_FILE" extracted || status=$?
+          if "$APPIMAGE_FILE" --version > "$RUNNER_TEMP/no-fuse.txt" 2>&1; then
+            echo "Started without FUSE and without being told to extract (Velopack's runtime changed?):"
+          else
+            echo "Without FUSE, as expected, the AppImage refuses to start by itself:"
+          fi
+          cat "$RUNNER_TEMP/no-fuse.txt"
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a scripts/package-tests/appimage-mode.sh "$APPIMAGE_FILE" extracted || status=$?
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a scripts/package-tests/check-install-kind.sh "$APPIMAGE_FILE" Velopack || status=$?
           for tool in "$hidden"/*; do [ -e "$tool" ] && sudo mv "$tool" /usr/bin/; done
           exit $status
 

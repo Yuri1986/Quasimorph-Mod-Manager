@@ -434,7 +434,7 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 - **Plain archives** hold the executable and `Assets/workshop.js` (the editable Workshop page script).
 - **Build matrix:** `win-x64` (windows-latest) and `linux-x64` (ubuntu-latest), each `dotnet publish -c Release -r <rid> --self-contained -p:PublishSingleFile=true -p:Version=<tag without v>`. Both add `-p:IncludeNativeLibrariesForSelfExtract=true`, so Avalonia's native libraries (Skia, HarfBuzz) are inside the one file and the .NET host extracts them on first start (to `DOTNET_BUNDLE_EXTRACT_BASE_DIR`, by default under the user's temp or home folder); without it the asset would hold an executable that can't start.
 - **App icon:** `src/QMM.App/Assets/QMM.ico` is embedded in `QMM.exe` and used as the window icon on every OS. It is a placeholder until a real icon is designed.
-- **Velopack packages:** `vpk` (pinned, the same version as the `Velopack` NuGet package) packs the same publish folder on each runner: `vpk pack --packId QuasimorphModManager --packTitle QMM --channel <rid> --delta None`. Linux needs `squashfs-tools` and `zstd`. The AppImage runs without `libfuse2` (it extracts itself when FUSE is missing). No delta packages yet: each release holds only its own full package, so an update downloads the whole package; deltas need the previous release's package downloaded before `vpk pack` and can be added later.
+- **Velopack packages:** `vpk` (pinned, the same version as the `Velopack` NuGet package) packs the same publish folder on each runner: `vpk pack --packId QuasimorphModManager --packTitle QMM --channel <rid> --delta None`. Linux needs `squashfs-tools` and `zstd`. The AppImage uses Velopack's static type-2 runtime: it never loads `libfuse2`, but it mounts itself through `fusermount3`/`fusermount` (package `fuse3`). Where FUSE isn't available (containers, some minimal installs) it stops with "Cannot mount AppImage" and runs only with `APPIMAGE_EXTRACT_AND_RUN=1` or `--appimage-extract-and-run` (checked by the package tests, 2026-12-05; the earlier note that it extracts itself was wrong). No delta packages yet: each release holds only its own full package, so an update downloads the whole package; deltas need the previous release's package downloaded before `vpk pack` and can be added later.
 - **Assets** of version `<v>`:
   - Velopack, Windows: `QuasimorphModManager-win-x64-Setup.exe` (per-user installer, no admin) and `QuasimorphModManager-win-x64-Portable.zip`.
   - Velopack, Linux: `QuasimorphModManager-linux-x64.AppImage`.
@@ -448,8 +448,8 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
     the per-user uninstall entry with the version; the installed copy prints its version, passes the smoke test and
     logs install kind "Velopack" (the plain zip "manual", the portable zip "Velopack"); uninstall with the entry's
     `UninstallString` plus `--silent` removes the install folder, shortcut and entry and keeps `%LocalAppData%\QMM`.
-  - Linux: the AppImage starts with FUSE (mounted) and without it (Velopack's runtime then extracts itself; it uses
-    `fusermount`/`fusermount3`, not `libfuse2`), passes the smoke test and logs "Velopack"; the tar.gz logs "manual".
+  - Linux: the AppImage starts with FUSE (mounted) and, without FUSE, with `APPIMAGE_EXTRACT_AND_RUN=1` (extracted);
+    it passes the smoke test and logs "Velopack"; the tar.gz logs "manual".
   - Self-update, dry runs only: a second build (patch + 1, same suffix) is packed into a local feed; the installed copy
     (Windows install, Linux AppImage) is started with `--update-feed <feed>`, "Update now" is clicked (Appium on
     Windows, the AT-SPI driver on Linux), and QMM must restart as the new version, log and show "Updated to", and keep
