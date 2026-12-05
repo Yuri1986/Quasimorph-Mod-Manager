@@ -38,7 +38,7 @@ public class ShouldOfferToQueueThem
         qmm.PressKeys(Keys.Enter);
         var addToQueue = await qmm.FindAsync("WorkshopBrowser.AddToQueue");
         await qmm.WaitUntilAsync(() => addToQueue.Enabled, "the mod's page to load and enable Add to queue", PageTimeout);
-        addToQueue.Click();
+        qmm.Click(addToQueue);
 
         await qmm.WaitUntilAsync(
             () => qmm.OpenDialogMessage()?.Contains("Queue them too?", StringComparison.Ordinal) == true,

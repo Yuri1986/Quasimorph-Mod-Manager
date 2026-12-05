@@ -103,10 +103,28 @@ public sealed partial class QmmSession : IDisposable
     }
 
     /// <summary>
-    /// Waits for the element and clicks it.
+    /// Waits for the element and clicks it: through UI Automation's Invoke pattern where the element has one
+    /// (buttons, menu items), otherwise with the mouse (list rows). On the CI runner mouse clicks on the redesigned
+    /// window's buttons, its wizard and its flyout buttons had no effect, while Invoke doesn't depend on the pointer.
     /// </summary>
     public async Task ClickAsync(string automationId, TimeSpan? timeout = null) =>
-        (await FindAsync(automationId, timeout)).Click();
+        Click(await FindAsync(automationId, timeout));
+
+    /// <summary>
+    /// Clicks an element found before, the same way as <see cref="ClickAsync" />.
+    /// </summary>
+    public void Click(AppiumElement element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        try
+        {
+            _driver.ExecuteScript("windows: invoke", element);
+        }
+        catch (WebDriverException)
+        {
+            element.Click();
+        }
+    }
 
     /// <summary>
     /// Clicks the element <paramref name="fromLeft" /> pixels from its left edge, on its vertical centre, for example

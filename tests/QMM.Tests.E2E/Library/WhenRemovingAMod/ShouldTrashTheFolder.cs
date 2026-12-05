@@ -38,7 +38,7 @@ public class ShouldTrashTheFolder
         qmm.PressKeys(Keys.Delete);
         var confirm = await qmm.FindAsync("Dialog.Button1");
         await Assert.That(confirm.Text).IsEqualTo("Remove");
-        confirm.Click();
+        qmm.Click(confirm);
 
         await qmm.WaitUntilAsync(() => !Directory.Exists(folder), "the mod folder to be removed");
         await qmm.WaitUntilAsync(

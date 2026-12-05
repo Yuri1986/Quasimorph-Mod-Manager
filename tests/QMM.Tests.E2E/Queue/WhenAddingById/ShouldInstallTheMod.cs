@@ -62,7 +62,7 @@ public class ShouldInstallTheMod
         // Download stays disabled until the queue has resolved the new entry.
         var download = await qmm.FindAsync("Queue.Download");
         await qmm.WaitUntilAsync(() => download.Enabled, "Download to be enabled", SteamTimeout);
-        download.Click();
+        qmm.Click(download);
         string? installed = null;
         await qmm.WaitUntilAsync(
             () => (installed = InstalledFolder(game)) is not null && qmm.TryFind($"Queue.Entry.{KnownWorkshopMod.Id}") is null,

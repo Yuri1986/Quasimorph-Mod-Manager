@@ -36,7 +36,7 @@ public class ShouldSaveTheTypedFolders
         await qmm.ClickAsync("Wizard.Next");
         var finish = await qmm.FindAsync("Wizard.Finish");
         await qmm.WaitUntilAsync(() => finish.Enabled, "Finish to be enabled by the typed folders");
-        finish.Click();
+        qmm.Click(finish);
 
         await qmm.WaitUntilAsync(() => qmm.TryFind("FirstRunWizard") is null, "the wizard to close");
         var saved = game.ReadSettings();
