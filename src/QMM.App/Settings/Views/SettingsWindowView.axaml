@@ -1,10 +1,14 @@
+<!-- The Settings window: section navigation on the left (a dot marks a section with an invalid value), the section's
+     settings on the right, and Run first-run wizard, the change count, Cancel and Save (n) at the bottom. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Settings.ViewModels"
              xmlns:views="using:QMM.App.Settings.Views"
              xmlns:steamcmd="using:QMM.App.SteamCmd.Views"
+             xmlns:theme="using:QMM.App.Theme.Views"
              x:Class="QMM.App.Settings.Views.SettingsWindowView"
              x:DataType="vm:SettingsWindowViewModel"
+             Width="980" Height="660"
              AutomationProperties.AutomationId="SettingsWindow">
     <UserControl.DataTemplates>
         <!-- Folder before text: a folder editor is also a text editor. -->
@@ -21,45 +25,133 @@
             <views:ToggleSettingView />
         </DataTemplate>
     </UserControl.DataTemplates>
-    <DockPanel Width="600" Margin="16">
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
-                    Margin="0,12,0,0">
-            <Button Content="Save" MinWidth="80" IsDefault="True" HorizontalContentAlignment="Center"
-                    Command="{Binding SaveCommand}" AutomationProperties.AutomationId="Settings.Save" />
-            <Button Content="Cancel" MinWidth="80" IsCancel="True" HorizontalContentAlignment="Center"
-                    Command="{Binding CancelCommand}" AutomationProperties.AutomationId="Settings.Cancel" />
-        </StackPanel>
-        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-            <Button Content="Run first-run wizard" Margin="0,0,8,4" Command="{Binding RunFirstRunWizardCommand}"
-                    AutomationProperties.AutomationId="Settings.RunFirstRunWizard" />
-            <Button Content="Open mods folder" Margin="0,0,8,4" Command="{Binding OpenModsFolderCommand}"
-                    AutomationProperties.AutomationId="Settings.OpenModsFolder" />
-            <Button Content="Open game data folder" Margin="0,0,8,4" Command="{Binding OpenGameDataFolderCommand}"
-                    AutomationProperties.AutomationId="Settings.OpenGameDataFolder" />
-            <Button Content="Launch game" Margin="0,0,8,4" Command="{Binding LaunchGameCommand}"
-                    AutomationProperties.AutomationId="Settings.LaunchGame" />
-        </WrapPanel>
-        <TextBlock DockPanel.Dock="Bottom" Margin="0,12,0,0" Opacity="0.8" TextWrapping="Wrap"
-                   Text="The Open and Launch buttons use the saved settings. Run first-run wizard saves your changes first." />
-        <ScrollViewer MaxHeight="480" AutomationProperties.AutomationId="Settings.Scroll">
-            <StackPanel Margin="0,0,16,0">
-                <ItemsControl ItemsSource="{Binding Editors}" AutomationProperties.AutomationId="Settings.Editors" />
-                <TextBlock Text="SteamCMD" FontWeight="SemiBold" Margin="0,0,0,4" />
-                <steamcmd:SteamCmdDownloadView DataContext="{Binding SteamCmdDownload}" />
-                <StackPanel Spacing="4" Margin="0,0,0,10" AutomationProperties.AutomationId="Setting.GitHubToken">
-                    <TextBlock Text="GitHub token" FontWeight="SemiBold" />
-                    <TextBlock Margin="24,0,0,0" Text="{Binding GitHubToken.Status}"
-                               AutomationProperties.AutomationId="Setting.GitHubToken.Status" />
-                    <TextBlock Margin="24,0,0,0" Opacity="0.8" TextWrapping="Wrap"
-                               Text="Optional: a fine-grained token with no permissions raises GitHub's rate limit. It is stored protected, never in settings.json, and applies at once." />
-                    <StackPanel Margin="24,0,0,0" Orientation="Horizontal" Spacing="6">
-                        <TextBox Width="280" PasswordChar="•" Text="{Binding GitHubToken.NewToken}"
-                                 PlaceholderText="Paste a new token"
-                                 AutomationProperties.AutomationId="Setting.GitHubToken.NewToken" />
-                        <Button Content="Set token" Command="{Binding GitHubToken.SetCommand}"
-                                AutomationProperties.AutomationId="Setting.GitHubToken.Set" />
-                        <Button Content="Clear token" Command="{Binding GitHubToken.ClearCommand}"
-                                AutomationProperties.AutomationId="Setting.GitHubToken.Clear" />
+    <UserControl.Styles>
+        <StyleInclude Source="avares://QMM/Settings/Views/SettingEditorStyles.axaml" />
+        <Style Selector="Button.nav">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.nav.selected">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.footer">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.save:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel Background="{DynamicResource Qmm.BgBrush}">
+        <Border DockPanel.Dock="Bottom" Height="56" Padding="16,0" Background="{DynamicResource Qmm.PanelBrush}"
+                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,1,0,0">
+            <DockPanel VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="raised footer" Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}"
+                            AutomationProperties.AutomationId="Settings.Cancel" />
+                    <Button Classes="footer save" Classes.accent="{Binding HasChanges}" IsDefault="True"
+                            Content="{Binding SaveText}" FontWeight="Bold" Command="{Binding SaveCommand}"
+                            AutomationProperties.AutomationId="Settings.Save" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Classes="ghost footer" Command="{Binding RunFirstRunWizardCommand}"
+                            ToolTip.Tip="Saves your changes first"
+                            AutomationProperties.AutomationId="Settings.RunFirstRunWizard">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Compass}" Width="14" Height="14"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Run first-run wizard" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="{Binding FootNote}" FontSize="12" Classes="muted" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="Settings.FootNote" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Left" Width="210" Padding="10,12" Background="{DynamicResource Qmm.PanelBrush}"
+                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="0,0,1,0">
+            <ItemsControl ItemsSource="{Binding Sections}" AutomationProperties.AutomationId="Settings.Sections">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="2" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SettingsSectionViewModel">
+                        <Button Classes="nav" Classes.selected="{Binding IsSelected}" Command="{Binding PickCommand}"
+                                AutomationProperties.AutomationId="{Binding AutomationId}">
+                            <DockPanel>
+                                <Ellipse DockPanel.Dock="Right" Width="8" Height="8" Fill="{DynamicResource Qmm.ErrBrush}"
+                                         IsVisible="{Binding HasIssue}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+        <ScrollViewer AutomationProperties.AutomationId="Settings.Scroll">
+            <StackPanel Margin="28,20" Spacing="18">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding SelectedSection.Title, FallbackValue={x:Null}}" FontSize="18"
+                               FontWeight="SemiBold" AutomationProperties.AutomationId="Settings.SectionTitle" />
+                    <TextBlock Text="{Binding SelectedSection.Description, FallbackValue={x:Null}}" Classes="muted"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding SelectedSection.Editors, FallbackValue={x:Null}}"
+                              AutomationProperties.AutomationId="Settings.Editors">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="18" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <Panel IsVisible="{Binding ShowsDownloadExtras}">
+                    <steamcmd:SteamCmdDownloadView DataContext="{Binding SteamCmdDownload}" />
+                </Panel>
+                <ItemsControl ItemsSource="{Binding SelectedSection.TrailingEditors, FallbackValue={x:Null}}"
+                              IsVisible="{Binding ShowsDownloadExtras}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="18" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <StackPanel Spacing="18" IsVisible="{Binding ShowsDownloadExtras}">
+                    <StackPanel Spacing="6" AutomationProperties.AutomationId="Setting.GitHubToken">
+                        <TextBlock Text="GitHub token" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <Border Grid.Column="0" Height="24" Padding="10,0" CornerRadius="12" Margin="0,0,6,0"
+                                    Background="{DynamicResource Qmm.RaisedBrush}" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding GitHubToken.Status}" FontSize="12" FontWeight="SemiBold"
+                                           VerticalAlignment="Center"
+                                           AutomationProperties.AutomationId="Setting.GitHubToken.Status" />
+                            </Border>
+                            <TextBox Grid.Column="1" Height="34" CornerRadius="6" VerticalContentAlignment="Center"
+                                     PasswordChar="•" Text="{Binding GitHubToken.NewToken}"
+                                     PlaceholderText="Paste a token to set it"
+                                     AutomationProperties.AutomationId="Setting.GitHubToken.NewToken" />
+                            <Button Grid.Column="2" Classes="raised" Height="34" Padding="12,0" Margin="6,0,0,0"
+                                    CornerRadius="6" VerticalContentAlignment="Center" Content="Set token"
+                                    Command="{Binding GitHubToken.SetCommand}"
+                                    AutomationProperties.AutomationId="Setting.GitHubToken.Set" />
+                            <Button Grid.Column="3" Classes="ghost" Height="34" Padding="12,0" Margin="6,0,0,0"
+                                    Foreground="{DynamicResource Qmm.ErrBrush}" Content="Clear"
+                                    Command="{Binding GitHubToken.ClearCommand}"
+                                    AutomationProperties.AutomationId="Setting.GitHubToken.Clear" />
+                        </Grid>
+                        <TextBlock FontSize="12" Classes="muted" TextWrapping="Wrap"
+                                   Text="Optional. Raises GitHub's limit of 60 checks an hour. Kept in your system's protected storage, never in settings.json, and applied at once (Cancel doesn't undo it)." />
                     </StackPanel>
                 </StackPanel>
             </StackPanel>

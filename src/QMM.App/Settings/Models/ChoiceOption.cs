@@ -1,3 +1,5 @@
+using Avalonia.Media;
+
 namespace QMM.App.Settings.Models;
 
 /// <summary>
@@ -5,4 +7,5 @@ namespace QMM.App.Settings.Models;
 /// </summary>
 /// <param name="Value">The value as stored (an enum name).</param>
 /// <param name="Label">The text shown.</param>
-public sealed record ChoiceOption(string Value, string Label);
+/// <param name="Swatch">The colour shown for it, for <see cref="ChoicePresentation.Swatches" />.</param>
+public sealed record ChoiceOption(string Value, string Label, Color? Swatch = null);

@@ -4,16 +4,20 @@
              x:Class="QMM.App.Settings.Views.TextSettingView"
              x:DataType="vm:TextSettingViewModel"
              AutomationProperties.AutomationId="{Binding AutomationId}">
-    <StackPanel Spacing="4" Margin="0,0,0,10">
-        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
-        <Grid ColumnDefinitions="24,*">
-            <TextBlock Grid.Column="0" Text="{Binding StatusSymbol}" VerticalAlignment="Center"
+    <UserControl.Styles>
+        <StyleInclude Source="avares://QMM/Settings/Views/SettingEditorStyles.axaml" />
+    </UserControl.Styles>
+    <StackPanel Spacing="6">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="settingName" Text="{Binding DisplayName}" />
+            <TextBlock Classes="status" Classes.ok="{Binding IsOk}" Classes.warning="{Binding IsWarning}"
+                       Classes.invalid="{Binding IsInvalid}" Text="{Binding StatusSymbol}"
                        AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Status'}" />
-            <TextBox Grid.Column="1" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
-                     AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Text'}" />
-        </Grid>
-        <TextBlock Margin="24,0,0,0" Text="{Binding Reason}" IsVisible="{Binding HasReason}" TextWrapping="Wrap"
-                   Opacity="0.8"
+        </StackPanel>
+        <TextBox Classes="setting" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
+                 AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Text'}" />
+        <TextBlock Classes="reason" Classes.invalid="{Binding IsInvalid}" Text="{Binding Reason}"
+                   IsVisible="{Binding HasReason}"
                    AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Reason'}" />
     </StackPanel>
 </UserControl>

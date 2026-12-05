@@ -1,0 +1,55 @@
+<!-- Shared look of the setting editors: the name with its status mark, 34 px fields, and the reason line. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="TextBlock.settingName">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.status">
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.status.ok">
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.OkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.status.warning">
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.WarnBrush}" />
+    </Style>
+    <Style Selector="TextBlock.status.invalid">
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.ErrBrush}" />
+    </Style>
+    <Style Selector="TextBlock.reason">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.reason.invalid">
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.ErrBrush}" />
+    </Style>
+    <Style Selector="TextBox.setting">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+    </Style>
+    <Style Selector="Button.field">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Margin" Value="6,0,0,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Disabled raised and ghost buttons keep their outline instead of the default grey fill. -->
+    <Style Selector="Button.raised:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+
+    <Style Selector="Button.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+</Styles>

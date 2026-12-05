@@ -4,6 +4,8 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Settings.Abstractions;
 using QMM.App.Settings.Models;
 using QMM.App.Settings.ViewModels;
+using QMM.App.Shell.Abstractions;
+using QMM.App.Theme.Abstractions;
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Settings.Abstractions;
@@ -20,7 +22,9 @@ public sealed class SettingEditorFactory(
     IFilePickerService picker,
     IGameLocator gameLocator,
     IGameDataLocator gameDataLocator,
-    ISettingsValidationService validation) : ISettingEditorFactory
+    ISettingsValidationService validation,
+    IAccentPalette accents,
+    IFolderOpener folders) : ISettingEditorFactory
 {
     /// <inheritdoc />
     public IReadOnlyList<SettingEditorViewModel> CreateAll() =>
@@ -69,17 +73,20 @@ public sealed class SettingEditorFactory(
             (s, text) => s.WorkshopStartPage = NullIfEmpty(text),
             (f, text) => f with { WorkshopStartPage = NullIfEmpty(text) }),
         Choice(
+            SettingKey.Accent,
+            [.. Enum.GetValues<AccentSetting>().Select(accent =>
+                new ChoiceOption(accent.ToString(), accent.ToString(), accents.Get(accent).Dark.Fill))],
+            s => s.Accent.ToString(),
+            (s, value) => s.Accent = Enum.Parse<AccentSetting>(value),
+            (f, value) => f with { Accent = Enum.Parse<AccentSetting>(value) },
+            ChoicePresentation.Swatches),
+        Choice(
             SettingKey.Theme,
             [.. Enum.GetNames<ThemeSetting>().Select(name => new ChoiceOption(name, name))],
             s => s.Theme.ToString(),
             (s, value) => s.Theme = Enum.Parse<ThemeSetting>(value),
-            (f, value) => f with { Theme = Enum.Parse<ThemeSetting>(value) }),
-        Choice(
-            SettingKey.Accent,
-            [.. Enum.GetNames<AccentSetting>().Select(name => new ChoiceOption(name, name))],
-            s => s.Accent.ToString(),
-            (s, value) => s.Accent = Enum.Parse<AccentSetting>(value),
-            (f, value) => f with { Accent = Enum.Parse<AccentSetting>(value) }),
+            (f, value) => f with { Theme = Enum.Parse<ThemeSetting>(value) },
+            ChoicePresentation.Segmented),
         Folder(
             SettingKey.LogFolder,
             s => s.LogFolder,
@@ -160,6 +167,7 @@ public sealed class SettingEditorFactory(
                 },
                 (f, text) => write(f, NullIfEmpty(text))),
             picker,
+            folders,
             detector);
 
     private TextSettingViewModel Text(
@@ -214,7 +222,8 @@ public sealed class SettingEditorFactory(
         IReadOnlyList<ChoiceOption> options,
         Func<QmmSettings, string> read,
         Action<QmmSettings, string> apply,
-        Func<SettingsFile, string, SettingsFile> write) =>
+        Func<SettingsFile, string, SettingsFile> write,
+        ChoicePresentation presentation = ChoicePresentation.List) =>
         new(
             key,
             validation.GetDisplayName(key),
@@ -226,7 +235,8 @@ public sealed class SettingEditorFactory(
                     apply(s, value);
                     return null;
                 },
-                write));
+                write),
+            presentation);
 
     private ToggleSettingViewModel Toggle(
         SettingKey key,

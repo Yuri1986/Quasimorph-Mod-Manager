@@ -40,10 +40,25 @@ public abstract partial class SettingEditorViewModel(SettingKey key, string disp
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(StatusSymbol));
+                OnStatusChanged();
             }
         }
     } = true;
+
+    /// <summary>
+    /// Whether the value is valid but needs attention (shown with a warning icon instead of a check).
+    /// </summary>
+    public virtual bool IsWarning => false;
+
+    /// <summary>
+    /// Whether the check icon is shown.
+    /// </summary>
+    public bool IsOk => IsValid && !IsWarning;
+
+    /// <summary>
+    /// Whether the error icon is shown.
+    /// </summary>
+    public bool IsInvalid => !IsValid;
 
     /// <summary>
     /// Whether the text can't be parsed (for example letters in a number), which blocks saving.
@@ -126,5 +141,11 @@ public abstract partial class SettingEditorViewModel(SettingKey key, string disp
     /// <summary>
     /// Raises <see cref="ObservableObject.PropertyChanged" /> for <see cref="StatusSymbol" />.
     /// </summary>
-    protected void OnStatusChanged() => OnPropertyChanged(nameof(StatusSymbol));
+    protected void OnStatusChanged()
+    {
+        OnPropertyChanged(nameof(StatusSymbol));
+        OnPropertyChanged(nameof(IsWarning));
+        OnPropertyChanged(nameof(IsOk));
+        OnPropertyChanged(nameof(IsInvalid));
+    }
 }

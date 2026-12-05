@@ -4,10 +4,14 @@
              x:Class="QMM.App.Settings.Views.ToggleSettingView"
              x:DataType="vm:ToggleSettingViewModel"
              AutomationProperties.AutomationId="{Binding AutomationId}">
-    <StackPanel Spacing="4" Margin="24,0,0,10">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://QMM/Settings/Views/SettingEditorStyles.axaml" />
+    </UserControl.Styles>
+    <StackPanel Spacing="4">
         <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsChecked}"
                   AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Check'}" />
-        <TextBlock Text="{Binding Reason}" IsVisible="{Binding HasReason}" TextWrapping="Wrap" Opacity="0.8"
+        <TextBlock Classes="reason" Classes.invalid="{Binding IsInvalid}" Text="{Binding Reason}"
+                   IsVisible="{Binding HasReason}"
                    AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Reason'}" />
     </StackPanel>
 </UserControl>

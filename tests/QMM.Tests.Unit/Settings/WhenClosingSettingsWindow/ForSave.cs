@@ -70,15 +70,27 @@ public sealed class ForSave : IDisposable
     }
 
     [Test]
-    public async Task TheGameButtonsRunTheGameActions()
+    public async Task TheSaveButtonCountsTheChanges()
+    {
+        var window = _fixture.CreateSettingsWindow();
+        await Assert.That(window.SaveText).IsEqualTo("Save");
+        await Assert.That(window.FootNote).IsEqualTo("Only values you change are written to settings.json.");
+
+        ((TextSettingViewModel)window.Editors.Single(editor => editor.Key == SettingKey.LogRetentionDays)).Text = "30";
+
+        await Assert.That(window.ChangeCount).IsEqualTo(1);
+        await Assert.That(window.SaveText).IsEqualTo("Save (1)");
+        await Assert.That(window.FootNote).IsEqualTo("1 change not saved yet");
+    }
+
+    [Test]
+    public async Task AValueThatCantBeReadBlocksSave()
     {
         var window = _fixture.CreateSettingsWindow();
 
-        window.LaunchGameCommand.Execute(null);
-        window.OpenModsFolderCommand.Execute(null);
-        window.OpenGameDataFolderCommand.Execute(null);
+        ((TextSettingViewModel)window.Editors.Single(editor => editor.Key == SettingKey.LogRetentionDays)).Text = "many";
 
-        await Assert.That(_fixture.Game.Calls)
-            .IsEquivalentTo(["LaunchGameAsync", "OpenModsFolderAsync", "OpenGameDataFolderAsync"]);
+        await Assert.That(window.SaveText).IsEqualTo("Fix the marked value");
+        await Assert.That(window.SaveCommand.CanExecute(null)).IsFalse();
     }
 }
