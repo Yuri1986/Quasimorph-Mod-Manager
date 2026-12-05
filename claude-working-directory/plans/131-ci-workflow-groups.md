@@ -152,9 +152,19 @@ The E2E thread is porting all flows to 20 shared scenarios (S01–S20) over one 
 | Distro launch smoke (Ubuntu, Debian, Fedora, Arch) | `packages.yml` job `distros` | Linux |
 | Real-feed self-update from the previous release | `post-release.yml` | Windows + Linux |
 
-The category filters (`E2E`, `LinuxConfirmation`, `Package`, `Steam`, `WebView2`) and the `--minimum-expected-tests`
-counts are taken from the E2E thread's final PRs when this is implemented, not guessed now. Steam-dependent scenarios
-keep `[Category("Steam")]`, so a Steam outage shows as those failing.
+Filters agreed with the E2E thread (2026-12-05). `LinuxConfirmation` goes away: shared scenarios carry `E2E` (plus
+`Steam` or `GitHub` when they need the real service), Windows-only flows add `Windows` (the WebView2 flows, also
+`WebView2`), Linux-only flows add `Linux`, package flows keep `Package`.
+
+- `e2e.yml` job `windows`: `/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Linux)]`, env
+  `QMM_E2E_MACHINE_SETUP=1` (lets S01 write GOG's HKLM key and LocalLow; refused without it on a dev machine), plus the
+  Appium and WebView2 setup of today's nightly `e2e` job.
+- `e2e.yml` job `linux`: `/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Windows)]`, today's
+  `linux-confirmation.yml` setup plus `xdg-desktop-portal-gtk` (GTK file chooser for the import scenarios).
+- `--minimum-expected-tests` grows with each E2E PR (about 13/11 after its PR 1, about 25 per OS after PR 3); the
+  values come from main when this is implemented.
+- The no-network scenario (per-process `HTTPS_PROXY`) and `--github-api` (fake server inside the test process) need
+  nothing from the workflows.
 
 ## Docs updated in the same PR
 
