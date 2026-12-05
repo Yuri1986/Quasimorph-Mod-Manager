@@ -40,13 +40,13 @@ public class ShouldQueueTheItem
         // A slow start page can still redirect after the address shows, replacing the typed address; type it again
         // every 15 s until the mod's page is the one showing.
         var address = string.Empty;
-        var typedAt = TimeSpan.MinValue;
+        TimeSpan? typedAt = null;
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         await qmm.WaitUntilAsync(
             async () =>
             {
                 address = await qmm.ReadTextAsync("WorkshopBrowser.Address");
-                if (!address.Contains(KnownWorkshopMod.Id, StringComparison.Ordinal) && stopwatch.Elapsed - typedAt > TimeSpan.FromSeconds(15))
+                if (!address.Contains(KnownWorkshopMod.Id, StringComparison.Ordinal) && (typedAt is null || stopwatch.Elapsed - typedAt > TimeSpan.FromSeconds(15)))
                 {
                     await qmm.TypeAsync("WorkshopBrowser.Address", KnownWorkshopMod.Page);
                     await qmm.PressEnterAsync("WorkshopBrowser.Address");
