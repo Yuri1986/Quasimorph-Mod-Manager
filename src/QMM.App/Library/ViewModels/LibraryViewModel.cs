@@ -64,8 +64,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     private readonly ILogger<LibraryViewModel> _logger;
     private readonly DateTimeOffset _sessionStart;
     private readonly HashSet<string> _seenFolders = new(StringComparer.Ordinal);
-
-    private IReadOnlyList<InstalledMod> _mods = [];
     private IReadOnlyList<ModProblem> _scanProblems = [];
     private PlayerLogReport? _loadFailures;
     private bool _syncingSelection;
@@ -378,6 +376,42 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     }
 
     /// <summary>
+    /// Raised after Save wrote the staged load order to <c>modprefs.json</c>.
+    /// </summary>
+    public event EventHandler? LoadOrderSaved;
+
+    /// <summary>
+    /// The mods of the last scan, in scan order.
+    /// </summary>
+    public IReadOnlyList<InstalledMod> InstalledMods { get; private set; } = [];
+
+    /// <summary>
+    /// Whether the load order is known (modprefs.json was read at the last scan).
+    /// </summary>
+    public bool IsLoadOrderKnown => _stagedOrder.Staged is not null;
+
+    /// <summary>
+    /// The UniqueModNames of the Active list, in load order (staged).
+    /// </summary>
+    public IReadOnlyList<string> ActiveNames => _stagedOrder.ActiveNames;
+
+    /// <summary>
+    /// Stages exactly <paramref name="activeOrder" /> as the Active list (loading a named mod list); installed mods it
+    /// doesn't name become inactive. Returns whether it was staged (the load order must be known; see the guard).
+    /// </summary>
+    public async Task<bool> StageActiveOrderAsync(IReadOnlyList<string> activeOrder)
+    {
+        ArgumentNullException.ThrowIfNull(activeOrder);
+        if (!await EnsureLoadOrderKnownAsync())
+        {
+            return false;
+        }
+
+        _stagedOrder.Edit(order => _staging.ApplyActive(order, _stagedOrder.Installed, activeOrder));
+        return true;
+    }
+
+    /// <summary>
     /// Drag and drop in the Active list: moves <paramref name="row" /> to the place of <paramref name="target" />
     /// (staged).
     /// </summary>
@@ -424,6 +458,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
                 }
 
                 _stagedOrder.MarkSaved(written);
+                LoadOrderSaved?.Invoke(this, EventArgs.Empty);
                 return true;
             }
         }
@@ -648,7 +683,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             return;
         }
 
-        var result = _sorter.Sort(current.Order, _mods);
+        var result = _sorter.Sort(current.Order, InstalledMods);
         if (result.HasCycles)
         {
             await _dialogs.ShowErrorAsync(
@@ -899,7 +934,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         var inactiveFolders = Inactive.SelectedRows.Select(row => row.Folder).ToHashSet(StringComparer.Ordinal);
         var activeFolders = Active.SelectedRows.Select(row => row.Folder).ToHashSet(StringComparer.Ordinal);
         ClearMods();
-        _mods = snapshot.Mods;
+        InstalledMods = snapshot.Mods;
         _scanProblems = snapshot.Problems;
         foreach (var mod in snapshot.Mods)
         {
@@ -950,7 +985,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     // The scan's problems, re-checked against the staged load order (a missing dependency depends on who is active).
     private void ShowProblems()
     {
-        var problems = _stagedOrder.Staged is { } staged ? _problemDetector.Detect(_mods, staged) : _scanProblems;
+        var problems = _stagedOrder.Staged is { } staged ? _problemDetector.Detect(InstalledMods, staged) : _scanProblems;
         foreach (var row in Mods)
         {
             var mine = problems.Where(problem => problem.Folders.Contains(row.Folder, StringComparer.Ordinal)).ToList();

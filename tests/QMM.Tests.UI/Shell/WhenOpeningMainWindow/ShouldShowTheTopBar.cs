@@ -11,13 +11,13 @@ using QMM.Tests.Common.Shell.Services;
 namespace QMM.Tests.UI.Shell.WhenOpeningMainWindow;
 
 /// <summary>
-/// Spec "Top bar": Add mod ▾, Workshop, Updates, Settings and More ▾, with a working command behind every item.
+/// Spec "Top bar": Mod list ▾, Add mod ▾, Workshop, Updates, Settings and More ▾, with a working command behind every item.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
 public class ShouldShowTheTopBar(HeadlessSession session)
 {
     private static readonly string[] ExpectedButtons =
-        ["TopBar.AddMod", "TopBar.Workshop", "TopBar.Updates", "TopBar.Settings", "TopBar.More"];
+        ["TopBar.ModList", "TopBar.AddMod", "TopBar.Workshop", "TopBar.Updates", "TopBar.Settings", "TopBar.More"];
 
     private static readonly string[] ExpectedAddModItems =
         ["TopBar.AddMod.Workshop", "TopBar.AddMod.ById", "TopBar.AddMod.FromArchive", "TopBar.AddMod.FromFolder"];

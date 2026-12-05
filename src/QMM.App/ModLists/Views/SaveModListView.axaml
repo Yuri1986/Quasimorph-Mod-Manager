@@ -1,0 +1,27 @@
+<!-- "Save current mods as a new list": a name box, its live error, Save list and Cancel. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.ModLists.ViewModels"
+             x:Class="QMM.App.ModLists.Views.SaveModListView"
+             x:DataType="vm:SaveModListViewModel"
+             Width="420">
+    <StackPanel Margin="22" Spacing="14">
+        <TextBlock Text="Save current mods as a new list" FontSize="16" FontWeight="SemiBold" />
+        <StackPanel Spacing="6">
+            <TextBlock Classes="muted" Text="List name" />
+            <TextBox Text="{Binding Name}" AutomationProperties.Name="List name"
+                     AutomationProperties.AutomationId="SaveModList.Name" />
+            <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
+                       Foreground="{DynamicResource Qmm.ErrBrush}" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="SaveModList.Error" />
+        </StackPanel>
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="The list holds the Active list in load order. Save writes it to the game and to this list from now on." />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Classes="raised" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True"
+                    AutomationProperties.AutomationId="SaveModList.Cancel" />
+            <Button Classes="accent" Content="Save list" Command="{Binding SaveCommand}" IsDefault="True"
+                    AutomationProperties.AutomationId="SaveModList.Save" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

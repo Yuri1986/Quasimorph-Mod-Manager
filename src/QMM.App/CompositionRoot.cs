@@ -51,6 +51,7 @@ public static class CompositionRoot
         services.AddQmmWorkshopApi();
         services.AddQmmLibrary();
         services.AddQmmLoadOrder();
+        services.AddQmmModLists();
         services.AddQmmInstallation();
         services.AddQmmImport();
         services.AddQmmQueue();
@@ -78,6 +79,7 @@ public static class CompositionRoot
         services.AddQmmAppModUpdates();
         services.AddQmmAppSelfUpdate();
         services.AddQmmAppWorkshopBrowser();
+        services.AddQmmAppModLists();
         services.AddQmmAppTheme();
     }
 }

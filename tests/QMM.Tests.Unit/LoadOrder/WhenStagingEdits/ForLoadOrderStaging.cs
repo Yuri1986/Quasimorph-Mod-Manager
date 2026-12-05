@@ -69,6 +69,16 @@ public class ForLoadOrderStaging
     }
 
     [Test]
+    public async Task ApplyActive_MakesExactlyTheListedInstalledModsActive()
+    {
+        var result = _staging.ApplyActive(Order(["A", "B", "X"], "C"), Installed, ["C", "Gone", "A", "C"]);
+
+        await Assert.That(_staging.ActiveNames(result, Installed)).IsEquivalentTo(["C", "A"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(string.Join(",", result.Disabled)).IsEqualTo("B,D");
+        await Assert.That(string.Join(",", result.Order)).IsEqualTo("C,A,B,X");
+    }
+
+    [Test]
     public async Task Normalize_PutsActiveModsFirst()
     {
         var result = _staging.Normalize(Order(["A", "B", "C"], "A"), Installed);

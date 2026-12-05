@@ -26,5 +26,17 @@ public sealed class ScriptedFilePicker : IFilePickerService
     public Task<string?> PickFileAsync(string title, IReadOnlyList<FilePickerFilter> filters) =>
         Task.FromResult(Next());
 
+    /// <inheritdoc />
+    public Task<string?> SaveFileAsync(string title, string suggestedName, IReadOnlyList<FilePickerFilter> filters)
+    {
+        SuggestedNames.Add(suggestedName);
+        return Task.FromResult(Next());
+    }
+
+    /// <summary>
+    /// The file names each save picker suggested, in order.
+    /// </summary>
+    public List<string> SuggestedNames { get; } = [];
+
     private string? Next() => _answers.Count > 0 ? _answers.Dequeue() : null;
 }

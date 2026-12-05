@@ -1,5 +1,6 @@
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.ViewModels;
+using QMM.App.ModLists.ViewModels;
 using QMM.App.Queue.ViewModels;
 
 namespace QMM.App.Shell.ViewModels;
@@ -18,7 +19,8 @@ public sealed class MainWindowViewModel(
     LogPaneViewModel logPane,
     LibraryViewModel library,
     ModImportViewModel import,
-    DownloadQueueViewModel queue)
+    DownloadQueueViewModel queue,
+    ModListMenuViewModel modLists)
 {
     /// <summary>
     /// The window title.
@@ -74,4 +76,9 @@ public sealed class MainWindowViewModel(
     /// The download queue panel.
     /// </summary>
     public DownloadQueueViewModel Queue { get; } = queue;
+
+    /// <summary>
+    /// The top bar's Mod list ▾.
+    /// </summary>
+    public ModListMenuViewModel ModLists { get; } = modLists;
 }

@@ -8,6 +8,7 @@
         xmlns:views="using:QMM.App.Shell.Views"
         xmlns:libraryViews="using:QMM.App.Library.Views"
         xmlns:queueViews="using:QMM.App.Queue.Views"
+        xmlns:modListViews="using:QMM.App.ModLists.Views"
         xmlns:theme="using:QMM.App.Theme.Views"
         mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="900"
         x:Class="QMM.App.Shell.Views.MainWindow"
@@ -51,6 +52,26 @@
                         <TextBlock Text="QMM" FontWeight="Bold" FontSize="14" />
                         <TextBlock Text="Quasimorph Mod Manager" Classes="muted" FontSize="11" />
                     </StackPanel>
+                    <Button x:Name="ModListButton" Classes="bar raised" Margin="14,0,0,0"
+                            ToolTip.Tip="Load, save as, import or export a mod list"
+                            AutomationProperties.Name="Mod list"
+                            AutomationProperties.AutomationId="TopBar.ModList">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <modListViews:ModListMenuView x:Name="ModListMenu" DataContext="{Binding ModLists}" />
+                            </Flyout>
+                        </Button.Flyout>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <theme:LucideIcon Data="{StaticResource Icon.Layers}"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Classes="muted" Text="Mod list" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ModLists.CurrentName}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       MaxWidth="220" TextTrimming="CharacterEllipsis"
+                                       AutomationProperties.AutomationId="TopBar.ModList.Name" />
+                            <theme:LucideIcon Data="{StaticResource Icon.ChevronDown}" Width="14" Height="14"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button Classes="bar addMod" AutomationProperties.AutomationId="TopBar.AddMod">

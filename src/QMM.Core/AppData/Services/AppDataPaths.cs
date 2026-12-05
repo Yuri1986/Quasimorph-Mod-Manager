@@ -32,6 +32,9 @@ public sealed class AppDataPaths : IAppDataPaths
     public string QueueFile => Path.Combine(Root, "queue.json");
 
     /// <inheritdoc />
+    public string ModListsFile => Path.Combine(Root, "modlists.json");
+
+    /// <inheritdoc />
     public string LogsFolder => Path.Combine(Root, "logs");
 
     /// <inheritdoc />

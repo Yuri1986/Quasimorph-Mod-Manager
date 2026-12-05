@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
+using QMM.App.ModLists.Services;
+using QMM.App.ModLists.ViewModels;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Operations.ViewModels;
 using QMM.App.Queue.ViewModels;
@@ -14,6 +16,7 @@ using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.LoadOrder.Services;
 using QMM.Core.Logging.Services;
+using QMM.Core.ModLists.Services;
 using QMM.Core.ModUpdates.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Services;
@@ -24,6 +27,7 @@ using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Lifetime.Services;
 using QMM.Tests.Common.LoadFailures.Services;
 using QMM.Tests.Common.Logging.Services;
+using QMM.Tests.Common.ModLists.Services;
 using QMM.Tests.Common.ModPrefs.Services;
 using QMM.Tests.Common.ModUpdates.Services;
 using QMM.Tests.Common.Operations.Services;
@@ -194,6 +198,26 @@ public sealed class MainWindowViewModelBuilder
     public RecordingWorkshopBrowserOpener Browser { get; } = new();
 
     /// <summary>
+    /// The mod lists file.
+    /// </summary>
+    public FakeModListStore ModLists { get; } = new();
+
+    /// <summary>
+    /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
+    /// <see cref="Build" />.
+    /// </summary>
+    public ModListMenuViewModel BuildModLists(LibraryViewModel library) => new(
+        new ModListSession(ModLists),
+        new ModListComposer(),
+        new ModListFiles(FileSystem),
+        library,
+        Dialogs,
+        FilePicker,
+        new ModInputClassifier(),
+        AddToQueue,
+        NullLogger<ModListMenuViewModel>.Instance);
+
+    /// <summary>
     /// Builds the queue panel's view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
     /// </summary>
     public DownloadQueueViewModel BuildQueue(LibraryViewModel library, IStatusNotes notes) =>
@@ -275,6 +299,7 @@ public sealed class MainWindowViewModelBuilder
             new LogPaneViewModel(LogFeed, Dispatcher),
             library,
             import,
-            queue);
+            queue,
+            BuildModLists(library));
     }
 }

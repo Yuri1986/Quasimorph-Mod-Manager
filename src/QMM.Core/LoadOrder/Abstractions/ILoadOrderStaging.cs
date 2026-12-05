@@ -44,6 +44,12 @@ public interface ILoadOrderStaging
     ModLoadOrder Reorder(ModLoadOrder loadOrder, IReadOnlyList<string> installed, IReadOnlyList<string> activeOrder);
 
     /// <summary>
+    /// Makes exactly the installed mods of <paramref name="activeOrder" /> active, in that order (loading a named mod
+    /// list); every other installed mod becomes inactive. Names that aren't installed are ignored.
+    /// </summary>
+    ModLoadOrder ApplyActive(ModLoadOrder loadOrder, IReadOnlyList<string> installed, IReadOnlyList<string> activeOrder);
+
+    /// <summary>
     /// The load order as Save writes it: <c>Order</c> starts with the Active list, followed by the other entries
     /// (inactive or not installed mods) in their current order. <c>Disabled</c> stays as it is.
     /// </summary>
