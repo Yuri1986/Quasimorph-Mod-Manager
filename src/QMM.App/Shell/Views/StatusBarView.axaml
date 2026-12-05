@@ -85,6 +85,16 @@
                         </Border>
                     </StackPanel>
                 </Button>
+                <!-- Only while mods download (the queue or updates): hides or shows the download strip. -->
+                <Button Classes="ghost status log" Command="{Binding Queue.ToggleStripCommand}"
+                        Classes.open="{Binding Queue.IsStripVisible}" IsVisible="{Binding Queue.IsDownloading}"
+                        ToolTip.Tip="Show or hide the downloads" AutomationProperties.AutomationId="StatusBar.Downloads">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.Download}" Width="14" Height="14"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        <TextBlock Text="Downloads" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
                 <TextBlock Text="{Binding ModUpdates.Progress}" FontSize="12" VerticalAlignment="Center"
                            IsVisible="{Binding ModUpdates.HasProgress}"
                            AutomationProperties.AutomationId="StatusBar.ModUpdatesProgress" />

@@ -231,7 +231,7 @@ The logo, **Mod list ▾** with the current list's name (see Mod lists), then **
 
 ### Status bar
 
-**Log** (opens the log drawer), the current mod-update step and notes, then **Refresh**, **Restore**, **Save** and **Launch game**. Save reads "Save (n)" in the accent colour while the Active list has n staged changes, and a grey "Saved" otherwise. Launch game with unsaved changes asks **Save and launch** / **Launch without saving** / **Cancel**; a save that fails or is refused launches nothing.
+**Log** (opens the log drawer), **Downloads** (in the same style, shown only while mods download through the queue or as updates; it hides or shows the download strip, and a hidden strip shows again once the downloads end), the current mod-update step and notes, then **Refresh**, **Restore**, **Save** and **Launch game**. Save reads "Save (n)" in the accent colour while the Active list has n staged changes, and a grey "Saved" otherwise. Launch game with unsaved changes asks **Save and launch** / **Launch without saving** / **Cancel**; a save that fails or is refused launches nothing.
 
 ## Adding mods
 

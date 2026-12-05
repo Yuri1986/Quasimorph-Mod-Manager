@@ -23,13 +23,15 @@ public class ShouldShowItInTheStatusBar(HeadlessSession session)
         {
             var notes = new StatusNotes(new ImmediateUiDispatcher());
             var builder = new MainWindowViewModelBuilder();
+            var library = builder.BuildLibrary();
             var viewModel = new StatusBarViewModel(
                 notes,
                 new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new ImmediateUiDispatcher()),
-                builder.BuildLibrary(),
+                library,
                 builder.Game,
                 builder.Dialogs,
-                builder.BuildLogPane());
+                builder.BuildLogPane(),
+                builder.BuildQueue(library, notes));
             var view = new StatusBarView { DataContext = viewModel };
             var window = new Window { Content = view };
             window.Show();

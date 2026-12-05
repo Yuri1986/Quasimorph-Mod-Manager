@@ -74,9 +74,11 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
             if (e.PropertyName == nameof(UpdateStripViewModel.HasTiles))
             {
                 OnPropertyChanged(nameof(IsShown));
+                OnDownloadingChanged();
             }
         };
 
+        ToggleStripCommand = new RelayCommand(() => IsStripHidden = !IsStripHidden);
         AddByIdCommand = new AsyncRelayCommand(AddByIdAsync, () => !IsBusy);
         DownloadCommand = new AsyncRelayCommand(DownloadAsync, () => !IsBusy);
         ClearCommand = new AsyncRelayCommand(ClearAsync, () => !IsBusy && Entries.Count > 0);
@@ -116,7 +118,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddByIdCommand), nameof(DownloadCommand), nameof(ClearCommand), nameof(RemoveCommand))]
-    [NotifyPropertyChangedFor(nameof(IsShown), nameof(IsQueueShown), nameof(Summary))]
+    [NotifyPropertyChangedFor(nameof(IsShown), nameof(IsQueueShown), nameof(IsStripVisible), nameof(Summary))]
     public partial bool IsBusy { get; private set; }
 
     /// <summary>
@@ -133,6 +135,29 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// Whether the main window shows the download strip: only while something is queued, downloading or updating.
     /// </summary>
     public bool IsShown => IsQueueShown || Updates.HasTiles;
+
+    /// <summary>
+    /// Whether the user hid the strip with the status bar's Downloads button. Reset when the downloads end, so the
+    /// strip shows again next time.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStripVisible))]
+    public partial bool IsStripHidden { get; private set; }
+
+    /// <summary>
+    /// Whether the main window shows the strip: <see cref="IsShown" /> and not hidden by the user.
+    /// </summary>
+    public bool IsStripVisible => IsShown && !IsStripHidden;
+
+    /// <summary>
+    /// Whether mods are being downloaded (the queue or updates), so the status bar shows the Downloads button.
+    /// </summary>
+    public bool IsDownloading => IsBusy || Updates.HasTiles;
+
+    /// <summary>
+    /// The status bar's Downloads button: hides or shows the strip.
+    /// </summary>
+    public IRelayCommand ToggleStripCommand { get; }
 
     /// <summary>
     /// Whether the strip shows the queue part: while something is queued or downloading.
@@ -327,6 +352,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsShown));
         OnPropertyChanged(nameof(IsQueueShown));
+        OnPropertyChanged(nameof(IsStripVisible));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(QueuedCountText));
         ClearCommand.NotifyCanExecuteChanged();
@@ -336,5 +362,17 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private sealed class DispatchedProgress(DownloadQueueViewModel owner) : IProgress<string>
     {
         public void Report(string value) => owner._dispatcher.Post(() => owner.Progress = value);
+    }
+
+    partial void OnIsBusyChanged(bool value) => OnDownloadingChanged();
+
+    private void OnDownloadingChanged()
+    {
+        OnPropertyChanged(nameof(IsDownloading));
+        OnPropertyChanged(nameof(IsStripVisible));
+        if (!IsDownloading)
+        {
+            IsStripHidden = false;
+        }
     }
 }
