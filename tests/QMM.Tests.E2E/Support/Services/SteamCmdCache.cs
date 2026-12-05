@@ -44,6 +44,14 @@ public sealed class SteamCmdCache(HttpClient http)
             }
         }
 
+        // Every scenario starts with no Workshop download state: a manifest left by an earlier scenario, whose content
+        // QMM has since cleaned up, makes SteamCMD fail the same item again ("Failure", then "Busy").
+        var workshop = Path.Combine(Folder, "steamapps", "workshop");
+        if (Directory.Exists(workshop))
+        {
+            Directory.Delete(workshop, recursive: true);
+        }
+
         if (destination is null)
         {
             return Folder;
