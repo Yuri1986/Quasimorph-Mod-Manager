@@ -1,10 +1,12 @@
-<!-- The download strip: the queue as tiles in three columns, Clear and Download and install. The main window shows it
-     only while anything is queued or downloading. -->
+<!-- The download strip: mods being updated (tiles that go away as each mod is updated), then the queue as tiles in
+     three columns with Clear and Download and install. The main window shows it only while anything is queued,
+     downloading or updating. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Queue.ViewModels"
              xmlns:theme="using:QMM.App.Theme.Views"
              xmlns:views="using:QMM.App.Queue.Views"
+             xmlns:updates="using:QMM.App.ModUpdates.ViewModels"
              x:Class="QMM.App.Queue.Views.DownloadQueueView"
              x:DataType="vm:DownloadQueueViewModel"
              AutomationProperties.AutomationId="Queue">
@@ -25,55 +27,100 @@
             <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
         </Style>
     </UserControl.Styles>
-    <DockPanel Margin="16,10,8,4">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,8,8">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                <Button Classes="ghost strip" Content="Clear" Command="{Binding ClearCommand}"
-                        ToolTip.Tip="Empty the queue" AutomationProperties.AutomationId="Queue.Clear" />
-                <Button Classes="accent strip" Content="Download and install" Command="{Binding DownloadCommand}"
-                        ToolTip.Tip="Download every queued mod and install it"
-                        AutomationProperties.AutomationId="Queue.Download" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <theme:LucideIcon Data="{StaticResource Icon.Download}" Width="16" Height="16"
+    <StackPanel>
+        <!-- Mod updates: one tile per mod, "Update waiting", "Downloading update", "Installing"; an updated mod's tile goes. -->
+        <DockPanel Margin="16,10,8,4" IsVisible="{Binding Updates.HasTiles}"
+                   AutomationProperties.AutomationId="Queue.Updates">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,8,8">
+                <theme:LucideIcon Data="{StaticResource Icon.Update}" Width="16" Height="16"
                                   Foreground="{DynamicResource Qmm.AccentTextBrush}" />
-                <TextBlock Text="Download queue" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Summary}" Classes="muted" VerticalAlignment="Center"
-                           AutomationProperties.AutomationId="Queue.Summary" />
-                <TextBlock Text="{Binding Progress}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           IsVisible="{Binding IsBusy}" MaxWidth="480"
-                           AutomationProperties.AutomationId="Queue.Progress" />
-                <TextBlock Text="{Binding Notice}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           IsVisible="{Binding HasNotice}" MaxWidth="480" ToolTip.Tip="{Binding Notice}"
-                           AutomationProperties.AutomationId="Queue.Notice" />
+                <TextBlock Text="Updating mods" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Updates.Summary}" Classes="muted" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="Queue.Updates.Summary" />
             </StackPanel>
-        </DockPanel>
-        <Panel>
-            <TextBlock Text="The queue is empty. Add Workshop mods or GitHub repositories with Add mod." TextWrapping="Wrap"
-                       Classes="muted" Margin="0,0,0,8" IsVisible="{Binding IsEmpty}"
-                       AutomationProperties.AutomationId="Queue.Empty" />
-            <!-- Double-click opens the item's page (wired in code-behind). -->
-            <ListBox x:Name="QueueList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
-                     IsVisible="{Binding !IsEmpty}" Background="Transparent" MaxHeight="150"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     AutomationProperties.AutomationId="Queue.List">
-                <ListBox.ItemsPanel>
+            <ItemsControl ItemsSource="{Binding Updates.Tiles}" MaxHeight="150">
+                <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <UniformGrid Columns="3" />
                     </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-                <!-- The entry's AutomationId goes on the list item, which UI Automation exposes (the Grid isn't). -->
-                <ListBox.Styles>
-                    <Style Selector="ListBoxItem" x:DataType="vm:QueueEntryViewModel">
-                        <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
-                    </Style>
-                </ListBox.Styles>
-                <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:QueueEntryViewModel">
-                        <views:QueueEntryTileView />
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="updates:UpdateTileViewModel">
+                        <Border Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource Qmm.RaisedBrush}"
+                                ToolTip.Tip="{Binding Error}" AutomationProperties.AutomationId="{Binding AutomationId}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,6">
+                                <Panel Grid.Column="0" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <theme:LucideIcon Data="{StaticResource Icon.Github}" Width="15" Height="15"
+                                                      Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                      IsVisible="{Binding IsGitHub}" />
+                                    <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15"
+                                                      Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                      IsVisible="{Binding !IsGitHub}" />
+                                </Panel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Error}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource Qmm.ErrBrush}" IsVisible="{Binding IsFailed}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" Classes="muted"
+                                           VerticalAlignment="Center" Margin="8,0,4,0"
+                                           AutomationProperties.AutomationId="Queue.Update.Status" />
+                            </Grid>
+                        </Border>
                     </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </Panel>
-    </DockPanel>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DockPanel>
+        <DockPanel Margin="16,10,8,4" IsVisible="{Binding IsQueueShown}">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,8,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="ghost strip" Content="Clear" Command="{Binding ClearCommand}"
+                            ToolTip.Tip="Empty the queue" AutomationProperties.AutomationId="Queue.Clear" />
+                    <Button Classes="accent strip" Content="Download and install" Command="{Binding DownloadCommand}"
+                            ToolTip.Tip="Download every queued mod and install it"
+                            AutomationProperties.AutomationId="Queue.Download" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <theme:LucideIcon Data="{StaticResource Icon.Download}" Width="16" Height="16"
+                                      Foreground="{DynamicResource Qmm.AccentTextBrush}" />
+                    <TextBlock Text="Download queue" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Summary}" Classes="muted" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="Queue.Summary" />
+                    <TextBlock Text="{Binding Progress}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding IsBusy}" MaxWidth="480"
+                               AutomationProperties.AutomationId="Queue.Progress" />
+                    <TextBlock Text="{Binding Notice}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding HasNotice}" MaxWidth="480" ToolTip.Tip="{Binding Notice}"
+                               AutomationProperties.AutomationId="Queue.Notice" />
+                </StackPanel>
+            </DockPanel>
+            <Panel>
+                <TextBlock Text="The queue is empty. Add Workshop mods or GitHub repositories with Add mod." TextWrapping="Wrap"
+                           Classes="muted" Margin="0,0,0,8" IsVisible="{Binding IsEmpty}"
+                           AutomationProperties.AutomationId="Queue.Empty" />
+                <!-- Double-click opens the item's page (wired in code-behind). -->
+                <ListBox x:Name="QueueList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
+                         IsVisible="{Binding !IsEmpty}" Background="Transparent" MaxHeight="150"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         AutomationProperties.AutomationId="Queue.List">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <!-- The entry's AutomationId goes on the list item, which UI Automation exposes (the Grid isn't). -->
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem" x:DataType="vm:QueueEntryViewModel">
+                            <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:QueueEntryViewModel">
+                            <views:QueueEntryTileView />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Panel>
+        </DockPanel>
+    </StackPanel>
 </UserControl>

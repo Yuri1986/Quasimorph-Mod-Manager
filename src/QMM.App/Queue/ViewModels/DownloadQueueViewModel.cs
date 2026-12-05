@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.ViewModels;
+using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Queue.Models;
 using QMM.App.Shell.Abstractions;
@@ -54,7 +55,8 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         IStatusNotes notes,
         IUiDispatcher dispatcher,
         IShellLauncher shell,
-        IDialogService dialogs)
+        IDialogService dialogs,
+        UpdateStripViewModel updates)
     {
         _queue = queue;
         _addWorkflow = addWorkflow;
@@ -66,6 +68,14 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         _dispatcher = dispatcher;
         _shell = shell;
         _dialogs = dialogs;
+        Updates = updates;
+        updates.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UpdateStripViewModel.HasTiles))
+            {
+                OnPropertyChanged(nameof(IsShown));
+            }
+        };
 
         AddByIdCommand = new AsyncRelayCommand(AddByIdAsync, () => !IsBusy);
         DownloadCommand = new AsyncRelayCommand(DownloadAsync, () => !IsBusy);
@@ -106,7 +116,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddByIdCommand), nameof(DownloadCommand), nameof(ClearCommand), nameof(RemoveCommand))]
-    [NotifyPropertyChangedFor(nameof(IsShown), nameof(Summary))]
+    [NotifyPropertyChangedFor(nameof(IsShown), nameof(IsQueueShown), nameof(Summary))]
     public partial bool IsBusy { get; private set; }
 
     /// <summary>
@@ -120,9 +130,19 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     public bool IsEmpty => Entries.Count == 0;
 
     /// <summary>
-    /// Whether the main window shows the download strip: only while something is queued or downloading.
+    /// Whether the main window shows the download strip: only while something is queued, downloading or updating.
     /// </summary>
-    public bool IsShown => !IsEmpty || IsBusy;
+    public bool IsShown => IsQueueShown || Updates.HasTiles;
+
+    /// <summary>
+    /// Whether the strip shows the queue part: while something is queued or downloading.
+    /// </summary>
+    public bool IsQueueShown => !IsEmpty || IsBusy;
+
+    /// <summary>
+    /// The mods being updated, shown as tiles above the queue.
+    /// </summary>
+    public UpdateStripViewModel Updates { get; }
 
     /// <summary>
     /// The docked queue's count: "n queued", or nothing when empty.
@@ -306,6 +326,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         SelectedEntry = Entries.FirstOrDefault(row => row.Entry.Key == selected);
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsShown));
+        OnPropertyChanged(nameof(IsQueueShown));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(QueuedCountText));
         ClearCommand.NotifyCanExecuteChanged();

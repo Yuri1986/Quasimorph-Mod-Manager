@@ -6,10 +6,12 @@ using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Models;
 using QMM.Core.ModUpdates.Services;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Tests.Common.Library.Services;
+using QMM.Tests.Common.ModUpdates.Services;
 
 namespace QMM.Tests.Unit.ModUpdates.WhenUpdatingMods;
 
@@ -64,5 +66,31 @@ public class ForGitHubMods
         var result = await _updater.UpdateAsync([Mod("ModA", "Repo")]);
 
         await Assert.That(result.Failures.Single().Error).IsEqualTo("GitHub rate limit reached, try again after 14:05.");
+    }
+
+    [Test]
+    public async Task EachRepository_IsReportedOnce_ThroughItsStages()
+    {
+        var items = new RecordingItemProgress();
+
+        await _updater.UpdateAsync([Mod("ModA", "Pack"), Mod("ModB", "Pack")], items: items);
+
+        await Assert.That(items.StagesOf("github:owner/Pack"))
+            .IsEquivalentTo([ModUpdateItemStage.Waiting, ModUpdateItemStage.Downloading, ModUpdateItemStage.Updated]);
+        await Assert.That(items.Reports.Select(report => report.Title).Distinct()).IsEquivalentTo(["ModA, ModB"]);
+        await Assert.That(items.Reports.All(report => report.IsGitHub)).IsTrue();
+    }
+
+    [Test]
+    public async Task AFailedRelease_IsReportedFailed()
+    {
+        _gitHub.InstallAsync(Arg.Any<GitHubModSource>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(GitHubInstallOutcome.Failed("No asset matched."));
+        var items = new RecordingItemProgress();
+
+        await _updater.UpdateAsync([Mod("ModA", "Repo")], items: items);
+
+        await Assert.That(items.Reports[^1].Stage).IsEqualTo(ModUpdateItemStage.Failed);
+        await Assert.That(items.Reports[^1].Error).IsEqualTo("No asset matched.");
     }
 }

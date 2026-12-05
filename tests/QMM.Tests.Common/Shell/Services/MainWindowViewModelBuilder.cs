@@ -172,6 +172,11 @@ public sealed class MainWindowViewModelBuilder
     public RecordingModUpdateWorkflow ModUpdateWorkflow { get; } = new();
 
     /// <summary>
+    /// The update tiles of the download strip.
+    /// </summary>
+    public UpdateStripViewModel UpdateStrip => field ??= new UpdateStripViewModel(Dispatcher);
+
+    /// <summary>
     /// The newest versions the last update check found, which the library's statuses follow. Empty until a test
     /// applies a check result.
     /// </summary>
@@ -226,7 +231,7 @@ public sealed class MainWindowViewModelBuilder
     /// Builds the queue panel's view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
     /// </summary>
     public DownloadQueueViewModel BuildQueue(LibraryViewModel library, IStatusNotes notes) =>
-        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Browser, notes, Dispatcher, Shell, Dialogs);
+        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Browser, notes, Dispatcher, Shell, Dialogs, UpdateStrip);
 
     /// <summary>
     /// Builds the import view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.

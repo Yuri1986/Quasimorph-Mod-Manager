@@ -5,10 +5,12 @@ using NSubstitute;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
+using QMM.Core.ModUpdates.Models;
 using QMM.Core.ModUpdates.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Models;
 using QMM.Tests.Common.Library.Services;
+using QMM.Tests.Common.ModUpdates.Services;
 using QMM.Tests.Unit.Queue;
 
 namespace QMM.Tests.Unit.ModUpdates.WhenUpdatingMods;
@@ -79,6 +81,55 @@ public class ForWorkshopMods : QueueRunnerTestBase
         var state = (await Pipeline.StateStore.LoadAsync())[Folder];
         await Assert.That(state.TimeUpdated).IsEqualTo(Updated);
         await Assert.That(FileSystem.Directory.GetDirectories(Pipeline.ModsFolder).Length).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task EachItem_GoesFromWaitingThroughDownloadingToUpdated()
+    {
+        var mod = await InstallWithOldBaselineAsync();
+        Publish(Id, "Double Backpack Size", "DoubleBackpackSize");
+        var items = new RecordingItemProgress();
+
+        await _updater.UpdateAsync([mod], items: items);
+
+        await Assert.That(items.StagesOf($"workshop:{Id}"))
+            .IsEquivalentTo([ModUpdateItemStage.Waiting, ModUpdateItemStage.Downloading, ModUpdateItemStage.Updated]);
+        await Assert.That(items.Reports.All(report => !report.IsGitHub)).IsTrue();
+    }
+
+    [Test]
+    public async Task OnceTheFirstItemIsInstalled_TheOthersShowInstalling()
+    {
+        const ulong secondId = 3348894967;
+        var mod = await InstallWithOldBaselineAsync();
+        Publish(secondId, "Second Mod", "SecondMod");
+        Queue.With(Entry(secondId));
+        _ = await Runner.RunAsync();
+        var second = _fixture.Mod("3348894967 Second Mod", "SecondMod", new WorkshopModSource(secondId));
+        Publish(Id, "Double Backpack Size", "DoubleBackpackSize");
+        Publish(secondId, "Second Mod", "SecondMod");
+        var items = new RecordingItemProgress();
+
+        await _updater.UpdateAsync([mod, second], items: items);
+
+        var stages = new[] { items.StagesOf($"workshop:{Id}"), items.StagesOf($"workshop:{secondId}") };
+        var installingThenUpdated = stages.Count(list =>
+            list.SequenceEqual([ModUpdateItemStage.Waiting, ModUpdateItemStage.Downloading, ModUpdateItemStage.Installing, ModUpdateItemStage.Updated]));
+        await Assert.That(installingThenUpdated).IsEqualTo(1);
+        await Assert.That(stages.All(list => list[^1] == ModUpdateItemStage.Updated)).IsTrue();
+    }
+
+    [Test]
+    public async Task WhenSteamsDetailsFail_EachItemIsReportedFailedWithTheReason()
+    {
+        var mod = await InstallWithOldBaselineAsync();
+        ApiError = new WorkshopApiError(WorkshopApiErrorKind.Network, "Couldn't reach Steam: offline");
+        var items = new RecordingItemProgress();
+
+        await _updater.UpdateAsync([mod], items: items);
+
+        await Assert.That(items.StagesOf($"workshop:{Id}")).IsEquivalentTo([ModUpdateItemStage.Waiting, ModUpdateItemStage.Failed]);
+        await Assert.That(items.Reports[^1].Error).Contains("Couldn't reach Steam: offline");
     }
 
     [Test]

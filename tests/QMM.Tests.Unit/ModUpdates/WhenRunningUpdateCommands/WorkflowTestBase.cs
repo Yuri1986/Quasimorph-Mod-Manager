@@ -5,6 +5,7 @@ using NSubstitute;
 using QMM.App.Library.Services;
 using QMM.App.ModUpdates.Abstractions;
 using QMM.App.ModUpdates.Services;
+using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Shell.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Abstractions;
@@ -38,6 +39,7 @@ public abstract class WorkflowTestBase
             Checker,
             Statuses,
             Updater,
+            Strip,
             Prompt,
             Dialogs,
             Notes,
@@ -45,7 +47,7 @@ public abstract class WorkflowTestBase
             NullLogger<ModUpdateWorkflow>.Instance);
         Checker.CheckAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<CancellationToken>())
             .Returns(_ => CheckResult);
-        Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+        Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<IProgress<ModUpdateItemProgress>?>(), Arg.Any<CancellationToken>())
             .Returns(call => new ModUpdateResult([.. call.Arg<IReadOnlyList<InstalledMod>>().Select(mod => mod.Folder)], [], [], []));
         Prompt.ChooseAsync(Arg.Any<IReadOnlyList<ModUpdateCandidate>>()).Returns([]);
     }
@@ -63,6 +65,8 @@ public abstract class WorkflowTestBase
     protected ModUpdateStatusCache Statuses { get; } = new();
 
     protected IModUpdater Updater { get; } = Substitute.For<IModUpdater>();
+
+    protected UpdateStripViewModel Strip { get; } = new(new ImmediateUiDispatcher());
 
     protected IModUpdatePrompt Prompt { get; } = Substitute.For<IModUpdatePrompt>();
 
