@@ -49,6 +49,11 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> _required = [];
     private Uri? _pending;
 
+    // The Add that runs now and every Add waiting behind it, so a second badge clicked while the first is still
+    // running (guard, Steam's details, required items) waits its turn instead of being lost.
+    private Task _adds = Task.CompletedTask;
+    private int _waitingAdds;
+
     public WorkshopBrowserViewModel(
         IWorkshopWebViewFactory webViews,
         IWebViewEngineProbe engineProbe,
@@ -330,42 +335,63 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private Task AddToQueueAsync() =>
         Page.ItemId is { } id ? AddItemAsync(id, CurrentUrl) : Task.CompletedTask;
 
-    // The toolbar and the page's "Add" badges and banner: guard, queue, then offer the required items.
-    private async Task AddItemAsync(ulong id, Uri? url)
+    // The toolbar and the page's "Add" badges and banner, one at a time in the order they came: guard, queue, then
+    // offer the required items. Everything runs on the UI thread, so the chain needs no lock.
+    private Task AddItemAsync(ulong id, Uri? url)
     {
-        if (IsBusy)
+        if (_waitingAdds > 0 && _logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Workshop item {WorkshopId} waits its turn behind {WaitingAdds} Add(s) from the Workshop browser",
+                id,
+                _waitingAdds);
+        }
+
+        _waitingAdds++;
+        IsBusy = true;
+        var run = RunAfterAsync(_adds, id, url);
+
+        // The chain only orders the Adds: a failed one is the caller's to see, and the next one still runs.
+        _adds = run.ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        return run;
+    }
+
+    private async Task RunAfterAsync(Task previous, ulong id, Uri? url)
+    {
+        try
+        {
+            await previous;
+            await AddOneItemAsync(id, url);
+        }
+        finally
+        {
+            _waitingAdds--;
+            IsBusy = _waitingAdds > 0;
+        }
+    }
+
+    private async Task AddOneItemAsync(ulong id, Uri? url)
+    {
+        if (await _guard.EnsureAsync(Operation.AddFromWorkshop) != GuardDecision.Proceed)
         {
             return;
         }
 
-        IsBusy = true;
-        try
+        var text = url?.AbsoluteUri ?? id.ToString(CultureInfo.InvariantCulture);
+        var result = await _addWorkflow.AddInputsWithEntriesAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
+        var notice = result.Notice;
+
+        // A page seen in this window gives the list; a tile's item or a collection's items are read over HTTP. An
+        // item that was already queued is still offered its page's list.
+        IReadOnlyList<QueueEntry> check = result.AddedWorkshopEntries.Count > 0
+            ? result.AddedWorkshopEntries
+            : _required.ContainsKey(id) ? [.. _queue.Entries.Where(entry => entry.WorkshopId == id)] : [];
+        if (await _requiredItems.CheckAsync(check, _required) is { Length: > 0 } added)
         {
-            if (await _guard.EnsureAsync(Operation.AddFromWorkshop) != GuardDecision.Proceed)
-            {
-                return;
-            }
-
-            var text = url?.AbsoluteUri ?? id.ToString(CultureInfo.InvariantCulture);
-            var result = await _addWorkflow.AddInputsWithEntriesAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
-            var notice = result.Notice;
-
-            // A page seen in this window gives the list; a tile's item or a collection's items are read over HTTP. An
-            // item that was already queued is still offered its page's list.
-            IReadOnlyList<QueueEntry> check = result.AddedWorkshopEntries.Count > 0
-                ? result.AddedWorkshopEntries
-                : _required.ContainsKey(id) ? [.. _queue.Entries.Where(entry => entry.WorkshopId == id)] : [];
-            if (await _requiredItems.CheckAsync(check, _required) is { Length: > 0 } added)
-            {
-                notice = string.IsNullOrEmpty(notice) ? added : $"{notice} {added}";
-            }
-
-            Notice = notice;
+            notice = string.IsNullOrEmpty(notice) ? added : $"{notice} {added}";
         }
-        finally
-        {
-            IsBusy = false;
-        }
+
+        Notice = notice;
     }
 
     // The page's "– Queued" badge: takes the item off the queue.

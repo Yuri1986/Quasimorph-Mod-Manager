@@ -1,5 +1,7 @@
 using Microsoft.Playwright;
 
+using OpenQA.Selenium;
+
 using QMM.Platform.Shared.Host.Services;
 using QMM.Tests.E2E.Support.Models;
 using QMM.Tests.E2E.Support.Services;
@@ -50,12 +52,16 @@ public class ShouldRunThePageScript
             .Distinct(StringComparer.Ordinal)
             .Take(2)
             .ToList();
-        // One at a time: QMM ignores a page's Add while the previous one is still running (guard, Steam details,
-        // required items), so the second badge waits for the first entry.
+        // One at a time, so a failure names the badge that didn't work. QMM runs a second Add after the first one
+        // (guard, Steam details, required items) finishes; it used to drop it, which failed this flow whenever the
+        // first tile's required-items check was still running when the second badge was clicked.
         foreach (var id in ids)
         {
             await page.Locator($".qmm-badge[data-qmm-id='{id}']").First.ClickAsync();
-            await qmm.FindAsync($"Queue.Entry.{id}", PageTimeout);
+            await qmm.WaitUntilAsync(
+                () => DeclineRequiredItems(qmm) | qmm.TryFind($"Queue.Entry.{id}") is not null,
+                $"Queue.Entry.{id} to appear",
+                PageTimeout);
         }
 
         await Assert.That(ids.Count).IsEqualTo(2).Because("the start page should show at least two mods with badges");
@@ -77,8 +83,31 @@ public class ShouldRunThePageScript
             "the address bar to follow the page",
             PageTimeout);
         var addToQueue = await qmm.FindAsync("WorkshopBrowser.AddToQueue");
-        await qmm.WaitUntilAsync(() => addToQueue.Enabled, "Add to queue to be enabled on the detail page", PageTimeout);
+        await qmm.WaitUntilAsync(
+            () => DeclineRequiredItems(qmm) | addToQueue.Enabled,
+            "Add to queue to be enabled on the detail page",
+            PageTimeout);
         await Assertions.Expect(page.Locator("#qmm-banner")).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
         await Assertions.Expect(page.Locator("#SubscribeItemBtn")).ToBeHiddenAsync();
+    }
+
+    // The start page's tiles change every week; one that needs other Workshop items opens the "Required items" offer,
+    // which holds the next Add (and the toolbar) until it is answered. Required items have their own flow
+    // (ShouldOfferToQueueThem), so this one answers "Not now". Always false, so it can be or-ed into a wait.
+    private static bool DeclineRequiredItems(QmmSession qmm)
+    {
+        try
+        {
+            if (qmm.TryFind("Dialog.Message")?.Text.Contains("Queue them too?", StringComparison.Ordinal) == true)
+            {
+                qmm.TryFind("Dialog.Button2")?.Click();
+            }
+        }
+        catch (WebDriverException)
+        {
+            // The dialog closed meanwhile; the wait polls again.
+        }
+
+        return false;
     }
 }
