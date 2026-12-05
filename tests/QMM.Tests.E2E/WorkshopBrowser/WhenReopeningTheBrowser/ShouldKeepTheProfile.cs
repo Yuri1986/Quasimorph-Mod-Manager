@@ -29,7 +29,7 @@ public class ShouldKeepTheProfile
         using var game = new FakeGameInstall();
         game.WriteSettings(withSteamCmdStub: true);
         using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), game.AppDataFolder);
-        await using var pages = new WebView2Pages(new SystemEnvironment());
+        await using var pages = new WebView2Pages(new SystemEnvironment(), qmm.DescribeScreen);
 
         await qmm.ClickAsync("TopBar.Workshop");
         var page = await pages.WaitForPageAsync("steamcommunity.com");

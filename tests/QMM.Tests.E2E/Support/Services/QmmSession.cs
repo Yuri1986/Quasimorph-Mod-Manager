@@ -229,7 +229,7 @@ public sealed partial class QmmSession : IDisposable
                 throw new TimeoutException(
                     $"Waited {limit.TotalSeconds:0} s for {description}."
                         + (dialog is null ? string.Empty : $" QMM shows a dialog: \"{dialog}\"")
-                        + $" Visible: {VisibleAutomationIds()}"
+                        + $" {DescribeScreen()}"
                         + LogTail());
             }
 
@@ -313,6 +313,26 @@ public sealed partial class QmmSession : IDisposable
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// What QMM shows now, for a failure message: the AutomationIds of each window, and the screen as a PNG written to
+    /// the test output between <c>QMM-SCREENSHOT</c> markers (base64), since CI artifacts aren't readable everywhere the
+    /// logs are.
+    /// </summary>
+    public string DescribeScreen()
+    {
+        try
+        {
+            var png = _driver.GetScreenshot().AsBase64EncodedString;
+            Console.WriteLine($"QMM-SCREENSHOT-BEGIN {png} QMM-SCREENSHOT-END");
+        }
+        catch (WebDriverException exception)
+        {
+            Console.WriteLine($"QMM-SCREENSHOT failed: {exception.Message}");
+        }
+
+        return $"Visible: {VisibleAutomationIds()}";
     }
 
     /// <summary>

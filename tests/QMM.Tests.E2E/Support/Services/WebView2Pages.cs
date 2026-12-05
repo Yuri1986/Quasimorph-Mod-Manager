@@ -18,11 +18,16 @@ public sealed class WebView2Pages : IAsyncDisposable
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromMinutes(1);
 
     private readonly string _endpoint;
+    private readonly Func<string>? _describeScreen;
     private IPlaywright? _playwright;
     private IBrowser? _browser;
 
-    public WebView2Pages(ISystemEnvironment environment)
+    /// <param name="environment">Reads <c>QMM_E2E_WEBVIEW2_PORT</c>.</param>
+    /// <param name="describeScreen">Called when no page appears, to add what QMM shows (for example
+    /// <see cref="QmmSession.DescribeScreen" />).</param>
+    public WebView2Pages(ISystemEnvironment environment, Func<string>? describeScreen = null)
     {
+        _describeScreen = describeScreen;
         ArgumentNullException.ThrowIfNull(environment);
         var port = environment.GetEnvironmentVariable("QMM_E2E_WEBVIEW2_PORT") is { Length: > 0 } configured ? configured : "9222";
         _endpoint = $"http://127.0.0.1:{port}";
@@ -62,7 +67,8 @@ public sealed class WebView2Pages : IAsyncDisposable
         throw new TimeoutException(
             $"No WebView2 page with '{addressPart}' at {_endpoint} within {ConnectTimeout.TotalSeconds:0} s. Is "
                 + "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS set for the Appium server?" + (last is null ? string.Empty : $" Last error: {last.Message}")
-                + $" Edge and WebView processes running: {EdgeProcesses()}.");
+                + $" Edge and WebView processes running: {EdgeProcesses()}."
+                + (_describeScreen is null ? string.Empty : $" {_describeScreen()}"));
     }
 
     private static string EdgeProcesses()
