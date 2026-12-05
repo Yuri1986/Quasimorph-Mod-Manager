@@ -33,9 +33,14 @@ public class ShouldQueueTheItem
 
         await qmm.TypeAsync("WorkshopBrowser.Address", KnownWorkshopMod.Page);
         await qmm.PressEnterAsync("WorkshopBrowser.Address");
+        var address = string.Empty;
         await qmm.WaitUntilAsync(
-            () => qmm.IsEnabledAsync("WorkshopBrowser.AddToQueue"),
-            "the mod's page to load and enable Add to queue",
+            async () =>
+            {
+                address = await qmm.ReadTextAsync("WorkshopBrowser.Address");
+                return await qmm.IsEnabledAsync("WorkshopBrowser.AddToQueue");
+            },
+            $"the mod's page to load and enable Add to queue (the address bar shows \"{address}\")",
             PageTimeout);
         await qmm.ClickAsync("WorkshopBrowser.AddToQueue");
 

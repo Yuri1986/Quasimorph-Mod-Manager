@@ -3,7 +3,7 @@ name: Linux confirmation
 # A real Linux setup the way a Heroic user has it, minus the game itself (plan 130, issue 25): a Wine prefix made by
 # wineboot, Heroic's config files for a package, Flathub and Proton-style install, a fake Quasimorph.exe running under
 # Wine, the real freedesktop trash, WebKitGTK and Valve's real Linux SteamCMD. The published QMM runs in a real X window
-# (Xvfb) and the shared E2E scenarios (plan 131, the same code the Windows E2E job runs through Appium) drive it over
+# (Xvfb) and the shared E2E scenarios (plan 132, the same code the Windows E2E job runs through Appium) drive it over
 # the AT-SPI2 accessibility bus (QMM.Tests.E2E, Category E2E minus the Windows-only and package flows).
 # Nightly, and on pull requests that change the Linux platform code, the E2E flows or this job.
 on:

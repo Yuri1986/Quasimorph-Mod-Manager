@@ -216,10 +216,43 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
         _connection.CallMethodAsync(Message(element, EditableTextInterface, "SetTextContents", "s", text), (message, _) => message.GetBodyReader().ReadBool(), null);
 
     /// <summary>
-    /// Moves the pointer to the centre of an element and gives it the keyboard focus. Under Xvfb, with no window
-    /// manager, X sends key presses to the window under the pointer.
+    /// The application root an element belongs to (AT-SPI <c>GetApplication</c>), to search a whole dialog when the
+    /// element found is a widget inside it.
     /// </summary>
-    public async Task FocusAsync(AtSpiElement element)
+    public Task<AtSpiElement> ApplicationOfAsync(AtSpiElement element) =>
+        CallAsync(element, AccessibleInterface, "GetApplication", (message, _) =>
+        {
+            var reader = message.GetBodyReader();
+            reader.AlignStruct();
+            return new AtSpiElement(reader.ReadString(), reader.ReadObjectPathAsString());
+        });
+
+    /// <summary>
+    /// The accessible names of the elements below <paramref name="within" /> with this role, for failure messages.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> NamesByRoleAsync(string roleName, AtSpiElement within)
+    {
+        var names = new List<string>();
+        await WalkAsync(
+            within,
+            async element =>
+            {
+                if (await CallAsync(element, AccessibleInterface, "GetRoleName", (message, _) => message.GetBodyReader().ReadString()) == roleName)
+                {
+                    names.Add(await PropertyAsync(element, "Name"));
+                }
+
+                return false;
+            },
+            depth: 0);
+        return names;
+    }
+
+    /// <summary>
+    /// Moves the pointer to the centre of an element (clicking it when <paramref name="click" /> is set) and gives it the
+    /// keyboard focus. Under Xvfb, with no window manager, X sends key presses to the window under the pointer.
+    /// </summary>
+    public async Task FocusAsync(AtSpiElement element, bool click = false)
     {
         var (x, y, width, height) = await _connection.CallMethodAsync(
             Message(element, ComponentInterface, "GetExtents", "u", ScreenCoordinates),
@@ -232,6 +265,12 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
             null);
         await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x + (width / 2), y + Math.Min(height / 2, 20), "abs"));
         await Task.Delay(TimeSpan.FromMilliseconds(300));
+        if (click)
+        {
+            await _connection.CallMethodAsync(Message(RegistryName, DeviceEventControllerPath, DeviceEventControllerInterface, "GenerateMouseEvent", "iis", x + (width / 2), y + Math.Min(height / 2, 20), "b1c"));
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+        }
+
         try
         {
             await _connection.CallMethodAsync(Message(element, ComponentInterface, "GrabFocus", signature: null), (message, _) => message.GetBodyReader().ReadBool(), null);

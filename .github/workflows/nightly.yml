@@ -97,7 +97,7 @@ jobs:
           Get-Content appium.log -ErrorAction SilentlyContinue
           throw 'Appium did not start within 2 minutes'
 
-      # The shared scenarios (plan 131, the same code the Linux job runs over AT-SPI) and the Windows-only WebView2
+      # The shared scenarios (plan 132, the same code the Linux job runs over AT-SPI) and the Windows-only WebView2
       # flows (plan 130) run one at a time: they share one desktop. Flows that need Steam also carry
       # [Category("Steam")], so a Steam outage shows up as those failing while the offline flows stay green. The
       # package flows have their own job.
