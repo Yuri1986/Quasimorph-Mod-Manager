@@ -57,6 +57,7 @@ public static class CompositionRoot
         services.AddQmmImport();
         services.AddQmmQueue();
         services.AddQmmPlatformSecrets();
+        services.AddQmmGitHubTestApi(options.GitHubApi);
         services.AddQmmGitHub();
         services.AddQmmModUpdates();
         services.AddQmmSelfUpdate();

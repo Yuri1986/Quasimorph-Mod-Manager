@@ -40,14 +40,14 @@ jobs:
       - name: Live tests
         run: dotnet test --solution QMM.slnx --no-build --treenode-filter "/*/*/*/*[(Category=Live)&(Category!=SteamMarkup)]" -p:AllowNoTests=true
 
-  # Appium 3 with the NovaWindows driver against the published QMM (ADR 0005). Windows only: Linux has no Appium
-  # layer and macOS isn't a target (ADR 0009).
+  # Appium 3 with the NovaWindows driver against the published QMM (ADR 0005). The Linux twin is linux-confirmation.yml,
+  # which runs the same shared scenarios over AT-SPI (ADR 0010); macOS isn't a target (ADR 0009).
   e2e:
     name: E2E (windows-latest)
     if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","e2e"]'), inputs.job))
     runs-on: windows-latest
     # Two flows bootstrap SteamCMD and download from the real Workshop (F24), so allow for a slow Steam.
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       QMM_E2E_APP: ${{ github.workspace }}\publish\QMM.exe
       QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
@@ -55,6 +55,8 @@ jobs:
       # The flows start QMM with --webview-debug-port 9222, so its WebView2 serves the DevTools Protocol and the
       # WebView2 flows can attach Playwright to the real page (plan 130, issues 22 and 23).
       QMM_E2E_WEBVIEW2_PORT: "9222"
+      # Scenario S01 may write GOG's registry key and LocalLow on this throwaway runner (never on a dev machine).
+      QMM_E2E_MACHINE_SETUP: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -95,11 +97,12 @@ jobs:
           Get-Content appium.log -ErrorAction SilentlyContinue
           throw 'Appium did not start within 2 minutes'
 
-      # The six flows (F23 spike + F24) and the four WebView2 flows (plan 130) run one at a time: they share one
-      # desktop. Flows that need Steam also carry [Category("Steam")], so a Steam outage shows up as those failing while
-      # the offline flows stay green. The package and Linux flows have their own jobs.
+      # The shared scenarios (plan 132, the same code the Linux job runs over AT-SPI) and the Windows-only WebView2
+      # flows (plan 130) run one at a time: they share one desktop. Flows that need Steam also carry
+      # [Category("Steam")], so a Steam outage shows up as those failing while the offline flows stay green. The
+      # package flows have their own job.
       - name: E2E tests (explicit)
-        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=LinuxConfirmation)]" --minimum-expected-tests 10
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Linux)]" --minimum-expected-tests 39
 
       - name: Show the Appium errors
         if: failure()

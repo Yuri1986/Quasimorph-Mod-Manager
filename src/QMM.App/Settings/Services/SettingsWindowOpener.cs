@@ -19,6 +19,9 @@ public sealed class SettingsWindowOpener(
     private bool _isOpen;
 
     /// <inheritdoc />
+    public event EventHandler? Closed;
+
+    /// <inheritdoc />
     public async Task OpenAsync()
     {
         if (_isOpen)
@@ -36,6 +39,8 @@ public sealed class SettingsWindowOpener(
         {
             _isOpen = false;
         }
+
+        Closed?.Invoke(this, EventArgs.Empty);
 
         if (result == SettingsWindowResult.RunWizard)
         {

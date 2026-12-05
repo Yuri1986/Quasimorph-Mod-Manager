@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 using OpenQA.Selenium;
@@ -25,15 +26,20 @@ public sealed partial class QmmSession : IDisposable
     private readonly string? _appDataFolder;
 
     public QmmSession(E2ESettings settings, string appDataFolder)
-        : this(settings, WithDebugPort(settings, ["--app-data", appDataFolder])) =>
-        _appDataFolder = appDataFolder;
+        : this(settings, WithDebugPort(settings, ["--app-data", appDataFolder]), appDataFolder)
+    {
+    }
 
     /// <summary>
     /// Starts QMM with <paramref name="arguments" /> (each one quoted), for example without <c>--app-data</c> when the
     /// copy under test must use its default <c>&lt;AppData&gt;</c> also after it restarts itself.
     /// </summary>
-    public QmmSession(E2ESettings settings, IReadOnlyList<string> arguments)
+    /// <param name="settings">Where Appium and QMM are.</param>
+    /// <param name="arguments">QMM's command line.</param>
+    /// <param name="appDataFolder">The <c>&lt;AppData&gt;</c> folder QMM uses, whose log a timeout quotes, if known.</param>
+    public QmmSession(E2ESettings settings, IReadOnlyList<string> arguments, string? appDataFolder = null)
     {
+        _appDataFolder = appDataFolder;
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(arguments);
 
@@ -54,6 +60,28 @@ public sealed partial class QmmSession : IDisposable
         _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
         FitOnScreen();
         ProcessIds = [.. ProcessIdsOf(processName).Except(runningBefore)];
+    }
+
+    /// <summary>
+    /// Attaches to a QMM the test started itself (for example with its own environment, which Appium can't give an app
+    /// it starts), through its main window's handle (<c>appTopLevelWindow</c>). Disposing kills that process.
+    /// </summary>
+    /// <param name="settings">Where Appium is.</param>
+    /// <param name="process">The running QMM, whose main window is open.</param>
+    /// <param name="appDataFolder">The <c>&lt;AppData&gt;</c> folder QMM uses, whose log a timeout quotes.</param>
+    public QmmSession(E2ESettings settings, Process process, string? appDataFolder)
+    {
+        _appDataFolder = appDataFolder;
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(process);
+
+        var options = new AppiumOptions { PlatformName = "Windows", AutomationName = settings.AutomationName };
+        options.AddAdditionalAppiumOption("newCommandTimeout", 600);
+        options.AddAdditionalAppiumOption("appTopLevelWindow", process.MainWindowHandle.ToInt64().ToString(CultureInfo.InvariantCulture));
+        _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
+        _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+        FitOnScreen();
+        ProcessIds = [process.Id];
     }
 
     // QMM's test-only switch that opens its WebView2's DevTools port for the WebView2 flows (QMM_E2E_WEBVIEW2_PORT).
@@ -143,6 +171,41 @@ public sealed partial class QmmSession : IDisposable
         new Actions(_driver)
             .MoveToElement(element, (-element.Size.Width / 2) + fromLeft, 0)
             .Click()
+            .Perform();
+    }
+
+    /// <summary>
+    /// Selects a list item through UI Automation's SelectionItem pattern (<c>windows: select</c>, or
+    /// <c>windows: addToSelection</c> with <paramref name="add" />), which doesn't depend on where the pointer lands:
+    /// on the runner a click 90 pixels into a narrow item (Settings' Light segment) or some library rows selected nothing.
+    /// </summary>
+    /// <returns><see langword="false" /> when the item has no SelectionItem pattern or the driver lacks the command.</returns>
+    public async Task<bool> TrySelectItemAsync(string automationId, bool add)
+    {
+        var element = await FindAsync(automationId);
+        try
+        {
+            _driver.ExecuteScript(add ? "windows: addToSelection" : "windows: select", element);
+            return true;
+        }
+        catch (WebDriverException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Ctrl+clicks <paramref name="fromLeft" /> pixels from the element's left edge, for example to add a list row to
+    /// the selection.
+    /// </summary>
+    public async Task CtrlClickNearLeftEdgeAsync(string automationId, int fromLeft)
+    {
+        var element = await FindAsync(automationId);
+        new Actions(_driver)
+            .MoveToElement(element, (-element.Size.Width / 2) + fromLeft, 0)
+            .KeyDown(Keys.Control)
+            .Click()
+            .KeyUp(Keys.Control)
             .Perform();
     }
 
@@ -259,16 +322,23 @@ public sealed partial class QmmSession : IDisposable
         {
             if (stopwatch.Elapsed > limit)
             {
-                var dialog = OpenDialogMessage();
-                throw new TimeoutException(
-                    $"Waited {limit.TotalSeconds:0} s for {description}."
-                        + (dialog is null ? string.Empty : $" QMM shows a dialog: \"{dialog}\"")
-                        + $" {DescribeScreen()}"
-                        + LogTail());
+                throw new TimeoutException($"Waited {limit.TotalSeconds:0} s for {description}.{FailureDetails()}");
             }
 
             await Task.Delay(PollInterval);
         }
+    }
+
+    /// <summary>
+    /// What QMM shows now, for a failure message: the message of any dialog (it usually says what went wrong), the
+    /// controls on screen with a screenshot, and the end of QMM's log when the session knows its app data folder.
+    /// </summary>
+    public string FailureDetails()
+    {
+        var dialog = OpenDialogMessage();
+        return (dialog is null ? string.Empty : $" QMM shows a dialog: \"{dialog}\"")
+            + $" {DescribeScreen()}"
+            + new QmmLogReader(_appDataFolder).Tail();
     }
 
     /// <summary>
@@ -385,34 +455,6 @@ public sealed partial class QmmSession : IDisposable
         }
 
         return $"Visible: {VisibleAutomationIds()}";
-    }
-
-    /// <summary>
-    /// The last lines of QMM's newest log file, when the session knows its <c>--app-data</c> folder.
-    /// </summary>
-    private string LogTail()
-    {
-        var logs = _appDataFolder is null ? null : new DirectoryInfo(Path.Combine(_appDataFolder, "logs"));
-        if (logs is not { Exists: true }
-            || logs.GetFiles("*.log").OrderByDescending(file => file.LastWriteTimeUtc).FirstOrDefault() is not { } newest)
-        {
-            return string.Empty;
-        }
-
-        try
-        {
-            using var stream = new FileStream(newest.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(stream);
-            var lines = reader.ReadToEnd()
-                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Where(line => !line.Contains("StartupLogWriter", StringComparison.Ordinal));
-            return $"{Environment.NewLine}QMM log ({newest.Name}), last lines after the settings:{Environment.NewLine}"
-                + string.Join(Environment.NewLine, lines.TakeLast(30));
-        }
-        catch (IOException exception)
-        {
-            return $" (QMM log unreadable: {exception.Message})";
-        }
     }
 
     /// <summary>

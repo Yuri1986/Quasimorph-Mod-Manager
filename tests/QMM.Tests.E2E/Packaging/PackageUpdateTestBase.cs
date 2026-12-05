@@ -59,6 +59,27 @@ public abstract class PackageUpdateTestBase : IDisposable
     }
 
     /// <summary>
+    /// Whether any log file in <c>&lt;AppData&gt;/logs</c> has a line containing <paramref name="text" /> now.
+    /// </summary>
+    protected bool LogContains(string text)
+    {
+        var logs = Path.Combine(Settings.AppDataFolder, "logs");
+        return Directory.Exists(logs) && Directory.EnumerateFiles(logs, "*.log").Any(file => ReadShared(file).Contains(text, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Turns the startup mod update check on, with one manual mod (no source to ask, so it needs no network), so its
+    /// log line shows that startup went on past the QMM update prompt.
+    /// </summary>
+    protected void TurnOnModUpdateCheck()
+    {
+        Game.AddMod("E2E Manual", "QMM_E2E_Manual");
+        var settings = JsonNode.Parse(ReadShared(SettingsFile))!.AsObject();
+        settings["checkModUpdatesOnStartup"] = true;
+        File.WriteAllText(SettingsFile, settings.ToJsonString(Indented));
+    }
+
+    /// <summary>
     /// The <c>logLevel</c> value in <c>settings.json</c> now.
     /// </summary>
     protected string? StoredLogLevel() =>

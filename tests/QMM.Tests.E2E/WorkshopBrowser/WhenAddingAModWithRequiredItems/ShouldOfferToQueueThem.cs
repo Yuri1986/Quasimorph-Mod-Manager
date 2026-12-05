@@ -26,6 +26,7 @@ public class ShouldOfferToQueueThem
     [Category("E2E")]
     [Category("Steam")]
     [Category("WebView2")]
+    [Category("Windows")]
     [RunOn(OS.Windows)]
     public async Task AndQueuesThemOnYes()
     {

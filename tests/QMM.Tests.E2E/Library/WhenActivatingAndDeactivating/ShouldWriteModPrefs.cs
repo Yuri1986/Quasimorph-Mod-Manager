@@ -2,13 +2,12 @@ using QMM.Platform.Shared.Host.Services;
 using QMM.Tests.E2E.Support.Models;
 using QMM.Tests.E2E.Support.Services;
 
-using TUnit.Core.Enums;
-
 namespace QMM.Tests.E2E.Library.WhenActivatingAndDeactivating;
 
 /// <summary>
-/// Flow 3 (spec "Enable, disable and load order", acceptance test 8): « moves the selected mod to the Inactive list
-/// and Save writes it to the game's <c>modprefs.json</c> as disabled; » and Save enable it again. No network.
+/// Scenario S09, first part (spec "Enable, disable and load order", acceptance test 8): « moves the selected mod to
+/// the Inactive list and nothing is written until Save, which writes it to the game's <c>modprefs.json</c> as disabled
+/// (on Linux inside the Wine prefix, where the game reads it); » and Save enable it again. No network.
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop)]
 public class ShouldWriteModPrefs
@@ -19,32 +18,36 @@ public class ShouldWriteModPrefs
     [Test]
     [Explicit]
     [Category("E2E")]
-    [RunOn(OS.Windows)]
     public async Task DeactivatingThenActivatingTheMod_AndSaving()
     {
-        using var game = new FakeGameInstall();
+        using var machine = new TestMachineFactory(new SystemEnvironment()).Create();
+        var game = machine.Game;
         game.AddMod("E2E Other", "QMM_E2E_Other");
         game.AddMod(Folder, UniqueModName);
         game.WriteSettings(withSteamCmdStub: true);
-        using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), game.AppDataFolder);
+        var qmm = await machine.StartQmmAsync();
+        var screens = new QmmScreens(qmm);
+        await screens.WaitForLibraryAsync(2);
 
-        await qmm.ClickAsync($"Library.Mod.{Folder}");
+        await qmm.SelectRowAsync($"Library.Mod.{Folder}");
         await qmm.ClickAsync("Library.Deactivate");
+        await qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("StatusBar.Save.Text") != "Saved", "Save to count the staged change");
         await Assert.That(game.ReadModPrefs().Disabled).DoesNotContain(UniqueModName).Because("nothing is written before Save");
         await qmm.ClickAsync("StatusBar.Save");
         await qmm.WaitUntilAsync(
-            () => game.ReadModPrefs().Disabled.Contains(UniqueModName),
+            () => Task.FromResult(game.ReadModPrefs().Disabled.Contains(UniqueModName)),
             $"{UniqueModName} to be in modprefs.json's Disabled list");
 
-        await qmm.ClickAsync($"Library.Mod.{Folder}");
+        await qmm.SelectRowAsync($"Library.Mod.{Folder}");
         await qmm.ClickAsync("Library.Activate");
         await qmm.ClickAsync("StatusBar.Save");
         await qmm.WaitUntilAsync(
-            () => !game.ReadModPrefs().Disabled.Contains(UniqueModName),
+            () => Task.FromResult(!game.ReadModPrefs().Disabled.Contains(UniqueModName)),
             $"{UniqueModName} to leave modprefs.json's Disabled list");
 
         var prefs = game.ReadModPrefs();
         await Assert.That(prefs.Order).IsEquivalentTo(["QMM_E2E_Other", UniqueModName]);
         await Assert.That(prefs.Disabled).IsEmpty();
+        await Assert.That(game.GameDataFolder).IsEqualTo(machine.DetectedGameDataFolder);
     }
 }

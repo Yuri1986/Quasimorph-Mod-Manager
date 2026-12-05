@@ -29,6 +29,18 @@ public sealed class ShouldShowItAsADialog : IDisposable
     }
 
     [Test]
+    public async Task AndRaiseClosedOnceItCloses()
+    {
+        var opener = CreateOpener();
+        var closed = 0;
+        opener.Closed += (_, _) => closed++;
+
+        await opener.OpenAsync();
+
+        await Assert.That(closed).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task ThenTheWizardWhenAskedFor()
     {
         _dialogs.Answer(SettingsWindowResult.RunWizard);

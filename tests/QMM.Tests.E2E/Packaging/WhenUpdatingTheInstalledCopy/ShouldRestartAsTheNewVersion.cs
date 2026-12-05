@@ -15,7 +15,8 @@ namespace QMM.Tests.E2E.Packaging.WhenUpdatingTheInstalledCopy;
 /// installed version afterwards. Category E2E keeps them out of the default test runs; the nightly E2E job leaves out
 /// Category Package.
 /// </summary>
-[NotInParallel(E2ETestGroup.Desktop)]
+// Order 2: runs after WhenRefusingTheUpdate, which needs the old version still installed.
+[NotInParallel(E2ETestGroup.Desktop, Order = 2)]
 public class ShouldRestartAsTheNewVersion : PackageUpdateTestBase
 {
     [Test]

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -78,17 +79,48 @@ public sealed class FakeGameInstall : IDisposable
     public string SettingsFile => Path.Combine(AppDataFolder, "settings.json");
 
     /// <summary>
+    /// QMM's <c>modlists.json</c> in the app data folder.
+    /// </summary>
+    public string ModListsFile => Path.Combine(AppDataFolder, "modlists.json");
+
+    /// <summary>
+    /// The game's <c>Player.log</c> in the game data folder.
+    /// </summary>
+    public string PlayerLogFile => Path.Combine(GameDataFolder, "Player.log");
+
+    /// <summary>
     /// Adds a mod folder with a manifest, enabled and last in the load order.
     /// </summary>
+    /// <param name="folder">The mod's folder name in the mods folder.</param>
+    /// <param name="uniqueModName">The manifest's <c>UniqueModName</c>.</param>
+    /// <param name="dependencies">The manifest's <c>Dependencies</c> (other mods' UniqueModName values).</param>
     /// <returns>The mod's folder.</returns>
-    public string AddMod(string folder, string uniqueModName)
+    public string AddMod(string folder, string uniqueModName, params string[] dependencies)
+    {
+        var path = AddCopy(folder, uniqueModName, dependencies);
+        _order.Add(uniqueModName);
+        WriteModPrefs();
+        return path;
+    }
+
+    /// <summary>
+    /// Adds a mod folder with a manifest but leaves the load order alone, as a second copy of a mod already in it.
+    /// </summary>
+    /// <param name="folder">The mod's folder name in the mods folder.</param>
+    /// <param name="uniqueModName">The manifest's <c>UniqueModName</c>.</param>
+    /// <param name="dependencies">The manifest's <c>Dependencies</c>.</param>
+    /// <returns>The mod's folder.</returns>
+    public string AddCopy(string folder, string uniqueModName, params string[] dependencies)
     {
         var path = Path.Combine(ModsFolder, folder);
         Directory.CreateDirectory(path);
-        var manifest = new JsonObject { ["UniqueModName"] = uniqueModName, ["Assemblies"] = new JsonArray() };
+        var manifest = new JsonObject
+        {
+            ["UniqueModName"] = uniqueModName,
+            ["Assemblies"] = new JsonArray(),
+            ["Dependencies"] = new JsonArray([.. dependencies.Select(name => JsonValue.Create(name))]),
+        };
         File.WriteAllText(Path.Combine(path, "modmanifest.json"), manifest.ToJsonString(Indented));
-        _order.Add(uniqueModName);
-        WriteModPrefs();
         return path;
     }
 
@@ -129,6 +161,46 @@ public sealed class FakeGameInstall : IDisposable
         };
         File.WriteAllText(SettingsFile, settings.ToJsonString(Indented));
     }
+
+    /// <summary>
+    /// Sets one value in <c>settings.json</c>, keeping the others (call <see cref="WriteSettings" /> first).
+    /// </summary>
+    public void SetSetting(string key, JsonNode value)
+    {
+        var settings = ReadSettings() ?? throw new InvalidOperationException("Write settings.json first.");
+        settings[key] = value;
+        File.WriteAllText(SettingsFile, settings.ToJsonString(Indented));
+    }
+
+    /// <summary>
+    /// Records <paramref name="folder" /> in QMM's <c>state.json</c> as installed from the Workshop, as an earlier install
+    /// would have, keeping the other entries.
+    /// </summary>
+    /// <param name="folder">The mod's folder name in the mods folder.</param>
+    /// <param name="uniqueModName">The mod's UniqueModName.</param>
+    /// <param name="workshopId">Its Workshop ID.</param>
+    /// <param name="timeUpdated">The Workshop version installed; an old time makes the mod outdated.</param>
+    public void RecordWorkshopInstall(string folder, string uniqueModName, ulong workshopId, DateTimeOffset timeUpdated)
+    {
+        var stateFile = Path.Combine(AppDataFolder, "state.json");
+        var state = File.Exists(stateFile) ? JsonNode.Parse(File.ReadAllText(stateFile))!.AsObject() : new JsonObject { ["schemaVersion"] = 1, ["mods"] = new JsonObject() };
+        state["mods"]![folder] = new JsonObject
+        {
+            ["folder"] = folder,
+            ["title"] = folder,
+            ["uniqueModName"] = uniqueModName,
+            ["source"] = new JsonObject { ["kind"] = "workshop", ["workshopId"] = workshopId },
+            ["timeUpdated"] = timeUpdated.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+            ["installedAt"] = timeUpdated.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+        };
+        File.WriteAllText(stateFile, state.ToJsonString(Indented));
+    }
+
+    /// <summary>
+    /// The timestamped <c>modprefs.json</c> backups QMM keeps next to it before every write.
+    /// </summary>
+    public IReadOnlyList<string> ModPrefsBackups() =>
+        [.. Directory.EnumerateFiles(GameDataFolder, "modprefs.json.qmm-*.bak")];
 
     /// <summary>
     /// Reads <c>settings.json</c>, or <see langword="null" /> when QMM hasn't written it.

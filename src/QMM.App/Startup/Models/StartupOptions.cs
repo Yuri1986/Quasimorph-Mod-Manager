@@ -37,4 +37,10 @@ public sealed record StartupOptions(bool ShowVersion, string? AppDataPath, bool 
     /// Playwright to the real page. Never saved. Other engines ignore it.
     /// </summary>
     public int? WebViewDebugPort { get; init; }
+
+    /// <summary>
+    /// A GitHub REST API address that replaces <c>https://api.github.com/</c> for this run, or <see langword="null" />
+    /// for GitHub's. Test-only (<c>--github-api</c>): the E2E scenarios serve releases from a local fake. Never saved.
+    /// </summary>
+    public Uri? GitHubApi { get; init; }
 }

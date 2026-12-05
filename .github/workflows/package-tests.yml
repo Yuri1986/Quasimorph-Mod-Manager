@@ -147,7 +147,7 @@ jobs:
           Get-Content appium.log -ErrorAction SilentlyContinue
           throw 'Appium did not start within 2 minutes'
 
-      - name: Self-update through "Update now"
+      - name: Refuse the update (Later), then self-update through "Update now"
         if: inputs.update
         env:
           QMM_E2E_APP: ${{ env.INSTALLED_APP }}
@@ -156,7 +156,7 @@ jobs:
           QMM_PACKAGE_NEW_VERSION: ${{ env.NEW_VERSION }}
           QMM_PACKAGE_APP_DATA: ${{ env.QMM_APP_DATA }}
         run: |
-          dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[Category=Package]" --minimum-expected-tests 1
+          dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[Category=Package]" --minimum-expected-tests 2
           $version = (& $env:INSTALLED_APP --version | Out-String).Trim()
           if ($version -ne $env:NEW_VERSION) { throw "After the update, --version printed '$version', expected '$env:NEW_VERSION'" }
           "Installed copy is now $version"
@@ -281,7 +281,7 @@ jobs:
 
       # The AT-SPI driver (QMM.Tests.E2E, Support/Services/AtSpiDesktop.cs) needs a session bus and the accessibility
       # bus launcher; Avalonia registers QMM on it by itself.
-      - name: Self-update through "Update now"
+      - name: Refuse the update (Later), then self-update through "Update now"
         if: inputs.update
         env:
           QMM_PACKAGE_APP: ${{ env.APPIMAGE_FILE }}
@@ -293,7 +293,7 @@ jobs:
           xvfb-run -a dbus-run-session -- bash -c '
             /usr/libexec/at-spi-bus-launcher --launch-immediately &
             sleep 2
-            dotnet run --project tests/QMM.Tests.E2E --no-build -- --treenode-filter "/*/*/*/*[Category=Package]" --minimum-expected-tests 1'
+            dotnet run --project tests/QMM.Tests.E2E --no-build -- --treenode-filter "/*/*/*/*[Category=Package]" --minimum-expected-tests 2'
           version_output="$("$APPIMAGE_FILE" --version 2>/dev/null | tr -d '\r')"
           if [ "$version_output" != "$NEW_VERSION" ]; then echo "::error::After the update, --version printed '$version_output', expected '$NEW_VERSION'"; exit 1; fi
           echo "The AppImage at the same path is now $version_output"

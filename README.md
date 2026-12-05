@@ -59,6 +59,31 @@ dotnet test --solution QMM.slnx --treenode-filter "/*/*/*/*[(Category!=Live)&(Ca
 - On Linux without a desktop, prefix the test command with `xvfb-run -a`.
 - Linux tests in Docker (also on Windows with Docker Desktop): `scripts/test-linux.sh` or `scripts/test-linux.ps1`.
 
+### End-to-end scenarios
+
+`tests/QMM.Tests.E2E` drives a published QMM in a real window through the same scenarios on both systems (plan 132):
+Appium 3 with the NovaWindows driver on Windows, a small AT-SPI client on Linux. Each scenario makes a fake game
+install in a temp folder and never touches a real one. They are `[Explicit]` and carry `[Category("E2E")]`;
+scenarios that download from the real Workshop also carry `Steam`, and the installer tests carry `Package`.
+
+```sh
+dotnet publish src/QMM.App -c Release -r <win-x64|linux-x64> -o <publish folder>
+export QMM_E2E_APP=<publish folder>/QMM          # QMM.exe on Windows
+```
+
+- **Windows:** `npm install --global appium@3`, `appium driver install --source=npm appium-novawindows-driver`, start
+  `appium --port 4723`, then
+  `dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Linux)]"`.
+  Run `chcp 65001` first on a console with another code page, or NovaWindows' session start can time out.
+  `QMM_E2E_MACHINE_SETUP=1` also runs the detection scenario, which writes GOG's registry key (only on a machine
+  without Quasimorph).
+- **Linux:** packages `xvfb at-spi2-core dbus libwebkit2gtk-4.1-0 xdg-desktop-portal-gtk lib32gcc-s1` (plus `wine64`
+  and `gcc-mingw-w64-x86-64` for the Wine scenarios, see `.github/workflows/linux-confirmation.yml` for their
+  variables), then inside `xvfb-run -a dbus-run-session --`: start `/usr/libexec/at-spi-bus-launcher
+  --launch-immediately &` and run the same command with `(Category!=Windows)`.
+- CI runs them nightly (`nightly.yml`), on pull requests that touch the E2E tests, the Linux platform code or that workflow
+  (`linux-confirmation.yml`), and the `Package` ones from the installed Setup.exe and AppImage (`package-tests.yml`).
+
 ## Code style
 
 `.editorconfig` is the stock `dotnet new editorconfig`, enforced down to `suggestion` level:
@@ -75,6 +100,9 @@ dotnet format QMM.slnx --verify-no-changes --severity info
 | `--version` | Prints the version and exits. |
 | `--app-data <path>` | Uses `<path>` instead of the platform app-data folder (nothing is stored there yet). |
 | `--exit-after-startup` | Exits as soon as the main window has opened (smoke tests). |
+| `--update-feed <folder or URL>` | Test only: a Velopack copy updates from this feed instead of GitHub, for this run. |
+| `--github-api <URL>` | Test only: GitHub requests go to this base address (the E2E fake GitHub), for this run. |
+| `--webview-debug-port <port>` | Test only: the Windows Workshop browser serves the DevTools Protocol on this port. |
 
 ## Licence
 
