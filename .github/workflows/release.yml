@@ -2,8 +2,10 @@ name: Release
 
 # A pushed tag v*.*.* builds, packages, smoke-tests and publishes a GitHub Release: the Velopack installers and update
 # packages (ADR 0007) and the plain archives.
-# Pull requests that touch the release files, and manual runs, do the same as a dry run: everything except the
-# release itself, with the version 0.0.1-dryrun.<run number>. The assets stay downloadable as workflow artifacts.
+# Pull requests that touch the release files, manual runs and the nightly build (workflow_call) do the same as a dry
+# run: everything except the release itself, with the version 0.0.1-dryrun.<run number>. The assets stay downloadable
+# as workflow artifacts. Between building and releasing, package-tests.yml installs, starts, self-updates (dry runs only)
+# and uninstalls the packages (plan 130).
 on:
   push:
     tags:
@@ -13,7 +15,12 @@ on:
       - .github/workflows/release.yml
       - scripts/verify-release-assets.sh
       - scripts/tests/verify-release-assets.test.sh
+      - .github/workflows/package-tests.yml
+      - scripts/package-tests/**
+      - tests/QMM.Tests.E2E/Packaging/**
+      - src/QMM.App/SelfUpdate/**
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
   group: release-${{ github.ref }}
@@ -37,6 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      is-release: ${{ env.IS_RELEASE }}
     steps:
       - uses: actions/checkout@v7
 
@@ -197,9 +205,19 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # Install, start and uninstall each package; dry runs also self-update it to a second build. A real tag skips the
+  # update (it would need a second release) but still has to pass the rest before the release is created.
+  package-tests:
+    name: Package tests
+    needs: [version, publish]
+    uses: ./.github/workflows/package-tests.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      update: ${{ needs.version.outputs.is-release != 'true' }}
+
   release:
     name: GitHub Release (dry run unless a tag)
-    needs: [version, publish]
+    needs: [version, publish, package-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: write

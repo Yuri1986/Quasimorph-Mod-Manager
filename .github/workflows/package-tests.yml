@@ -1,0 +1,303 @@
+name: Package tests
+
+# The life cycle a user goes through with each packaged asset (plan 130): install, start, self-update and uninstall.
+# Called by release.yml after it built the assets (artifacts asset-win-x64 and asset-linux-x64 of the same run), so it
+# runs on every release dry run (packaging pull requests, manual runs, the nightly build) and as a gate before a real
+# release. The self-update step builds a second, higher version from the same commit and packs it into a local Velopack
+# feed, which the installed copy reads through the test-only --update-feed switch; no tag or GitHub release is made.
+# A real tag skips it (update: false).
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version of the assets under test.
+        type: string
+        required: true
+      update:
+        description: Also build a higher version and self-update the installed copies to it.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  # Keep in step with release.yml.
+  VPK_VERSION: "1.2.161"
+  VELOPACK_ID: QuasimorphModManager
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  windows:
+    name: Windows installer (Setup.exe)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      RID: win-x64
+      UNINSTALL_KEY: HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QuasimorphModManager
+      QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
+      QMM_E2E_AUTOMATION_NAME: NovaWindows
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: asset-win-x64
+          path: dist
+
+      - name: Install (Setup.exe --silent)
+        run: |
+          $setup = Get-Item "dist/$env:VELOPACK_ID-$env:RID-Setup.exe"
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '--silent' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Setup.exe exited with $($process.ExitCode)" }
+          # Velopack starts the app after installing; close it so the next steps start from a known state.
+          Start-Sleep -Seconds 10
+          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
+          $root = Join-Path $env:LOCALAPPDATA $env:VELOPACK_ID
+          "INSTALL_ROOT=$root" >> $env:GITHUB_ENV
+          "INSTALLED_APP=$(Join-Path $root 'current\QMM.exe')" >> $env:GITHUB_ENV
+          # QMM's own <AppData> (WindowsAppDataLocation); it must outlive the uninstall.
+          "QMM_APP_DATA=$(Join-Path $env:LOCALAPPDATA 'QMM')" >> $env:GITHUB_ENV
+
+      - name: Check the install folder, shortcut and uninstall entry
+        run: |
+          foreach ($file in "current\QMM.exe", "current\Assets\workshop.js", "Update.exe") {
+            if (-not (Test-Path (Join-Path $env:INSTALL_ROOT $file))) { Get-ChildItem -Recurse $env:INSTALL_ROOT | Select-Object FullName; throw "Missing $file" }
+          }
+          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
+          $shortcuts = @(Get-ChildItem $startMenu -Recurse -Filter 'QMM*.lnk')
+          if ($shortcuts.Count -eq 0) { Get-ChildItem $startMenu -Recurse -Filter '*.lnk' | Select-Object FullName; throw 'No QMM Start menu shortcut' }
+          "Start menu shortcut: $($shortcuts[0].FullName)"
+          "SHORTCUT=$($shortcuts[0].FullName)" >> $env:GITHUB_ENV
+          $entry = Get-ItemProperty $env:UNINSTALL_KEY
+          $entry | Format-List DisplayName, DisplayVersion, UninstallString, InstallLocation
+          # Windows shows major.minor.patch only, so Velopack leaves the pre-release suffix out of DisplayVersion.
+          $expected = ($env:VERSION -split '[-+]')[0]
+          if ($entry.DisplayVersion -ne $expected) { throw "Uninstall entry has version '$($entry.DisplayVersion)', expected '$expected'" }
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Start the installed copy
+        shell: bash
+        run: |
+          version_output="$("$INSTALLED_APP" --version 2>/dev/null | tr -d '\r')"
+          if [ "$version_output" != "$VERSION" ]; then echo "::error::--version printed '$version_output'"; exit 1; fi
+          QMM_SMOKE_APP="$INSTALLED_APP" dotnet test --project tests/QMM.Tests.Smoke
+          scripts/package-tests/check-install-kind.sh "$INSTALLED_APP" Velopack
+
+      - name: Plain zip and portable zip report their install kind
+        shell: bash
+        run: |
+          plain="$RUNNER_TEMP/plain" portable="$RUNNER_TEMP/portable"
+          7z x "dist/QMM-$VERSION-$RID.zip" -o"$plain" > /dev/null
+          7z x "dist/$VELOPACK_ID-$RID-Portable.zip" -o"$portable" > /dev/null
+          scripts/package-tests/check-install-kind.sh "$plain/QMM.exe" manual
+          scripts/package-tests/check-install-kind.sh "$portable/current/QMM.exe" Velopack
+
+      # The update: a higher build of the same commit in a local feed, offered at startup and applied by clicking
+      # "Update now" through Appium (QMM.Tests.E2E, Packaging).
+      - name: Build the update feed
+        if: inputs.update
+        shell: bash
+        run: |
+          core="${VERSION%%-*}"; suffix="${VERSION#"$core"}"
+          IFS=. read -r major minor patch <<< "$core"
+          new_version="$major.$minor.$((patch + 1))$suffix"
+          echo "NEW_VERSION=$new_version" >> "$GITHUB_ENV"
+          dotnet publish src/QMM.App/QMM.App.csproj -c Release -r "$RID" --self-contained -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true -p:Version="$new_version" -o "$RUNNER_TEMP/publish-update"
+          dotnet tool install -g vpk --version "$VPK_VERSION"
+          vpk pack --packId "$VELOPACK_ID" --packVersion "$new_version" --packDir "$RUNNER_TEMP/publish-update" --packTitle QMM \
+            --packAuthors Yuri1986 --channel "$RID" --delta None --outputDir "$RUNNER_TEMP/feed" \
+            --mainExe QMM.exe --icon src/QMM.App/Assets/QMM.ico
+          echo "UPDATE_FEED=$RUNNER_TEMP/feed" >> "$GITHUB_ENV"
+          ls -l "$RUNNER_TEMP/feed"
+
+      - uses: actions/setup-node@v6
+        if: inputs.update
+        with:
+          node-version: 22
+
+      - name: Install Appium 3 and the NovaWindows driver
+        if: inputs.update
+        run: |
+          npm install --global appium@3
+          appium driver install --source=npm appium-novawindows-driver@1.5.0
+
+      - name: Start the Appium server
+        if: inputs.update
+        run: |
+          Start-Process -FilePath pwsh -WindowStyle Hidden `
+            -ArgumentList '-NoProfile', '-Command', 'appium --address 127.0.0.1 --port 4723 --log-timestamp *> appium.log'
+          foreach ($attempt in 1..60) {
+            try { Invoke-RestMethod "$env:QMM_E2E_APPIUM_URL/status" | Out-Null; Write-Host 'Appium is up'; exit 0 }
+            catch { Start-Sleep -Seconds 2 }
+          }
+          Get-Content appium.log -ErrorAction SilentlyContinue
+          throw 'Appium did not start within 2 minutes'
+
+      - name: Self-update through "Update now"
+        if: inputs.update
+        env:
+          QMM_E2E_APP: ${{ env.INSTALLED_APP }}
+          QMM_PACKAGE_APP: ${{ env.INSTALLED_APP }}
+          QMM_PACKAGE_FEED: ${{ env.UPDATE_FEED }}
+          QMM_PACKAGE_NEW_VERSION: ${{ env.NEW_VERSION }}
+          QMM_PACKAGE_APP_DATA: ${{ env.QMM_APP_DATA }}
+        run: |
+          dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[Category=Package]" --minimum-expected-tests 1
+          $version = (& $env:INSTALLED_APP --version | Out-String).Trim()
+          if ($version -ne $env:NEW_VERSION) { throw "After the update, --version printed '$version', expected '$env:NEW_VERSION'" }
+          "Installed copy is now $version"
+          Get-ItemProperty $env:UNINSTALL_KEY | Format-List DisplayVersion
+
+      - name: Uninstall (UninstallString --silent) keeps <AppData>
+        run: |
+          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
+          New-Item -ItemType Directory -Force $env:QMM_APP_DATA | Out-Null
+          $marker = Join-Path $env:QMM_APP_DATA 'package-test-marker.txt'
+          Set-Content $marker 'must survive the uninstall'
+          $command = (Get-ItemProperty $env:UNINSTALL_KEY).UninstallString
+          "Uninstall: $command --silent"
+          $process = Start-Process -FilePath cmd.exe -ArgumentList '/c', "$command --silent" -PassThru -Wait
+          "Exit code: $($process.ExitCode)"
+          # Update.exe may finish deleting its own folder just after it exits.
+          foreach ($attempt in 1..30) { if (-not (Test-Path $env:INSTALL_ROOT)) { break }; Start-Sleep -Seconds 2 }
+          if (Test-Path $env:INSTALL_ROOT) { Get-ChildItem -Recurse $env:INSTALL_ROOT | Select-Object FullName; throw "$env:INSTALL_ROOT is still there" }
+          if (Test-Path $env:SHORTCUT) { throw "The Start menu shortcut is still there" }
+          if (Test-Path $env:UNINSTALL_KEY) { throw "The uninstall entry is still there" }
+          if (-not (Test-Path $marker)) { throw "The uninstall deleted QMM's <AppData> ($env:QMM_APP_DATA)" }
+          "Uninstalled; <AppData> kept: $(Get-ChildItem $env:QMM_APP_DATA | Select-Object -ExpandProperty Name)"
+
+      - name: Upload the Appium log and QMM logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-tests-windows-logs
+          path: |
+            appium.log
+            ${{ env.QMM_APP_DATA }}/logs/
+          if-no-files-found: ignore
+
+  linux:
+    name: Linux AppImage and tar.gz
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RID: linux-x64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: asset-linux-x64
+          path: dist
+
+      # at-spi2-core: the accessibility bus the Linux driver clicks through (plan 130).
+      - name: Install Xvfb and the accessibility bus
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libfontconfig1 libice6 libsm6 at-spi2-core dbus fuse3
+
+      - name: Prepare the AppImage
+        run: |
+          app="$RUNNER_TEMP/app/QMM.AppImage"
+          mkdir -p "$(dirname "$app")"
+          cp "dist/$VELOPACK_ID-$RID.AppImage" "$app"
+          chmod +x "$app"
+          echo "APPIMAGE_FILE=$app" >> "$GITHUB_ENV"
+          # A clean <AppData> ($XDG_DATA_HOME/qmm) that the restarted copy finds too.
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/xdg" >> "$GITHUB_ENV"
+          echo "QMM_APP_DATA=$RUNNER_TEMP/xdg/qmm" >> "$GITHUB_ENV"
+
+      # Velopack's AppImage runtime (the static type-2 runtime) mounts itself with FUSE through fusermount3 or
+      # fusermount; it never loads libfuse2. Without FUSE it stops with "Cannot mount AppImage" and only runs when told
+      # to extract itself (APPIMAGE_EXTRACT_AND_RUN=1 or --appimage-extract-and-run), as the README says.
+      - name: AppImage with FUSE
+        run: |
+          ls -l /dev/fuse; command -v fusermount3 fusermount || true
+          xvfb-run -a scripts/package-tests/appimage-mode.sh "$APPIMAGE_FILE" mounted
+          xvfb-run -a scripts/package-tests/check-install-kind.sh "$APPIMAGE_FILE" Velopack
+
+      - name: AppImage without FUSE
+        run: |
+          hidden="$RUNNER_TEMP/hidden-fusermount"
+          mkdir -p "$hidden"
+          for tool in $(command -v fusermount3 fusermount || true); do sudo mv "$tool" "$hidden/"; done
+          status=0
+          if "$APPIMAGE_FILE" --version > "$RUNNER_TEMP/no-fuse.txt" 2>&1; then
+            echo "Started without FUSE and without being told to extract (Velopack's runtime changed?):"
+          else
+            echo "Without FUSE, as expected, the AppImage refuses to start by itself:"
+          fi
+          cat "$RUNNER_TEMP/no-fuse.txt"
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a scripts/package-tests/appimage-mode.sh "$APPIMAGE_FILE" extracted || status=$?
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a scripts/package-tests/check-install-kind.sh "$APPIMAGE_FILE" Velopack || status=$?
+          for tool in "$hidden"/*; do [ -e "$tool" ] && sudo mv "$tool" /usr/bin/; done
+          exit $status
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Smoke tests (AppImage)
+        run: |
+          version_output="$("$APPIMAGE_FILE" --version 2>/dev/null | tr -d '\r')"
+          if [ "$version_output" != "$VERSION" ]; then echo "::error::--version printed '$version_output'"; exit 1; fi
+          QMM_SMOKE_APP="$APPIMAGE_FILE" xvfb-run -a dotnet test --project tests/QMM.Tests.Smoke
+
+      - name: tar.gz reports its install kind
+        run: |
+          plain="$RUNNER_TEMP/plain"
+          mkdir -p "$plain"
+          tar -xzf "dist/QMM-$VERSION-$RID.tar.gz" -C "$plain"
+          test -x "$plain/QMM"
+          xvfb-run -a scripts/package-tests/check-install-kind.sh "$plain/QMM" manual
+
+      - name: Build the update feed
+        if: inputs.update
+        run: |
+          core="${VERSION%%-*}"; suffix="${VERSION#"$core"}"
+          IFS=. read -r major minor patch <<< "$core"
+          new_version="$major.$minor.$((patch + 1))$suffix"
+          echo "NEW_VERSION=$new_version" >> "$GITHUB_ENV"
+          sudo apt-get install -y squashfs-tools zstd
+          dotnet publish src/QMM.App/QMM.App.csproj -c Release -r "$RID" --self-contained -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true -p:Version="$new_version" -o "$RUNNER_TEMP/publish-update"
+          dotnet tool install -g vpk --version "$VPK_VERSION"
+          vpk pack --packId "$VELOPACK_ID" --packVersion "$new_version" --packDir "$RUNNER_TEMP/publish-update" --packTitle QMM \
+            --packAuthors Yuri1986 --channel "$RID" --delta None --outputDir "$RUNNER_TEMP/feed" --mainExe QMM
+          echo "UPDATE_FEED=$RUNNER_TEMP/feed" >> "$GITHUB_ENV"
+          ls -l "$RUNNER_TEMP/feed"
+
+      # The AT-SPI driver (QMM.Tests.E2E, Support/Services/AtSpiDesktop.cs) needs a session bus and the accessibility
+      # bus launcher; Avalonia registers QMM on it by itself.
+      - name: Self-update through "Update now"
+        if: inputs.update
+        env:
+          QMM_PACKAGE_APP: ${{ env.APPIMAGE_FILE }}
+          QMM_PACKAGE_FEED: ${{ env.UPDATE_FEED }}
+          QMM_PACKAGE_NEW_VERSION: ${{ env.NEW_VERSION }}
+          QMM_PACKAGE_APP_DATA: ${{ env.QMM_APP_DATA }}
+        run: |
+          dotnet build tests/QMM.Tests.E2E
+          xvfb-run -a dbus-run-session -- bash -c '
+            /usr/libexec/at-spi-bus-launcher --launch-immediately &
+            sleep 2
+            dotnet run --project tests/QMM.Tests.E2E --no-build -- --treenode-filter "/*/*/*/*[Category=Package]" --minimum-expected-tests 1'
+          version_output="$("$APPIMAGE_FILE" --version 2>/dev/null | tr -d '\r')"
+          if [ "$version_output" != "$NEW_VERSION" ]; then echo "::error::After the update, --version printed '$version_output', expected '$NEW_VERSION'"; exit 1; fi
+          echo "The AppImage at the same path is now $version_output"
+
+      - name: Upload QMM logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-tests-linux-logs
+          path: ${{ env.QMM_APP_DATA }}/logs/
+          if-no-files-found: ignore

@@ -8,7 +8,7 @@ namespace QMM.Tests.E2E.Support.Services;
 /// <summary>
 /// A fake Quasimorph install in a temp folder, never a real one: a game folder that passes the Game folder validator
 /// (<c>Quasimorph.exe</c>, <c>Quasimorph_Data/</c>, <c>mods/</c>), a game data folder with <c>modprefs.json</c>, an empty
-/// app data folder for <c>--app-data</c>, and a SteamCMD stub (an empty <c>steamcmd.exe</c>) for flows that never run
+/// app data folder for <c>--app-data</c>, and a SteamCMD stub (an empty <c>steamcmd.exe</c> and <c>steamcmd.sh</c>) for flows that never run
 /// SteamCMD but need its setting valid so the first-run wizard stays closed. Deletes everything when disposed.
 /// </summary>
 public sealed class FakeGameInstall : IDisposable
@@ -33,6 +33,7 @@ public sealed class FakeGameInstall : IDisposable
         Directory.CreateDirectory(AppDataFolder);
         Directory.CreateDirectory(SteamCmdStubFolder);
         File.WriteAllBytes(Path.Combine(SteamCmdStubFolder, "steamcmd.exe"), []);
+        File.WriteAllBytes(Path.Combine(SteamCmdStubFolder, "steamcmd.sh"), []);
         WriteModPrefs();
     }
 
@@ -62,7 +63,7 @@ public sealed class FakeGameInstall : IDisposable
     public string AppDataFolder { get; }
 
     /// <summary>
-    /// A folder with an empty <c>steamcmd.exe</c>: valid for the settings, but it can't download anything.
+    /// A folder with an empty <c>steamcmd.exe</c> and <c>steamcmd.sh</c>: valid for the settings, but it can't download anything.
     /// </summary>
     public string SteamCmdStubFolder { get; }
 

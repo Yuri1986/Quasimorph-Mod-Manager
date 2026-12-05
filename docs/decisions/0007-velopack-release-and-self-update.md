@@ -38,7 +38,7 @@ uninstall entries) plus a self-updating portable zip, a Linux AppImage (with a `
 - macOS: `vpk pack --signAppIdentity -` signs the bundle ad-hoc; install and update work on Apple Silicon and Intel,
   and the signature stays valid after an update. Without that option the bundle signature doesn't verify. macOS ships
   the portable zip only (`--noInst`; the `.pkg` would be unsigned).
-- Linux: the AppImage runs without `libfuse2` (it extracts itself).
+- Linux: the AppImage runs without `libfuse2` (it extracts itself). Corrected 2026-12-05 (plan 130): it never needs `libfuse2`, but without FUSE (`fusermount`) it only runs with `APPIMAGE_EXTRACT_AND_RUN=1`; see the spec, Release pipeline.
 - Pre-releases: the GitHub source's pre-release switch; one channel per RID.
 - Pack ID `QuasimorphModManager`, channel = RID; `--updated-from` dropped (`OnRestarted` covers it).
 

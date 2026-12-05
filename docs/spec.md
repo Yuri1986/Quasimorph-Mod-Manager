@@ -430,11 +430,11 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 `.github/workflows/release.yml` turns a version tag into a GitHub Release (the checklist around it, including release candidates, is `docs/releasing.md`) with both platform builds and their checksums: the Velopack packages (the main install method, ADR 0007) and the plain archives.
 
 - **Trigger:** a pushed tag `v*.*.*`. Tags with a `-` suffix (`v1.3.0-beta.1`) become pre-releases.
-- **Dry run:** pull requests that change the release files (`release.yml`, `scripts/verify-release-assets.sh`, `scripts/tests/verify-release-assets.test.sh`) and manual runs (`workflow_dispatch`) do everything except creating the release, with the version `0.0.1-dryrun.<run number>` (Velopack refuses versions below 0.0.1). The assets stay downloadable as workflow artifacts.
+- **Dry run:** pull requests that change the release or package-test files (`release.yml`, `package-tests.yml`, `scripts/verify-release-assets.sh`, `scripts/tests/verify-release-assets.test.sh`, `scripts/package-tests/`, the E2E `Packaging` flows, `src/QMM.App/SelfUpdate/`), manual runs (`workflow_dispatch`) and the nightly run (`workflow_call`) do everything except creating the release, with the version `0.0.1-dryrun.<run number>` (Velopack refuses versions below 0.0.1). The assets stay downloadable as workflow artifacts.
 - **Plain archives** hold the executable and `Assets/workshop.js` (the editable Workshop page script).
 - **Build matrix:** `win-x64` (windows-latest) and `linux-x64` (ubuntu-latest), each `dotnet publish -c Release -r <rid> --self-contained -p:PublishSingleFile=true -p:Version=<tag without v>`. Both add `-p:IncludeNativeLibrariesForSelfExtract=true`, so Avalonia's native libraries (Skia, HarfBuzz) are inside the one file and the .NET host extracts them on first start (to `DOTNET_BUNDLE_EXTRACT_BASE_DIR`, by default under the user's temp or home folder); without it the asset would hold an executable that can't start.
 - **App icon:** `src/QMM.App/Assets/QMM.ico` is embedded in `QMM.exe` and used as the window icon on every OS. It is a placeholder until a real icon is designed.
-- **Velopack packages:** `vpk` (pinned, the same version as the `Velopack` NuGet package) packs the same publish folder on each runner: `vpk pack --packId QuasimorphModManager --packTitle QMM --channel <rid> --delta None`. Linux needs `squashfs-tools` and `zstd`. The AppImage runs without `libfuse2` (it extracts itself when FUSE is missing). No delta packages yet: each release holds only its own full package, so an update downloads the whole package; deltas need the previous release's package downloaded before `vpk pack` and can be added later.
+- **Velopack packages:** `vpk` (pinned, the same version as the `Velopack` NuGet package) packs the same publish folder on each runner: `vpk pack --packId QuasimorphModManager --packTitle QMM --channel <rid> --delta None`. Linux needs `squashfs-tools` and `zstd`. The AppImage uses Velopack's static type-2 runtime: it never loads `libfuse2`, but it mounts itself through `fusermount3`/`fusermount` (package `fuse3`). Where FUSE isn't available (containers, some minimal installs) it stops with "Cannot mount AppImage" and runs only with `APPIMAGE_EXTRACT_AND_RUN=1` or `--appimage-extract-and-run` (checked by the package tests, 2026-12-05; the earlier note that it extracts itself was wrong). No delta packages yet: each release holds only its own full package, so an update downloads the whole package; deltas need the previous release's package downloaded before `vpk pack` and can be added later.
 - **Assets** of version `<v>`:
   - Velopack, Windows: `QuasimorphModManager-win-x64-Setup.exe` (per-user installer, no admin) and `QuasimorphModManager-win-x64-Portable.zip`.
   - Velopack, Linux: `QuasimorphModManager-linux-x64.AppImage`.
@@ -442,6 +442,19 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
   - Plain archives (manual installs, notify only): `QMM-<v>-win-x64.zip`, `QMM-<v>-linux-x64.tar.gz`.
   - `SHA256SUMS.txt` over all of the above.
 - **Smoke tests** run on each runner against the unpacked plain asset and against the Velopack package (the portable zip's `current/QMM.exe` on Windows, the AppImage on Linux); `--version` must print exactly the version.
+- **Package tests** (`.github/workflows/package-tests.yml`, plan 130) run after the build and before the release, on
+  both runners, against the built assets:
+  - Windows: `Setup.exe --silent`; the install folder (`current/QMM.exe`, `Update.exe`), the Start menu shortcut and
+    the per-user uninstall entry with the version (`DisplayVersion` is `major.minor.patch`, without a pre-release suffix); the installed copy prints its version, passes the smoke test and
+    logs install kind "Velopack" (the plain zip "manual", the portable zip "Velopack"); uninstall with the entry's
+    `UninstallString` plus `--silent` removes the install folder, shortcut and entry and keeps `%LocalAppData%\QMM`.
+  - Linux: the AppImage starts with FUSE (mounted) and, without FUSE, with `APPIMAGE_EXTRACT_AND_RUN=1` (extracted);
+    it passes the smoke test and logs "Velopack"; the tar.gz logs "manual".
+  - Self-update, dry runs only: a second build (patch + 1, same suffix) is packed into a local feed; the installed copy
+    (Windows install, Linux AppImage) is started with `--update-feed <feed>`, "Update now" is clicked (Appium on
+    Windows, the AT-SPI driver on Linux), and QMM must restart as the new version, log and show "Updated to", and keep
+    `settings.json`. A real tag skips this step, since it would need a second release.
+  - The nightly run builds a dry-run release with these tests too.
 - `SHA256SUMS.txt` (`sha256sum` format) is generated over all assets, then `scripts/verify-release-assets.sh` checks that exactly the asset names above are present and that every checksum verifies. Only then is the release created with `gh release create` and all files attached.
 - The informational version embedded in the build must equal the tag, so the update comparison works.
 

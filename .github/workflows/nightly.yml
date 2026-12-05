@@ -2,14 +2,14 @@ name: Nightly
 
 on:
   schedule:
-    - cron: "0 3 * * *"   # every night, 03:00 UTC: Live + E2E + Linux tests in Docker
+    - cron: "0 3 * * *"   # every night, 03:00 UTC: Live + E2E + Linux tests in Docker + package tests
     - cron: "0 4 * * 1"   # Mondays, 04:00 UTC: Steam markup check
   workflow_dispatch:
     inputs:
       job:
         description: Which job to run
         type: choice
-        options: [all, live, e2e, linux-docker, steam-markup-check]
+        options: [all, live, e2e, linux-docker, packages, steam-markup-check]
         default: all
 
 permissions:
@@ -85,7 +85,7 @@ jobs:
       # The six flows (F23 spike + F24) run one at a time: they share one desktop. Flows that need Steam also carry
       # [Category("Steam")], so a Steam outage shows up as those two failing while the offline flows stay green.
       - name: E2E tests (explicit)
-        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[Category=E2E]" --minimum-expected-tests 6
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)]" --minimum-expected-tests 6
 
       - name: Upload the Appium log
         if: always()
@@ -99,6 +99,16 @@ jobs:
   linux-docker:
     if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","linux-docker"]'), inputs.job))
     uses: ./.github/workflows/linux-docker.yml
+
+  # A release dry run with its package tests (plan 130): build every asset, install, start, self-update and uninstall
+  # it. The release job inside needs contents: write for a real tag only; in this call it never creates a release,
+  # because the version is always a dry-run one here.
+  packages:
+    name: Packages (release dry run)
+    if: github.event.schedule == '0 3 * * *' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","packages"]'), inputs.job))
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
 
   # CLAUDE.md "UI testing" layer 3: the Workshop script's assertions against the real Steam pages. A scheduled failure
   # opens one issue (or comments on the open one), so a Steam markup change is noticed before users report missing
