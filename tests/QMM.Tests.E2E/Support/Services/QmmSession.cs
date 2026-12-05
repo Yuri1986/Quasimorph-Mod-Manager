@@ -179,8 +179,9 @@ public sealed partial class QmmSession : IDisposable
                 return null;
             }
 
-            var text = element.Text;
-            return string.IsNullOrEmpty(text) ? element.GetAttribute("Value.Value") : text;
+            // A text box's Text is its name; its content is the Value pattern's value.
+            var value = element.GetAttribute("Value.Value");
+            return string.IsNullOrEmpty(value) ? element.Text : value;
         }
         catch (WebDriverException)
         {

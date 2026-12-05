@@ -78,7 +78,31 @@ public sealed class WebView2Pages : IAsyncDisposable
             .Where(name => name.Contains("edge", StringComparison.OrdinalIgnoreCase) || name.Contains("webview", StringComparison.OrdinalIgnoreCase))
             .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
             .Select(group => $"{group.Key} x{group.Count()}");
-        return string.Join(", ", names) is { Length: > 0 } list ? list : "none";
+        var list = string.Join(", ", names) is { Length: > 0 } joined ? joined : "none";
+        return $"{list}. WebView2 browser command lines and port users: {Diagnose()}";
+    }
+
+    // Whether QMM's WebView2 got the DevTools switch, and what holds the port: WMI and netstat, through PowerShell.
+    private static string Diagnose()
+    {
+        const string script =
+            "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | Where-Object { $_.CommandLine -notmatch '--type=' } "
+            + "| ForEach-Object { $_.CommandLine }; netstat -ano | Select-String ':9222'";
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo("powershell.exe", ["-NoProfile", "-Command", script])
+            {
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+            })!;
+            var output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit(30_000);
+            return output.Trim();
+        }
+        catch (System.ComponentModel.Win32Exception exception)
+        {
+            return $"(PowerShell failed: {exception.Message})";
+        }
     }
 
     /// <summary>
