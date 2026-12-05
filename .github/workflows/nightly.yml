@@ -52,6 +52,10 @@ jobs:
       QMM_E2E_APP: ${{ github.workspace }}\publish\QMM.exe
       QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
       QMM_E2E_AUTOMATION_NAME: NovaWindows
+      # Every WebView2 QMM starts under Appium listens for the DevTools Protocol, so the WebView2 flows can attach
+      # Playwright to the real page (plan 130, issues 22 and 23).
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
+      QMM_E2E_WEBVIEW2_PORT: "9222"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -82,10 +86,11 @@ jobs:
           Get-Content appium.log -ErrorAction SilentlyContinue
           throw 'Appium did not start within 2 minutes'
 
-      # The six flows (F23 spike + F24) run one at a time: they share one desktop. Flows that need Steam also carry
-      # [Category("Steam")], so a Steam outage shows up as those two failing while the offline flows stay green.
+      # The six flows (F23 spike + F24) and the four WebView2 flows (plan 130) run one at a time: they share one
+      # desktop. Flows that need Steam also carry [Category("Steam")], so a Steam outage shows up as those failing while
+      # the offline flows stay green. The package and Linux flows have their own jobs.
       - name: E2E tests (explicit)
-        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)]" --minimum-expected-tests 6
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=LinuxConfirmation)]" --minimum-expected-tests 10
 
       - name: Upload the Appium log
         if: always()

@@ -120,6 +120,37 @@ public sealed class QmmSession : IDisposable
     }
 
     /// <summary>
+    /// Double-clicks the element, for example a queue entry.
+    /// </summary>
+    public async Task DoubleClickAsync(string automationId)
+    {
+        var element = await FindAsync(automationId);
+        new Actions(_driver).DoubleClick(element).Perform();
+    }
+
+    /// <summary>
+    /// The text of a text block, or the value of a text box (UI Automation's Value pattern), or
+    /// <see langword="null" /> when no window shows the element now.
+    /// </summary>
+    public string? TryReadText(string automationId)
+    {
+        try
+        {
+            if (TryFind(automationId) is not { } element)
+            {
+                return null;
+            }
+
+            var text = element.Text;
+            return string.IsNullOrEmpty(text) ? element.GetAttribute("Value.Value") : text;
+        }
+        catch (WebDriverException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Replaces the text of a text box.
     /// </summary>
     public async Task TypeAsync(string automationId, string text)
