@@ -331,9 +331,11 @@ public sealed partial class QmmSession : IDisposable
         {
             using var stream = new FileStream(newest.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(stream);
-            var lines = reader.ReadToEnd().Split('\n');
-            return $"{Environment.NewLine}QMM log ({newest.Name}), last lines:{Environment.NewLine}"
-                + string.Join(Environment.NewLine, lines.TakeLast(25));
+            var lines = reader.ReadToEnd()
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(line => !line.Contains("StartupLogWriter", StringComparison.Ordinal));
+            return $"{Environment.NewLine}QMM log ({newest.Name}), last lines after the settings:{Environment.NewLine}"
+                + string.Join(Environment.NewLine, lines.TakeLast(30));
         }
         catch (IOException exception)
         {

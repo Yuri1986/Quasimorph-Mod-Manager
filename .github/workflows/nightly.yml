@@ -71,6 +71,16 @@ jobs:
           appium driver install --source=npm appium-novawindows-driver@1.5.0
           appium driver list --installed
 
+      - name: Show the WebView2 runtime
+        shell: pwsh
+        run: |
+          # The Workshop browser flows need the Evergreen WebView2 runtime; print its version (or its absence).
+          $key = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          foreach ($root in 'HKLM:', 'HKCU:') {
+            $pv = (Get-ItemProperty -Path "$root\$key" -ErrorAction SilentlyContinue).pv
+            Write-Host "$root WebView2 runtime: $(if ($pv) { $pv } else { 'not found' })"
+          }
+
       - name: Publish QMM
         run: dotnet publish src/QMM.App/QMM.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 
