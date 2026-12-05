@@ -53,9 +53,12 @@ public sealed class DownloadQueueRunner(
             var lookup = details?.GetValueOrDefault(entry.WorkshopId!.Value);
             if (details is not null && lookup?.Status != WorkshopItemStatus.Ok)
             {
-                var reason = lookup?.Status == WorkshopItemStatus.WrongApp
-                    ? $"It {WorkshopQueueCandidateResolver.WrongAppReason}."
-                    : $"It {WorkshopQueueCandidateResolver.UnavailableReason}.";
+                var reason = lookup?.Status switch
+                {
+                    WorkshopItemStatus.WrongApp => $"It {WorkshopQueueCandidateResolver.WrongAppReason}.",
+                    WorkshopItemStatus.Banned => $"It {lookup.BannedDescription}.",
+                    _ => $"It {WorkshopQueueCandidateResolver.UnavailableReason}.",
+                };
                 await FailAsync(entry, entry.DisplayTitle, reason, failures);
             }
             else

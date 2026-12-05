@@ -21,6 +21,7 @@ using QMM.Core.LoadFailures.Models;
 using QMM.Core.LoadOrder.Abstractions;
 using QMM.Core.ModPrefs.Exceptions;
 using QMM.Core.ModUpdates.Abstractions;
+using QMM.Core.ModUpdates.Models;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Models;
 using QMM.Core.Shell.Abstractions;
@@ -971,6 +972,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             row.SetLoadState(place is not null, place, status, _formatter.FormatStatus(status));
             var failure = _loadFailures?.Failures.FirstOrDefault(item => IsSameFolder(item.Folder, row.Folder));
             row.SetLoadFailure(failure is null ? null : _formatter.FormatLoadFailure(failure, _loadFailures!.LoggedAt));
+            row.SetBanWarning(
+                row.Mod.Source is WorkshopModSource && _updateStatuses.Get(row.Folder) is { Kind: RemoteModVersionKind.Banned } ban
+                    ? _formatter.FormatBan(ban.BanReason)
+                    : null);
         }
 
         ShowProblems();

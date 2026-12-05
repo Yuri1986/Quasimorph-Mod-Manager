@@ -63,6 +63,9 @@ public sealed class WorkshopQueueCandidateResolver(
                 case WorkshopItemStatus.WrongApp:
                     rejected.Add(new RejectedInput(text, WrongAppReason));
                     break;
+                case WorkshopItemStatus.Banned:
+                    rejected.Add(new RejectedInput(text, lookup.BannedDescription));
+                    break;
                 default:
                     rejected.Add(new RejectedInput(text, UnavailableReason));
                     break;

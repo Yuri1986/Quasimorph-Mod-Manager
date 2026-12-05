@@ -28,7 +28,13 @@ public abstract class CheckerTestBase
                 ? new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(error)
                 : new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
                     [.. call.Arg<IEnumerable<ulong>>().Select(id => Items.TryGetValue(id, out var updated)
-                        ? new WorkshopItemLookup(id, WorkshopItemStatus.Ok, 1, new WorkshopItemDetails(id, $"Item {id}", updated, 1, 2059170, null), 2059170)
+                        ? new WorkshopItemLookup(
+                            id,
+                            Banned.ContainsKey(id) ? WorkshopItemStatus.Banned : WorkshopItemStatus.Ok,
+                            1,
+                            new WorkshopItemDetails(id, $"Item {id}", updated, 1, 2059170, null),
+                            2059170,
+                            Banned.GetValueOrDefault(id))
                         : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, 9, null, null))]));
     }
 
@@ -46,6 +52,11 @@ public abstract class CheckerTestBase
     /// The Workshop items Steam knows, with their <c>time_updated</c>.
     /// </summary>
     protected Dictionary<ulong, DateTimeOffset> Items { get; } = [];
+
+    /// <summary>
+    /// The items of <see cref="Items" /> Steam banned, with the ban reason.
+    /// </summary>
+    protected Dictionary<ulong, string> Banned { get; } = [];
 
     /// <summary>
     /// Set to make the details call fail.

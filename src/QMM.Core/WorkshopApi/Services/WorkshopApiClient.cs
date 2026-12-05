@@ -172,6 +172,13 @@ public sealed class WorkshopApiClient(
             entry.FileSize,
             options.AppId,
             Uri.TryCreate(entry.PreviewUrl, UriKind.Absolute, out var preview) ? preview : null);
+        if (entry.Banned)
+        {
+            logger.LogWarning("Workshop item {WorkshopId} is banned on Steam: {BanReason}", id, entry.BanReason);
+            var reason = string.IsNullOrWhiteSpace(entry.BanReason) ? null : entry.BanReason.Trim();
+            return new(id, WorkshopItemStatus.Banned, entry.Result, details, entry.ConsumerAppId, reason);
+        }
+
         return new(id, WorkshopItemStatus.Ok, entry.Result, details, entry.ConsumerAppId);
     }
 }

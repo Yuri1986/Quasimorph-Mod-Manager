@@ -10,7 +10,8 @@ public interface IModStatusResolver
     /// <summary>
     /// Returns <see cref="ModStatus.Disabled" /> for a mod in <paramref name="loadOrder" />'s <c>Disabled</c> list;
     /// otherwise <see cref="ModStatus.NotUpdatable" /> for archive and manual mods, <see cref="ModStatus.Pinned" /> for
-    /// a pinned GitHub mod, <see cref="ModStatus.UnknownBaseline" /> for a Workshop mod without a recorded
+    /// a pinned GitHub mod, <see cref="ModStatus.BannedOnWorkshop" /> for a Workshop mod the last check found banned
+    /// (also with an unknown baseline), <see cref="ModStatus.UnknownBaseline" /> for a Workshop mod without a recorded
     /// <c>timeUpdated</c>, and for the rest what the last update check found: <see cref="ModStatus.UpdateAvailable" />,
     /// <see cref="ModStatus.RemovedFromWorkshop" />, <see cref="ModStatus.ReleaseMissing" />, or
     /// <see cref="ModStatus.UpToDate" /> (also before any check). Without a load order no mod counts as disabled.

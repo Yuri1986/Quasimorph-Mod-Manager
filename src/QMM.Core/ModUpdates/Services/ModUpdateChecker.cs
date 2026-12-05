@@ -64,10 +64,9 @@ public sealed class ModUpdateChecker(
         List<string> errors,
         CancellationToken cancellationToken)
     {
-        // An unknown baseline is never compared (it would list every pre-existing mod), so it isn't asked for.
-        var checkable = mods
-            .Where(mod => mod.Source is WorkshopModSource && mod.State?.TimeUpdated is not null)
-            .ToList();
+        // Every Workshop mod is asked for, so a ban shows on all of them. An unknown baseline is never compared (it
+        // would list every pre-existing mod), so only a ban is recorded for it.
+        var checkable = mods.Where(mod => mod.Source is WorkshopModSource).ToList();
         if (checkable.Count == 0)
         {
             return;
@@ -88,7 +87,22 @@ public sealed class ModUpdateChecker(
         {
             var id = ((WorkshopModSource)mod.Source).WorkshopId;
             var lookup = lookups.GetValueOrDefault(id);
-            if (lookup is { Status: WorkshopItemStatus.Ok, Details: { } details })
+            if (lookup is { Status: WorkshopItemStatus.Banned })
+            {
+                versions[mod.Folder] = new RemoteModVersion(
+                    RemoteModVersionKind.Banned,
+                    lookup.Details?.TimeUpdated,
+                    BanReason: lookup.BanReason);
+                if (lookup.Details is { } bannedDetails)
+                {
+                    titles[mod.Folder] = bannedDetails.Title;
+                }
+            }
+            else if (mod.State?.TimeUpdated is null)
+            {
+                continue;
+            }
+            else if (lookup is { Status: WorkshopItemStatus.Ok, Details: { } details })
             {
                 versions[mod.Folder] = new RemoteModVersion(
                     RemoteModVersionKind.Available,

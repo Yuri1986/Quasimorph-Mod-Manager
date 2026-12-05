@@ -51,6 +51,7 @@ public sealed class ModDisplayFormatter(IModSourceDetector sourceDetector) : IMo
         ModStatus.UpdateAvailable => "Update available",
         ModStatus.UnknownBaseline => "Unknown baseline",
         ModStatus.RemovedFromWorkshop => "Removed from Workshop",
+        ModStatus.BannedOnWorkshop => "Banned on Workshop",
         ModStatus.ReleaseMissing => "Release missing",
         ModStatus.Pinned => "Pinned",
         ModStatus.NotUpdatable => "Not updatable",
@@ -87,6 +88,12 @@ public sealed class ModDisplayFormatter(IModSourceDetector sourceDetector) : IMo
 
         return $"Failed to load at the last game start ({FormatLogTime(loggedAt)}): {failure.Reason}";
     }
+
+    /// <inheritdoc />
+    public string FormatBan(string? banReason) =>
+        string.IsNullOrWhiteSpace(banReason)
+            ? "Steam banned this Workshop item. A ban can mean malware: consider removing the mod."
+            : $"Steam banned this Workshop item ({banReason.Trim()}). A ban can mean malware: consider removing the mod.";
 
     private static string FormatLogTime(DateTimeOffset? loggedAt) =>
         loggedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "unknown time";

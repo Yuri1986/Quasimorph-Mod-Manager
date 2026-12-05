@@ -81,9 +81,14 @@ public sealed class ModUpdater(
         foreach (var mod in workshopMods)
         {
             var id = ((WorkshopModSource)mod.Source).WorkshopId;
-            if (lookups.GetValueOrDefault(id) is { Status: WorkshopItemStatus.Ok, Details: { } itemDetails })
+            var lookup = lookups.GetValueOrDefault(id);
+            if (lookup is { Status: WorkshopItemStatus.Ok, Details: { } itemDetails })
             {
                 requests.Add(new WorkshopInstallRequest(id, TitleOf(mod), itemDetails));
+            }
+            else if (lookup is { Status: WorkshopItemStatus.Banned })
+            {
+                Fail(run, TitleOf(mod), $"It {lookup.BannedDescription}.");
             }
             else
             {
