@@ -84,6 +84,13 @@ jobs:
       - name: Publish QMM
         run: dotnet publish src/QMM.App/QMM.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 
+      - name: Pass the DevTools port to QMM's WebView2
+        shell: pwsh
+        # NovaWindows starts QMM through the shell, so QMM gets the desktop's environment, not the job's. A user
+        # variable reaches it (setting one broadcasts the change to the shell).
+        run: |
+          [Environment]::SetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS', $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, 'User')
+
       - name: Start the Appium server
         shell: pwsh
         run: |

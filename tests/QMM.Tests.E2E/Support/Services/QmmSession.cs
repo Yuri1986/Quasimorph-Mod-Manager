@@ -45,6 +45,9 @@ public sealed partial class QmmSession : IDisposable
             AutomationName = settings.AutomationName,
             App = settings.AppPath,
         };
+        // The WebView2 flows wait on the DevTools Protocol for a minute without driver commands; Appium's default of
+        // 60 s would end the session (and QMM) meanwhile.
+        options.AddAdditionalAppiumOption("newCommandTimeout", 600);
         options.AddAdditionalAppiumOption("appArguments", string.Join(' ', arguments.Select(argument => $"\"{argument}\"")));
 
         _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
@@ -364,14 +367,18 @@ public sealed partial class QmmSession : IDisposable
     }
 
     /// <summary>
-    /// Maximizes QMM's window. Its default size (1280 x 800) is larger than a CI runner's screen (1024 x 768), and a
-    /// click lands on the element's screen position, so the top bar's right end and the status bar were off screen.
+    /// Moves QMM's window to the screen's top-left corner and shrinks it to the runner's 1024 x 768 screen (above the
+    /// taskbar). Its default size (1280 x 800) left the queue column, the top bar's right end and the status bar off
+    /// screen, where the mouse can't reach them. Maximize isn't used: NovaWindows fails it on Avalonia's window, and
+    /// its attempt left the Start menu open over the flows.
     /// </summary>
     private void FitOnScreen()
     {
         try
         {
-            _driver.Manage().Window.Maximize();
+            var window = _driver.Manage().Window;
+            window.Position = new System.Drawing.Point(0, 0);
+            window.Size = new System.Drawing.Size(1024, 720);
         }
         catch (WebDriverException)
         {
