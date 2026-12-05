@@ -106,7 +106,8 @@ jobs:
         if: failure()
         shell: pwsh
         # Artifacts are not readable everywhere the results are; the driver's errors and gestures say most.
-        run: Select-String -Path appium.log -Pattern 'error|windows: click|windows: invoke' | Select-Object -Last 60 | ForEach-Object { $_.Line }
+        run: |
+          Select-String -Path appium.log -Pattern 'error|windows: click|windows: invoke' | Select-Object -Last 60 | ForEach-Object { $_.Line }
 
       - name: Upload the Appium log
         if: always()
