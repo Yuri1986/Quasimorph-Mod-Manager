@@ -91,7 +91,7 @@ jobs:
             /usr/libexec/at-spi-bus-launcher --launch-immediately &
             sleep 2
             dotnet run --project tests/QMM.Tests.E2E --no-build -- \
-              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Windows)]" --minimum-expected-tests 37 \
+              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Windows)]" --minimum-expected-tests 38 \
               --report-trx --results-directory "$RUNNER_TEMP/results"'
 
       - name: Upload the test results

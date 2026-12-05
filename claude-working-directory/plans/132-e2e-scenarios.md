@@ -32,8 +32,7 @@ standard runners.
    `MCM`; plus the offline Keep this copy), S08 (tests 7, 16, 17), S14 (tests 25–28 against a local fake GitHub
    through the test-only `--github-api`), S15 (offline start: QMM started by the test with `HTTPS_PROXY` on a closed
    port, attached through `appTopLevelWindow` on Windows). Steam scenarios share one SteamCMD per run
-   (`SteamCmdCache`, a temp folder) so only the first waits for Valve's CDN. Left out: S06 (test 14, collections)
-   needs a stable real Quasimorph collection, and the cloud can't browse Steam to pick one; S19's Linux browser
+   (`SteamCmdCache`, a temp folder) so only the first waits for Valve's CDN. S06 (test 14) followed after PR 4 with collection 3466778759 ("Vanilla QoL Mods"; 3812704297 turned out to be a single mod). Left out: S19's Linux browser
    steps and test 13 (renaming `Assets/workshop.js` in the published app) stay manual, like the other browser
    checks Jerzy runs locally.
 4. S20 in package-tests.yml (`Packaging/WhenRefusingTheUpdate`, Order 1 before the update test, which installs the new build): "Later", startup goes on to the mod update check, More → Check for QMM updates offers it again. README: how to run the scenarios on both systems, and the test-only switches.
