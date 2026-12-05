@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
@@ -15,7 +16,7 @@ namespace QMM.Tests.E2E.Support.Services;
 /// using the driver's implicit wait, so a missing element fails with a message that names it and any dialog QMM shows.
 /// Disposing ends the session and kills what QMM left running.
 /// </summary>
-public sealed class QmmSession : IDisposable
+public sealed partial class QmmSession : IDisposable
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
@@ -184,7 +185,8 @@ public sealed class QmmSession : IDisposable
                 var dialog = OpenDialogMessage();
                 throw new TimeoutException(
                     $"Waited {limit.TotalSeconds:0} s for {description}."
-                        + (dialog is null ? string.Empty : $" QMM shows a dialog: \"{dialog}\""));
+                        + (dialog is null ? string.Empty : $" QMM shows a dialog: \"{dialog}\"")
+                        + $" Visible: {VisibleAutomationIds()}");
             }
 
             await Task.Delay(PollInterval);
@@ -268,6 +270,36 @@ public sealed class QmmSession : IDisposable
             return null;
         }
     }
+
+    /// <summary>
+    /// The AutomationIds UI Automation exposes in each of QMM's windows now, so a timeout shows what the flow could
+    /// have found instead (CI keeps no screenshots of the desktop).
+    /// </summary>
+    private string VisibleAutomationIds()
+    {
+        try
+        {
+            var windows = new List<string>();
+            foreach (var handle in _driver.WindowHandles)
+            {
+                _driver.SwitchTo().Window(handle);
+                var ids = AutomationIdPattern().Matches(_driver.PageSource)
+                    .Select(match => match.Groups[1].Value)
+                    .Where(id => id.Length > 0)
+                    .Distinct(StringComparer.Ordinal);
+                windows.Add($"[{string.Join(", ", ids)}]");
+            }
+
+            return $"{windows.Count} window(s) {string.Join(" ", windows)}";
+        }
+        catch (WebDriverException exception)
+        {
+            return $"(page source failed: {exception.Message})";
+        }
+    }
+
+    [GeneratedRegex("AutomationId=\"([^\"]*)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex AutomationIdPattern();
 
     private AppiumElement? FindHere(string automationId)
     {
