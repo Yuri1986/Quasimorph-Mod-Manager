@@ -152,6 +152,26 @@ public sealed partial class QmmSession : IDisposable
     }
 
     /// <summary>
+    /// Selects a list item through UI Automation's SelectionItem pattern (<c>windows: select</c>, or
+    /// <c>windows: addToSelection</c> with <paramref name="add" />), which doesn't depend on where the pointer lands:
+    /// on the runner a click 90 pixels into a narrow item (Settings' Light segment) or some library rows selected nothing.
+    /// </summary>
+    /// <returns><see langword="false" /> when the item has no SelectionItem pattern or the driver lacks the command.</returns>
+    public async Task<bool> TrySelectItemAsync(string automationId, bool add)
+    {
+        var element = await FindAsync(automationId);
+        try
+        {
+            _driver.ExecuteScript(add ? "windows: addToSelection" : "windows: select", element);
+            return true;
+        }
+        catch (WebDriverException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Ctrl+clicks <paramref name="fromLeft" /> pixels from the element's left edge, for example to add a list row to
     /// the selection.
     /// </summary>

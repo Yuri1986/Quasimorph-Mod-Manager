@@ -38,7 +38,7 @@ public class ShouldListTheModsThatFailed
         await qmm.WaitUntilAsync(
             async () => await qmm.ReadTextAsync("PlayerLog.Heading") == "1 mod failed to load at the last game start",
             "the Player.log check to count one failed mod");
-        await qmm.WaitForAsync($"PlayerLog.Failure.{BrokenFolder}");
+        // Each card (PlayerLog.Failure.<folder>) is a Border, which AT-SPI shows but UI Automation doesn't; its Show mod is.
         await qmm.ClickAsync("PlayerLog.ShowMod");
         await qmm.WaitGoneAsync("PlayerLog");
 
