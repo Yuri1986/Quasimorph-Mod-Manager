@@ -445,7 +445,7 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 - **Package tests** (`.github/workflows/package-tests.yml`, plan 130) run after the build and before the release, on
   both runners, against the built assets:
   - Windows: `Setup.exe --silent`; the install folder (`current/QMM.exe`, `Update.exe`), the Start menu shortcut and
-    the per-user uninstall entry with the version; the installed copy prints its version, passes the smoke test and
+    the per-user uninstall entry with the version (`DisplayVersion` is `major.minor.patch`, without a pre-release suffix); the installed copy prints its version, passes the smoke test and
     logs install kind "Velopack" (the plain zip "manual", the portable zip "Velopack"); uninstall with the entry's
     `UninstallString` plus `--silent` removes the install folder, shortcut and entry and keeps `%LocalAppData%\QMM`.
   - Linux: the AppImage starts with FUSE (mounted) and, without FUSE, with `APPIMAGE_EXTRACT_AND_RUN=1` (extracted);

@@ -76,7 +76,9 @@ jobs:
           "SHORTCUT=$($shortcuts[0].FullName)" >> $env:GITHUB_ENV
           $entry = Get-ItemProperty $env:UNINSTALL_KEY
           $entry | Format-List DisplayName, DisplayVersion, UninstallString, InstallLocation
-          if ($entry.DisplayVersion -ne $env:VERSION) { throw "Uninstall entry has version '$($entry.DisplayVersion)', expected '$env:VERSION'" }
+          # Windows shows major.minor.patch only, so Velopack leaves the pre-release suffix out of DisplayVersion.
+          $expected = ($env:VERSION -split '[-+]')[0]
+          if ($entry.DisplayVersion -ne $expected) { throw "Uninstall entry has version '$($entry.DisplayVersion)', expected '$expected'" }
 
       - uses: actions/setup-dotnet@v6
         with:

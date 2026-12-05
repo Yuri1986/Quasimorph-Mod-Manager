@@ -12,13 +12,15 @@ namespace QMM.Tests.E2E.Packaging.WhenUpdatingTheInstalledCopy;
 /// Plan 130, package life cycle: the installed copy (Windows <c>Setup.exe</c>, Linux AppImage) starts with
 /// <c>--update-feed</c> on a local feed holding a higher build, offers it at startup, and "Update now" downloads it and
 /// restarts QMM as that version with its settings kept. Runs in <c>package-tests.yml</c> only, which checks the
-/// installed version afterwards.
+/// installed version afterwards. Category E2E keeps them out of the default test runs; the nightly E2E job leaves out
+/// Category Package.
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop)]
 public class ShouldRestartAsTheNewVersion : PackageUpdateTestBase
 {
     [Test]
     [Explicit]
+    [Category("E2E")]
     [Category("Package")]
     [RunOn(OS.Windows)]
     public async Task AfterUpdateNow_OnWindows()
@@ -34,6 +36,7 @@ public class ShouldRestartAsTheNewVersion : PackageUpdateTestBase
 
     [Test]
     [Explicit]
+    [Category("E2E")]
     [Category("Package")]
     [RunOn(OS.Linux)]
     public async Task AfterUpdateNow_OnLinux()
