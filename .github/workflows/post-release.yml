@@ -24,6 +24,7 @@ on:
         description: The published release's tag, such as v1.0.0-rc.2.
         type: string
         required: true
+  pull_request:  # TEMP: plan 131 verification against v1.0.0-rc.1, removed before merge
 
 permissions:
   contents: read
@@ -32,7 +33,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
   VELOPACK_ID: QuasimorphModManager
-  TAG: ${{ inputs.tag }}
+  TAG: ${{ inputs.tag || 'v1.0.0-rc.1' }}
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -192,7 +193,7 @@ jobs:
   report:
     name: Issue on failure
     needs: [assets, windows, linux]
-    if: failure()
+    if: failure() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
