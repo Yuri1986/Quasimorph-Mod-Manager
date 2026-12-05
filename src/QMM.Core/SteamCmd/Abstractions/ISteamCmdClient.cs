@@ -3,17 +3,21 @@ using QMM.Core.SteamCmd.Models;
 namespace QMM.Core.SteamCmd.Abstractions;
 
 /// <summary>
-/// Downloads Workshop items with SteamCMD, anonymously, in one batched call.
+/// Downloads Workshop items with SteamCMD, anonymously, in batched calls.
 /// </summary>
 public interface ISteamCmdClient
 {
     /// <summary>
     /// Runs <c>+login anonymous +workshop_download_item 2059170 &lt;id&gt; ... +quit</c> with the SteamCMD folder
-    /// from the settings, streaming its output to the log.
+    /// from the settings, streaming its output to the log. Many items are split into several runs.
     /// </summary>
     /// <param name="ids">The Workshop item IDs; duplicates are downloaded once.</param>
-    /// <param name="cancellationToken">Kills SteamCMD.</param>
+    /// <param name="progress">Told which items a run downloads, when there is more than one run.</param>
+    /// <param name="cancellationToken">Kills SteamCMD; later runs don't start.</param>
     /// <returns>One result per distinct ID, in the order given.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
-    Task<SteamCmdDownloadResult> DownloadAsync(IEnumerable<ulong> ids, CancellationToken cancellationToken);
+    Task<SteamCmdDownloadResult> DownloadAsync(
+        IEnumerable<ulong> ids,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken);
 }

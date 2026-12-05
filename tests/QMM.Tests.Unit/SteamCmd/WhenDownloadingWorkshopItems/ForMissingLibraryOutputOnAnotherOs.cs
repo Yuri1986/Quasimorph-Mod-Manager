@@ -15,7 +15,7 @@ public sealed class ForMissingLibraryOutputOnAnotherOs : SteamCmdTestBase
         EnqueueRun(1, SteamCmdOutputSamples.Missing32BitLibrary);
         EnqueueRun(1, SteamCmdOutputSamples.Missing32BitLibrary);
 
-        var result = await CreateClient().DownloadAsync([1UL], CancellationToken.None);
+        var result = await CreateClient().DownloadAsync([1UL], null, CancellationToken.None);
 
         await Assert.That(result.Problem).IsNull();
         await Assert.That(result.Items.Single().Error).IsEqualTo("SteamCMD reported no result for this item.");

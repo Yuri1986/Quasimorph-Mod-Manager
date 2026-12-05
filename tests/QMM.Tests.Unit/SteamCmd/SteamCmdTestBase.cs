@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 using QMM.Core.Processes.Models;
 using QMM.Core.Settings.Models;
@@ -9,6 +10,7 @@ using QMM.Tests.Common.Processes.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.SteamCmd.Services;
 using QMM.Tests.Common.Storage.Services;
+using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Unit.SteamCmd;
 
@@ -57,12 +59,18 @@ public abstract class SteamCmdTestBase
         new SteamCmdMissingLibraryDetector(),
         NullLogger<SteamCmdProcess>.Instance);
 
-    protected SteamCmdClient CreateClient() => new(
+    protected FakeClock Clock { get; } = new();
+
+    protected FakeLogger<SteamCmdClient> ClientLogger { get; } = new();
+
+    protected SteamCmdClient CreateClient(SteamCmdOptions? options = null) => new(
         CreateProcess(),
         new SteamCmdOutputParser(),
+        new SteamCmdDownloadFolderProbe(FileSystem, options ?? Options),
+        Clock,
         Settings,
-        Options,
-        NullLogger<SteamCmdClient>.Instance);
+        options ?? Options,
+        ClientLogger);
 
     protected SteamCmdBootstrapper CreateBootstrapper() => new(
         FileSystem,

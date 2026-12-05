@@ -11,7 +11,7 @@ public sealed class ForSteamCmdThatCannotRun : SteamCmdTestBase
     {
         EnqueueRun(127, SteamCmdOutputSamples.Missing32BitLoader);
 
-        var result = await CreateClient().DownloadAsync([1UL, 2UL], CancellationToken.None);
+        var result = await CreateClient().DownloadAsync([1UL, 2UL], null, CancellationToken.None);
 
         await Assert.That(result.Problem).IsNotNull();
         await Assert.That(result.Problem!.Message).IsEqualTo("SteamCMD can't start because system libraries are missing.");
@@ -24,7 +24,7 @@ public sealed class ForSteamCmdThatCannotRun : SteamCmdTestBase
     {
         Runner.EnqueueFailure(new ProcessStartException("No such file"));
 
-        var result = await CreateClient().DownloadAsync([1UL], CancellationToken.None);
+        var result = await CreateClient().DownloadAsync([1UL], null, CancellationToken.None);
 
         await Assert.That(result.Problem!.Message).IsEqualTo("SteamCMD couldn't be started: No such file");
         await Assert.That(result.Items.Single().IsSuccess).IsFalse();
@@ -35,7 +35,7 @@ public sealed class ForSteamCmdThatCannotRun : SteamCmdTestBase
     {
         Settings.CurrentValue = new QmmSettings();
 
-        var result = await CreateClient().DownloadAsync([1UL], CancellationToken.None);
+        var result = await CreateClient().DownloadAsync([1UL], null, CancellationToken.None);
 
         await Assert.That(result.Problem!.Message).IsEqualTo("SteamCMD folder: not set");
         await Assert.That(Runner.Requests).IsEmpty();

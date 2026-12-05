@@ -38,7 +38,7 @@ public abstract class QueueRunnerTestBase : InstallTestBase
                     [.. call.Arg<IEnumerable<ulong>>().Distinct().Select(id => _details.TryGetValue(id, out var lookup)
                         ? lookup
                         : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, 9, null, null))]));
-        SteamCmd.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>()).Returns(call =>
+        SteamCmd.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(call =>
             new SteamCmdDownloadResult(
                 [.. call.Arg<IEnumerable<ulong>>().Select(id => FileSystem.Directory.Exists(DownloadPath(id))
                     ? new SteamCmdItemResult(id, DownloadPath(id), null)

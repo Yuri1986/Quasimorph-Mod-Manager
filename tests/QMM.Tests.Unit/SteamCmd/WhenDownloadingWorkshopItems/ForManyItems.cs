@@ -1,0 +1,148 @@
+using System.Globalization;
+
+using QMM.Core.SteamCmd.Models;
+
+namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
+
+/// <summary>
+/// Issue #37: many items are downloaded in several SteamCMD runs.
+/// </summary>
+public sealed class ForManyItems : SteamCmdTestBase
+{
+    private static readonly SteamCmdOptions SmallRuns = new() { MaxItemsPerRun = 3 };
+
+    private static ulong[] Ids(int count) => [.. Enumerable.Range(1, count).Select(i => 1_000_000_000UL + (ulong)i)];
+
+    private static string Success(ulong id) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"Downloading item {id} ...Success. Downloaded item {id} to \"{{folder}}/steamapps/workshop/content/2059170/{id}\" (10 bytes)");
+
+    private static string Failure(ulong id) =>
+        string.Create(CultureInfo.InvariantCulture, $"Downloading item {id} ...ERROR! Download item {id} failed (Failure).");
+
+    private List<ulong> ItemsOf(int request) =>
+        [.. Runner.Requests[request].Arguments
+            .Select((argument, index) => (argument, index))
+            .Where(pair => pair.index > 0 && Runner.Requests[request].Arguments[pair.index - 1] == "2059170")
+            .Select(pair => ulong.Parse(pair.argument, CultureInfo.InvariantCulture))];
+
+    [Test]
+    public async Task TheItemsAreSplitIntoRunsOfTheMaximumSize_InOrder()
+    {
+        var ids = Ids(7);
+        EnqueueRun(0, [.. ids[..3].Select(Success)]);
+        EnqueueRun(0, [.. ids[3..6].Select(Success)]);
+        EnqueueRun(0, Success(ids[6]));
+
+        var result = await CreateClient(SmallRuns).DownloadAsync(ids, null, CancellationToken.None);
+
+        await Assert.That(Runner.Requests.Count).IsEqualTo(3);
+        await Assert.That(ItemsOf(0)).IsEquivalentTo(ids[..3], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(ItemsOf(1)).IsEquivalentTo(ids[3..6], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(ItemsOf(2)).IsEquivalentTo([ids[6]]);
+        await Assert.That(result.Items.All(item => item.IsSuccess)).IsTrue();
+        await Assert.That(result.Items.Select(item => item.Id)).IsEquivalentTo(ids, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task EachRunRetriesItsOwnFailedItemsOnce_BeforeTheNextRun()
+    {
+        var ids = Ids(5);
+        EnqueueRun(0, Success(ids[0]), Failure(ids[1]), Success(ids[2]));
+        EnqueueRun(0, Success(ids[1]));
+        EnqueueRun(0, Success(ids[3]), Failure(ids[4]));
+        EnqueueRun(0, Failure(ids[4]));
+
+        var result = await CreateClient(SmallRuns).DownloadAsync(ids, null, CancellationToken.None);
+
+        await Assert.That(Runner.Requests.Count).IsEqualTo(4);
+        await Assert.That(ItemsOf(1)).IsEquivalentTo([ids[1]]);
+        await Assert.That(ItemsOf(2)).IsEquivalentTo(ids[3..5], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(ItemsOf(3)).IsEquivalentTo([ids[4]]);
+        await Assert.That(result.Items.Where(item => !item.IsSuccess).Select(item => item.Id)).IsEquivalentTo([ids[4]]);
+    }
+
+    [Test]
+    public async Task EachRunIsReported_WhenThereIsMoreThanOne()
+    {
+        var ids = Ids(4);
+        EnqueueRun(0, [.. ids[..3].Select(Success)]);
+        EnqueueRun(0, Success(ids[3]));
+        var reports = new List<string>();
+
+        _ = await CreateClient(SmallRuns).DownloadAsync(ids, new SynchronousProgress(reports.Add), CancellationToken.None);
+
+        await Assert.That(reports).IsEquivalentTo(
+            [
+                "Downloading Workshop items 1–3 of 4 with SteamCMD",
+                "Downloading Workshop items 4–4 of 4 with SteamCMD",
+            ],
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task OneRun_IsNotReported()
+    {
+        EnqueueRun(0, Success(1));
+        var reports = new List<string>();
+
+        _ = await CreateClient(SmallRuns).DownloadAsync([1UL], new SynchronousProgress(reports.Add), CancellationToken.None);
+
+        await Assert.That(reports).IsEmpty();
+    }
+
+    [Test]
+    public async Task ASteamCmdProblem_StopsTheLaterRuns_AndTheirItemsCarryIt()
+    {
+        var ids = Ids(5);
+        EnqueueRun(127, SteamCmdOutputSamples.Missing32BitLoader);
+
+        var result = await CreateClient(SmallRuns).DownloadAsync(ids, null, CancellationToken.None);
+
+        await Assert.That(Runner.Requests.Count).IsEqualTo(1);
+        await Assert.That(result.Problem).IsNotNull();
+        await Assert.That(result.Items.All(item => item.Error == result.Problem!.FullText)).IsTrue();
+    }
+
+    [Test]
+    public async Task CancellingDuringARun_StartsNoLaterRun()
+    {
+        var ids = Ids(6);
+        EnqueueRun(0, [.. ids[..3].Select(Success)]);
+        EnqueueRun(0, [.. ids[3..].Select(Success)]);
+        using var cancellation = new CancellationTokenSource();
+        var progress = new SynchronousProgress(report =>
+        {
+            if (report.StartsWith("Downloading Workshop items 4", StringComparison.Ordinal))
+            {
+                cancellation.Cancel();
+            }
+        });
+
+        await Assert.That(() => CreateClient(SmallRuns).DownloadAsync(ids, progress, cancellation.Token))
+            .Throws<OperationCanceledException>();
+        await Assert.That(Runner.Requests.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task TheDefaultRunSize_KeepsEveryCommandLineFarBelowTheWindowsLimit()
+    {
+        var ids = Ids(750).Select(id => id + 9_000_000_000UL).ToArray();
+        for (var i = 0; i < 25; i++)
+        {
+            EnqueueRun(0, [.. ids.Skip(i * 30).Take(30).Select(Success)]);
+        }
+
+        var result = await CreateClient().DownloadAsync(ids, null, CancellationToken.None);
+
+        await Assert.That(Runner.Requests.Count).IsEqualTo(25);
+        await Assert.That(Runner.Requests.Max(request => string.Join(' ', request.Arguments).Length)).IsLessThan(2_000);
+        await Assert.That(result.Items.All(item => item.IsSuccess)).IsTrue();
+    }
+
+    private sealed class SynchronousProgress(Action<string> report) : IProgress<string>
+    {
+        public void Report(string value) => report(value);
+    }
+}

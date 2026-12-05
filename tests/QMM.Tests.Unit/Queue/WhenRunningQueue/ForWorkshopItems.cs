@@ -53,6 +53,7 @@ public class ForWorkshopItems : QueueRunnerTestBase
         await Assert.That(result.Installed.Count).IsEqualTo(2);
         await SteamCmd.Received(1).DownloadAsync(
             Arg.Is<IEnumerable<ulong>>(ids => ids.SequenceEqual(new ulong[] { 1000001, 1000002 })),
+            Arg.Any<IProgress<string>?>(),
             Arg.Any<CancellationToken>());
     }
 
@@ -123,7 +124,7 @@ public class ForWorkshopItems : QueueRunnerTestBase
         var result = await Runner.RunAsync();
 
         await Assert.That(result).IsEqualTo(QueueRunResult.Empty);
-        await SteamCmd.DidNotReceiveWithAnyArgs().DownloadAsync(default!, default);
+        await SteamCmd.DidNotReceiveWithAnyArgs().DownloadAsync(default!, default, default);
     }
 
     [Test]

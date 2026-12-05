@@ -48,7 +48,7 @@ public sealed class ForKnownMod : IDisposable
         await Assert.That(bootstrap.Problem).IsNull();
 
         var download = await services.GetRequiredService<ISteamCmdClient>()
-            .DownloadAsync([DoubleBackpackSize], cancellationToken);
+            .DownloadAsync([DoubleBackpackSize], null, cancellationToken);
 
         await Assert.That(download.Problem).IsNull();
         var item = download.Items.Single();

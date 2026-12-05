@@ -143,7 +143,7 @@ public class ForWorkshopMods : QueueRunnerTestBase
 
         await Assert.That(result.Updated).IsEmpty();
         await Assert.That(result.Failures.Single().Error).Contains("Couldn't reach Steam: offline");
-        await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>());
+        await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
         await Assert.That((await Pipeline.StateStore.LoadAsync())[Folder].TimeUpdated).IsEqualTo(OldBaseline);
     }
 
@@ -155,7 +155,7 @@ public class ForWorkshopMods : QueueRunnerTestBase
         var result = await _updater.UpdateAsync([mod]);
 
         await Assert.That(result.Failures.Single().Error).IsEqualTo(ModUpdater.RemovedReason);
-        await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>());
+        await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
