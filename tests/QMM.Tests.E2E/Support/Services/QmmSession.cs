@@ -77,7 +77,7 @@ public sealed partial class QmmSession : IDisposable
 
         var options = new AppiumOptions { PlatformName = "Windows", AutomationName = settings.AutomationName };
         options.AddAdditionalAppiumOption("newCommandTimeout", 600);
-        options.AddAdditionalAppiumOption("appTopLevelWindow", process.MainWindowHandle.ToString("x", CultureInfo.InvariantCulture));
+        options.AddAdditionalAppiumOption("appTopLevelWindow", process.MainWindowHandle.ToInt64().ToString(CultureInfo.InvariantCulture));
         _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
         _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
         FitOnScreen();

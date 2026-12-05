@@ -116,7 +116,19 @@ public sealed class WindowsTestMachine : ITestMachine
             process.Refresh();
         }
 
-        var driver = new AppiumQmmDriver(new QmmSession(_settings, process, Game.AppDataFolder), Game.AppDataFolder);
+        QmmSession session;
+        try
+        {
+            session = new QmmSession(_settings, process, Game.AppDataFolder);
+        }
+        catch
+        {
+            // A QMM left running would answer the next scenario's start as its single instance.
+            process.Kill(entireProcessTree: true);
+            throw;
+        }
+
+        var driver = new AppiumQmmDriver(session, Game.AppDataFolder);
         _drivers.Add(driver);
         await driver.WaitForAsync("MainWindow", TimeSpan.FromSeconds(60));
         return driver;
