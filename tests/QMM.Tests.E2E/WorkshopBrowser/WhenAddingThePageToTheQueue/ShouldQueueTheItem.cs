@@ -31,6 +31,12 @@ public class ShouldQueueTheItem
         await Assert.That(await qmm.ExistsAsync("WorkshopBrowser.EngineMissing")).IsFalse()
             .Because("the runner has the web engine, so the browser should show the page, not the install note");
 
+        // The start page's own navigation rewrites the address bar; type only once it shows the start page, or the
+        // typed address is replaced before Enter reaches it.
+        await qmm.WaitUntilAsync(
+            async () => (await qmm.ReadTextAsync("WorkshopBrowser.Address")).Length > 0,
+            "the start page's address in the address bar",
+            PageTimeout);
         await qmm.TypeAsync("WorkshopBrowser.Address", KnownWorkshopMod.Page);
         await qmm.PressEnterAsync("WorkshopBrowser.Address");
         var address = string.Empty;
