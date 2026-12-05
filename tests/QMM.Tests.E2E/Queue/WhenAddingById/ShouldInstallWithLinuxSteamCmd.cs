@@ -30,13 +30,18 @@ public class ShouldInstallWithLinuxSteamCmd
         rig.WriteSettings(withSteamCmdStub: false);
         await rig.StartAsync();
 
-        // SteamCMD isn't set up yet, so the wizard opens; its other folders are already valid.
-        await rig.Desktop.ClickAsync("SteamCmdDownload.Download", TimeSpan.FromSeconds(60));
+        // SteamCMD isn't set up yet, so the wizard opens; its other folders are already valid. AT-SPI only exposes the
+        // current step, so walk to the SteamCMD step first (Welcome, Find your game, Get SteamCMD).
+        await rig.Desktop.ClickAsync("Wizard.Next", TimeSpan.FromSeconds(60));
+        await rig.Desktop.ClickAsync("Wizard.Next");
+        await rig.Desktop.ClickAsync("SteamCmdDownload.Download");
         var status = string.Empty;
         await AtSpiDesktop.WaitUntilAsync(
             async () => (status = await rig.Desktop.ReadTextAsync("SteamCmdDownload.Status")).Contains("is ready", StringComparison.Ordinal),
             $"SteamCMD to be ready (the wizard says \"{status}\")",
             SteamCmdTimeout);
+        await rig.Desktop.ClickAsync("Wizard.Next");
+        await rig.Desktop.ClickAsync("Wizard.Next");
         await rig.Desktop.ClickAsync("Wizard.Finish");
         await AtSpiDesktop.WaitUntilAsync(async () => await rig.Desktop.TryFindAsync("FirstRunWizard") is null, "the wizard to close");
 
