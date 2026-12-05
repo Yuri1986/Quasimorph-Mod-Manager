@@ -22,9 +22,10 @@ public class ShouldExitTheApp
     public async Task FoundByAutomationId()
     {
         using var game = new FakeGameInstall();
+        game.WriteStartupChecksOff();
         using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), game.AppDataFolder);
 
-        // A fresh app data folder has no settings.json, so the first-run wizard opens first (F08).
+        // No folder is set yet, so the first-run wizard opens first (F08).
         await qmm.ClickAsync("Wizard.Skip");
         await qmm.ClickAsync("TopBar.More");
         await qmm.ClickAsync("More.Exit");

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
@@ -15,17 +16,17 @@ namespace QMM.Tests.E2E.Support.Services;
 /// using the driver's implicit wait, so a missing element fails with a message that names it and any dialog QMM shows.
 /// Disposing ends the session and kills what QMM left running.
 /// </summary>
-public sealed class QmmSession : IDisposable
+public sealed partial class QmmSession : IDisposable
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
 
     private readonly WindowsDriver _driver;
+    private readonly string? _appDataFolder;
 
     public QmmSession(E2ESettings settings, string appDataFolder)
-        : this(settings, ["--app-data", appDataFolder])
-    {
-    }
+        : this(settings, WithDebugPort(settings, ["--app-data", appDataFolder])) =>
+        _appDataFolder = appDataFolder;
 
     /// <summary>
     /// Starts QMM with <paramref name="arguments" /> (each one quoted), for example without <c>--app-data</c> when the
@@ -44,12 +45,20 @@ public sealed class QmmSession : IDisposable
             AutomationName = settings.AutomationName,
             App = settings.AppPath,
         };
+        // The WebView2 flows wait on the DevTools Protocol for a minute without driver commands; Appium's default of
+        // 60 s would end the session (and QMM) meanwhile.
+        options.AddAdditionalAppiumOption("newCommandTimeout", 600);
         options.AddAdditionalAppiumOption("appArguments", string.Join(' ', arguments.Select(argument => $"\"{argument}\"")));
 
         _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
         _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+        FitOnScreen();
         ProcessIds = [.. ProcessIdsOf(processName).Except(runningBefore)];
     }
+
+    // QMM's test-only switch that opens its WebView2's DevTools port for the WebView2 flows (QMM_E2E_WEBVIEW2_PORT).
+    private static string[] WithDebugPort(E2ESettings settings, string[] arguments) =>
+        settings?.WebView2Port is { } port ? [.. arguments, "--webview-debug-port", port] : arguments;
 
     /// <summary>
     /// The QMM processes this session started.
@@ -101,10 +110,28 @@ public sealed class QmmSession : IDisposable
     }
 
     /// <summary>
-    /// Waits for the element and clicks it.
+    /// Waits for the element and clicks it: through UI Automation's Invoke pattern where the element has one
+    /// (buttons, menu items), otherwise with the mouse (list rows). On the CI runner mouse clicks on the redesigned
+    /// window's buttons, its wizard and its flyout buttons had no effect, while Invoke doesn't depend on the pointer.
     /// </summary>
     public async Task ClickAsync(string automationId, TimeSpan? timeout = null) =>
-        (await FindAsync(automationId, timeout)).Click();
+        Click(await FindAsync(automationId, timeout));
+
+    /// <summary>
+    /// Clicks an element found before, the same way as <see cref="ClickAsync" />.
+    /// </summary>
+    public void Click(AppiumElement element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        try
+        {
+            _driver.ExecuteScript("windows: invoke", element);
+        }
+        catch (WebDriverException)
+        {
+            element.Click();
+        }
+    }
 
     /// <summary>
     /// Clicks the element <paramref name="fromLeft" /> pixels from its left edge, on its vertical centre, for example
@@ -120,14 +147,96 @@ public sealed class QmmSession : IDisposable
     }
 
     /// <summary>
+    /// Double-clicks the element, for example a queue entry.
+    /// </summary>
+    public async Task DoubleClickAsync(string automationId)
+    {
+        var element = await FindAsync(automationId);
+        try
+        {
+            // The driver's own gesture holds each press briefly, like a person; the W3C double-click action didn't
+            // reach Avalonia's DoubleTapped on the CI runner.
+            _driver.ExecuteScript("windows: click", new Dictionary<string, object>
+            {
+                ["elementId"] = element.Id,
+                ["times"] = 2,
+                ["durationMs"] = 50,
+                ["interClickDelayMs"] = 100,
+            });
+        }
+        catch (WebDriverException)
+        {
+            new Actions(_driver).DoubleClick(element).Perform();
+        }
+    }
+
+    /// <summary>
+    /// The text of a text block, or the value of a text box (UI Automation's Value pattern), or
+    /// <see langword="null" /> when no window shows the element now.
+    /// </summary>
+    public string? TryReadText(string automationId)
+    {
+        try
+        {
+            return TryFind(automationId) is not { } element ? null : ReadValueOrText(element);
+        }
+        catch (WebDriverException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The texts of every element with <paramref name="automationId" /> in all of QMM's windows, for controls that
+    /// exist more than once (the browser docked in the main window and the one a queue double-click opens).
+    /// </summary>
+    public IReadOnlyList<string> ReadTexts(string automationId)
+    {
+        var texts = new List<string>();
+        try
+        {
+            foreach (var handle in _driver.WindowHandles)
+            {
+                _driver.SwitchTo().Window(handle);
+                foreach (var element in _driver.FindElements(MobileBy.AccessibilityId(automationId)))
+                {
+                    texts.Add(ReadValueOrText(element));
+                }
+            }
+        }
+        catch (WebDriverException)
+        {
+            // A window closed meanwhile; the caller polls again.
+        }
+
+        return texts;
+    }
+
+    /// <summary>
+    /// Closes the window with <paramref name="automationId" /> through UI Automation's Window pattern, like its title
+    /// bar's close button.
+    /// </summary>
+    public async Task CloseWindowAsync(string automationId) =>
+        _driver.ExecuteScript("windows: close", await FindAsync(automationId));
+
+    /// <summary>
     /// Replaces the text of a text box.
     /// </summary>
     public async Task TypeAsync(string automationId, string text)
     {
         var element = await FindAsync(automationId);
-        element.Click();
-        element.Clear();
-        element.SendKeys(text);
+        try
+        {
+            // UI Automation's Value pattern sets the text without needing the keyboard focus, which a mouse click
+            // didn't give on the CI runner.
+            _driver.ExecuteScript("windows: setValue", element, text);
+        }
+        catch (WebDriverException)
+        {
+            element.Click();
+            element.Clear();
+            element.SendKeys(text);
+        }
     }
 
     /// <summary>
@@ -153,7 +262,9 @@ public sealed class QmmSession : IDisposable
                 var dialog = OpenDialogMessage();
                 throw new TimeoutException(
                     $"Waited {limit.TotalSeconds:0} s for {description}."
-                        + (dialog is null ? string.Empty : $" QMM shows a dialog: \"{dialog}\""));
+                        + (dialog is null ? string.Empty : $" QMM shows a dialog: \"{dialog}\"")
+                        + $" {DescribeScreen()}"
+                        + LogTail());
             }
 
             await Task.Delay(PollInterval);
@@ -237,6 +348,123 @@ public sealed class QmmSession : IDisposable
             return null;
         }
     }
+
+    // A text box's Text is its name; its content is the Value pattern's value (NovaWindows' getValue).
+    private string ReadValueOrText(AppiumElement element)
+    {
+        try
+        {
+            if (_driver.ExecuteScript("windows: getValue", element) is string { Length: > 0 } value)
+            {
+                return value;
+            }
+        }
+        catch (WebDriverException)
+        {
+            // No Value pattern: a text block.
+        }
+
+        return element.Text;
+    }
+
+    /// <summary>
+    /// What QMM shows now, for a failure message: the AutomationIds of each window, and the screen as a PNG written to
+    /// the test output between <c>QMM-SCREENSHOT</c> markers (base64), since CI artifacts aren't readable everywhere the
+    /// logs are.
+    /// </summary>
+    public string DescribeScreen()
+    {
+        try
+        {
+            var png = _driver.GetScreenshot().AsBase64EncodedString;
+            Console.WriteLine($"QMM-SCREENSHOT-BEGIN {png} QMM-SCREENSHOT-END");
+        }
+        catch (WebDriverException exception)
+        {
+            Console.WriteLine($"QMM-SCREENSHOT failed: {exception.Message}");
+        }
+
+        return $"Visible: {VisibleAutomationIds()}";
+    }
+
+    /// <summary>
+    /// The last lines of QMM's newest log file, when the session knows its <c>--app-data</c> folder.
+    /// </summary>
+    private string LogTail()
+    {
+        var logs = _appDataFolder is null ? null : new DirectoryInfo(Path.Combine(_appDataFolder, "logs"));
+        if (logs is not { Exists: true }
+            || logs.GetFiles("*.log").OrderByDescending(file => file.LastWriteTimeUtc).FirstOrDefault() is not { } newest)
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            using var stream = new FileStream(newest.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            var lines = reader.ReadToEnd()
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(line => !line.Contains("StartupLogWriter", StringComparison.Ordinal));
+            return $"{Environment.NewLine}QMM log ({newest.Name}), last lines after the settings:{Environment.NewLine}"
+                + string.Join(Environment.NewLine, lines.TakeLast(30));
+        }
+        catch (IOException exception)
+        {
+            return $" (QMM log unreadable: {exception.Message})";
+        }
+    }
+
+    /// <summary>
+    /// Moves QMM's window to the screen's top-left corner and shrinks it to the runner's 1024 x 768 screen (above the
+    /// taskbar). Its default size (1280 x 800) left the queue column, the top bar's right end and the status bar off
+    /// screen, where the mouse can't reach them. Maximize isn't used: NovaWindows fails it on Avalonia's window, and
+    /// its attempt left the Start menu open over the flows.
+    /// </summary>
+    private void FitOnScreen()
+    {
+        try
+        {
+            var window = _driver.Manage().Window;
+            window.Position = new System.Drawing.Point(0, 0);
+            window.Size = new System.Drawing.Size(1024, 720);
+        }
+        catch (WebDriverException)
+        {
+            // A driver without window commands; the flows then need a screen large enough for the default size.
+        }
+    }
+
+    /// <summary>
+    /// The AutomationIds UI Automation exposes in each of QMM's windows now, so a timeout shows what the flow could
+    /// have found instead (CI keeps no screenshots of the desktop).
+    /// </summary>
+    private string VisibleAutomationIds()
+    {
+        try
+        {
+            var windows = new List<string>();
+            foreach (var handle in _driver.WindowHandles)
+            {
+                _driver.SwitchTo().Window(handle);
+                var ids = AutomationIdPattern().Matches(_driver.PageSource)
+                    .Select(match => match.Groups[1].Value)
+                    .Where(id => id.Length > 0)
+                    .Distinct(StringComparer.Ordinal);
+                windows.Add($"[{string.Join(", ", ids)}]");
+            }
+
+            var window = _driver.Manage().Window;
+            return $"{windows.Count} window(s), the last at {window.Position} size {window.Size}: {string.Join(" ", windows)}";
+        }
+        catch (WebDriverException exception)
+        {
+            return $"(page source failed: {exception.Message})";
+        }
+    }
+
+    [GeneratedRegex("AutomationId=\"([^\"]*)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex AutomationIdPattern();
 
     private AppiumElement? FindHere(string automationId)
     {

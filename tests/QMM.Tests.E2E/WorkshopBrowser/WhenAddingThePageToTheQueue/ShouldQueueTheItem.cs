@@ -38,7 +38,7 @@ public class ShouldQueueTheItem
         qmm.PressKeys(Keys.Enter);
         var addToQueue = await qmm.FindAsync("WorkshopBrowser.AddToQueue");
         await qmm.WaitUntilAsync(() => addToQueue.Enabled, "the mod's page to load and enable Add to queue", PageTimeout);
-        addToQueue.Click();
+        qmm.Click(addToQueue);
 
         await qmm.FindAsync($"Queue.Entry.{KnownWorkshopMod.Id}", PageTimeout);
         await Assert.That(File.ReadAllText(Path.Combine(game.AppDataFolder, "queue.json"))).Contains(KnownWorkshopMod.Id);

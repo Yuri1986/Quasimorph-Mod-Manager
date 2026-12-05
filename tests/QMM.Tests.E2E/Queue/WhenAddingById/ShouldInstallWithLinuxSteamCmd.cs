@@ -51,6 +51,8 @@ public class ShouldInstallWithLinuxSteamCmd
         await rig.Desktop.ClickAsync("AddById.Add");
         await rig.Desktop.FindAsync($"Queue.Entry.{KnownWorkshopMod.Id}", SteamTimeout);
 
+        // Download stays disabled until the queue has resolved the new entry; AT-SPI refuses a click on it before.
+        await AtSpiDesktop.WaitUntilAsync(() => rig.Desktop.IsEnabledAsync("Queue.Download"), "Download to be enabled", SteamTimeout);
         await rig.Desktop.ClickAsync("Queue.Download");
         await AtSpiDesktop.WaitUntilAsync(
             async () => InstalledFolder(rig.Game) is not null && await rig.Desktop.TryFindAsync($"Queue.Entry.{KnownWorkshopMod.Id}") is null,

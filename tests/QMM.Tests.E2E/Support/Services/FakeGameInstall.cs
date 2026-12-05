@@ -116,6 +116,21 @@ public sealed class FakeGameInstall : IDisposable
     }
 
     /// <summary>
+    /// Writes a <c>settings.json</c> that only turns the startup update checks off. No folder is set, so the first-run
+    /// wizard still opens, but no "QMM update available" prompt (the runner sees the published releases) covers it.
+    /// </summary>
+    public void WriteStartupChecksOff()
+    {
+        var settings = new JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["checkQmmUpdatesOnStartup"] = false,
+            ["checkModUpdatesOnStartup"] = false,
+        };
+        File.WriteAllText(SettingsFile, settings.ToJsonString(Indented));
+    }
+
+    /// <summary>
     /// Reads <c>settings.json</c>, or <see langword="null" /> when QMM hasn't written it.
     /// </summary>
     public JsonObject? ReadSettings() =>

@@ -15,15 +15,20 @@ public sealed class NativeWorkshopWebView : IWorkshopWebView
 {
     private readonly NativeWebView _view;
     private readonly string _profileFolder;
+    private readonly string? _webView2Arguments;
 
     /// <summary>
     /// Creates the control; the engine starts when it is shown.
     /// </summary>
     /// <param name="profileFolder">The persistent profile folder (<c>&lt;AppData&gt;/webview</c>), which must exist.</param>
-    public NativeWorkshopWebView(string profileFolder)
+    /// <param name="webView2Arguments">Extra browser arguments for WebView2 (the test-only DevTools port), or
+    /// <see langword="null" />. Passed here because neither WebView2's <c>WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS</c>
+    /// variable nor its per-app policy reached QMM's WebView2 when Appium started QMM on the CI runner.</param>
+    public NativeWorkshopWebView(string profileFolder, string? webView2Arguments = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(profileFolder);
         _profileFolder = profileFolder;
+        _webView2Arguments = webView2Arguments;
         _view = new NativeWebView();
         _view.EnvironmentRequested += OnEnvironmentRequested;
         _view.NavigationStarted += OnNavigationStarted;
@@ -85,6 +90,11 @@ public sealed class NativeWorkshopWebView : IWorkshopWebView
         {
             case WindowsWebView2EnvironmentRequestedEventArgs webView2:
                 webView2.UserDataFolder = _profileFolder;
+                if (_webView2Arguments is not null)
+                {
+                    webView2.AdditionalBrowserArguments = _webView2Arguments;
+                }
+
                 break;
             case GtkWebViewEnvironmentRequestedEventArgs gtk:
                 gtk.EphemeralDataManager = false;

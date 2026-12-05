@@ -469,6 +469,7 @@ QMM checks GitHub Releases for a newer version of itself and offers "Update now"
 | `--app-data <folder>` | Use `<folder>` instead of the platform `<AppData>` (portable use, tests). |
 | `--exit-after-startup` | Close as soon as the main window has opened; the smoke tests use it. |
 | `--<Setting>=<value>` | Override a setting for this run, for example `--LogLevel=Debug` (see Settings). Never saved. |
+| `--webview-debug-port <port>` | Test only: the Workshop browser's WebView2 serves the Chrome DevTools Protocol on this local port (`--remote-debugging-port`), for this run. Never saved; logged as a warning. The Windows E2E flows attach Playwright to the real page with it. Other web engines ignore it. |
 | `--update-feed <folder or URL>` | Test only: a Velopack copy updates from this Velopack feed (a local folder, or an `http`/`https` URL) instead of GitHub, for this run. Never saved; logged as a warning. The package tests use it to update an installed copy without publishing a release. Manual copies ignore it. |
 
 Unknown arguments are ignored.
@@ -625,7 +626,7 @@ Its Workshop browser design, studied on 2026-11-29:
 
 ## Acceptance tests
 
-The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on Windows; test 15 needs a real Linux machine with Heroic. The nightly Linux confirmation job (`linux-confirmation.yml`, ADR 0010) covers test 15 up to what a real Heroic writes: detection for package, Flathub and Proton-style Heroic configs against a `wineboot` prefix, Linux SteamCMD, enable/disable, the guard against a fake game under Wine, the freedesktop trash and the Workshop browser window.
+The app is done when all 28 checks below pass. Tests 1–14 and 16–28 run on Windows; test 15 needs a real Linux machine with Heroic. The nightly Windows E2E job checks test 12 and the Workshop browser checks of report 119 inside QMM's real WebView2 window, with Playwright attached over the DevTools Protocol (QMM started with the test-only `--webview-debug-port 9222`): the profile in `<AppData>/webview`, badges and Add on the tiles, the address bar following History API navigation, the banner replacing Subscribe, Required items, the profile surviving a reopen, and double-clicking a queue entry; a link to another site opening the system browser stays manual. The nightly Linux confirmation job (`linux-confirmation.yml`, ADR 0010) covers test 15 up to what a real Heroic writes: detection for package, Flathub and Proton-style Heroic configs against a `wineboot` prefix, Linux SteamCMD, enable/disable, the guard against a fake game under Wine, the freedesktop trash and the Workshop browser window.
 
 **Settings and setup**
 

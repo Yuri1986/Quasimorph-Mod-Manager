@@ -52,6 +52,9 @@ jobs:
       QMM_E2E_APP: ${{ github.workspace }}\publish\QMM.exe
       QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
       QMM_E2E_AUTOMATION_NAME: NovaWindows
+      # The flows start QMM with --webview-debug-port 9222, so its WebView2 serves the DevTools Protocol and the
+      # WebView2 flows can attach Playwright to the real page (plan 130, issues 22 and 23).
+      QMM_E2E_WEBVIEW2_PORT: "9222"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -66,6 +69,16 @@ jobs:
           npm install --global appium@3
           appium driver install --source=npm appium-novawindows-driver@1.5.0
           appium driver list --installed
+
+      - name: Show the WebView2 runtime
+        shell: pwsh
+        run: |
+          # The Workshop browser flows need the Evergreen WebView2 runtime; print its version (or its absence).
+          $key = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          foreach ($root in 'HKLM:', 'HKCU:') {
+            $pv = (Get-ItemProperty -Path "$root\$key" -ErrorAction SilentlyContinue).pv
+            Write-Host "$root WebView2 runtime: $(if ($pv) { $pv } else { 'not found' })"
+          }
 
       - name: Publish QMM
         run: dotnet publish src/QMM.App/QMM.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
@@ -82,10 +95,18 @@ jobs:
           Get-Content appium.log -ErrorAction SilentlyContinue
           throw 'Appium did not start within 2 minutes'
 
-      # The six flows (F23 spike + F24) run one at a time: they share one desktop. Flows that need Steam also carry
-      # [Category("Steam")], so a Steam outage shows up as those two failing while the offline flows stay green.
+      # The six flows (F23 spike + F24) and the four WebView2 flows (plan 130) run one at a time: they share one
+      # desktop. Flows that need Steam also carry [Category("Steam")], so a Steam outage shows up as those failing while
+      # the offline flows stay green. The package and Linux flows have their own jobs.
       - name: E2E tests (explicit)
-        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)]" --minimum-expected-tests 6
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=LinuxConfirmation)]" --minimum-expected-tests 10
+
+      - name: Show the Appium errors
+        if: failure()
+        shell: pwsh
+        # Artifacts are not readable everywhere the results are; the driver's errors and gestures say most.
+        run: |
+          Select-String -Path appium.log -Pattern 'error|windows: click|windows: invoke' | Select-Object -Last 60 | ForEach-Object { $_.Line }
 
       - name: Upload the Appium log
         if: always()

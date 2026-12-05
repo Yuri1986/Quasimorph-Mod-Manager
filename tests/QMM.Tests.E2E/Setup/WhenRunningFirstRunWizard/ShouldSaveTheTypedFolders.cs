@@ -22,9 +22,10 @@ public class ShouldSaveTheTypedFolders
     {
         using var game = new FakeGameInstall();
         game.AddMod("E2E Sample", "QMM_E2E_Sample");
+        game.WriteStartupChecksOff();
         using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), game.AppDataFolder);
 
-        // No settings.json yet, so the wizard opens over the main window; the runner has no Quasimorph to detect.
+        // No folder is set yet, so the wizard opens over the main window; the runner has no Quasimorph to detect.
         // Welcome → Find your game → Get SteamCMD → Pick a look → Ready.
         await qmm.FindAsync("FirstRunWizard");
         await qmm.ClickAsync("Wizard.Next");
@@ -36,7 +37,7 @@ public class ShouldSaveTheTypedFolders
         await qmm.ClickAsync("Wizard.Next");
         var finish = await qmm.FindAsync("Wizard.Finish");
         await qmm.WaitUntilAsync(() => finish.Enabled, "Finish to be enabled by the typed folders");
-        finish.Click();
+        qmm.Click(finish);
 
         await qmm.WaitUntilAsync(() => qmm.TryFind("FirstRunWizard") is null, "the wizard to close");
         var saved = game.ReadSettings();

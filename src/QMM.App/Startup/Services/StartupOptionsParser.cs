@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Models;
 
@@ -31,6 +33,14 @@ public sealed class StartupOptionsParser : IStartupOptionsParser
                     break;
                 case "--update-feed" when i + 1 < args.Count:
                     options = options with { UpdateFeed = args[++i] };
+                    break;
+                case "--webview-debug-port" when i + 1 < args.Count:
+                    if (int.TryParse(args[++i], NumberStyles.None, CultureInfo.InvariantCulture, out var port)
+                        && port is > 0 and <= 65535)
+                    {
+                        options = options with { WebViewDebugPort = port };
+                    }
+
                     break;
                 case var argument when IsSettingArgument(argument):
                     settingArguments.Add(argument);

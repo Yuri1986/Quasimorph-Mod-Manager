@@ -1,0 +1,83 @@
+using Microsoft.Playwright;
+
+using QMM.Platform.Shared.Host.Services;
+using QMM.Tests.E2E.Support.Models;
+using QMM.Tests.E2E.Support.Services;
+
+using TUnit.Core.Enums;
+
+namespace QMM.Tests.E2E.WorkshopBrowser.WhenBrowsingInWebView2;
+
+/// <summary>
+/// Issues 22 and 23 (spec test 12, report 119) inside QMM's real WebView2 window, through Playwright over CDP: the
+/// browser gets its profile in <c>&lt;AppData&gt;/webview</c>; the start page shows QMM's badges on the tiles, and a
+/// badge's Add puts the mod in QMM's queue and turns the badge to queued; opening a mod from the page (Steam's History
+/// API) moves the address bar along and enables Add to queue, and the detail page shows QMM's banner instead of
+/// Steam's Subscribe button. Needs the network.
+/// </summary>
+[NotInParallel(E2ETestGroup.Desktop)]
+public class ShouldRunThePageScript
+{
+    private static readonly TimeSpan PageTimeout = TimeSpan.FromMinutes(1);
+
+    [Test]
+    [Explicit]
+    [Category("E2E")]
+    [Category("Steam")]
+    [Category("WebView2")]
+    [RunOn(OS.Windows)]
+    public async Task OnTheStartPage_AndADetailPage()
+    {
+        using var game = new FakeGameInstall();
+        game.WriteSettings(withSteamCmdStub: true);
+        using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), game.AppDataFolder);
+        await using var pages = new WebView2Pages(new SystemEnvironment(), qmm.DescribeScreen);
+
+        await qmm.ClickAsync("TopBar.Workshop");
+        await qmm.FindAsync("WorkshopBrowser");
+        var page = await pages.WaitForPageAsync("steamcommunity.com");
+        await Assert.That(Directory.EnumerateFileSystemEntries(Path.Combine(game.AppDataFolder, "webview")).Any()).IsTrue()
+            .Because("the WebView2 profile belongs in <AppData>/webview");
+
+        // Two mods from the start page's tiles, through the badges QMM's page script adds.
+        var badges = page.Locator(".qmm-badge:not([data-qmm-status='installed']):not([data-qmm-status='queued'])");
+        await Assertions.Expect(badges.First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+        // Take the ids first and click each badge by its id: a clicked badge turns "queued" and leaves the filtered
+        // list, so positions shift under a loop over Nth(i).
+        var ids = (await badges.EvaluateAllAsync<string[]>("badges => badges.map(badge => badge.dataset.qmmId)"))
+            .Where(id => !string.IsNullOrEmpty(id))
+            .Distinct(StringComparer.Ordinal)
+            .Take(2)
+            .ToList();
+        // One at a time: QMM ignores a page's Add while the previous one is still running (guard, Steam details,
+        // required items), so the second badge waits for the first entry.
+        foreach (var id in ids)
+        {
+            await page.Locator($".qmm-badge[data-qmm-id='{id}']").First.ClickAsync();
+            await qmm.FindAsync($"Queue.Entry.{id}", PageTimeout);
+        }
+
+        await Assert.That(ids.Count).IsEqualTo(2).Because("the start page should show at least two mods with badges");
+        foreach (var id in ids)
+        {
+            await qmm.FindAsync($"Queue.Entry.{id}", PageTimeout);
+            await Assertions.Expect(page.Locator($".qmm-badge[data-qmm-id='{id}']").First)
+                .ToHaveAttributeAsync("data-qmm-status", "queued", new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+        }
+
+        // Open a mod from the page the way a user does; Steam navigates with the History API on the hub.
+        var link = page.Locator("[data-qmm-tile] a[href*='filedetails']").First;
+        await link.ClickAsync();
+        await page.WaitForURLAsync("**/filedetails/**", new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+        var detailId = new Uri(page.Url).Query.Split(['?', '&'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(pair => pair.Split('=')).First(pair => pair[0] == "id")[1];
+        await qmm.WaitUntilAsync(
+            () => qmm.ReadTexts("WorkshopBrowser.Address").Any(address => address.Contains(detailId, StringComparison.Ordinal)),
+            "the address bar to follow the page",
+            PageTimeout);
+        var addToQueue = await qmm.FindAsync("WorkshopBrowser.AddToQueue");
+        await qmm.WaitUntilAsync(() => addToQueue.Enabled, "Add to queue to be enabled on the detail page", PageTimeout);
+        await Assertions.Expect(page.Locator("#qmm-banner")).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
+        await Assertions.Expect(page.Locator("#SubscribeItemBtn")).ToBeHiddenAsync();
+    }
+}
