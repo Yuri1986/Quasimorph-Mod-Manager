@@ -88,6 +88,40 @@ public sealed class WindowsTestMachine : ITestMachine
         return driver;
     }
 
+    public async Task<IQmmDriver> StartQmmWithoutNetworkAsync(params string[] arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        var start = new ProcessStartInfo(_settings.AppPath) { UseShellExecute = false, ArgumentList = { "--app-data", Game.AppDataFolder } };
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach (var (name, value) in NoNetwork.Environment)
+        {
+            start.Environment[name] = value;
+        }
+
+        var process = Process.Start(start) ?? throw new InvalidOperationException($"{_settings.AppPath} didn't start.");
+        var stopwatch = Stopwatch.StartNew();
+        while (process.MainWindowHandle == IntPtr.Zero)
+        {
+            if (process.HasExited || stopwatch.Elapsed > TimeSpan.FromSeconds(60))
+            {
+                throw new TimeoutException($"QMM's window didn't open (exited: {process.HasExited}).");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            process.Refresh();
+        }
+
+        var driver = new AppiumQmmDriver(new QmmSession(_settings, process, Game.AppDataFolder), Game.AppDataFolder);
+        _drivers.Add(driver);
+        await driver.WaitForAsync("MainWindow", TimeSpan.FromSeconds(60));
+        return driver;
+    }
+
     public string PrepareGameLaunchCommand() => $"\"{CopyFakeGame()}\" {FakeGameArguments}";
 
     public async Task WaitForGameAsync(TimeSpan timeout)

@@ -62,6 +62,12 @@ public interface IQmmDriver : IDisposable
     Task<string> ReadTextAsync(string automationId, TimeSpan? timeout = null);
 
     /// <summary>
+    /// The texts of every element with <paramref name="automationId" /> shown now (an item template repeats one
+    /// AutomationId); empty when there is none.
+    /// </summary>
+    Task<IReadOnlyList<string>> ReadTextsAsync(string automationId);
+
+    /// <summary>
     /// Waits for the element and tells whether it is enabled.
     /// </summary>
     Task<bool> IsEnabledAsync(string automationId, TimeSpan? timeout = null);
