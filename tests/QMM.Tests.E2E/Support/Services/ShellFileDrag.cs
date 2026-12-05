@@ -142,8 +142,17 @@ public sealed partial class ShellFileDrag(nint window)
             finally
             {
                 SendMouse(NativeMethods.LeftUp);
+                // Clicking the source window made this process the foreground one. Hand it back to the target while
+                // that is still allowed: otherwise Windows activates the next window, and on the runner that is the
+                // console of the runner itself, where the next test's keystrokes (Ctrl+C) would end the job.
+                NativeMethods.SetForegroundWindow(_window);
                 NativeMethods.DestroyWindow(sourceWindow);
                 Marshal.Release(dataObject);
+            }
+
+            if (NativeMethods.GetForegroundWindow() != _window)
+            {
+                throw new InvalidOperationException("The target window didn't get the foreground back after the drop.");
             }
         }
         finally
@@ -337,6 +346,13 @@ public sealed partial class ShellFileDrag(nint window)
 
         [LibraryImport("user32.dll")]
         internal static partial short GetKeyState(int key);
+
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static partial bool SetForegroundWindow(nint window);
+
+        [LibraryImport("user32.dll")]
+        internal static partial nint GetForegroundWindow();
 
         [LibraryImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
