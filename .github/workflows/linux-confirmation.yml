@@ -31,7 +31,7 @@ jobs:
   linux-confirmation:
     name: Linux confirmation (Wine, Heroic, AT-SPI)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     env:
       WINEDEBUG: -all
       WINEPREFIX: ${{ github.workspace }}/../wineprefix
@@ -91,7 +91,7 @@ jobs:
             /usr/libexec/at-spi-bus-launcher --launch-immediately &
             sleep 2
             dotnet run --project tests/QMM.Tests.E2E --no-build -- \
-              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Windows)]" --minimum-expected-tests 27 \
+              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=Windows)]" --minimum-expected-tests 37 \
               --report-trx --results-directory "$RUNNER_TEMP/results"'
 
       - name: Upload the test results

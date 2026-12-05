@@ -28,8 +28,14 @@ standard runners.
    key actions on Windows, XTest Control on Linux); machine additions: a Launch command for the fake game and
    waiting for it. Settings' segmented and swatch choices got AutomationIds (`Choice.<value>`). Update and the
    download queue under the guard need the network (PR 3).
-3. Network scenarios: S04, S06, S07 (test 6 reworded in the spec), S08, S14 with `--github-api`, S19 Linux steps and
-   test 13.
+3. Network scenarios: S04, S07 (test 6 reworded in the spec: the ID folder is adopted and the duplicate check names
+   `MCM`; plus the offline Keep this copy), S08 (tests 7, 16, 17), S14 (tests 25–28 against a local fake GitHub
+   through the test-only `--github-api`), S15 (offline start: QMM started by the test with `HTTPS_PROXY` on a closed
+   port, attached through `appTopLevelWindow` on Windows). Steam scenarios share one SteamCMD per run
+   (`SteamCmdCache`, a temp folder) so only the first waits for Valve's CDN. Left out: S06 (test 14, collections)
+   needs a stable real Quasimorph collection, and the cloud can't browse Steam to pick one; S19's Linux browser
+   steps and test 13 (renaming `Assets/workshop.js` in the published app) stay manual, like the other browser
+   checks Jerzy runs locally.
 4. S20 in package-tests.yml; README and spec.
 
 ## Findings
