@@ -61,7 +61,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         Client,
         new GitHubTargetChooser(new GitHubAssetSelector(), _choices),
         _choices,
-        new GitHubDownloader(new StubHttpClientFactory(Handler), FileSystem, _token, new GitHubApiOptions(), Import.Limits, NullLogger<GitHubDownloader>.Instance),
+        new GitHubDownloader(new StubHttpClientFactory(Handler), FileSystem, new LimitedStreamCopier(FileSystem), _token, new GitHubApiOptions(), Import.Limits, NullLogger<GitHubDownloader>.Instance),
         Import.Staging,
         Import.Preparer,
         Pipeline.Installer,
@@ -72,7 +72,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
     {
         var root = Path.GetDirectoryName(Pipeline.GameFolder)!;
         var paths = new AppDataPaths(new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
-        var queue = new DownloadQueue(new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, []), paths, NullLogger<DownloadQueue>.Instance);
+        var queue = new DownloadQueue(new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), []), paths, NullLogger<DownloadQueue>.Instance);
         var runner = new GitHubQueueRunner(queue, CreateInstaller(), NullLogger<GitHubQueueRunner>.Instance);
         return (runner, queue);
     }
@@ -249,7 +249,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         _answers[AssetUrl] = _ => Bytes(new byte[2048]);
         var import = new ImportFixture(FileSystem, Path.GetDirectoryName(Pipeline.GameFolder)!, new Core.Archives.Models.ArchiveLimits(1024, 10));
         var http = new StubHttpClientFactory(Handler);
-        var downloader = new GitHubDownloader(http, FileSystem, _token, new GitHubApiOptions(), import.Limits, NullLogger<GitHubDownloader>.Instance);
+        var downloader = new GitHubDownloader(http, FileSystem, new LimitedStreamCopier(FileSystem), _token, new GitHubApiOptions(), import.Limits, NullLogger<GitHubDownloader>.Instance);
         var file = Path.Combine(import.Root, "big.zip");
 
         var exception = await Assert.ThrowsAsync<Core.GitHub.Exceptions.GitHubDownloadException>(

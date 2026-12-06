@@ -30,7 +30,7 @@ public abstract class JsonFileStoreTestBase
     protected string FilePath { get; }
 
     protected JsonFileStore<T> Store<T>(params IJsonFileMigration<T>[] migrations)
-        where T : class => new(FileSystem, Clock, migrations);
+        where T : class => new(FileSystem, Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), migrations);
 
     protected void WriteFile(string content)
     {

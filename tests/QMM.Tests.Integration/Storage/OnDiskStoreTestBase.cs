@@ -12,7 +12,8 @@ public abstract class OnDiskStoreTestBase : IDisposable
 {
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("qmm-it-store-");
 
-    protected JsonFileStore<DiskDocument> Store { get; } = new(new FileSystem(), new FakeClock(), []);
+    protected JsonFileStore<DiskDocument> Store { get; } =
+        new(new FileSystem(), new FakeClock(), new AtomicFileWriter(new FileSystem()), new FreePathFinder(new FileSystem()), []);
 
     protected string Folder => Path.Combine(_root.FullName, "data");
 

@@ -1,6 +1,7 @@
 using QMM.Core.Import.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
+using QMM.Core.Storage.Services;
 using QMM.Tests.Common.Storage.Services;
 
 namespace QMM.Tests.Unit.Import.WhenFindingModRoots;
@@ -22,7 +23,9 @@ public class ForNestedMods
     }
 
     private Task<IReadOnlyList<Core.Import.Models.FoundModRoot>> Find() =>
-        new ModRootFinder(_fileSystem, new ModManifestParser()).FindAsync(Top);
+        new ModRootFinder(
+            _fileSystem,
+            new ModManifestReader(_fileSystem, new CaseInsensitiveFileFinder(_fileSystem), new ModManifestParser())).FindAsync(Top);
 
     [Test]
     public async Task ManifestAtTheTop_IsTheOnlyRoot_AndNestedManifestsAreSkipped()
@@ -82,5 +85,17 @@ public class ForNestedMods
         _fileSystem.File.WriteAllText(_fileSystem.Path.Combine(Top, "Docs", "readme.txt"), "hi");
 
         await Assert.That(await Find()).IsEmpty();
+    }
+
+    [Test]
+    public async Task AnUnreadableManifest_IsARootWithTheFindersOwnMessage()
+    {
+        Manifest("Locked", "Locked");
+        _fileSystem.GetFile(_fileSystem.Path.Combine(Top, "Locked", "modmanifest.json")).AllowedFileShare = FileShare.None;
+
+        var roots = await Find();
+
+        await Assert.That(roots.Single().Manifest.Status).IsEqualTo(ManifestStatus.Invalid);
+        await Assert.That(roots.Single().Manifest.Error).StartsWith("it couldn't be read: ");
     }
 }

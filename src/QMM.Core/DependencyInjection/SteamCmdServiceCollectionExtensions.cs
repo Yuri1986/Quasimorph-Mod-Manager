@@ -25,6 +25,7 @@ public static class SteamCmdServiceCollectionExtensions
         services.AddTransient<ISteamCmdMissingLibraryDetector, SteamCmdMissingLibraryDetector>();
         services.AddTransient<ISteamCmdProcess, SteamCmdProcess>();
         services.AddTransient<ISteamCmdArchiveDownloader, SteamCmdArchiveDownloader>();
+        services.AddTransient<ISteamCmdArchiveReader, SteamCmdArchiveReader>();
         services.AddTransient<ISteamCmdArchiveVerifier, SteamCmdArchiveVerifier>();
         services.AddTransient<ISteamCmdArchiveExtractor, SteamCmdArchiveExtractor>();
         services.AddTransient<ISteamCmdSelfUpdater, SteamCmdSelfUpdater>();

@@ -6,7 +6,7 @@ using QMM.Core.Library.Services;
 namespace QMM.Core.DependencyInjection;
 
 /// <summary>
-/// Registers the library core (F09): manifest parser, source detection, state store, scanner, sanitizer and problem
+/// Registers the library core (F09): manifest parser and reader, source detection, state store, scanner, sanitizer and problem
 /// detector; and the library loader and status resolver (F14). Needs <c>AddQmmCore()</c>, <c>AddQmmAppData()</c>,
 /// <c>AddQmmSettings()</c>, <c>AddQmmModUpdates()</c> (for the status resolver), the modprefs store and an
 /// <c>IFileSystem</c>.
@@ -19,6 +19,7 @@ public static class LibraryServiceCollectionExtensions
     public static IServiceCollection AddQmmLibrary(this IServiceCollection services)
     {
         services.AddTransient<IModManifestParser, ModManifestParser>();
+        services.AddTransient<IModManifestReader, ModManifestReader>();
         services.AddTransient<IModPageLinks, ModPageLinks>();
         services.AddTransient<IModSourceDetector, ModSourceDetector>();
         services.AddTransient<IFolderNameSanitizer, FolderNameSanitizer>();

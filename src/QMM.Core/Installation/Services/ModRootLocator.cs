@@ -13,17 +13,15 @@ namespace QMM.Core.Installation.Services;
 /// </summary>
 public sealed class ModRootLocator : IModRootLocator
 {
-    private const string ManifestFileName = "modmanifest.json";
-
     private readonly IFileSystem _fileSystem;
-    private readonly IModManifestParser _parser;
+    private readonly IModManifestReader _manifestReader;
 
-    public ModRootLocator(IFileSystem fileSystem, IModManifestParser parser)
+    public ModRootLocator(IFileSystem fileSystem, IModManifestReader manifestReader)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(parser);
+        ArgumentNullException.ThrowIfNull(manifestReader);
         _fileSystem = fileSystem;
-        _parser = parser;
+        _manifestReader = manifestReader;
     }
 
     /// <inheritdoc />
@@ -36,46 +34,31 @@ public sealed class ModRootLocator : IModRootLocator
         }
 
         var root = sourceFolder;
-        var manifestPath = FindManifest(root);
-        if (manifestPath is null)
+        if (_manifestReader.Find(root) is null)
         {
             var subfolders = _fileSystem.Directory.EnumerateDirectories(sourceFolder).ToList();
-            if (subfolders.Count == 1 && FindManifest(subfolders[0]) is { } wrapped)
-            {
-                root = subfolders[0];
-                manifestPath = wrapped;
-            }
-            else
-            {
-                throw new ModInstallException($"{sourceFolder} has no modmanifest.json, so it isn't a Quasimorph mod.");
-            }
+            root = subfolders.Count == 1 && _manifestReader.Find(subfolders[0]) is not null
+                ? subfolders[0]
+                : throw NoManifest(sourceFolder);
         }
 
-        string json;
-        try
+        var file = await _manifestReader.ReadAsync(root, cancellationToken).ConfigureAwait(false);
+        if (file.Path is not { } manifestPath)
         {
-            json = await _fileSystem.File.ReadAllTextAsync(manifestPath, cancellationToken).ConfigureAwait(false);
+            throw NoManifest(sourceFolder);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+
+        if (file.ReadError is { } exception)
         {
             throw new ModInstallException($"{manifestPath} couldn't be read: {exception.Message}", exception);
         }
 
-        var result = _parser.Parse(json);
+        var result = file.Manifest!;
         return result is { Status: ManifestStatus.Valid, Manifest: { } manifest }
             ? new ModRoot(root, manifest)
             : throw new ModInstallException($"{manifestPath} can't be used: {result.Error}");
     }
 
-    private string? FindManifest(string folder)
-    {
-        var exact = _fileSystem.Path.Combine(folder, ManifestFileName);
-        return _fileSystem.File.Exists(exact)
-            ? exact
-            : _fileSystem.Directory.EnumerateFiles(folder)
-                .FirstOrDefault(file => string.Equals(
-                    _fileSystem.Path.GetFileName(file),
-                    ManifestFileName,
-                    StringComparison.OrdinalIgnoreCase));
-    }
+    private static ModInstallException NoManifest(string sourceFolder) =>
+        new($"{sourceFolder} has no modmanifest.json, so it isn't a Quasimorph mod.");
 }

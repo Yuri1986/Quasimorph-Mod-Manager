@@ -10,6 +10,8 @@ using QMM.Core.Import.Abstractions;
 using QMM.Core.Import.Exceptions;
 using QMM.Core.Import.Models;
 using QMM.Core.Library.Models;
+using QMM.Core.Storage.Abstractions;
+using QMM.Core.Storage.Models;
 using QMM.Core.Time.Abstractions;
 
 namespace QMM.Core.Import.Services;
@@ -28,6 +30,7 @@ public sealed class ImportPreparer : IImportPreparer
     private readonly IStagingArea _staging;
     private readonly IModRootFinder _rootFinder;
     private readonly IClock _clock;
+    private readonly ILimitedStreamCopier _copier;
     private readonly ArchiveLimits _limits;
     private readonly ILogger<ImportPreparer> _logger;
 
@@ -37,6 +40,7 @@ public sealed class ImportPreparer : IImportPreparer
         IStagingArea staging,
         IModRootFinder rootFinder,
         IClock clock,
+        ILimitedStreamCopier copier,
         ArchiveLimits limits,
         ILogger<ImportPreparer> logger)
     {
@@ -45,6 +49,7 @@ public sealed class ImportPreparer : IImportPreparer
         ArgumentNullException.ThrowIfNull(staging);
         ArgumentNullException.ThrowIfNull(rootFinder);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(copier);
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
@@ -52,6 +57,7 @@ public sealed class ImportPreparer : IImportPreparer
         _staging = staging;
         _rootFinder = rootFinder;
         _clock = clock;
+        _copier = copier;
         _limits = limits;
         _logger = logger;
     }
@@ -185,24 +191,15 @@ public sealed class ImportPreparer : IImportPreparer
 
             var input = _fileSystem.File.OpenRead(entry.FullName);
             await using var inputScope = input.ConfigureAwait(false);
-            var output = _fileSystem.File.Create(destination);
-            await using var outputScope = output.ConfigureAwait(false);
-            var buffer = new byte[81920];
-            int read;
-            while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-            {
-                budget.Spend(read);
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-            }
+            await _copier.CopyToFileAsync(input, destination, budget.Bytes, onProgress: null, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <summary>
-    /// What one folder copy may still write.
+    /// What one folder copy may still write: entries counted here, bytes in the shared <see cref="ByteBudget" />.
     /// </summary>
     private sealed class CopyBudget
     {
-        private long _bytes;
         private int _entries;
 
         private readonly ArchiveLimits _limits;
@@ -214,7 +211,12 @@ public sealed class ImportPreparer : IImportPreparer
             ArgumentNullException.ThrowIfNull(folderName);
             _limits = limits;
             _folderName = folderName;
+            Bytes = new ByteBudget(
+                limits.MaxTotalBytes,
+                () => new ModImportException($"{folderName} is larger than {limits.MaxTotalSizeText}, so it wasn't imported."));
         }
+
+        public ByteBudget Bytes { get; }
 
         public void CountEntry()
         {
@@ -222,15 +224,6 @@ public sealed class ImportPreparer : IImportPreparer
             {
                 throw new ModImportException(
                     $"{_folderName} holds more than {_limits.MaxEntriesText} files and folders, so it wasn't imported.");
-            }
-        }
-
-        public void Spend(int bytes)
-        {
-            _bytes += bytes;
-            if (_bytes > _limits.MaxTotalBytes)
-            {
-                throw new ModImportException($"{_folderName} is larger than {_limits.MaxTotalSizeText}, so it wasn't imported.");
             }
         }
     }

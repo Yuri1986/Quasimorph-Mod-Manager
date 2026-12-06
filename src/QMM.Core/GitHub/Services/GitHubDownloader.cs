@@ -9,6 +9,8 @@ using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Exceptions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.Http.Models;
+using QMM.Core.Storage.Abstractions;
+using QMM.Core.Storage.Models;
 
 namespace QMM.Core.GitHub.Services;
 
@@ -20,6 +22,7 @@ public sealed class GitHubDownloader : IGitHubDownloader
 {
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IFileSystem _fileSystem;
+    private readonly ILimitedStreamCopier _copier;
     private readonly IGitHubTokenStore _token;
     private readonly GitHubApiOptions _options;
     private readonly ArchiveLimits _limits;
@@ -28,6 +31,7 @@ public sealed class GitHubDownloader : IGitHubDownloader
     public GitHubDownloader(
         IHttpClientFactory httpClientFactory,
         IFileSystem fileSystem,
+        ILimitedStreamCopier copier,
         IGitHubTokenStore token,
         GitHubApiOptions options,
         ArchiveLimits limits,
@@ -35,12 +39,14 @@ public sealed class GitHubDownloader : IGitHubDownloader
     {
         ArgumentNullException.ThrowIfNull(httpClientFactory);
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(copier);
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(logger);
         _httpClientFactory = httpClientFactory;
         _fileSystem = fileSystem;
+        _copier = copier;
         _token = token;
         _options = options;
         _limits = limits;
@@ -107,29 +113,25 @@ public sealed class GitHubDownloader : IGitHubDownloader
         var total = response.Content.Headers.ContentLength;
         if (total > _limits.MaxTotalBytes)
         {
-            throw new GitHubDownloadException($"{name} is larger than {_limits.MaxTotalSizeText}, so it wasn't downloaded.");
+            throw TooLarge(name);
         }
 
         var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         await using var inputScope = input.ConfigureAwait(false);
         var output = _fileSystem.File.Create(filePath);
         await using var outputScope = output.ConfigureAwait(false);
-        var buffer = new byte[81920];
-        long received = 0;
-        int read;
         progress?.Report(new GitHubDownloadProgress(0, total));
-        while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            received += read;
-            if (received > _limits.MaxTotalBytes)
-            {
-                throw new GitHubDownloadException($"{name} is larger than {_limits.MaxTotalSizeText}, so it wasn't downloaded.");
-            }
-
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-            progress?.Report(new GitHubDownloadProgress(received, total));
-        }
+        await _copier.CopyAsync(
+                input,
+                output,
+                new ByteBudget(_limits.MaxTotalBytes, () => TooLarge(name)),
+                progress is null ? null : received => progress.Report(new GitHubDownloadProgress(received, total)),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
+
+    private GitHubDownloadException TooLarge(string name) =>
+        new($"{name} is larger than {_limits.MaxTotalSizeText}, so it wasn't downloaded.");
 
     private void DeletePartial(string filePath)
     {

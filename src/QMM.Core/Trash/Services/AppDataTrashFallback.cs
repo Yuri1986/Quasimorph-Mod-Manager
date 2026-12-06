@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Abstractions;
 
 using QMM.Core.AppData.Abstractions;
+using QMM.Core.Storage.Abstractions;
 using QMM.Core.Time.Abstractions;
 using QMM.Core.Trash.Abstractions;
 
@@ -15,15 +16,18 @@ public sealed class AppDataTrashFallback : ITrashFallback
     private readonly IFileSystem _fileSystem;
     private readonly IClock _clock;
     private readonly IAppDataPaths _paths;
+    private readonly IFreePathFinder _freePathFinder;
 
-    public AppDataTrashFallback(IFileSystem fileSystem, IClock clock, IAppDataPaths paths)
+    public AppDataTrashFallback(IFileSystem fileSystem, IClock clock, IAppDataPaths paths, IFreePathFinder freePathFinder)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(freePathFinder);
         _fileSystem = fileSystem;
         _clock = clock;
         _paths = paths;
+        _freePathFinder = freePathFinder;
     }
 
     /// <inheritdoc />
@@ -63,13 +67,10 @@ public sealed class AppDataTrashFallback : ITrashFallback
     private string CreateTimestampFolder()
     {
         var stamp = _clock.UtcNow.UtcDateTime.ToString("yyyyMMdd'T'HHmmssfff'Z'", CultureInfo.InvariantCulture);
-        var folder = _fileSystem.Path.Combine(_paths.TrashFolder, stamp);
-        for (var suffix = 2; _fileSystem.Directory.Exists(folder) || _fileSystem.File.Exists(folder); suffix++)
-        {
-            folder = _fileSystem.Path.Combine(
-                _paths.TrashFolder,
-                string.Create(CultureInfo.InvariantCulture, $"{stamp}-{suffix}"));
-        }
+        // The first retry is "-2": the stamp alone counts as the first.
+        var folder = _freePathFinder.Find(attempt => _fileSystem.Path.Combine(
+            _paths.TrashFolder,
+            attempt == 0 ? stamp : string.Create(CultureInfo.InvariantCulture, $"{stamp}-{attempt + 1}")));
 
         _fileSystem.Directory.CreateDirectory(folder);
         return folder;

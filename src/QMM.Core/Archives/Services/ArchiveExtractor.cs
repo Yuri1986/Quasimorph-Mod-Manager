@@ -5,6 +5,8 @@ using System.IO.Compression;
 using QMM.Core.Archives.Abstractions;
 using QMM.Core.Archives.Exceptions;
 using QMM.Core.Archives.Models;
+using QMM.Core.Storage.Abstractions;
+using QMM.Core.Storage.Models;
 
 namespace QMM.Core.Archives.Services;
 
@@ -20,15 +22,22 @@ public sealed class ArchiveExtractor : IArchiveExtractor
 
     private readonly IFileSystem _fileSystem;
     private readonly IArchiveEntryPathResolver _pathResolver;
+    private readonly ILimitedStreamCopier _copier;
     private readonly ArchiveLimits _limits;
 
-    public ArchiveExtractor(IFileSystem fileSystem, IArchiveEntryPathResolver pathResolver, ArchiveLimits limits)
+    public ArchiveExtractor(
+        IFileSystem fileSystem,
+        IArchiveEntryPathResolver pathResolver,
+        ILimitedStreamCopier copier,
+        ArchiveLimits limits)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(pathResolver);
+        ArgumentNullException.ThrowIfNull(copier);
         ArgumentNullException.ThrowIfNull(limits);
         _fileSystem = fileSystem;
         _pathResolver = pathResolver;
+        _copier = copier;
         _limits = limits;
     }
 
@@ -47,7 +56,9 @@ public sealed class ArchiveExtractor : IArchiveExtractor
         }
 
         _fileSystem.Directory.CreateDirectory(destinationFolder);
-        var budget = new ByteBudget(_limits, name);
+        var budget = new ByteBudget(
+            _limits.MaxTotalBytes,
+            () => new ArchiveExtractionException($"{name} would extract to more than {_limits.MaxTotalSizeText}, so it was rejected."));
         try
         {
             if (IsZip(archivePath))
@@ -160,15 +171,7 @@ public sealed class ArchiveExtractor : IArchiveExtractor
         }
 
         _fileSystem.Directory.CreateDirectory(_fileSystem.Path.GetDirectoryName(path)!);
-        var output = _fileSystem.File.Create(path);
-        await using var outputScope = output.ConfigureAwait(false);
-        var buffer = new byte[81920];
-        int read;
-        while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            budget.Spend(read);
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-        }
+        await _copier.CopyToFileAsync(input, path, budget, onProgress: null, cancellationToken).ConfigureAwait(false);
     }
 
     private ArchiveExtractionException TooManyEntries(string name) =>
@@ -176,33 +179,4 @@ public sealed class ArchiveExtractor : IArchiveExtractor
 
     private static ArchiveExtractionException Link(string entryName) =>
         new($"The archive was rejected: its entry \"{entryName}\" is a link, and QMM doesn't extract links.");
-
-    /// <summary>
-    /// The bytes one extraction may still write.
-    /// </summary>
-    private sealed class ByteBudget
-    {
-        private long _spent;
-
-        private readonly ArchiveLimits _limits;
-        private readonly string _archiveName;
-
-        public ByteBudget(ArchiveLimits limits, string archiveName)
-        {
-            ArgumentNullException.ThrowIfNull(limits);
-            ArgumentNullException.ThrowIfNull(archiveName);
-            _limits = limits;
-            _archiveName = archiveName;
-        }
-
-        public void Spend(int bytes)
-        {
-            _spent += bytes;
-            if (_spent > _limits.MaxTotalBytes)
-            {
-                throw new ArchiveExtractionException(
-                    $"{_archiveName} would extract to more than {_limits.MaxTotalSizeText}, so it was rejected.");
-            }
-        }
-    }
 }

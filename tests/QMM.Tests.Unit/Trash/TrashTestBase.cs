@@ -1,5 +1,6 @@
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
+using QMM.Core.Storage.Services;
 using QMM.Core.Trash.Services;
 using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Storage.Services;
@@ -37,7 +38,7 @@ public abstract class TrashTestBase
 
     protected AppDataPaths Paths { get; }
 
-    protected AppDataTrashFallback Fallback => new(FileSystem, Clock, Paths);
+    protected AppDataTrashFallback Fallback => new(FileSystem, Clock, Paths, new FreePathFinder(FileSystem));
 
     /// <summary>
     /// Creates <c>mods/&lt;name&gt;</c> with a manifest and a nested file, and returns its path.

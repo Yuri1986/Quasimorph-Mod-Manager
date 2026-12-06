@@ -37,12 +37,13 @@ public abstract class LibraryTestBase
     protected string StateFile { get; }
 
     protected ModStateStore CreateStateStore(ILogger<ModStateStore>? logger = null) =>
-        new(new JsonFileStore<ModStateDocument>(FileSystem, Clock, []), Paths, logger ?? NullLogger<ModStateStore>.Instance);
+        new(new JsonFileStore<ModStateDocument>(FileSystem, Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), []), Paths, logger ?? NullLogger<ModStateStore>.Instance);
 
     protected ModScanner CreateScanner(ModStateStore? stateStore = null, ILogger<ModScanner>? logger = null) =>
         new(
             FileSystem,
-            new ModManifestParser(),
+            new ModManifestReader(FileSystem, new CaseInsensitiveFileFinder(FileSystem), new ModManifestParser()),
+            new CaseInsensitiveFileFinder(FileSystem),
             new ModSourceDetector(),
             stateStore ?? CreateStateStore(),
             logger ?? NullLogger<ModScanner>.Instance);

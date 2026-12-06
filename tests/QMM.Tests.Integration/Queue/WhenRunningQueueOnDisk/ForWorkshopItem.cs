@@ -40,7 +40,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
 
         var paths = new AppDataPaths(new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
         using var queue = new DownloadQueue(
-            new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, []), paths, NullLogger<DownloadQueue>.Instance);
+            new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), []), paths, NullLogger<DownloadQueue>.Instance);
         await queue.AddAsync([new QueueEntry(new WorkshopModSource(Id), "Double Backpack Size", Updated, Updated)]);
         await Assert.That(File.Exists(paths.QueueFile)).IsTrue();
 
@@ -69,7 +69,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
         await Assert.That(await File.ReadAllTextAsync(Pipeline.ModPrefsFile)).Contains("DoubleBackpackSize");
 
         using var restarted = new DownloadQueue(
-            new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, []), paths, NullLogger<DownloadQueue>.Instance);
+            new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), []), paths, NullLogger<DownloadQueue>.Instance);
         await restarted.LoadAsync();
         await Assert.That(restarted.Entries).IsEmpty();
     }
