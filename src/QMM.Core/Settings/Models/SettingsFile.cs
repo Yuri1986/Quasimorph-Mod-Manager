@@ -74,6 +74,12 @@ public sealed record SettingsFile
     public bool? TrustNoticeAcknowledged { get; init; }
 
     /// <summary>
+    /// The main window's pane sizes. Not a setting: it isn't in the Settings window or <c>QmmSettings</c>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PaneLayout? PaneLayout { get; init; }
+
+    /// <summary>
     /// Keys of the file that QMM doesn't know (written by a newer QMM, or by hand). Never used as settings.
     /// </summary>
     [JsonExtensionData]
