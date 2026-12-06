@@ -6,6 +6,9 @@ using NSubstitute;
 using QMM.App.SelfUpdate.Services;
 using QMM.App.Startup.Models;
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.SelfUpdate.Services;
+using QMM.Core.Settings.Models;
+using QMM.Core.Versioning.Services;
 
 using Velopack.Sources;
 
@@ -17,11 +20,11 @@ public class ForNoUpdateFeed
     public async Task UsesGitHub_AndLogsNoWarning()
     {
         var logger = new FakeLogger<VelopackUpdateSourceFactory>();
-        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default, Substitute.For<IGitHubTokenStore>(), logger);
+        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default, Substitute.For<IGitHubTokenStore>(), new UpdateChannelPolicy(new SemanticVersionComparer()), new SemanticVersionComparer(), logger);
 
-        var source = factory.Create(includePrereleases: true);
+        var source = factory.Create(QmmUpdateChannel.Stable);
 
-        await Assert.That(source).IsTypeOf<GithubSource>();
+        await Assert.That(source).IsTypeOf<ChannelGithubSource>();
         await Assert.That(logger.Collector.GetSnapshot().Any(entry => entry.Level >= LogLevel.Warning)).IsFalse();
     }
 }

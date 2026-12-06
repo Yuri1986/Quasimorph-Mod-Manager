@@ -14,7 +14,6 @@ version="$2"
 # Velopack's pack ID (see packages.yml); its channel is the RID.
 id=QuasimorphModManager
 expected=(
-  "QMM-$version-win-x64.zip"
   "QMM-$version-linux-x64.tar.gz"
   "$id-win-x64-Setup.exe"
   "$id-win-x64-Portable.zip"
@@ -24,8 +23,6 @@ for rid in win-x64 linux-x64; do
   expected+=(
     "$id-$version-$rid-full.nupkg"
     "releases.$rid.json"
-    "assets.$rid.json"
-    "RELEASES-$rid"
   )
 done
 failed=0

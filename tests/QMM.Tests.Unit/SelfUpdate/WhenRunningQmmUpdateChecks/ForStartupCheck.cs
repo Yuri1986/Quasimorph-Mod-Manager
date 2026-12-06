@@ -3,6 +3,7 @@ using NSubstitute;
 using QMM.App.SelfUpdate.Services;
 using QMM.App.SelfUpdate.ViewModels;
 using QMM.Core.SelfUpdate.Models;
+using QMM.Core.Settings.Models;
 
 namespace QMM.Tests.Unit.SelfUpdate.WhenRunningQmmUpdateChecks;
 
@@ -67,34 +68,29 @@ public class ForStartupCheck : WorkflowTestBase
     }
 
     [Test]
-    public async Task ThePreReleaseSetting_IsUsed()
+    [Arguments(QmmUpdateChannel.Stable)]
+    [Arguments(QmmUpdateChannel.ReleaseCandidate)]
+    [Arguments(QmmUpdateChannel.Developer)]
+    public async Task AStableRelease_UsesTheChannelSetting(QmmUpdateChannel setting)
     {
-        Settings.CurrentValue.IncludeQmmPreReleases = true;
+        Settings.CurrentValue.QmmUpdateChannel = setting;
 
         await Workflow.RunAsync();
 
-        await Service.Received(1).CheckAsync(true, Arg.Any<CancellationToken>());
+        await Service.Received(1).CheckAsync(setting, Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task AReleaseCandidate_CountsPreReleases_WithTheSettingOff()
+    [Arguments("0.1.0-rc.1", QmmUpdateChannel.ReleaseCandidate)]
+    [Arguments("0.1.0-dev.3", QmmUpdateChannel.Developer)]
+    public async Task APreReleaseCopy_UsesAtLeastItsOwnChannel_WithTheSettingOnStable(string running, QmmUpdateChannel expected)
     {
-        RunningVersion = "0.1.0-rc.1";
-        Settings.CurrentValue.IncludeQmmPreReleases = false;
+        RunningVersion = running;
+        Settings.CurrentValue.QmmUpdateChannel = QmmUpdateChannel.Stable;
 
         await Workflow.RunAsync();
 
-        await Service.Received(1).CheckAsync(true, Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public async Task AStableRelease_IgnoresPreReleases_WithTheSettingOff()
-    {
-        Settings.CurrentValue.IncludeQmmPreReleases = false;
-
-        await Workflow.RunAsync();
-
-        await Service.Received(1).CheckAsync(false, Arg.Any<CancellationToken>());
+        await Service.Received(1).CheckAsync(expected, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -112,7 +108,7 @@ public class ForStartupCheck : WorkflowTestBase
     [Test]
     public async Task AnUnexpectedException_IsQuietToo()
     {
-        Service.CheckAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        Service.CheckAsync(Arg.Any<QmmUpdateChannel>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<SelfUpdateCheckResult>(new InvalidOperationException("Broken feed.")));
 
         var restarting = await Workflow.RunAsync();

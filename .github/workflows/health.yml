@@ -9,6 +9,9 @@ name: Weekly health
 # - Licences of every shipped package against an allow-list (QMM is MIT and ships its dependencies in one file).
 # - Broken links in the README and docs.
 # - The Workshop page script against the real Steam pages (CLAUDE.md, UI testing layer 3).
+# The package, licence and Steam markup checks test the newest published release of any kind (ADR 0013,
+# scripts/ci/latest-release.sh), what users actually run; CodeQL and the links check main, whose code and docs the
+# Security tab and the repository page show.
 # Started every Monday by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
 # docs/releasing.md); GitHub's own cron is not used. Scheduled runs are named "Weekly health (scheduled)", which is how
 # the Steam markup skip streak finds them in the history.
@@ -35,6 +38,26 @@ env:
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 jobs:
+  target:
+    name: Newest release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Find the newest release
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(scripts/ci/latest-release.sh)
+          read -r tag _ <<< "$latest" || true
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Testing ${tag:-main (no release yet)}"
+
   codeql:
     name: CodeQL (${{ matrix.language }})
     runs-on: ${{ matrix.os }}
@@ -79,6 +102,7 @@ jobs:
 
   packages:
     name: Vulnerable packages (${{ matrix.os }})
+    needs: target
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -87,6 +111,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.target.outputs.tag }}
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -105,10 +131,13 @@ jobs:
 
   licenses:
     name: Package licences
+    needs: target
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.target.outputs.tag }}
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -176,6 +205,7 @@ jobs:
   # read from earlier runs' step results through the Actions API, so it needs no cache, variable or extra token.
   steam-markup-check:
     name: Weekly Steam markup check
+    needs: target
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -189,6 +219,8 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.target.outputs.tag }}
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json

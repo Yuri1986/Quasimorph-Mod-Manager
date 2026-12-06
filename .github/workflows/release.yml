@@ -9,6 +9,10 @@ name: Release
 # 3. The release, created here and never by hand (docs/releasing.md); a tag with a "-" is a pre-release.
 # 4. Post-release verification (post-release.yml) of what users download. It is called from here because a release
 #    created with the workflow's token doesn't start other workflows.
+# 5. Pruning (scripts/ci/prune-releases.sh, ADR 0013): a stable release deletes the releases and tags of every release
+#    candidate and developer build below it. A release candidate deletes nothing: the history stays until then.
+# Only stable versions (1.2.3) and release candidates (1.2.3-rc.1) are released here; developer builds (-dev.N) are
+# published by dev-build.yml after every merge to main, and any other suffix is refused.
 # Two ways to start it (docs/releasing.md):
 # - Actions -> Release -> Run workflow on main, with the version (for example 1.0.0-rc.2). Nothing is tagged until
 #   every check has passed: the release step then creates the tag v<version> on the commit that was tested. A tag
@@ -21,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, without the v (1.0.0-rc.2 is a pre-release, 1.0.0 a stable release)"
+        description: "Version to release, without the v: 1.2.0-rc.1 (release candidate) or 1.2.0 (stable)"
         required: true
         type: string
 
@@ -40,6 +44,10 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
       - name: Version from the tag or the input
         id: version
         env:
@@ -55,8 +63,9 @@ jobs:
           else
             version="${GITHUB_REF_NAME#v}"
           fi
-          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
-            echo "::error::'$version' is not a SemVer version"
+          kind=$(scripts/ci/versions.sh kind "$version" || true)
+          if [ "$kind" != stable ] && [ "$kind" != rc ]; then
+            echo "::error::'$version' is neither X.Y.Z nor X.Y.Z-rc.N; developer builds (-dev.N) come from dev-build.yml"
             exit 1
           fi
           tag="v$version"
@@ -132,3 +141,22 @@ jobs:
     uses: ./.github/workflows/post-release.yml
     with:
       tag: ${{ needs.version.outputs.tag }}
+
+  # After the verification, which installs the previous release of the same kind; also when it failed, because the
+  # release is published either way. Only a stable release prunes anything.
+  prune:
+    name: Prune replaced pre-releases
+    needs: [version, release, post-release]
+    if: always() && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Delete the releases and tags this one replaces
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/prune-releases.sh "${{ needs.version.outputs.tag }}"

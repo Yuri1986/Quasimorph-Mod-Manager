@@ -2,6 +2,7 @@ using NSubstitute;
 
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.SelfUpdate.Services;
+using QMM.Core.Settings.Models;
 using QMM.Core.Shell.Exceptions;
 
 namespace QMM.Tests.Unit.SelfUpdate.WhenUpdatingQmm;
@@ -18,7 +19,7 @@ public class ForManualCopies : NotifyOnlyTestBase
     [Test]
     public async Task UpdateNow_OpensTheReleasePage_AndNothingElse()
     {
-        var outcome = await Service.UpdateAsync(Offer, includePrereleases: false, progress: null);
+        var outcome = await Service.UpdateAsync(Offer, QmmUpdateChannel.Stable, progress: null);
 
         await Assert.That(outcome).IsEqualTo(SelfUpdateOutcome.ReleasePageOpened);
         await Assert.That(Shell.Opened).IsEquivalentTo(["https://github.com/Yuri1986/Quasimorph-Mod-Manager/releases/tag/v0.1.1"]);
@@ -41,7 +42,7 @@ public class ForManualCopies : NotifyOnlyTestBase
     {
         Shell.Failure = new ShellLaunchException("No browser.");
 
-        await Assert.That(() => Service.UpdateAsync(Offer, includePrereleases: false, progress: null))
+        await Assert.That(() => Service.UpdateAsync(Offer, QmmUpdateChannel.Stable, progress: null))
             .Throws<ShellLaunchException>();
     }
 }

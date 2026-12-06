@@ -6,11 +6,13 @@ name: Post-release verification
 # - Windows: Setup.exe installs silently, starts, reports its version and install kind, and uninstalls keeping
 #   <AppData>; Linux: the AppImage and the tar.gz start and report theirs;
 # - the real update feed: the installed release finds itself up to date on GitHub, and an installed copy of the
-#   previous release (the previous pre-release for a pre-release tag, else the previous stable) is offered this one,
-#   anonymously and without --update-feed. The first release of its kind has no previous one and skips that.
-# Called by release.yml after it created the release (a release made with the workflow's token starts no other
-# workflow), and by hand for any published tag: Actions → Post-release verification → Run workflow.
-# A failure opens an issue; the remedy is a new release candidate, never deleting the published release.
+#   previous release of the same kind (stable, release candidate or developer build; scripts/ci/previous-release.sh) is
+#   offered this one, anonymously and without --update-feed. The first release of its kind, or one whose predecessor
+#   was already pruned, skips that.
+# Called by release.yml and dev-build.yml after they created the release (a release made with the workflow's token
+# starts no other workflow), before they prune the older releases; by nightly.yml for the newest release; and by hand
+# for any published tag: Actions → Post-release verification → Run workflow.
+# A failure opens an issue; the remedy is the next release, never deleting the published one by hand.
 on:
   workflow_call:
     inputs:
@@ -101,7 +103,7 @@ jobs:
       # Over the previous copy, if any, as a user's installer would run.
       - name: Install this release (Setup.exe --silent)
         run: |
-          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern "$env:VELOPACK_ID-win-x64-Setup.exe" --pattern "QMM-$env:VERSION-win-x64.zip" --dir dist
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern "$env:VELOPACK_ID-win-x64-Setup.exe" --pattern "$env:VELOPACK_ID-win-x64-Portable.zip" --dir dist
           $process = Start-Process -FilePath (Get-Item "dist/$env:VELOPACK_ID-win-x64-Setup.exe").FullName -ArgumentList '--silent' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Setup.exe exited with $($process.ExitCode)" }
           Start-Sleep -Seconds 10
@@ -116,9 +118,9 @@ jobs:
           if [ "$version_output" != "$VERSION" ]; then echo "::error::--version printed '$version_output', expected '$VERSION'"; exit 1; fi
           QMM_SMOKE_APP="$INSTALLED_APP" dotnet test --project tests/QMM.Tests.Smoke
           scripts/package-tests/check-install-kind.sh "$INSTALLED_APP" Velopack
-          plain="$RUNNER_TEMP/plain"
-          7z x "dist/QMM-$VERSION-win-x64.zip" -o"$plain" > /dev/null
-          scripts/package-tests/check-install-kind.sh "$plain/QMM.exe" manual
+          portable="$RUNNER_TEMP/portable"
+          7z x "dist/$VELOPACK_ID-win-x64-Portable.zip" -o"$portable" > /dev/null
+          scripts/package-tests/check-install-kind.sh "$portable/current/QMM.exe" Velopack
 
       - name: It is up to date on GitHub
         run: |
@@ -209,4 +211,4 @@ jobs:
           scripts/ci/report-issue.sh failure "Release $TAG failed post-release verification" \
             "What users download from release $TAG failed a check: $RUN_URL
 
-          The release stays published (the tag ruleset forbids deleting it). Fix it on main and publish the next release candidate."
+          The release stays published. Fix it on main: the merge publishes the next developer build, and the next release candidate or stable release follows the usual checklist (docs/releasing.md)."

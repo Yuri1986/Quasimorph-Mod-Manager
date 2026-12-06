@@ -5,6 +5,11 @@ name: Linux Docker
 # nightly, on demand, on pull requests that change docker/** or global.json, and before a release.
 on:
   workflow_call:
+    inputs:
+      ref:
+        description: The commit, branch or tag to test; empty for the commit that started the run.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -23,6 +28,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       # The image (~2.6 GB) plus its build cache and the NuGet packages leave the runner short of disk; free the
       # preinstalled SDKs we don't use. Both earlier Linux runs died mid-step without a log, which is what a runner

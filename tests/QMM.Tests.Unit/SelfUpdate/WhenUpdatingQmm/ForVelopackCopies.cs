@@ -1,6 +1,7 @@
 using NSubstitute;
 
 using QMM.Core.SelfUpdate.Models;
+using QMM.Core.Settings.Models;
 
 using Velopack;
 
@@ -20,7 +21,7 @@ public class ForVelopackCopies : VelopackTestBase
     {
         var update = Update("0.1.1");
         Offers(update);
-        Manager.DownloadUpdatesAsync(update, true, Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
+        Manager.DownloadUpdatesAsync(update, QmmUpdateChannel.ReleaseCandidate, Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
                 var report = call.Arg<Action<int>>();
@@ -30,7 +31,7 @@ public class ForVelopackCopies : VelopackTestBase
             });
         var progress = new List<int>();
 
-        var outcome = await Service.UpdateAsync(Offer, includePrereleases: true, new SynchronousProgress(progress.Add));
+        var outcome = await Service.UpdateAsync(Offer, QmmUpdateChannel.ReleaseCandidate, new SynchronousProgress(progress.Add));
 
         await Assert.That(outcome).IsEqualTo(SelfUpdateOutcome.Restarting);
         await Assert.That(progress).IsEquivalentTo([50, 100]);
@@ -43,14 +44,14 @@ public class ForVelopackCopies : VelopackTestBase
         var update = Update("0.1.1");
         Offers(update);
         using var cancellation = new CancellationTokenSource();
-        Manager.DownloadUpdatesAsync(update, false, Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
+        Manager.DownloadUpdatesAsync(update, QmmUpdateChannel.Stable, Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
                 cancellation.Cancel();
                 return Task.FromCanceled(call.Arg<CancellationToken>());
             });
 
-        await Assert.That(() => Service.UpdateAsync(Offer, includePrereleases: false, progress: null, cancellation.Token))
+        await Assert.That(() => Service.UpdateAsync(Offer, QmmUpdateChannel.Stable, progress: null, cancellation.Token))
             .Throws<OperationCanceledException>();
 
         Manager.DidNotReceiveWithAnyArgs().ApplyOnExitAndRestart(default!);
@@ -61,10 +62,10 @@ public class ForVelopackCopies : VelopackTestBase
     {
         var update = Update("0.1.1");
         Offers(update);
-        Manager.DownloadUpdatesAsync(update, false, Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
+        Manager.DownloadUpdatesAsync(update, QmmUpdateChannel.Stable, Arg.Any<Action<int>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new HttpRequestException("Connection reset.")));
 
-        await Assert.That(() => Service.UpdateAsync(Offer, includePrereleases: false, progress: null))
+        await Assert.That(() => Service.UpdateAsync(Offer, QmmUpdateChannel.Stable, progress: null))
             .Throws<HttpRequestException>();
 
         Manager.DidNotReceiveWithAnyArgs().ApplyOnExitAndRestart(default!);
@@ -75,7 +76,7 @@ public class ForVelopackCopies : VelopackTestBase
     {
         Offers(null);
 
-        await Assert.That(() => Service.UpdateAsync(Offer, includePrereleases: false, progress: null))
+        await Assert.That(() => Service.UpdateAsync(Offer, QmmUpdateChannel.Stable, progress: null))
             .Throws<InvalidOperationException>();
 
         await Manager.DidNotReceiveWithAnyArgs().DownloadUpdatesAsync(default!, default, default!, default);

@@ -23,6 +23,10 @@ on:
         description: Also start the Linux assets in bare containers of other distros.
         type: boolean
         default: true
+      ref:
+        description: The commit, branch or tag to test; empty for the commit that started the run.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -80,6 +84,8 @@ jobs:
       RID: ${{ matrix.rid }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -103,16 +109,17 @@ jobs:
             echo "::error::SteamCMD files must not be shipped:"; echo "$found"; exit 1
           fi
 
-      # The archive holds the executable and the editable Workshop page script (spec "In-page badges").
+      # The Linux archive holds the executable and the editable Workshop page script (spec "In-page badges"). Windows
+      # ships no plain archive: its users install Setup.exe or the Velopack portable zip, which both update themselves
+      # (Jerzy, 2026-12-06).
       - name: Package
         shell: bash
         run: |
           name="QMM-$VERSION-$RID"
           mkdir -p dist
-          case "$RUNNER_OS" in
-            Windows) (cd "publish/$RID" && 7z a -tzip "../../dist/$name.zip" QMM.exe Assets/workshop.js > /dev/null) ;;
-            Linux) (cd "publish/$RID" && chmod +x QMM && tar -czf "../../dist/$name.tar.gz" QMM Assets/workshop.js) ;;
-          esac
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            (cd "publish/$RID" && chmod +x QMM && tar -czf "../../dist/$name.tar.gz" QMM Assets/workshop.js)
+          fi
           ls -l dist
 
       - name: Velopack tools
@@ -123,15 +130,20 @@ jobs:
 
       # Channel = RID, so each OS has its own feed. No delta packages yet: every release is
       # self-contained and an update downloads the full package (see docs/spec.md, Release pipeline).
+      # Only what installed copies read is released: releases.<rid>.json (the feed Velopack's GitHub source reads) and
+      # the full .nupkg it downloads. assets.<rid>.json (vpk's upload metadata) and RELEASES-<rid> (the old Squirrel
+      # format) are left out.
       - name: Velopack package
         shell: bash
         run: |
           vpk pack --packId "$VELOPACK_ID" --packVersion "$VERSION" --packDir "publish/$RID" --packTitle QMM \
             --packAuthors Yuri1986 --channel "$RID" --delta None --outputDir velopack ${{ matrix.vpk-args }}
+          rm -f velopack/assets.*.json velopack/RELEASES-*
           cp velopack/* dist/
           ls -l dist
 
-      # The smoke tests run against the unpacked asset, so they cover the packaging too.
+      # The smoke tests run against the unpacked asset, so they cover the packaging too. Windows has no plain archive,
+      # so its published executable stands in for a manual copy.
       - name: Unpack the asset
         id: unpack
         shell: bash
@@ -140,8 +152,7 @@ jobs:
           mkdir -p "$target"
           case "$RUNNER_OS" in
             Windows)
-              7z x "dist/QMM-$VERSION-$RID.zip" -o"$target" > /dev/null
-              exe="$target/QMM.exe" ;;
+              exe="publish/$RID/QMM.exe" ;;
             Linux)
               tar -xzf "dist/QMM-$VERSION-$RID.tar.gz" -C "$target"
               exe="$target/QMM" ;;
@@ -215,6 +226,8 @@ jobs:
       QMM_E2E_AUTOMATION_NAME: NovaWindows
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@v8
         with:
@@ -263,13 +276,11 @@ jobs:
           QMM_SMOKE_APP="$INSTALLED_APP" dotnet test --project tests/QMM.Tests.Smoke
           scripts/package-tests/check-install-kind.sh "$INSTALLED_APP" Velopack
 
-      - name: Plain zip and portable zip report their install kind
+      - name: The portable zip reports its install kind
         shell: bash
         run: |
-          plain="$RUNNER_TEMP/plain" portable="$RUNNER_TEMP/portable"
-          7z x "dist/QMM-$VERSION-$RID.zip" -o"$plain" > /dev/null
+          portable="$RUNNER_TEMP/portable"
           7z x "dist/$VELOPACK_ID-$RID-Portable.zip" -o"$portable" > /dev/null
-          scripts/package-tests/check-install-kind.sh "$plain/QMM.exe" manual
           scripts/package-tests/check-install-kind.sh "$portable/current/QMM.exe" Velopack
 
       # The update: a higher build of the same commit in a local feed, offered at startup and applied by clicking
@@ -368,6 +379,8 @@ jobs:
       RID: linux-x64
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@v8
         with:
@@ -506,6 +519,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
           sparse-checkout: scripts/package-tests
 
       - uses: actions/download-artifact@v8
@@ -538,6 +552,8 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@v8
         with:

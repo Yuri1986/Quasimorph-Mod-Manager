@@ -62,11 +62,16 @@ public sealed class SettingEditorFactory(
             s => s.CheckModUpdatesOnStartup,
             (s, on) => s.CheckModUpdatesOnStartup = on,
             (f, on) => f with { CheckModUpdatesOnStartup = on }),
-        Toggle(
-            SettingKey.IncludeQmmPreReleases,
-            s => s.IncludeQmmPreReleases,
-            (s, on) => s.IncludeQmmPreReleases = on,
-            (f, on) => f with { IncludeQmmPreReleases = on }),
+        Choice(
+            SettingKey.QmmUpdateChannel,
+            [
+                new ChoiceOption(nameof(QmmUpdateChannel.Stable), "Stable releases"),
+                new ChoiceOption(nameof(QmmUpdateChannel.ReleaseCandidate), "Release candidates"),
+                new ChoiceOption(nameof(QmmUpdateChannel.Developer), "Developer builds"),
+            ],
+            s => s.QmmUpdateChannel.ToString(),
+            (s, value) => s.QmmUpdateChannel = Enum.Parse<QmmUpdateChannel>(value),
+            (f, value) => f with { QmmUpdateChannel = Enum.Parse<QmmUpdateChannel>(value) }),
         Text(
             SettingKey.WorkshopStartPage,
             s => s.WorkshopStartPage ?? string.Empty,

@@ -18,7 +18,8 @@ public sealed class ForSave : IDisposable
     {
         var window = _fixture.CreateSettingsWindow();
         ((TextSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.LogRetentionDays)).Text = "30";
-        ((ToggleSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.IncludeQmmPreReleases)).IsChecked = true;
+        var channel = (ChoiceSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.QmmUpdateChannel);
+        channel.SelectedOption = channel.Options.Single(o => o.Value == nameof(QmmUpdateChannel.Developer));
         var naming = (ChoiceSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.ModFolderNaming);
         naming.SelectedOption = naming.Options.Single(o => o.Value == nameof(ModFolderNaming.IdOnly));
 
@@ -27,7 +28,7 @@ public sealed class ForSave : IDisposable
         var json = _fixture.ReadSettingsFile()!;
         await Assert.That(window.Result).IsEqualTo(SettingsWindowResult.Saved);
         await Assert.That(json).Contains("\"logRetentionDays\": 30");
-        await Assert.That(json).Contains("\"includeQmmPreReleases\": true");
+        await Assert.That(json).Contains("\"qmmUpdateChannel\": \"Developer\"");
         await Assert.That(json).Contains("\"modFolderNaming\": \"IdOnly\"");
         await Assert.That(json).DoesNotContain("logLevel");
         await Assert.That(json).DoesNotContain("gameProcessNames");

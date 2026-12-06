@@ -4,6 +4,7 @@ using QMM.App.Dialogs.Models;
 using QMM.App.SelfUpdate.Services;
 using QMM.App.SelfUpdate.ViewModels;
 using QMM.Core.SelfUpdate.Models;
+using QMM.Core.Settings.Models;
 
 namespace QMM.Tests.Unit.SelfUpdate.WhenRunningQmmUpdateChecks;
 
@@ -50,7 +51,7 @@ public class ForMenuCheck : WorkflowTestBase
     {
         CheckResult = SelfUpdateCheckResult.Available(Offer);
         IReadOnlyList<string> runningDuringUpdate = [];
-        Service.UpdateAsync(Arg.Any<SelfUpdateOffer>(), Arg.Any<bool>(), Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
+        Service.UpdateAsync(Arg.Any<SelfUpdateOffer>(), Arg.Any<QmmUpdateChannel>(), Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
                 runningDuringUpdate = [.. Tracker.Running];

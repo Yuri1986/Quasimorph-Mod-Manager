@@ -8,7 +8,8 @@ name: Full suite
 # - Pull requests that change what only this suite checks (workflows, E2E tests, platform code, packaging, the Docker
 #   image). Not a required check; the Live tests are left out, so a Steam outage can't block a pull request, and so is
 #   the build group, which build.yml already runs for every pull request.
-# - Called by nightly.yml (group 2) and release.yml (group 3, on the tag commit).
+# - Called by nightly.yml (group 2, on the newest published release's tag, ADR 0013) and release.yml (group 3, on the
+#   tag commit).
 on:
   workflow_dispatch:
     inputs:
@@ -43,6 +44,10 @@ on:
         description: Run the release dry run with its package tests (release.yml builds the real assets instead).
         type: boolean
         default: true
+      ref:
+        description: The commit or tag to test (nightly.yml passes the newest release's tag); empty for the run's commit.
+        type: string
+        default: ""
 
 concurrency:
   group: full-suite-${{ github.workflow }}-${{ github.ref }}
@@ -60,6 +65,8 @@ jobs:
     name: Build
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.ref }}
 
   live:
     name: Live tests (${{ matrix.os }})
@@ -72,6 +79,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -85,13 +94,19 @@ jobs:
   e2e:
     name: E2E
     uses: ./.github/workflows/e2e.yml
+    with:
+      ref: ${{ inputs.ref }}
 
   linux-docker:
     name: Linux Docker
     uses: ./.github/workflows/linux-docker.yml
+    with:
+      ref: ${{ inputs.ref }}
 
   # A pull request has no inputs (each reads as null), so it always runs the dry run.
   packages:
     name: Packages (release dry run)
     if: github.event_name == 'pull_request' || inputs.packages
     uses: ./.github/workflows/packages.yml
+    with:
+      ref: ${{ inputs.ref }}

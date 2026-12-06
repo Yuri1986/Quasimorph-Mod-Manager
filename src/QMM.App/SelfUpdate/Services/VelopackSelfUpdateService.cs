@@ -5,6 +5,7 @@ using QMM.Core;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
+using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Abstractions;
 
 using Velopack;
@@ -24,13 +25,13 @@ public sealed class VelopackSelfUpdateService(
     ILogger<VelopackSelfUpdateService> logger) : ISelfUpdateService
 {
     /// <inheritdoc />
-    public async Task<SelfUpdateCheckResult> CheckAsync(bool includePrereleases, CancellationToken cancellationToken = default)
+    public async Task<SelfUpdateCheckResult> CheckAsync(QmmUpdateChannel channel, CancellationToken cancellationToken = default)
     {
         var current = version.InformationalVersion;
         UpdateInfo? update;
         try
         {
-            update = await manager.CheckForUpdatesAsync(includePrereleases).WaitAsync(cancellationToken);
+            update = await manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -71,7 +72,7 @@ public sealed class VelopackSelfUpdateService(
     /// <inheritdoc />
     public async Task<SelfUpdateOutcome> UpdateAsync(
         SelfUpdateOffer offer,
-        bool includePrereleases,
+        QmmUpdateChannel channel,
         IProgress<int>? progress,
         CancellationToken cancellationToken = default)
     {
@@ -79,7 +80,7 @@ public sealed class VelopackSelfUpdateService(
 
         // Ask again rather than keep the check's answer: the dialog may have been open for a while, and the feed's
         // answer carries the download addresses.
-        var update = await manager.CheckForUpdatesAsync(includePrereleases).WaitAsync(cancellationToken);
+        var update = await manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken);
         if (update is null || update.IsDowngrade)
         {
             throw new InvalidOperationException($"QMM {offer.NewVersion} is no longer offered by the release feed.");
@@ -90,7 +91,7 @@ public sealed class VelopackSelfUpdateService(
             logger.LogInformation("Downloading QMM {NewVersion}", update.TargetFullRelease.Version);
         }
 
-        await manager.DownloadUpdatesAsync(update, includePrereleases, percent => progress?.Report(percent), cancellationToken);
+        await manager.DownloadUpdatesAsync(update, channel, percent => progress?.Report(percent), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         manager.ApplyOnExitAndRestart(update.TargetFullRelease);

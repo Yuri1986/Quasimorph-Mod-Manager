@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Tests scripts/ci/versions.sh. Run: scripts/tests/versions.test.sh
+set -euo pipefail
+
+script="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/ci/versions.sh"
+failures=0
+
+check() {
+  local name="$1" expected="$2" actual="$3"
+  if [ "$actual" = "$expected" ]; then
+    echo "ok   $name"
+  else
+    echo "FAIL $name: expected '$expected', got '$actual'"
+    failures=$((failures + 1))
+  fi
+}
+
+kind() { "$script" kind "$1" 2>/dev/null || echo "none"; }
+check "kind: stable" stable "$(kind v1.2.3)"
+check "kind: rc" rc "$(kind 1.2.3-rc.4)"
+check "kind: dev" dev "$(kind v1.2.3-dev.10)"
+check "kind: other suffix" none "$(kind v1.2.3-beta.1)"
+check "kind: dry run" none "$(kind 0.0.1-dryrun.5)"
+check "kind: not a version" none "$(kind latest)"
+
+next() { printf '%s\n' "$1" | "$script" next-dev ${2:+"$2"}; }
+check "next-dev: nothing yet" "0.0.1-dev.1" "$(next "")"
+check "next-dev: open RC, no stable" "1.0.0-dev.1" "$(next "v1.0.0-rc.1
+v1.0.0-rc.2")"
+check "next-dev: continues the number" "1.0.0-dev.4" "$(next "v1.0.0-rc.2
+v1.0.0-dev.3")"
+check "next-dev: after a stable, patch + 1" "1.0.1-dev.1" "$(next "v1.0.0
+v1.0.0-dev.9
+v0.9.0")"
+check "next-dev: old RC below the stable is ignored" "1.0.1-dev.1" "$(next "v1.0.0
+v1.0.0-rc.3")"
+check "next-dev: RC of the next minor" "1.1.0-dev.1" "$(next "v1.0.0
+v1.0.1-dev.5
+v1.1.0-rc.1")"
+check "next-dev: QMM_NEXT_VERSION" "1.1.0-dev.1" "$(next "v1.0.0
+v1.0.1-dev.5" 1.1.0)"
+check "next-dev: QMM_NEXT_VERSION already released is ignored" "1.0.1-dev.6" "$(next "v1.0.0
+v1.0.1-dev.5" 1.0.0)"
+check "next-dev: never below an earlier developer build" "1.0.0-dev.2" "$(next "v1.0.0-dev.1")"
+check "next-dev: numeric version order" "1.10.1-dev.1" "$(next "v1.9.0
+v1.10.0")"
+check "next-dev: bad QMM_NEXT_VERSION fails" "failed" "$(next "v1.0.0" 1.1 2>/dev/null || echo failed)"
+
+prune() { printf '%s\n' "$2" | "$script" prune "$1" | tr '\n' ' ' | sed 's/ $//'; }
+tags="v1.0.0
+v1.0.1-rc.1
+v1.0.1-rc.2
+v1.0.1-dev.3
+v1.0.1-dev.4
+v1.1.0-dev.1
+v1.0.1-beta.1"
+check "prune: a dev build keeps the history" "" "$(prune v1.0.1-dev.4 "$tags")"
+check "prune: a candidate keeps the history" "" "$(prune v1.0.1-rc.2 "$tags")"
+check "prune: stable drops everything below it" "v1.0.1-rc.1 v1.0.1-rc.2 v1.0.1-dev.3 v1.0.1-dev.4" "$(prune v1.0.1 "$tags
+v1.0.1")"
+check "prune: never a stable tag" "" "$(prune v1.0.0 "v0.9.0
+v1.0.0")"
+check "prune: refuses other tags" "failed" "$(printf 'v1\n' | "$script" prune v1.0.1-beta.1 2>/dev/null || echo failed)"
+
+[ "$failures" -eq 0 ] || exit 1

@@ -94,7 +94,7 @@ public sealed class StartupLogWriter : IStartupLogWriter
         (SettingKey.GitHubToken, _gitHubToken.IsSet ? "set" : "not set"),
         (SettingKey.CheckQmmUpdatesOnStartup, Format(settings.CheckQmmUpdatesOnStartup)),
         (SettingKey.CheckModUpdatesOnStartup, Format(settings.CheckModUpdatesOnStartup)),
-        (SettingKey.IncludeQmmPreReleases, Format(settings.IncludeQmmPreReleases)),
+        (SettingKey.QmmUpdateChannel, settings.QmmUpdateChannel.ToString()),
         (SettingKey.WorkshopStartPage, settings.WorkshopStartPage ?? string.Empty),
         (SettingKey.Theme, settings.Theme.ToString()),
         (SettingKey.Accent, settings.Accent.ToString()),
