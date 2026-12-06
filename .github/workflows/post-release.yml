@@ -9,7 +9,7 @@ name: Post-release verification
 #   previous release of the same kind (stable, release candidate or developer build; scripts/ci/previous-release.sh) is
 #   offered this one, anonymously and without --update-feed. The first release of its kind, or one whose predecessor
 #   was already pruned, skips that.
-# Called by release.yml and dev-build.yml after they created the release (a release made with the workflow's token
+# Called by release.yml and nightly.yml after they created the release (a release made with the workflow's token
 # starts no other workflow), before they prune the older releases; by nightly.yml for the newest release; and by hand
 # for any published tag: Actions → Post-release verification → Run workflow.
 # A failure opens an issue; the remedy is the next release, never deleting the published one by hand.
@@ -211,4 +211,4 @@ jobs:
           scripts/ci/report-issue.sh failure "Release $TAG failed post-release verification" \
             "What users download from release $TAG failed a check: $RUN_URL
 
-          The release stays published. Fix it on main: the merge publishes the next developer build, and the next release candidate or stable release follows the usual checklist (docs/releasing.md)."
+          The release stays published. Fix it on main: the next nightly run publishes the next developer build, and the next release candidate or stable release follows the usual checklist (docs/releasing.md)."

@@ -4,10 +4,11 @@ name: Build
 # integration, headless UI, Workshop script, smoke) on Windows and Linux, for every pull request. The two jobs,
 # ubuntu-latest and windows-latest, are the required checks of the main ruleset, so keep their names. Keep this group
 # under about 10 minutes: long tests belong in full-suite.yml.
-# A push to main runs the same jobs as the first step of the developer build (dev-build.yml, ADR 0013), so a broken
-# main publishes no build; the full suite (nightly, on demand, release) calls them too.
+# Also on every push to main, for a quick signal; the full suite (nightly, on demand, release) calls the same jobs.
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_call:
     inputs:
       ref:

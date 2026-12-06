@@ -1,7 +1,7 @@
 # Releasing QMM
 
 How releases are made: developer builds automatically, release candidates (RC) and stable releases by hand. The
-pipeline itself is in `docs/spec.md`, "Release pipeline" (`.github/workflows/release.yml`, `dev-build.yml`); the
+pipeline itself is in `docs/spec.md`, "Release pipeline" (`.github/workflows/release.yml`, `nightly.yml`); the
 decisions are ADR 0013; this page is the checklist around them.
 
 Stable tags are permanent: the `v*` tag ruleset blocks deleting or moving them, and QMM's self-update trusts them.
@@ -15,7 +15,7 @@ Everything before the tag can be repeated as often as needed.
 | --- | --- | --- | --- |
 | Stable | `vX.Y.Z` | by hand (Actions → Release) | X: major changes, possibly incompatible with cooperating apps; Y: new or changed features, backward compatible; Z: fixes only, backward compatible |
 | Release candidate | `vX.Y.Z-rc.N` | by hand (Actions → Release) | a candidate for `X.Y.Z`: stable enough to run, may still have bugs |
-| Developer build | `vX.Y.Z-dev.N` | automatically after every merge to `main` (`dev-build.yml`) | the newest code towards `X.Y.Z`; may be unstable or broken |
+| Developer build | `vX.Y.Z-dev.N` | automatically, by the nightly run when `main` changed and passed every test (`nightly.yml`) | the newest code towards `X.Y.Z`; may still have bugs |
 
 - The first public release is `1.0.0`, QMM's first major release (Jerzy, 2026-11-30); there is no `0.x` series.
 - SemVer orders `1.0.0-dev.N < 1.0.0-rc.N < 1.0.0`, and identifiers compare numerically, so `rc.10` comes after `rc.9`.
@@ -65,11 +65,13 @@ itself a release candidate or developer build uses at least its own channel.
 
 ## Developer builds
 
-Nothing to do: every merge to `main` runs Actions → Developer build. It runs the build group, builds the files with
-the next developer version, installs, starts and uninstalls them on both systems, publishes the pre-release
-`QMM X.Y.Z-dev.N (developer build)` with generated notes, and checks that the previous developer build's installed
-copy is offered the new one. A newer merge cancels a run still in progress. A failed run opens the issue "Developer
-build failed"; the next green run closes it. Run it by hand under Actions → Developer build → Run workflow (on `main`).
+Nothing to do: the nightly run makes them. When `main` has changes since its newest release, it runs the full suite
+on `main`'s commit (Live, E2E on both systems, Docker), builds the files with the next developer version and runs all
+their package tests. Only if everything is green does it publish the pre-release `QMM X.Y.Z-dev.N (developer build)`
+with generated notes, then checks that the previous developer build's installed copy is offered the new one. Several
+merges in a day give one developer build. A red night publishes nothing and opens (or comments on) "Nightly run
+failed"; the next green run closes it. For a developer build before the night: Actions → Nightly → Run workflow (on
+`main`).
 
 ## RC checklist
 
@@ -78,7 +80,7 @@ build failed"; the next green run closes it. Run it by hand under Actions → De
 2. **Readiness:** run `/release-check 1.0.0-rc.1` (`.claude/commands/release-check.md`): clean `main`, unused tag,
    Definition of done, `--version` prints the version, asset names match the spec.
 3. **Dry run (optional):** run the full suite by hand (Actions → Full suite → Run workflow, on `main`); last night's
-   run did the same on the newest developer build, which is `main` unless a merge came after it. It builds, packs, smoke-tests and verifies every asset with
+   run did the same on `main` as it was then (and published it as a developer build). It builds, packs, smoke-tests and verifies every asset with
    version `0.0.1-dryrun.<n>` and creates no release. Its package tests (`packages.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
    now", and uninstall it (keeping `%LocalAppData%\QMM`); on Linux they start the AppImage with and without FUSE,
    self-update it the same way, and start the tar.gz. Download the artifacts if you want to try the installers.
@@ -149,10 +151,11 @@ and "Weekly health (scheduled)".
 
 ## What the scheduled runs test
 
-Nightly and Weekly health test the **newest published release of any kind** (stable, RC or developer build;
-`scripts/ci/latest-release.sh`). Nightly runs the full suite on its tag and post-release verification of its
-downloaded files, and skips when nothing was published since its last green scheduled run. Weekly health checks that
-tag's packages (vulnerabilities, licences) and its Workshop script against Steam; CodeQL and the link check run on
+Nightly tests `main` and publishes it as the next developer build when everything passes (above), so the **newest
+published release of any kind** (stable, RC or developer build; `scripts/ci/latest-release.sh`) is always one it, or
+the Release workflow, tested in full. When `main` is already that release, a scheduled run skips, unless the last
+one was red. Weekly health checks that
+newest release's packages (vulnerabilities, licences) and its Workshop script against Steam; CodeQL and the link check run on
 `main`. Before the first release they test `main`.
 
 ## Known gaps

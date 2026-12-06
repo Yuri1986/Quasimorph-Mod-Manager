@@ -58,8 +58,8 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 │  ├─ solid-exceptions.md
 │  └─ decisions/                    short ADRs for notable choices
 ├─ scripts/                         cleanup.ps1/.sh, test-linux.ps1/.sh, install-git-hooks.ps1/.sh
-├─ .github/workflows/               CI groups (ADR 0011, 0013): build.yml (PR; main via dev-build), dev-build.yml (every push to
-│                                   main), nightly.yml, release.yml, health.yml (weekly), post-release.yml, full-suite.yml
+├─ .github/workflows/               CI groups (ADR 0011, 0013): build.yml (PR, push to main), nightly.yml (also
+│                                   publishes the developer build), release.yml, health.yml (weekly), post-release.yml, full-suite.yml
 │                                   (on demand); reusable: e2e.yml, packages.yml, linux-docker.yml
 ├─ CLAUDE.md                        short: engineering rules + pointer to docs/spec.md
 ├─ QMM.slnx  QMM.slnx.DotSettings
