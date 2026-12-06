@@ -4,12 +4,13 @@ using QMM.Core.Host.Abstractions;
 namespace QMM.Platform.Linux.AppData.Services;
 
 /// <summary>
-/// The default <c>&lt;AppData&gt;</c> on Linux: <c>$XDG_DATA_HOME/qmm</c>, or <c>~/.local/share/qmm</c> when
-/// <c>XDG_DATA_HOME</c> is unset, empty or relative (the XDG Base Directory spec says to ignore relative values).
+/// The default <c>&lt;AppData&gt;</c> on Linux: <c>$XDG_DATA_HOME/quasimorph-mod-manager</c>, or
+/// <c>~/.local/share/quasimorph-mod-manager</c> when <c>XDG_DATA_HOME</c> is unset, empty or relative (the XDG Base
+/// Directory spec says to ignore relative values).
 /// </summary>
 public sealed class LinuxAppDataLocation(ISystemEnvironment environment) : IAppDataLocation
 {
-    private const string FolderName = "qmm";
+    private const string FolderName = "quasimorph-mod-manager";
 
     /// <inheritdoc />
     public string GetDefaultRoot()

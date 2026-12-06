@@ -32,6 +32,6 @@ public class ShouldRouteAppDataSwitch : ContainerTestBase
         var root = services.GetRequiredService<IAppDataPaths>().Root;
 
         await Assert.That(Path.IsPathFullyQualified(root)).IsTrue();
-        await Assert.That(Path.GetFileName(root)).IsEqualTo(OperatingSystem.IsLinux() ? "qmm" : "QMM");
+        await Assert.That(Path.GetFileName(root)).IsEqualTo(OperatingSystem.IsLinux() ? "quasimorph-mod-manager" : "QuasimorphModManager");
     }
 }
