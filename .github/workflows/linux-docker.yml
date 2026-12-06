@@ -2,7 +2,8 @@ name: Linux Docker
 
 # The Linux tests inside docker/linux-test.Dockerfile, the image `scripts/test-linux.*` uses locally. Pull requests run
 # Linux natively (ADR 0008), so this keeps the image honest. Reusable only: the full suite (full-suite.yml) calls it
-# nightly, on demand, on pull requests that change docker/** or global.json, and before a release.
+# nightly, on demand, on pull requests that change the image, packaging or platform code (ADR 0015), and before a
+# release.
 on:
   workflow_call:
     inputs:

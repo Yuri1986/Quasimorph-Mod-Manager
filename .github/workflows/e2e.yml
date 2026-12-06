@@ -5,8 +5,8 @@ name: E2E
 # ADR 0010); Windows also runs the WebView2 flows (Playwright over the DevTools Protocol), Linux the Wine/Heroic
 # setup. Category filters: E2E minus Package (packages.yml) and PostRelease (post-release.yml) minus the other
 # system's only flows.
-# Reusable only: the full suite (full-suite.yml) calls it nightly, on demand, on pull requests that touch E2E code, and
-# before a release.
+# Reusable only: the full suite (full-suite.yml) calls it nightly, on demand, on every pull request that changes more
+# than docs (ADR 0015), and before a release.
 on:
   workflow_call:
     inputs:

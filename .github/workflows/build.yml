@@ -76,6 +76,7 @@ jobs:
           scripts/tests/previous-release.test.sh
           scripts/tests/versions.test.sh
           scripts/tests/prune-releases.test.sh
+          scripts/tests/pr-test-scope.test.sh
 
       # An <AppData>/workshop.js copy replaces the bundled script only when its version is higher (spec "In-page
       # badges"), so a pull request that changes the script must raise the version on its first line.
