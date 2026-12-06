@@ -114,7 +114,7 @@ Code, tests, scripts, docs and committed configuration must work on any machine 
 
 The `.editorconfig` stays as `dotnet new editorconfig` creates it, with one approved change, and CI fails on every rule in it down to `suggestion` level.
 
-- Generate it with **`dotnet new editorconfig`** and commit it **unchanged**. Don't edit its rules or severities without Jerzy's approval.
+- Generate it with **`dotnet new editorconfig`** and commit it unchanged apart from the approved change below. Don't edit its rules or severities without Jerzy's approval.
 - **The one approved change** (Jerzy, 2026-12-06): `csharp_style_prefer_primary_constructors = false:suggestion`, because the code uses no primary constructors (see "No primary constructors" below). Without it `dotnet format` folds explicit constructors back into primary ones.
 - The defaults set most style rules to `suggestion` or `silent`, which on their own would never fail a build. "Strictly enforced" therefore means:
   - `Directory.Build.props`: `EnforceCodeStyleInBuild=true`, `TreatWarningsAsErrors=true`, `AnalysisLevel=latest`, `Nullable=enable`, `GenerateDocumentationFile=true` (IDE0005, unused usings, needs it). Suppress CS1591 (missing XML docs) unless Jerzy wants docs everywhere.
@@ -158,7 +158,7 @@ Where code runs before the container exists (argument parsing in `Program`), use
 - Scoped isn't used (the desktop app has no scopes).
 - `CompositionRootTests` fails when a QMM type that implements `IDisposable` or `IAsyncDisposable` is registered as transient.
 
-**No primary constructors** (Jerzy, 2026-12-06). Classes and structs declare an explicit constructor that null-checks each injected reference dependency (`ArgumentNullException.ThrowIfNull`) and assigns `private readonly` fields. Positional records are fine.
+**No primary constructors** (Jerzy, 2026-12-06). Classes and structs declare an explicit constructor that null-checks each injected reference dependency (`ArgumentNullException.ThrowIfNull`) and assigns `private readonly` fields. Test code needs no null checks. Positional records are fine.
 
 **One type per file** (Jerzy, 2026-11-29). Each class, record, struct, interface and enum lives in its own file named after it. The only exception is a private nested type used solely by its containing class (and only ever going to be).
 

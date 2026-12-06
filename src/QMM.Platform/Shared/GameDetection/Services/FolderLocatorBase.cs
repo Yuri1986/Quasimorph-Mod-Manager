@@ -15,7 +15,7 @@ public abstract class FolderLocatorBase
 {
     private readonly ILogger _logger;
 
-    public FolderLocatorBase(IFileSystem fileSystem, ILogger logger)
+    protected FolderLocatorBase(IFileSystem fileSystem, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(logger);

@@ -10,7 +10,7 @@ namespace QMM.App.Settings.ViewModels;
 /// </summary>
 public abstract partial class SettingEditorViewModel : ObservableObject
 {
-    public SettingEditorViewModel(SettingKey key, string displayName)
+    protected SettingEditorViewModel(SettingKey key, string displayName)
     {
         ArgumentNullException.ThrowIfNull(displayName);
         Key = key;

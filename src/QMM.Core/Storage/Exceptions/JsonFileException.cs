@@ -6,7 +6,7 @@ namespace QMM.Core.Storage.Exceptions;
 public abstract class JsonFileException : Exception
 {
 
-    public JsonFileException(string path, string message, Exception? innerException = null)
+    protected JsonFileException(string path, string message, Exception? innerException = null)
         : base(message, innerException)
     {
         ArgumentNullException.ThrowIfNull(path);

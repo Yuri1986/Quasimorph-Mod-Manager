@@ -108,7 +108,7 @@ export QMM_E2E_APP=<publish folder>/QMM          # QMM.exe on Windows
 
 ## Code style
 
-`.editorconfig` is the stock `dotnet new editorconfig`, enforced down to `suggestion` level:
+`.editorconfig` is the stock `dotnet new editorconfig` with one approved change (no primary constructors, see `CLAUDE.md`), enforced down to `suggestion` level:
 
 ```sh
 scripts/cleanup.sh        # or scripts/cleanup.ps1
