@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using Microsoft.Extensions.Logging;
 
 using QMM.Core.Settings.Abstractions;
@@ -91,7 +89,7 @@ public sealed class PaneLayoutViewModel(ISettingsStore settings, ILogger<PaneLay
                 logger.LogDebug("Saved the pane sizes: details {DetailsShare:0.000}, Inactive list {InactiveShare:0.000}", details, inactive);
             }
         }
-        catch (Exception exception) when (exception is JsonFileException or JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
             logger.LogWarning(exception, "Couldn't save the pane sizes");
         }

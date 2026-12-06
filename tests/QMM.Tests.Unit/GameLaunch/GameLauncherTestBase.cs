@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
 
@@ -34,13 +35,18 @@ public abstract class GameLauncherTestBase
 
     protected ProcessRequest? Started { get; private set; }
 
+    protected FakeTimeProvider Time { get; } = new();
+
+    protected static TimeSpan EarlyExitWait { get; } = TimeSpan.FromMilliseconds(200);
+
     protected GameLauncher CreateLauncher() =>
         new(
             Settings,
             new LaunchCommandParser(),
             Defaults,
             Runner,
-            new GameLaunchOptions(TimeSpan.FromMilliseconds(200)),
+            new GameLaunchOptions(EarlyExitWait),
+            Time,
             NullLogger<GameLauncher>.Instance);
 
     /// <summary>

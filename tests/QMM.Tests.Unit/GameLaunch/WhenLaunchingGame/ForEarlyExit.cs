@@ -35,7 +35,11 @@ public class ForEarlyExit : GameLauncherTestBase
     {
         RunnerReturns(new TaskCompletionSource<int>().Task);
 
-        await CreateLauncher().LaunchAsync();
+        var launch = CreateLauncher().LaunchAsync();
+        await Assert.That(launch.IsCompleted).IsFalse();
+
+        Time.Advance(EarlyExitWait);
+        await launch.WaitAsync(TimeSpan.FromSeconds(10));
 
         await Assert.That(Started).IsNotNull();
     }

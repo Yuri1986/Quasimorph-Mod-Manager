@@ -10,12 +10,23 @@ namespace QMM.Core.WorkshopApi.Services;
 /// <summary>
 /// Batches Workshop requests, maps Steam's answers to QMM's models and rejects items for other apps.
 /// </summary>
-public sealed class WorkshopApiClient(
-    IWorkshopApiTransport transport,
-    WorkshopApiOptions options,
-    ILogger<WorkshopApiClient> logger) : IWorkshopApiClient
+public sealed class WorkshopApiClient : IWorkshopApiClient
 {
     private const int SteamOk = 1;
+
+    private readonly IWorkshopApiTransport _transport;
+    private readonly WorkshopApiOptions _options;
+    private readonly ILogger<WorkshopApiClient> _logger;
+
+    public WorkshopApiClient(IWorkshopApiTransport transport, WorkshopApiOptions options, ILogger<WorkshopApiClient> logger)
+    {
+        ArgumentNullException.ThrowIfNull(transport);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(logger);
+        _transport = transport;
+        _options = options;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>> GetDetailsAsync(
@@ -24,29 +35,15 @@ public sealed class WorkshopApiClient(
     {
         ArgumentNullException.ThrowIfNull(ids);
 
-        var lookups = new List<WorkshopItemLookup>();
-        foreach (var batch in ids.Distinct().Chunk(options.MaxBatchSize))
-        {
-            var result = await transport.PostAsync<SteamResponseEnvelope<PublishedFileDetailsResponse>>(
-                    SteamWebApiPaths.PublishedFileDetails,
-                    BuildForm("itemcount", batch),
-                    cancellationToken)
-                .ConfigureAwait(false);
-            if (!result.IsSuccess)
-            {
-                return new(result.Error);
-            }
-
-            if (result.Value.Response is not { Result: SteamOk } response)
-            {
-                return new(RequestRejected(result.Value.Response?.Result));
-            }
-
-            var entries = IndexById(response.PublishedFileDetails, entry => entry.PublishedFileId);
-            lookups.AddRange(batch.Select(id => ToLookup(id, entries.GetValueOrDefault(id))));
-        }
-
-        return new(lookups);
+        return await LookUpInBatchesAsync<PublishedFileDetailsResponse, PublishedFileDetailsEntry, WorkshopItemLookup>(
+            ids,
+            SteamWebApiPaths.PublishedFileDetails,
+            "itemcount",
+            response => response.Result,
+            response => response.PublishedFileDetails,
+            entry => entry.PublishedFileId,
+            ToLookup,
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -56,12 +53,37 @@ public sealed class WorkshopApiClient(
     {
         ArgumentNullException.ThrowIfNull(ids);
 
-        var lookups = new List<WorkshopCollectionLookup>();
-        foreach (var batch in ids.Distinct().Chunk(options.MaxBatchSize))
+        return await LookUpInBatchesAsync<CollectionDetailsResponse, CollectionDetailsEntry, WorkshopCollectionLookup>(
+            ids,
+            SteamWebApiPaths.CollectionDetails,
+            "collectioncount",
+            response => response.Result,
+            response => response.CollectionDetails,
+            entry => entry.PublishedFileId,
+            ToCollection,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    // Posts the distinct IDs in batches of MaxBatchSize and maps each ID to its entry in Steam's answer (or to null).
+    // The first failed or rejected batch fails the whole lookup.
+    private async Task<WorkshopApiResult<IReadOnlyList<TLookup>>> LookUpInBatchesAsync<TResponse, TEntry, TLookup>(
+        IEnumerable<ulong> ids,
+        string path,
+        string countField,
+        Func<TResponse, int> resultOf,
+        Func<TResponse, IReadOnlyList<TEntry>?> entriesOf,
+        Func<TEntry, ulong> idOf,
+        Func<ulong, TEntry?, TLookup> map,
+        CancellationToken cancellationToken)
+        where TResponse : class
+        where TEntry : class
+    {
+        var lookups = new List<TLookup>();
+        foreach (var batch in ids.Distinct().Chunk(_options.MaxBatchSize))
         {
-            var result = await transport.PostAsync<SteamResponseEnvelope<CollectionDetailsResponse>>(
-                    SteamWebApiPaths.CollectionDetails,
-                    BuildForm("collectioncount", batch),
+            var result = await _transport.PostAsync<SteamResponseEnvelope<TResponse>>(
+                    path,
+                    BuildForm(countField, batch),
                     cancellationToken)
                 .ConfigureAwait(false);
             if (!result.IsSuccess)
@@ -69,13 +91,13 @@ public sealed class WorkshopApiClient(
                 return new(result.Error);
             }
 
-            if (result.Value.Response is not { Result: SteamOk } response)
+            if (result.Value.Response is not { } response || resultOf(response) != SteamOk)
             {
-                return new(RequestRejected(result.Value.Response?.Result));
+                return new(RequestRejected(result.Value.Response is { } rejected ? resultOf(rejected) : null));
             }
 
-            var entries = IndexById(response.CollectionDetails, entry => entry.PublishedFileId);
-            lookups.AddRange(batch.Select(id => ToCollection(id, entries.GetValueOrDefault(id))));
+            var entries = IndexById(entriesOf(response), idOf);
+            lookups.AddRange(batch.Select(id => map(id, entries.GetValueOrDefault(id))));
         }
 
         return new(lookups);
@@ -146,13 +168,13 @@ public sealed class WorkshopApiClient(
             return new(id, WorkshopItemStatus.Unavailable, null, entry?.ConsumerAppId);
         }
 
-        if (entry.ConsumerAppId != options.AppId)
+        if (entry.ConsumerAppId != _options.AppId)
         {
-            logger.LogWarning(
+            _logger.LogWarning(
                 "Workshop item {WorkshopId} belongs to app {ConsumerAppId}, not {AppId}; rejected",
                 id,
                 entry.ConsumerAppId,
-                options.AppId);
+                _options.AppId);
             return new(id, WorkshopItemStatus.WrongApp, null, entry.ConsumerAppId);
         }
 
@@ -162,7 +184,7 @@ public sealed class WorkshopApiClient(
             DateTimeOffset.FromUnixTimeSeconds(entry.TimeUpdated));
         if (entry.Banned)
         {
-            logger.LogWarning("Workshop item {WorkshopId} is banned on Steam: {BanReason}", id, entry.BanReason);
+            _logger.LogWarning("Workshop item {WorkshopId} is banned on Steam: {BanReason}", id, entry.BanReason);
             var reason = string.IsNullOrWhiteSpace(entry.BanReason) ? null : entry.BanReason.Trim();
             return new(id, WorkshopItemStatus.Banned, details, entry.ConsumerAppId, reason);
         }

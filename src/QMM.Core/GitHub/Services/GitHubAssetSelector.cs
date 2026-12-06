@@ -11,7 +11,7 @@ namespace QMM.Core.GitHub.Services;
 /// further <c>.</c>-separated digit runs (<c>1.4.2</c>, <c>v2</c>), that stands between non-alphanumeric characters
 /// or the ends of the name, so <c>QM2Mod</c> keeps its digit and the <c>.zip</c> extension is never part of it.
 /// </summary>
-public sealed class GitHubAssetSelector : IGitHubAssetSelector
+public sealed partial class GitHubAssetSelector : IGitHubAssetSelector
 {
     /// <summary>
     /// The <c>assetPattern</c> that means "the repository's source archive" (no file name contains <c>:</c>).
@@ -19,13 +19,6 @@ public sealed class GitHubAssetSelector : IGitHubAssetSelector
     public const string ZipballPattern = ":zipball";
 
     private static readonly string[] ArchiveExtensions = [".zip", ".tar.gz", ".tgz"];
-
-    private readonly Regex _version = new(
-        "(?<![A-Za-z0-9])[vV]?[0-9]+(?:\\.[0-9]+)*(?![A-Za-z0-9])",
-        RegexOptions.CultureInvariant,
-        TimeSpan.FromSeconds(1));
-
-    private readonly Regex _wildcards = new("\\*{2,}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     /// <inheritdoc />
     public bool IsArchive(string fileName)
@@ -42,7 +35,7 @@ public sealed class GitHubAssetSelector : IGitHubAssetSelector
         var extension = ArchiveExtensions.FirstOrDefault(candidate =>
             assetName.EndsWith(candidate, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
         var stem = assetName[..^extension.Length];
-        var pattern = _wildcards.Replace(_version.Replace(stem, "*"), "*");
+        var pattern = Wildcards().Replace(Version().Replace(stem, "*"), "*");
         return pattern + assetName[^extension.Length..];
     }
 
@@ -123,4 +116,10 @@ public sealed class GitHubAssetSelector : IGitHubAssetSelector
         var safe = builder.ToString().TrimStart('.');
         return safe.Length == 0 ? "download.zip" : safe;
     }
+
+    [GeneratedRegex("(?<![A-Za-z0-9])[vV]?[0-9]+(?:\\.[0-9]+)*(?![A-Za-z0-9])", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex Version();
+
+    [GeneratedRegex("\\*{2,}", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex Wildcards();
 }

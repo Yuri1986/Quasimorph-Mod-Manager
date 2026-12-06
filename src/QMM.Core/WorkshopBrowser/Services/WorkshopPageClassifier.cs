@@ -11,13 +11,11 @@ namespace QMM.Core.WorkshopBrowser.Services;
 /// <see cref="IWorkshopPageClassifier" /> by path and query only. Paths are compared without case and without a
 /// trailing slash; the ID is the first <c>id=</c> parameter with 6 to 12 ASCII digits.
 /// </summary>
-public sealed class WorkshopPageClassifier : IWorkshopPageClassifier
+public sealed partial class WorkshopPageClassifier : IWorkshopPageClassifier
 {
     private static readonly string AppId = WorkshopApiOptions.QuasimorphAppId.ToString(CultureInfo.InvariantCulture);
 
     private static readonly string[] DetailPaths = ["sharedfiles/filedetails", "workshop/filedetails"];
-
-    private readonly Regex _id = new("^[0-9]{6,12}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     /// <inheritdoc />
     public WorkshopPage Classify(Uri uri)
@@ -42,7 +40,7 @@ public sealed class WorkshopPageClassifier : IWorkshopPageClassifier
             : WorkshopPageMode.Other;
         var id = query
             .Where(pair => IsParameter(pair, "id"))
-            .Select(pair => _id.IsMatch(pair.Value)
+            .Select(pair => Id().IsMatch(pair.Value)
                 && ulong.TryParse(pair.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value)
                 ? value
                 : (ulong?)null)
@@ -64,4 +62,7 @@ public sealed class WorkshopPageClassifier : IWorkshopPageClassifier
             .Select(parts => new KeyValuePair<string, string>(
                 Uri.UnescapeDataString(parts[0]),
                 parts.Length == 2 ? Uri.UnescapeDataString(parts[1]) : string.Empty))];
+
+    [GeneratedRegex("^[0-9]{6,12}$", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex Id();
 }

@@ -15,7 +15,7 @@ public sealed class FolderNameSanitizer : IFolderNameSanitizer
     // The longest title, in text elements, that TruncateTitle keeps.
     private const int MaxTitleLength = 60;
 
-    private readonly HashSet<string> _deviceNames = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> DeviceNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "CON", "PRN", "AUX", "NUL",
         "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
@@ -42,7 +42,7 @@ public sealed class FolderNameSanitizer : IFolderNameSanitizer
         var result = TrimEnd(builder.ToString());
         var dot = result.IndexOf('.', StringComparison.Ordinal);
         var stem = (dot < 0 ? result : result[..dot]).TrimEnd();
-        return _deviceNames.Contains(stem) ? result.Insert(stem.Length, "_") : result;
+        return DeviceNames.Contains(stem) ? result.Insert(stem.Length, "_") : result;
     }
 
     /// <inheritdoc />

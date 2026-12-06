@@ -1,4 +1,4 @@
-using QMM.Core.Installation.Abstractions;
+using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 
 namespace QMM.Core.Import.Models;
@@ -11,33 +11,11 @@ namespace QMM.Core.Import.Models;
 /// </summary>
 /// <param name="SourceFolder">The mod's root in staging.</param>
 /// <param name="Source">The archive source recorded in state.</param>
-public sealed record ImportedModSource(string SourceFolder, ArchiveModSource Source) : IModSource
+public sealed record ImportedModSource(string SourceFolder, ArchiveModSource Source) : StagedModSource(SourceFolder)
 {
     /// <inheritdoc />
-    public string Title => string.Empty;
+    protected override ModSource RecordedSource => Source;
 
     /// <inheritdoc />
-    ModSource IModSource.Source => Source;
-
-    /// <inheritdoc />
-    public DateTimeOffset? TimeUpdated => null;
-
-    /// <inheritdoc />
-    public bool AdoptsByUniqueModName => false;
-
-    /// <inheritdoc />
-    public bool IsSameMod(ModSource recorded) => false;
-
-    /// <inheritdoc />
-    public bool IsOwnFolderName(string folder) => false;
-
-    /// <inheritdoc />
-    public string GetNewFolderName(ModManifest manifest) => string.Empty;
-
-    /// <inheritdoc />
-    public string GetNumberedFolderName(string folderName, int number) =>
-        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{folderName}-{number}");
-
-    /// <inheritdoc />
-    public Task CleanUpAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public override bool IsSameMod(ModSource recorded) => false;
 }

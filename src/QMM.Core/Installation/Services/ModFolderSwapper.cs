@@ -16,7 +16,7 @@ namespace QMM.Core.Installation.Services;
 public sealed class ModFolderSwapper : IModFolderSwapper
 {
     // Rule 3 keeps only config-like files: an old assembly or data file the new version dropped must not come back.
-    private readonly HashSet<string> _userFileExtensions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> UserFileExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".txt", ".ini", ".cfg", ".config", ".json", ".yaml", ".yml", ".toml",
     };
@@ -132,7 +132,7 @@ public sealed class ModFolderSwapper : IModFolderSwapper
                 continue;
             }
 
-            if (!_userFileExtensions.Contains(_fileSystem.Path.GetExtension(file)))
+            if (!UserFileExtensions.Contains(_fileSystem.Path.GetExtension(file)))
             {
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {

@@ -11,7 +11,7 @@ namespace QMM.Core.Queue.Services;
 /// <c>steamcommunity.com/sharedfiles/filedetails/?id=&lt;id&gt;</c> or <c>.../workshop/filedetails/?id=&lt;id&gt;</c>
 /// address, with or without <c>https://</c> and <c>www.</c>.
 /// </summary>
-public sealed class ModInputClassifier : IModInputClassifier
+public sealed partial class ModInputClassifier : IModInputClassifier
 {
     /// <summary>
     /// The reason given for text that matches no pattern.
@@ -38,15 +38,6 @@ public sealed class ModInputClassifier : IModInputClassifier
 
     private static readonly string[] WorkshopPaths = ["sharedfiles/filedetails", "workshop/filedetails"];
 
-    private readonly Regex _digits = new("^[0-9]+$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-
-    private readonly Regex _owner = new(
-        "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$",
-        RegexOptions.CultureInvariant,
-        TimeSpan.FromSeconds(1));
-
-    private readonly Regex _repository = new("^[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-
     /// <inheritdoc />
     public IReadOnlyList<ClassifiedInput> Classify(string text)
     {
@@ -58,7 +49,7 @@ public sealed class ModInputClassifier : IModInputClassifier
 
     private ClassifiedInput ClassifyPart(string part)
     {
-        if (_digits.IsMatch(part))
+        if (Digits().IsMatch(part))
         {
             return ParseId(part) is { } id
                 ? new ClassifiedInput(part, ModInputKind.Workshop, WorkshopId: id)
@@ -78,7 +69,7 @@ public sealed class ModInputClassifier : IModInputClassifier
             : Reject(part, UnknownReason);
     }
 
-    private ClassifiedInput ClassifyWorkshopUri(string part, Uri uri)
+    private static ClassifiedInput ClassifyWorkshopUri(string part, Uri uri)
     {
         var path = uri.AbsolutePath.Trim('/');
         if (!WorkshopPaths.Contains(path, StringComparer.OrdinalIgnoreCase))
@@ -90,14 +81,14 @@ public sealed class ModInputClassifier : IModInputClassifier
             .Split('&', StringSplitOptions.RemoveEmptyEntries)
             .Select(pair => pair.Split('=', 2))
             .Where(pair => pair.Length == 2 && string.Equals(pair[0], "id", StringComparison.OrdinalIgnoreCase))
-            .Select(pair => _digits.IsMatch(pair[1]) ? ParseId(pair[1]) : null)
+            .Select(pair => Digits().IsMatch(pair[1]) ? ParseId(pair[1]) : null)
             .FirstOrDefault();
         return id is { } workshopId
             ? new ClassifiedInput(part, ModInputKind.Workshop, WorkshopId: workshopId)
             : Reject(part, NotWorkshopItemReason);
     }
 
-    private ClassifiedInput ClassifyGitHubUri(string part, Uri uri)
+    private static ClassifiedInput ClassifyGitHubUri(string part, Uri uri)
     {
         var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries)
             .Select(Uri.UnescapeDataString)
@@ -109,7 +100,7 @@ public sealed class ModInputClassifier : IModInputClassifier
 
         var owner = segments[0];
         var repository = segments[1].EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? segments[1][..^4] : segments[1];
-        if (!_owner.IsMatch(owner) || !_repository.IsMatch(repository) || repository is "." or "..")
+        if (!Owner().IsMatch(owner) || !Repository().IsMatch(repository) || repository is "." or "..")
         {
             return Reject(part, NotGitHubRepositoryReason);
         }
@@ -158,4 +149,13 @@ public sealed class ModInputClassifier : IModInputClassifier
     }
 
     private static ClassifiedInput Reject(string part, string reason) => new(part, ModInputKind.Rejected, Reason: reason);
+
+    [GeneratedRegex("^[0-9]+$", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex Digits();
+
+    [GeneratedRegex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex Owner();
+
+    [GeneratedRegex("^[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex Repository();
 }

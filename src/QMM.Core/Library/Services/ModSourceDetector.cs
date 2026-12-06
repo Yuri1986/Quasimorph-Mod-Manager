@@ -9,20 +9,14 @@ namespace QMM.Core.Library.Services;
 /// <summary>
 /// <see cref="IModSourceDetector" />: QMM state first, then a Workshop ID at the start of the folder name.
 /// </summary>
-public sealed class ModSourceDetector : IModSourceDetector
+public sealed partial class ModSourceDetector : IModSourceDetector
 {
-    // [0-9] rather than \d, which in .NET also matches non-ASCII digits.
-    private readonly Regex _workshopIdPrefix = new(
-        "^([0-9]{6,12})( |$)",
-        RegexOptions.CultureInvariant,
-        TimeSpan.FromSeconds(1));
-
     /// <inheritdoc />
     public ulong? GetWorkshopIdFromFolderName(string folder)
     {
         ArgumentNullException.ThrowIfNull(folder);
 
-        var match = _workshopIdPrefix.Match(folder);
+        var match = WorkshopIdPrefix().Match(folder);
         return match.Success
             && ulong.TryParse(match.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
             ? id
@@ -38,4 +32,8 @@ public sealed class ModSourceDetector : IModSourceDetector
             ? state.Source
             : GetWorkshopIdFromFolderName(folder) is { } id ? new WorkshopModSource(id) : new ManualModSource();
     }
+
+    // [0-9] rather than \d, which in .NET also matches non-ASCII digits.
+    [GeneratedRegex("^([0-9]{6,12})( |$)", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex WorkshopIdPrefix();
 }

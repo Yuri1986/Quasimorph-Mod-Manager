@@ -37,19 +37,27 @@ public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredI
     private static string InnerHtml(string html, Match open)
     {
         var name = open.Groups["tag"].Value;
-        var tags = new Regex(
-            $@"<(?<close>/)?{Regex.Escape(name)}\b[^>]*>",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
-            TimeSpan.FromSeconds(1));
         var depth = 1;
         var start = open.Index + open.Length;
-        foreach (Match tag in tags.Matches(html, start))
+        var position = start;
+
+        // A tag of another name is skipped one character at a time, so a same-name tag that starts inside it (in
+        // broken markup) is still found, as a search for the name alone would find it.
+        while (AnyTag().Match(html, position) is { Success: true } tag)
         {
+            if (!string.Equals(tag.Groups["name"].Value, name, StringComparison.OrdinalIgnoreCase))
+            {
+                position = tag.Index + 1;
+                continue;
+            }
+
             depth += tag.Groups["close"].Success ? -1 : 1;
             if (depth == 0)
             {
                 return html[start..tag.Index];
             }
+
+            position = tag.Index + tag.Length;
         }
 
         return html[start..];
@@ -89,6 +97,12 @@ public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredI
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         1000)]
     private static partial Regex DetailPageMarker();
+
+    [GeneratedRegex(
+        @"<(?<close>/)?(?<name>[a-z][a-z0-9]*)\b[^>]*>",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        1000)]
+    private static partial Regex AnyTag();
 
     [GeneratedRegex("<[^>]*>", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Tags();

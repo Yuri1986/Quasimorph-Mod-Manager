@@ -17,18 +17,45 @@ namespace QMM.Core.GameLaunch.Services;
 /// <see cref="IGameLauncher" /> that runs the launch command in the game folder and watches it briefly for an early
 /// failure.
 /// </summary>
-public sealed class GameLauncher(
-    IOptionsMonitor<QmmSettings> settings,
-    ILaunchCommandParser parser,
-    IDefaultLaunchCommandProvider defaults,
-    IProcessRunner processRunner,
-    GameLaunchOptions options,
-    ILogger<GameLauncher> logger) : IGameLauncher
+public sealed class GameLauncher : IGameLauncher
 {
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly ILaunchCommandParser _parser;
+    private readonly IDefaultLaunchCommandProvider _defaults;
+    private readonly IProcessRunner _processRunner;
+    private readonly GameLaunchOptions _options;
+    private readonly TimeProvider _time;
+    private readonly ILogger<GameLauncher> _logger;
+
+    public GameLauncher(
+        IOptionsMonitor<QmmSettings> settings,
+        ILaunchCommandParser parser,
+        IDefaultLaunchCommandProvider defaults,
+        IProcessRunner processRunner,
+        GameLaunchOptions options,
+        TimeProvider time,
+        ILogger<GameLauncher> logger)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(parser);
+        ArgumentNullException.ThrowIfNull(defaults);
+        ArgumentNullException.ThrowIfNull(processRunner);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(logger);
+        _settings = settings;
+        _parser = parser;
+        _defaults = defaults;
+        _processRunner = processRunner;
+        _options = options;
+        _time = time;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task LaunchAsync(CancellationToken cancellationToken = default)
     {
-        var current = settings.CurrentValue;
+        var current = _settings.CurrentValue;
         var gameFolder = current.GameFolder;
         if (string.IsNullOrWhiteSpace(gameFolder))
         {
@@ -36,23 +63,23 @@ public sealed class GameLauncher(
         }
 
         var request = CreateRequest(current.LaunchCommand, gameFolder);
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Launching the game: {Program} in {Folder}", request.FileName, gameFolder);
+            _logger.LogInformation("Launching the game: {Program} in {Folder}", request.FileName, gameFolder);
         }
 
         try
         {
             // The game isn't cancelled with the caller: cancelling would kill it.
-            var run = processRunner.RunAsync(request, null, CancellationToken.None);
-            var finished = await Task.WhenAny(run, Task.Delay(options.EarlyExitWait, cancellationToken));
+            var run = _processRunner.RunAsync(request, null, CancellationToken.None);
+            var finished = await Task.WhenAny(run, Task.Delay(_options.EarlyExitWait, _time, cancellationToken)).ConfigureAwait(false);
             if (finished != run)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 return;
             }
 
-            var exitCode = await run;
+            var exitCode = await run.ConfigureAwait(false);
             if (exitCode != 0)
             {
                 throw new GameLaunchException(string.Create(
@@ -70,7 +97,7 @@ public sealed class GameLauncher(
     {
         if (string.IsNullOrWhiteSpace(launchCommand))
         {
-            return defaults.Create(gameFolder)
+            return _defaults.Create(gameFolder)
                 ?? throw new GameLaunchException(
                     "This system can't run the game folder's build directly. Set a Launch command in the settings, "
                     + "for example the command your launcher (Heroic, Lutris, Wine) uses to start Quasimorph.");
@@ -79,7 +106,7 @@ public sealed class GameLauncher(
         IReadOnlyList<string> parts;
         try
         {
-            parts = parser.Split(launchCommand);
+            parts = _parser.Split(launchCommand);
         }
         catch (FormatException exception)
         {

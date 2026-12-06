@@ -32,4 +32,8 @@ public class ForExistingFileNames
     [Arguments("qmm-20261129T163005Z.txt")]
     public async Task FilesOfOtherRuns_DoNotBelongToIt(string name) =>
         await Assert.That(_naming.BelongsToRun(name, Start)).IsFalse();
+
+    [Test]
+    public async Task SearchPattern_FindsEveryLogFileName() =>
+        await Assert.That(_naming.SearchPattern).IsEqualTo("qmm-*.log");
 }

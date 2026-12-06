@@ -47,7 +47,7 @@ public abstract class WorkshopApiTestBase
             Timeout = RequestTimeout,
             RetryDelay = TimeSpan.Zero,
         };
-        var transport = new SteamWebApiTransport(Factory, options, NullLogger<SteamWebApiTransport>.Instance);
+        var transport = new SteamWebApiTransport(Factory, options, TimeProvider.System, NullLogger<SteamWebApiTransport>.Instance);
         return new WorkshopApiClient(transport, options, NullLogger<WorkshopApiClient>.Instance);
     }
 

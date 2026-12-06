@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 using QMM.Core.Shell.Models;
 using QMM.Core.Shell.Services;
 using QMM.Platform.Linux.Shell.Services;
@@ -24,8 +26,11 @@ public abstract class ShellLauncherTestBase
 
     protected string Folder { get; }
 
-    protected ShellLauncher Linux => new(new LinuxShellOpenCommandFactory(), Runner, FileSystem, ShellLauncherOptions.Default);
+    protected FakeTimeProvider Time { get; } = new();
+
+    protected ShellLauncher Linux =>
+        new(new LinuxShellOpenCommandFactory(), Runner, FileSystem, ShellLauncherOptions.Default, Time);
 
     protected ShellLauncher Windows =>
-        new(new WindowsShellOpenCommandFactory(), Runner, FileSystem, ShellLauncherOptions.Default);
+        new(new WindowsShellOpenCommandFactory(), Runner, FileSystem, ShellLauncherOptions.Default, Time);
 }

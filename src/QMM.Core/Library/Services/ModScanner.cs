@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.Installation.Models;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Storage.Exceptions;
@@ -18,7 +19,7 @@ public sealed class ModScanner : IModScanner
     private const string ManifestFileName = "modmanifest.json";
     private const string ThumbnailFileName = "thumbnail.png";
 
-    private readonly string[] _leftoverSuffixes = [".qmm-tmp", ".qmm-old"];
+    private static readonly string[] LeftoverSuffixes = [SwapSuffixes.Copy, SwapSuffixes.OldVersion];
 
     private readonly IFileSystem _fileSystem;
     private readonly IModManifestParser _parser;
@@ -68,7 +69,7 @@ public sealed class ModScanner : IModScanner
             cancellationToken.ThrowIfCancellationRequested();
 
             var folder = _fileSystem.Path.GetFileName(folderPath);
-            if (_leftoverSuffixes.Any(suffix => folder.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)))
+            if (LeftoverSuffixes.Any(suffix => folder.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
