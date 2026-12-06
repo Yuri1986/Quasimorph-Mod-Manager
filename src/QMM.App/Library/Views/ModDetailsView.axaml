@@ -88,11 +88,13 @@
                                 BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="1" ClipToBounds="True"
                                 Height="172">
                             <Panel>
-                                <Image Source="{Binding SelectedMod.Thumbnail, FallbackValue={x:Null}}"
-                                       Stretch="UniformToFill" IsVisible="{Binding SelectedMod.HasThumbnail, FallbackValue=False}" />
+                                <Image Source="{Binding SelectedThumbnail}" Stretch="UniformToFill"
+                                       IsVisible="{Binding HasSelectedThumbnail}"
+                                       AutomationProperties.AutomationId="Details.Thumbnail" />
                                 <TextBlock Classes="muted" FontSize="12" Text="No preview image"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           IsVisible="{Binding !SelectedMod.HasThumbnail, FallbackValue=True}" />
+                                           IsVisible="{Binding !HasSelectedThumbnail}"
+                                           AutomationProperties.AutomationId="Details.NoThumbnail" />
                             </Panel>
                         </Border>
                         <StackPanel Spacing="4">

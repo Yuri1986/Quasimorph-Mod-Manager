@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 
+using Avalonia.Media.Imaging;
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -32,14 +34,18 @@ namespace QMM.App.Library.ViewModels;
 /// <summary>
 /// The main window's library: the installed mods split into the Inactive and the Active list, the details panel of the
 /// selected mod, and the staged load order that Save writes to <c>modprefs.json</c> and Restore drops. Filled by a scan
-/// at startup and by Refresh. Register it as a singleton (shared state, and it owns the rows' thumbnails).
+/// at startup and by Refresh. Register it as a singleton (shared state, and it owns the selected mod's thumbnail).
 /// </summary>
 public sealed partial class LibraryViewModel : ObservableObject, IModRowActions, IDisposable
 {
     private const string NoModsText = "No mods installed yet. Use Add mod or Workshop to get some.";
     private const string AllActiveText = "Every installed mod is active.";
 
-    private const int ThumbnailWidth = 64;
+    // The details panel shows the thumbnail with UniformToFill in a 172-pixel-high box as wide as the panel (at least
+    // 260 pixels, about 345 in the default 1280-pixel window, minus 32 of margins). UniformToFill scales a square or
+    // landscape image to the box's width, so decoding at 480 pixels keeps it sharp at the usual widths and at 125-150 %
+    // display scaling, without decoding a large Workshop preview at full size.
+    private const int ThumbnailWidth = 480;
 
     private readonly ILibraryLoader _loader;
     private readonly IModStatusResolver _statusResolver;
@@ -70,6 +76,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     private IReadOnlyList<ModProblem> _scanProblems = [];
     private PlayerLogReport? _loadFailures;
     private bool _syncingSelection;
+    private bool _rebuildingRows;
+    private TaskCompletionSource? _pendingScan;
+    private CancellationTokenSource? _thumbnailLoad;
+    private string? _thumbnailFolder;
 
     public LibraryViewModel(
         ILibraryLoader loader,
@@ -177,8 +187,31 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     /// The mod shown in the details panel: the row selected last, in either list.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedMod), nameof(HasWebPage), nameof(HasSteamPage), nameof(HasDirectWebPage))]
+    [NotifyPropertyChangedFor(
+        nameof(HasSelectedMod),
+        nameof(HasWebPage),
+        nameof(HasSteamPage),
+        nameof(HasDirectWebPage))]
     public partial ModRowViewModel? SelectedMod { get; set; }
+
+    /// <summary>
+    /// The selected mod's preview image, loaded off the UI thread after the selection changes; <see langword="null" />
+    /// while it loads and when there is none. The library owns (and disposes) it.
+    /// </summary>
+    [ObservableProperty]
+    public partial Bitmap? SelectedThumbnail { get; private set; }
+
+    /// <summary>
+    /// Whether the selected mod has a preview image to show: it has a <c>thumbnail.png</c> that could be read (or is
+    /// still loading), so the "No preview image" placeholder doesn't flash while it loads.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasSelectedThumbnail { get; private set; }
+
+    /// <summary>
+    /// The load of the selected mod's thumbnail; completes once it is shown or dropped. For tests.
+    /// </summary>
+    public Task ThumbnailLoading { get; private set; } = Task.CompletedTask;
 
     /// <summary>
     /// Whether the details panel shows a mod.
@@ -532,7 +565,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     }
 
     /// <summary>
-    /// Releases the rows' thumbnails and stops listening.
+    /// Releases the selected mod's thumbnail and stops listening.
     /// </summary>
     public void Dispose()
     {
@@ -542,6 +575,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         _updateStatuses.Changed -= OnUpdateStatusesChanged;
         _refreshRequests.Requested -= OnRefreshRequested;
         ClearMods();
+        ShowThumbnail(null);
     }
 
     partial void OnSelectedModChanged(ModRowViewModel? value)
@@ -552,6 +586,86 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             _seenFolders.Add(value.Folder);
             value.IsNew = false;
         }
+
+        // A rescan replaces the rows; Show puts the thumbnail of the re-selected row back once it is done.
+        if (!_rebuildingRows)
+        {
+            ShowThumbnail(value);
+        }
+    }
+
+    // Shows the thumbnail of row: the bitmap of the same folder stays until the new one arrives (a rescan reloads it
+    // without a blank frame); any other bitmap goes at once. The load of the previous selection is cancelled, and a
+    // bitmap that arrives after the selection moved on is disposed.
+    private void ShowThumbnail(ModRowViewModel? row)
+    {
+        // Cleared first: a cancelled load checks this field to see that it is no longer the current one.
+        var previousLoad = _thumbnailLoad;
+        _thumbnailLoad = null;
+        previousLoad?.Cancel();
+        var path = row?.Mod.ThumbnailPath;
+        if (path is null || row!.Folder != _thumbnailFolder)
+        {
+            ReplaceThumbnail(null);
+            HasSelectedThumbnail = path is not null;
+        }
+
+        _thumbnailFolder = path is null ? null : row!.Folder;
+        if (path is null)
+        {
+            ThumbnailLoading = Task.CompletedTask;
+            return;
+        }
+
+        var load = new CancellationTokenSource();
+        _thumbnailLoad = load;
+        ThumbnailLoading = LoadThumbnailAsync(path, load);
+    }
+
+    private async Task LoadThumbnailAsync(string path, CancellationTokenSource load)
+    {
+        try
+        {
+            var bitmap = await _thumbnails.LoadAsync(path, ThumbnailWidth, load.Token);
+            if (load != _thumbnailLoad)
+            {
+                // The selection moved on while the image was decoded.
+                bitmap?.Dispose();
+                return;
+            }
+
+            ReplaceThumbnail(bitmap);
+            HasSelectedThumbnail = bitmap is not null;
+        }
+        catch (OperationCanceledException)
+        {
+            // The selection moved on before the image was decoded.
+        }
+        catch (Exception exception)
+        {
+            // The loader reports unreadable files itself; anything else must not leave a blank box.
+            _logger.LogWarning(exception, "Couldn't show the preview image {ThumbnailPath}", path);
+            if (load == _thumbnailLoad)
+            {
+                HasSelectedThumbnail = false;
+            }
+        }
+        finally
+        {
+            if (_thumbnailLoad == load)
+            {
+                _thumbnailLoad = null;
+            }
+
+            load.Dispose();
+        }
+    }
+
+    private void ReplaceThumbnail(Bitmap? bitmap)
+    {
+        var previous = SelectedThumbnail;
+        SelectedThumbnail = bitmap;
+        previous?.Dispose();
     }
 
     // Selecting in one list clears the other, so the column buttons and Delete act on one list.
@@ -730,7 +844,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             return;
         }
 
-        IsScanning = true;
+        await RunExclusiveAsync(CleanUpOnceAsync);
+    }
+
+    private async Task CleanUpOnceAsync()
+    {
         try
         {
             using (_tracker.Begin("Cleaning up the mod list"))
@@ -763,10 +881,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         {
             _logger.LogError(exception, "Cleaning up the mod list failed");
             await _dialogs.ShowErrorAsync("Can't clean up the mod list", exception.Message, ["Close"]);
-        }
-        finally
-        {
-            IsScanning = false;
         }
     }
 
@@ -875,14 +989,58 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             ? _pages.OpenAsync(page, "the mod's page in Steam")
             : Task.CompletedTask;
 
+    // A scan requested while another scan or Clean up runs waits for one more scan after it: several requests during
+    // one run share that scan, and each caller returns once it has finished, so it sees the fresh library.
     private async Task ScanAsync(CancellationToken cancellationToken)
     {
         if (IsScanning)
         {
+            _pendingScan ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await _pendingScan.Task;
             return;
         }
 
+        await RunExclusiveAsync(() => ScanOnceAsync(cancellationToken));
+    }
+
+    // Runs work (a scan or Clean up) with IsScanning set, then the scans requested meanwhile, until none is pending.
+    private async Task RunExclusiveAsync(Func<Task> work)
+    {
         IsScanning = true;
+        try
+        {
+            await work();
+        }
+        finally
+        {
+            try
+            {
+                while (_pendingScan is { } pending)
+                {
+                    _pendingScan = null;
+                    try
+                    {
+                        await ScanOnceAsync(CancellationToken.None);
+                    }
+                    finally
+                    {
+                        pending.TrySetResult();
+                    }
+                }
+            }
+            finally
+            {
+                IsScanning = false;
+
+                // Only when a follow-up scan threw: its newer requesters don't wait forever.
+                _pendingScan?.TrySetResult();
+                _pendingScan = null;
+            }
+        }
+    }
+
+    private async Task ScanOnceAsync(CancellationToken cancellationToken)
+    {
         try
         {
             LibrarySnapshot snapshot;
@@ -907,10 +1065,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         {
             _logger.LogError(exception, "Couldn't scan the mods folder");
             await _dialogs.ShowErrorAsync("Can't scan the mods folder", exception.Message, ["Close"]);
-        }
-        finally
-        {
-            IsScanning = false;
         }
     }
 
@@ -939,6 +1093,27 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         var selectedFolder = SelectedMod?.Folder;
         var inactiveFolders = Inactive.SelectedRows.Select(row => row.Folder).ToHashSet(StringComparer.Ordinal);
         var activeFolders = Active.SelectedRows.Select(row => row.Folder).ToHashSet(StringComparer.Ordinal);
+        _rebuildingRows = true;
+        try
+        {
+            ShowRows(snapshot, keepChanges, selectedFolder, inactiveFolders, activeFolders);
+        }
+        finally
+        {
+            _rebuildingRows = false;
+        }
+
+        ShowThumbnail(SelectedMod);
+        OnPropertyChanged(nameof(HasNoMods));
+    }
+
+    private void ShowRows(
+        LibrarySnapshot snapshot,
+        bool keepChanges,
+        string? selectedFolder,
+        HashSet<string> inactiveFolders,
+        HashSet<string> activeFolders)
+    {
         ClearMods();
         InstalledMods = snapshot.Mods;
         _scanProblems = snapshot.Problems;
@@ -956,7 +1131,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         Inactive.Select(Mods.Where(row => inactiveFolders.Contains(row.Folder)));
         Active.Select(Mods.Where(row => activeFolders.Contains(row.Folder)));
         SelectedMod = Mods.FirstOrDefault(row => row.Folder == selectedFolder);
-        OnPropertyChanged(nameof(HasNoMods));
     }
 
     // Puts every row in its list for the staged load order and refreshes statuses and warnings.
@@ -1010,7 +1184,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             mod,
             _formatter.FormatTitle(mod),
             _formatter.FormatSource(mod.Source),
-            _thumbnails.Load(mod.ThumbnailPath, ThumbnailWidth),
             this)
         {
             IsNew = mod.State?.InstalledAt >= _sessionStart && !_seenFolders.Contains(mod.Folder),
@@ -1030,11 +1203,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         finally
         {
             _syncingSelection = false;
-        }
-
-        foreach (var row in Mods)
-        {
-            row.Dispose();
         }
 
         Mods.Clear();

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.App.Import.ViewModels;
+using QMM.App.Library.Abstractions;
 using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
 using QMM.App.ModLists.Abstractions;
@@ -272,6 +273,16 @@ public sealed class MainWindowViewModelBuilder
     }
 
     /// <summary>
+    /// The thumbnail loader of the details panel: the real one over <see cref="FileSystem" /> unless a test sets a
+    /// scripted one.
+    /// </summary>
+    public IThumbnailLoader Thumbnails
+    {
+        get => field ??= new ThumbnailLoader(FileSystem, NullLogger<ThumbnailLoader>.Instance);
+        set;
+    }
+
+    /// <summary>
     /// Builds the library view model alone, over the same fakes as <see cref="Build" />.
     /// </summary>
     public LibraryViewModel BuildLibrary() => BuildLibrary(BuildModUpdates());
@@ -295,7 +306,7 @@ public sealed class MainWindowViewModelBuilder
             new StagedLoadOrder(new LoadOrderStaging()),
             PlayerLog,
             new ModDisplayFormatter(new ModSourceDetector()),
-            new ThumbnailLoader(FileSystem, NullLogger<ThumbnailLoader>.Instance),
+            Thumbnails,
             Guard,
             Preflight,
             new OperationTracker(),
