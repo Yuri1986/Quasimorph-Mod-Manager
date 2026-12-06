@@ -18,7 +18,7 @@ namespace QMM.Platform.Shared.DependencyInjection;
 public static class PlatformServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the real file system, environment, process runner and the OS's default app-data location.
+    /// Adds the real file system, environment, process runner and starter, and the OS's default app-data location.
     /// </summary>
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatform(this IServiceCollection services)
@@ -26,6 +26,7 @@ public static class PlatformServiceCollectionExtensions
         services.AddTransient<IFileSystem, FileSystem>();
         services.AddTransient<ISystemEnvironment, SystemEnvironment>();
         services.AddTransient<IProcessRunner, SystemProcessRunner>();
+        services.AddTransient<IProcessStarter, SystemProcessStarter>();
 
         if (OperatingSystem.IsWindows())
         {

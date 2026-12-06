@@ -1,8 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
+using Microsoft.Extensions.Logging;
+
 using QMM.Core.Processes.Abstractions;
-using QMM.Core.Processes.Exceptions;
 using QMM.Core.Processes.Models;
 
 namespace QMM.Platform.Shared.Processes.Services;
@@ -10,8 +11,22 @@ namespace QMM.Platform.Shared.Processes.Services;
 /// <summary>
 /// <see cref="IProcessRunner" /> on top of <see cref="Process" />. The same code works on every OS.
 /// </summary>
-public sealed class SystemProcessRunner : IProcessRunner
+public sealed class SystemProcessRunner : SystemProcessLauncherBase, IProcessRunner
 {
+    // How long a cancelled run waits for the killed process (and its streams) before giving up on it.
+    private static readonly TimeSpan KillWait = TimeSpan.FromSeconds(5);
+
+    private readonly TimeProvider _time;
+    private readonly ILogger<SystemProcessRunner> _logger;
+
+    public SystemProcessRunner(TimeProvider time, ILogger<SystemProcessRunner> logger)
+    {
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(logger);
+        _time = time;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<int> RunAsync(
         ProcessRequest request,
@@ -21,19 +36,10 @@ public sealed class SystemProcessRunner : IProcessRunner
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var process = new Process { StartInfo = CreateStartInfo(request) };
+        using var process = Start(request, redirectStreams: true);
         var outputLock = new Lock();
         process.OutputDataReceived += (_, e) => Forward(ProcessOutputStream.StandardOutput, e.Data);
         process.ErrorDataReceived += (_, e) => Forward(ProcessOutputStream.StandardError, e.Data);
-
-        try
-        {
-            process.Start();
-        }
-        catch (Win32Exception exception)
-        {
-            throw new ProcessStartException($"Couldn't start {request.FileName}: {exception.Message}", exception);
-        }
 
         // Programs that wait for input see end-of-file instead of hanging.
         process.StandardInput.Close();
@@ -43,12 +49,12 @@ public sealed class SystemProcessRunner : IProcessRunner
         try
         {
             // Also waits until both redirected streams have been read to the end.
-            await process.WaitForExitAsync(cancellationToken);
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            Kill(process);
-            await process.WaitForExitAsync(CancellationToken.None);
+            Kill(process, request);
+            await WaitAfterKillAsync(process, request).ConfigureAwait(false);
             throw;
         }
 
@@ -69,38 +75,7 @@ public sealed class SystemProcessRunner : IProcessRunner
         }
     }
 
-    private static ProcessStartInfo CreateStartInfo(ProcessRequest request)
-    {
-        var startInfo = new ProcessStartInfo(request.FileName)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            WorkingDirectory = request.WorkingDirectory ?? string.Empty,
-        };
-        foreach (var argument in request.Arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        foreach (var (name, value) in request.EnvironmentOverrides ?? new Dictionary<string, string?>())
-        {
-            if (value is null)
-            {
-                startInfo.Environment.Remove(name);
-            }
-            else
-            {
-                startInfo.Environment[name] = value;
-            }
-        }
-
-        return startInfo;
-    }
-
-    private static void Kill(Process process)
+    private void Kill(Process process, ProcessRequest request)
     {
         try
         {
@@ -109,6 +84,28 @@ public sealed class SystemProcessRunner : IProcessRunner
         catch (InvalidOperationException)
         {
             // It exited on its own in the meantime.
+        }
+        catch (Exception exception) when (exception is Win32Exception or AggregateException)
+        {
+            _logger.LogWarning(exception, "Couldn't kill all of {Program}'s processes after a cancel", request.FileName);
+        }
+    }
+
+    // Bounded, so a cancel never hangs: a process that survived the kill, or a grandchild that keeps the output
+    // streams open, is left behind.
+    private async Task WaitAfterKillAsync(Process process, ProcessRequest request)
+    {
+        using var timeout = new CancellationTokenSource(KillWait, _time);
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogWarning(
+                "{Program} or its output didn't end within {Seconds} s of the cancel; QMM stopped waiting for it",
+                request.FileName,
+                KillWait.TotalSeconds);
         }
     }
 }

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.Core.Processes.Exceptions;
 using QMM.Core.Processes.Models;
 using QMM.Core.Trash.Abstractions;
@@ -27,7 +29,7 @@ public class ForSystemTrash : OnDiskTrashTestBase
 
     private static async Task<ISystemTrash[]> SystemTrashesForThisOs()
     {
-        var runner = new SystemProcessRunner();
+        var runner = new SystemProcessRunner(TimeProvider.System, NullLogger<SystemProcessRunner>.Instance);
         if (OperatingSystem.IsWindows())
         {
             return [new WindowsRecycleBin(new System.IO.Abstractions.FileSystem())];

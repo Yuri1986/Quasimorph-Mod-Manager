@@ -8,7 +8,7 @@ public class ForLaunchCommand : GameLauncherTestBase
     public async Task RunsTheCommandInTheGameFolder()
     {
         Current.LaunchCommand = "xdg-open heroic://launch/gog/1429058266";
-        RunnerReturns(Task.FromResult(0));
+        Starter.Enqueue(0);
 
         await CreateLauncher().LaunchAsync();
 

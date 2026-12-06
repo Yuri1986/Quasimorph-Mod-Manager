@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.Core.Processes.Exceptions;
 using QMM.Core.Processes.Models;
 using QMM.Platform.Shared.Processes.Services;
@@ -11,7 +13,7 @@ public class ForMissingExecutable
     {
         var request = new ProcessRequest($"qmm-missing-{Guid.NewGuid():N}", []);
 
-        await Assert.That(() => new SystemProcessRunner().RunAsync(request, null, CancellationToken.None))
+        await Assert.That(() => new SystemProcessRunner(TimeProvider.System, NullLogger<SystemProcessRunner>.Instance).RunAsync(request, null, CancellationToken.None))
             .Throws<ProcessStartException>();
     }
 }

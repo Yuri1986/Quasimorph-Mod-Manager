@@ -14,7 +14,7 @@ using QMM.Core.Settings.Models;
 namespace QMM.Core.GameLaunch.Services;
 
 /// <summary>
-/// <see cref="IGameLauncher" /> that runs the launch command in the game folder and watches it briefly for an early
+/// <see cref="IGameLauncher" /> that starts the launch command in the game folder and watches it briefly for an early
 /// failure.
 /// </summary>
 public sealed class GameLauncher : IGameLauncher
@@ -22,33 +22,29 @@ public sealed class GameLauncher : IGameLauncher
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly ILaunchCommandParser _parser;
     private readonly IDefaultLaunchCommandProvider _defaults;
-    private readonly IProcessRunner _processRunner;
+    private readonly IEarlyExitWatcher _watcher;
     private readonly GameLaunchOptions _options;
-    private readonly TimeProvider _time;
     private readonly ILogger<GameLauncher> _logger;
 
     public GameLauncher(
         IOptionsMonitor<QmmSettings> settings,
         ILaunchCommandParser parser,
         IDefaultLaunchCommandProvider defaults,
-        IProcessRunner processRunner,
+        IEarlyExitWatcher watcher,
         GameLaunchOptions options,
-        TimeProvider time,
         ILogger<GameLauncher> logger)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(parser);
         ArgumentNullException.ThrowIfNull(defaults);
-        ArgumentNullException.ThrowIfNull(processRunner);
+        ArgumentNullException.ThrowIfNull(watcher);
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(logger);
         _settings = settings;
         _parser = parser;
         _defaults = defaults;
-        _processRunner = processRunner;
+        _watcher = watcher;
         _options = options;
-        _time = time;
         _logger = logger;
     }
 
@@ -70,21 +66,14 @@ public sealed class GameLauncher : IGameLauncher
 
         try
         {
-            // The game isn't cancelled with the caller: cancelling would kill it.
-            var run = _processRunner.RunAsync(request, null, CancellationToken.None);
-            var finished = await Task.WhenAny(run, Task.Delay(_options.EarlyExitWait, _time, cancellationToken)).ConfigureAwait(false);
-            if (finished != run)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                return;
-            }
-
-            var exitCode = await run.ConfigureAwait(false);
-            if (exitCode != 0)
+            // The game is started detached: it isn't killed with the caller and doesn't depend on QMM's pipes.
+            var exitCode = await _watcher.StartAndWatchAsync(request, _options.EarlyExitWait, cancellationToken)
+                .ConfigureAwait(false);
+            if (exitCode is { } code && code != 0)
             {
                 throw new GameLaunchException(string.Create(
                     CultureInfo.InvariantCulture,
-                    $"{request.FileName} stopped right away with exit code {exitCode}."));
+                    $"{request.FileName} stopped right away with exit code {code}."));
             }
         }
         catch (ProcessStartException exception)

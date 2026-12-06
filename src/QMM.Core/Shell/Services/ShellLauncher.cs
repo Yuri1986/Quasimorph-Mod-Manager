@@ -22,28 +22,24 @@ public sealed class ShellLauncher : IShellLauncher
     private static readonly string[] LogExtensions = [".log", ".txt"];
 
     private readonly IShellOpenCommandFactory _commands;
-    private readonly IProcessRunner _processRunner;
+    private readonly IEarlyExitWatcher _watcher;
     private readonly IFileSystem _fileSystem;
     private readonly ShellLauncherOptions _options;
-    private readonly TimeProvider _time;
 
     public ShellLauncher(
         IShellOpenCommandFactory commands,
-        IProcessRunner processRunner,
+        IEarlyExitWatcher watcher,
         IFileSystem fileSystem,
-        ShellLauncherOptions options,
-        TimeProvider time)
+        ShellLauncherOptions options)
     {
         ArgumentNullException.ThrowIfNull(commands);
-        ArgumentNullException.ThrowIfNull(processRunner);
+        ArgumentNullException.ThrowIfNull(watcher);
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(time);
         _commands = commands;
-        _processRunner = processRunner;
+        _watcher = watcher;
         _fileSystem = fileSystem;
         _options = options;
-        _time = time;
     }
 
     /// <inheritdoc />
@@ -89,21 +85,15 @@ public sealed class ShellLauncher : IShellLauncher
         var command = _commands.Create(target);
         try
         {
-            // The opener isn't cancelled with the caller: cancelling kills its process tree, which may be the browser.
-            var run = _processRunner.RunAsync(command.Request, null, CancellationToken.None);
-            var finished = await Task.WhenAny(run, Task.Delay(_options.ExitWait, _time, cancellationToken)).ConfigureAwait(false);
-            if (finished != run)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                return;
-            }
-
-            var exitCode = await run.ConfigureAwait(false);
-            if (command.ExitCodeIsReliable && exitCode != 0)
+            // The opener is started detached: cancelling doesn't kill it (its tree may be the browser), and a browser it
+            // starts doesn't inherit QMM's pipes.
+            var exitCode = await _watcher.StartAndWatchAsync(command.Request, _options.ExitWait, cancellationToken)
+                .ConfigureAwait(false);
+            if (command.ExitCodeIsReliable && exitCode is { } code && code != 0)
             {
                 throw new ShellLaunchException(string.Create(
                     CultureInfo.InvariantCulture,
-                    $"{command.Request.FileName} couldn't open {target} (exit code {exitCode})."));
+                    $"{command.Request.FileName} couldn't open {target} (exit code {code})."));
             }
         }
         catch (ProcessStartException exception)

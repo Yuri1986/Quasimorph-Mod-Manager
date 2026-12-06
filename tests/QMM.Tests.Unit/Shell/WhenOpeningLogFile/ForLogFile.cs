@@ -11,11 +11,11 @@ public class ForLogFile : ShellLauncherTestBase
     {
         var path = FileSystem.Path.Combine(Folder, name);
         FileSystem.File.WriteAllText(path, "log");
-        Runner.Enqueue(0);
+        Starter.Enqueue(0);
 
         await Linux.OpenLogFileAsync(path, CancellationToken.None);
 
-        await Assert.That(Runner.Requests[0]).IsEquivalentTo(new ProcessRequest("xdg-open", [path]));
+        await Assert.That(Starter.Requests[0]).IsEquivalentTo(new ProcessRequest("xdg-open", [path]));
     }
 
     [Test]
@@ -24,7 +24,7 @@ public class ForLogFile : ShellLauncherTestBase
         await Assert.That(() => Linux.OpenLogFileAsync(FileSystem.Path.Combine(Folder, "gone.log"), CancellationToken.None))
             .Throws<FileNotFoundException>();
 
-        await Assert.That(Runner.Requests).IsEmpty();
+        await Assert.That(Starter.Requests).IsEmpty();
     }
 
     [Test]
@@ -38,6 +38,6 @@ public class ForLogFile : ShellLauncherTestBase
 
         await Assert.That(() => Linux.OpenLogFileAsync(path, CancellationToken.None)).Throws<ArgumentException>();
 
-        await Assert.That(Runner.Requests).IsEmpty();
+        await Assert.That(Starter.Requests).IsEmpty();
     }
 }

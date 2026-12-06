@@ -1,5 +1,7 @@
 using System.Diagnostics;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.Core.Processes.Exceptions;
 using QMM.Core.Processes.Models;
 using QMM.Platform.Shared.Processes.Services;
@@ -17,7 +19,7 @@ public class ForCancellation
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(1));
         var stopwatch = Stopwatch.StartNew();
 
-        await Assert.That(() => new SystemProcessRunner().RunAsync(request, null, cancellation.Token))
+        await Assert.That(() => new SystemProcessRunner(TimeProvider.System, NullLogger<SystemProcessRunner>.Instance).RunAsync(request, null, cancellation.Token))
             .Throws<OperationCanceledException>();
 
         await Assert.That(stopwatch.Elapsed).IsLessThan(TimeSpan.FromSeconds(30));
