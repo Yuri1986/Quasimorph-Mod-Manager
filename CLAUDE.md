@@ -166,6 +166,15 @@ Where code runs before the container exists (argument parsing in `Program`), use
 
 Avalonia code-behind that only wires the view to its view model (`InitializeComponent`, needed event hookups) is not an exception.
 
+## Async: ConfigureAwait(false) in library code
+
+Every `await` in `QMM.Core` and `QMM.Platform` uses `.ConfigureAwait(false)`, and the build fails without it (Jerzy, 2026-12-06; `docs/decisions/0016-configureawait-in-library-code.md`).
+
+- Enforced by analyzer CA2007 through a `.globalconfig` next to each of the two project files, so `.editorconfig` stays as it is. `QMM.App` and the tests are not covered: view models need the UI context.
+- The consequence: after its first await, Core and Platform code runs on pool threads. Everything they call back into in `QMM.App` (events, `IProgress<T>`, prompts, option-change handlers) goes to the UI thread through `IUiDispatcher` (`Post` or `InvokeAsync`). Dialogs do this inside `IDialogService`.
+- Values a Core method needs from view models are read on the UI thread before the call, not inside a lambda that Core runs later.
+- Work that blocks (recursive file copies and deletes, process lists) runs on the pool (`Task.Run`) inside the service that does it, so no caller can run it on the UI thread by accident.
+
 ## Logging
 
 Every class that logs gets an `ILogger<T>` injected (`Microsoft.Extensions.Logging`). The behaviour (folder, one file per start, size limit, retention, settings) is in the spec's "Logging" section.
