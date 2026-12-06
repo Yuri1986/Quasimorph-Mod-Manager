@@ -12,18 +12,16 @@ public sealed class RecordingWizardOpener : IFirstRunWizardOpener
     /// </summary>
     public int OpenCount { get; private set; }
 
-    /// <inheritdoc />
-    public event EventHandler? Finished;
-
     /// <summary>
-    /// Raises <see cref="Finished" />, as a wizard closed through Finish does.
+    /// Runs when <see cref="OpenAsync" /> is called, for tests that check what had happened before the wizard opened.
     /// </summary>
-    public void Finish() => Finished?.Invoke(this, EventArgs.Empty);
+    public Action? Opening { get; set; }
 
     /// <inheritdoc />
     public Task OpenAsync()
     {
         OpenCount++;
+        Opening?.Invoke();
         return Task.CompletedTask;
     }
 }

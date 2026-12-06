@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using QMM.App.DependencyInjection;
 using QMM.App.Logging.Abstractions;
 using QMM.App.Operations.Abstractions;
-using QMM.App.Setup.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Views;
 using QMM.App.Startup.Abstractions;
@@ -52,8 +51,6 @@ public partial class App : Application
             // so these handlers never throw.
             var startup = services.GetRequiredService<IStartupCoordinator>();
             window.Opened += async (_, _) => await startup.RunAsync();
-            // The startup scan is skipped while the settings are invalid; a finished wizard has just made them valid.
-            services.GetRequiredService<IFirstRunWizardOpener>().Finished += async (_, _) => await startup.RunAfterFirstRunWizardAsync();
             desktop.Exit += (_, _) => services.Dispose();
 
             if (_options.ExitAfterStartup)

@@ -13,7 +13,8 @@ public interface IStartupCoordinator
     Task RunAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Runs the steps that follow a finished first-run wizard (the startup scan), in order.
+    /// Runs the steps that follow a finished first-run wizard (the startup scan), in order. The wizard opener awaits
+    /// it through <see cref="Setup.Abstractions.IFirstRunWizardFollowUp" />.
     /// </summary>
     Task RunAfterFirstRunWizardAsync(CancellationToken cancellationToken = default);
 }

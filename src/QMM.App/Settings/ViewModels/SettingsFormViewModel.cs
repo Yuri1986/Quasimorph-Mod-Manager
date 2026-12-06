@@ -144,10 +144,10 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     }
 
     /// <summary>
-    /// Called by the opener once the window has closed: stops a SteamCMD download or check that is still running
-    /// (the user is told).
+    /// Called by the opener once the window has closed: stops a SteamCMD download or check that is still running and
+    /// completes after the user was told. Never throws.
     /// </summary>
-    public void OnWindowClosed() => _steamCmdDownload?.StopForClosedWindow();
+    public Task OnWindowClosedAsync() => _steamCmdDownload?.StopForClosedWindowAsync() ?? Task.CompletedTask;
 
     /// <summary>
     /// Called after every validation, for derived state such as whether "Finish" is enabled.

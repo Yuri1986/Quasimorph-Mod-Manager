@@ -10,7 +10,8 @@ namespace QMM.App.Setup.Services;
 /// <summary>
 /// <see cref="IFirstRunWizardOpener" /> that shows the wizard as a modal dialog. Only one wizard is open at a time.
 /// Register it as a singleton (it remembers whether the wizard is open). After the wizard closes it ends the look
-/// preview, so a look that was not saved goes away, and raises <see cref="Finished" /> when it was finished.
+/// preview, so a look that was not saved goes away, and when it was finished runs the
+/// <see cref="IFirstRunWizardFollowUp" /> before it completes.
 /// </summary>
 public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
 {
@@ -19,26 +20,27 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
     private readonly Func<FirstRunWizardViewModel> _createViewModel;
     private readonly IDialogService _dialogs;
     private readonly IAppearanceSync _appearance;
+    private readonly IFirstRunWizardFollowUp _followUp;
     private readonly ILogger<FirstRunWizardOpener> _logger;
 
     public FirstRunWizardOpener(
         Func<FirstRunWizardViewModel> createViewModel,
         IDialogService dialogs,
         IAppearanceSync appearance,
+        IFirstRunWizardFollowUp followUp,
         ILogger<FirstRunWizardOpener> logger)
     {
         ArgumentNullException.ThrowIfNull(createViewModel);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(appearance);
+        ArgumentNullException.ThrowIfNull(followUp);
         ArgumentNullException.ThrowIfNull(logger);
         _createViewModel = createViewModel;
         _dialogs = dialogs;
         _appearance = appearance;
+        _followUp = followUp;
         _logger = logger;
     }
-
-    /// <inheritdoc />
-    public event EventHandler? Finished;
 
     /// <inheritdoc />
     public async Task OpenAsync()
@@ -63,16 +65,21 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
         }
         finally
         {
-            wizard?.OnWindowClosed();
+            // A SteamCMD download or check stopped by the close is reported before anything else happens.
+            if (wizard is not null)
+            {
+                await wizard.OnWindowClosedAsync();
+            }
 
             // The look step previews without saving; show the saved look again (unchanged when it was saved).
             _appearance.EndPreview();
             _isOpen = false;
         }
 
+        // Awaited, so the startup sequence goes on to the update checks only after the library has scanned.
         if (finished)
         {
-            Finished?.Invoke(this, EventArgs.Empty);
+            await _followUp.RunAsync();
         }
     }
 }

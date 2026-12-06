@@ -253,7 +253,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     /// </summary>
     public void Close()
     {
-        // A new dictionary rather than Clear: an Add still running holds the old one.
+        // A new dictionary rather than Clear: an Add that came in before the close captured the old one and keeps using
+        // it (AddItemAsync), while the next window's pages fill the new one.
         _required = [];
         if (WebView is not { } webView)
         {
@@ -352,20 +353,25 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
 
         _waitingAdds++;
         IsBusy = true;
-        var run = RunAfterAsync(_adds, id, url);
+        // Captured now: an Add still waiting or running when the window closes keeps the pages' lists it came with.
+        var run = RunAfterAsync(_adds, id, url, _required);
 
         // The chain only orders the Adds: a failed one is the caller's to see, and the next one still runs.
         _adds = run;
         return run;
     }
 
-    private async Task RunAfterAsync(Task previous, ulong id, Uri? url)
+    private async Task RunAfterAsync(
+        Task previous,
+        ulong id,
+        Uri? url,
+        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required)
     {
         try
         {
             // Only waits for the previous Add: its failure was the previous caller's to see.
             await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            await AddOneItemAsync(id, url);
+            await AddOneItemAsync(id, url, required);
         }
         finally
         {
@@ -374,7 +380,10 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         }
     }
 
-    private async Task AddOneItemAsync(ulong id, Uri? url)
+    private async Task AddOneItemAsync(
+        ulong id,
+        Uri? url,
+        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required)
     {
         if (await _guard.EnsureAsync(Operation.AddFromWorkshop) != GuardDecision.Proceed)
         {
@@ -389,8 +398,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         // item that was already queued is still offered its page's list.
         IReadOnlyList<QueueEntry> check = result.AddedWorkshopEntries.Count > 0
             ? result.AddedWorkshopEntries
-            : _required.ContainsKey(id) ? [.. _queue.Entries.Where(entry => entry.WorkshopId == id)] : [];
-        if (await _requiredItems.CheckAsync(check, _required) is { Length: > 0 } added)
+            : required.ContainsKey(id) ? [.. _queue.Entries.Where(entry => entry.WorkshopId == id)] : [];
+        if (await _requiredItems.CheckAsync(check, required) is { Length: > 0 } added)
         {
             notice = string.IsNullOrEmpty(notice) ? added : $"{notice} {added}";
         }

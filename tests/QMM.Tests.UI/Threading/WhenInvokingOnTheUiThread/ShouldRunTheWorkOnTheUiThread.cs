@@ -63,4 +63,28 @@ public class ShouldRunTheWorkOnTheUiThread
 
         await Assert.That(failed).IsTrue();
     }
+
+    [Test]
+    public async Task AndFaultItsTask_WhenTheWorkThrowsAtOnceOnTheUiThread()
+    {
+        var (escaped, genericFaulted, faulted) = await _session.Dispatch(() =>
+        {
+            var dispatcher = new AvaloniaUiDispatcher();
+            try
+            {
+                var generic = dispatcher.InvokeAsync<int>(() => throw new InvalidOperationException("sync"));
+                var plain = dispatcher.InvokeAsync(() => throw new InvalidOperationException("sync"));
+                return (false, generic.Exception?.InnerException is InvalidOperationException,
+                    plain.Exception?.InnerException is InvalidOperationException);
+            }
+            catch (InvalidOperationException)
+            {
+                return (true, false, false);
+            }
+        });
+
+        await Assert.That(escaped).IsFalse();
+        await Assert.That(genericFaulted).IsTrue();
+        await Assert.That(faulted).IsTrue();
+    }
 }

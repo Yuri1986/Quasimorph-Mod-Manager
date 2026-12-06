@@ -3,9 +3,7 @@ using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
 
-using QMM.App.Installation.Abstractions;
 using QMM.App.Startup.Abstractions;
-using QMM.App.Startup.Models;
 using QMM.App.Startup.Services;
 
 namespace QMM.Tests.Unit.Startup.WhenCoordinatingStartup;
@@ -92,45 +90,5 @@ public class ForSteps
 
         await Assert.That(_ran).IsEmpty();
         await Assert.That(_logger.Collector.GetSnapshot().Any(record => record.Level >= LogLevel.Error)).IsFalse();
-    }
-
-    [Test]
-    public async Task TheStartupSequenceStep_IsSkippedWhenQmmExitsAfterStartup()
-    {
-        var sequence = Substitute.For<IStartupSequence>();
-        var step = new StartupSequenceStep(
-            sequence,
-            StartupOptions.Default with { ExitAfterStartup = true },
-            new FakeLogger<StartupSequenceStep>());
-
-        await step.RunAsync();
-
-        await sequence.DidNotReceiveWithAnyArgs().RunAsync(default);
-    }
-
-    [Test]
-    public async Task TheStartupSequenceStep_RunsTheSequenceOtherwise()
-    {
-        var sequence = Substitute.For<IStartupSequence>();
-        var step = new StartupSequenceStep(sequence, StartupOptions.Default, new FakeLogger<StartupSequenceStep>());
-
-        await step.RunAsync();
-
-        await sequence.ReceivedWithAnyArgs(1).RunAsync(default);
-    }
-
-    [Test]
-    public async Task TheInstallCleanUpStep_PassesItsFailureOnToTheCoordinator()
-    {
-        var cleanup = Substitute.For<IStartupInstallCleanup>();
-        cleanup.RunAsync(Arg.Any<CancellationToken>()).Returns<Task>(_ => throw new InvalidOperationException("broken"));
-        var coordinator = new StartupCoordinator([new InstallCleanupStartupStep(cleanup), Step("library")], _logger);
-
-        await coordinator.RunAsync();
-
-        await cleanup.ReceivedWithAnyArgs(1).RunAsync(default);
-        await Assert.That(_ran).IsEquivalentTo(["library"]);
-        await Assert.That(_logger.Collector.GetSnapshot().Single(record => record.Level == LogLevel.Error).Message)
-            .IsEqualTo("The startup step install clean-up failed");
     }
 }

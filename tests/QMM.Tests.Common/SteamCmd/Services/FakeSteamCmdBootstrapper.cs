@@ -8,7 +8,8 @@ namespace QMM.Tests.Common.SteamCmd.Services;
 /// <summary>
 /// <see cref="ISteamCmdBootstrapper" /> that records each folder, reports <see cref="ProgressToReport" />, and either
 /// "installs" (writes an empty <c>steamcmd.sh</c> into the folder on the given file system) or fails with
-/// <see cref="Problem" />. With <see cref="Gate" /> set, it waits for the gate (or cancellation) before finishing.
+/// <see cref="Problem" />. With <see cref="Gate" /> set, it waits for the gate (or cancellation, unless
+/// <see cref="IgnoresCancellation" />) before finishing.
 /// </summary>
 public sealed class FakeSteamCmdBootstrapper : ISteamCmdBootstrapper
 {
@@ -41,6 +42,11 @@ public sealed class FakeSteamCmdBootstrapper : ISteamCmdBootstrapper
     /// </summary>
     public TaskCompletionSource? Gate { get; set; }
 
+    /// <summary>
+    /// When set, the bootstrap ignores its cancellation token, like a download that ends just as it is cancelled.
+    /// </summary>
+    public bool IgnoresCancellation { get; set; }
+
     /// <inheritdoc />
     public async Task<SteamCmdBootstrapResult> BootstrapAsync(
         string folder,
@@ -48,6 +54,11 @@ public sealed class FakeSteamCmdBootstrapper : ISteamCmdBootstrapper
         CancellationToken cancellationToken)
     {
         _folders.Add(folder);
+        if (IgnoresCancellation)
+        {
+            cancellationToken = CancellationToken.None;
+        }
+
         foreach (var value in ProgressToReport)
         {
             progress?.Report(value);

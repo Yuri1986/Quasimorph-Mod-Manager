@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using QMM.App.Setup.Abstractions;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Services;
 
@@ -11,13 +12,17 @@ namespace QMM.App.DependencyInjection;
 public static class AppStartupServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IStartupCoordinator" /> and its <see cref="IStartupStep" />s, in the order they run. Needs
+    /// Adds <see cref="IStartupCoordinator" />, its <see cref="IStartupStep" />s in the order they run, and the
+    /// <see cref="IFirstRunWizardFollowUp" /> that runs the coordinator's post-wizard steps. Needs
     /// <c>AddQmmAppShell</c>, <c>AddQmmAppInstallation</c>, <c>AddQmmLibraryView</c>, <c>AddQmmAppModLists</c>,
     /// <c>AddQmmAppQueue</c> and <c>AddQmmAppModUpdates</c>.
     /// </summary>
     public static IServiceCollection AddQmmAppStartup(this IServiceCollection services)
     {
         services.AddTransient<IStartupCoordinator, StartupCoordinator>();
+        // A factory: the coordinator's steps lead back to the wizard opener, which needs the follow-up.
+        services.AddTransient<Func<IStartupCoordinator>>(provider => provider.GetRequiredService<IStartupCoordinator>);
+        services.AddTransient<IFirstRunWizardFollowUp, FirstRunWizardFollowUp>();
 
         // The order of these lines is the order the steps run in. The clean-up and the library scan both work in the
         // mods folder, and the startup sequence's mod update check reads it again, so they run one after another.

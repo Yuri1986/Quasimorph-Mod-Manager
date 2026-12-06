@@ -53,8 +53,13 @@ public sealed class SettingsWindowOpener : ISettingsWindowOpener
         }
         finally
         {
-            // A SteamCMD download or check still running in the closed window is stopped (the user is told).
-            viewModel?.OnWindowClosed();
+            // A SteamCMD download or check still running in the closed window is stopped, and the user is told,
+            // before anything else happens (the wizard opening next, for example).
+            if (viewModel is not null)
+            {
+                await viewModel.OnWindowClosedAsync();
+            }
+
             _isOpen = false;
         }
 
