@@ -33,6 +33,7 @@ using QMM.Tests.Common.ModUpdates.Services;
 using QMM.Tests.Common.Operations.Services;
 using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Removal.Services;
+using QMM.Tests.Common.SelfRemoval.Services;
 using QMM.Tests.Common.SelfUpdate.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Setup.Services;
@@ -119,6 +120,11 @@ public sealed class MainWindowViewModelBuilder
     /// The workflow behind Help → Check for QMM updates. Records the calls.
     /// </summary>
     public RecordingSelfUpdateWorkflow SelfUpdate { get; } = new();
+
+    /// <summary>
+    /// Records More → Remove QMM from this computer.
+    /// </summary>
+    public RecordingQmmRemovalWorkflow QmmRemoval { get; } = new();
 
     /// <summary>
     /// The library loader. Returns an empty library until a test sets its snapshot.
@@ -323,7 +329,7 @@ public sealed class MainWindowViewModelBuilder
         var queue = BuildQueue(library, notes);
         var logPane = BuildLogPane();
         return new MainWindowViewModel(
-            new FileMenuViewModel(Lifetime, SettingsWindow),
+            new FileMenuViewModel(Lifetime, SettingsWindow, QmmRemoval),
             new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser),
             new GameMenuViewModel(Markers, Game),
             new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), Shell, SelfUpdate),

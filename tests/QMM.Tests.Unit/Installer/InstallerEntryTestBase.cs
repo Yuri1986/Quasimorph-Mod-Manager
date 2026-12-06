@@ -25,6 +25,6 @@ public abstract class InstallerEntryTestBase
         var version = Substitute.For<IVersionProvider>();
         version.InformationalVersion.Returns(RunningVersion);
         var folder = new ApplicationFolder(executableFolder ?? Path.Combine(InstallFolder, "current") + Path.DirectorySeparatorChar);
-        return new InstallerEntryVersionSync(Registry, folder, version, Logger);
+        return new InstallerEntryVersionSync(new InstalledCopy(Registry, folder), Registry, version, Logger);
     }
 }

@@ -1,0 +1,40 @@
+<!-- The Linux "Remove QMM from this computer" dialog: what happens, the data and AppImage check boxes, Remove / Cancel. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.SelfRemoval.ViewModels"
+             x:Class="QMM.App.SelfRemoval.Views.RemoveQmmDialogView"
+             x:DataType="vm:RemoveQmmDialogViewModel"
+             MinWidth="460" MaxWidth="640">
+    <DockPanel Margin="20" LastChildFill="True">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,20,0,0"
+                    HorizontalAlignment="Right">
+            <Button Content="Remove" Command="{Binding RemoveCommand}" MinWidth="80"
+                    HorizontalContentAlignment="Center"
+                    AutomationProperties.AutomationId="RemoveQmm.Remove" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" IsDefault="True" MinWidth="80"
+                    HorizontalContentAlignment="Center"
+                    AutomationProperties.AutomationId="RemoveQmm.Cancel" />
+        </StackPanel>
+        <StackPanel Spacing="12">
+            <TextBlock Text="QMM removes its application-menu entry and desktop shortcut, then closes. Installed mods stay in the game folder."
+                       TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="RemoveQmm.Message" />
+            <StackPanel Spacing="2" IsVisible="{Binding CanDeleteData}">
+                <CheckBox Content="Also delete QMM's data (settings, logs, mod lists, SteamCMD, browser profile)"
+                          IsChecked="{Binding DeleteData}"
+                          AutomationProperties.AutomationId="RemoveQmm.DeleteData" />
+                <TextBlock Text="{Binding DataFolder}" Classes="muted" FontSize="12" Margin="28,0,0,0"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="2" IsVisible="{Binding CanDeleteAppImage}">
+                <CheckBox Content="Also delete the AppImage" IsChecked="{Binding DeleteAppImage}"
+                          AutomationProperties.AutomationId="RemoveQmm.DeleteAppImage" />
+                <TextBlock Text="{Binding AppImageFile}" Classes="muted" FontSize="12" Margin="28,0,0,0"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock IsVisible="{Binding HasLeftOverFolder}" TextWrapping="Wrap" Classes="muted"
+                       Text="{Binding LeftOverMessage}"
+                       AutomationProperties.AutomationId="RemoveQmm.LeftOverFolder" />
+        </StackPanel>
+    </DockPanel>
+</UserControl>

@@ -23,6 +23,7 @@ public static class InstallerServiceCollectionExtensions
         if (OperatingSystem.IsWindows())
         {
             services.AddTransient<ICurrentUserRegistry, WindowsCurrentUserRegistry>();
+            services.AddTransient<IInstalledCopy, InstalledCopy>();
             services.AddTransient<IInstallerEntryVersionSync, InstallerEntryVersionSync>();
         }
         else if (OperatingSystem.IsLinux())

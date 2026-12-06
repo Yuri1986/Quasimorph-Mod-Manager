@@ -71,5 +71,6 @@ into `%LOCALAPPDATA%\QuasimorphModManager` and would have deleted the data with 
 - Copies installed by Velopack's old `Setup.exe` keep updating from the same feed but stay in the old layout; their
   data is in `%LOCALAPPDATA%\QMM` until the new version runs, after which it is in the Velopack install folder that
   their uninstall deletes. Developer builds only; uninstall them before installing a build with this installer.
-- Linux has no installer; desktop integration (application menu entry, desktop shortcut) and "Remove QMM from this
-  computer" with the same data question follow in their own change.
+- Linux has no installer; QMM itself offers the application-menu entry and desktop shortcut (first-run wizard,
+  Settings → Desktop) and "Remove QMM from this computer" with the same data question (More menu; on Windows it starts
+  this installer's uninstaller).

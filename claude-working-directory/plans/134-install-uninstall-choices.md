@@ -39,7 +39,7 @@ Program Files. A `.portable` marker keeps Velopack updating a folder while it sk
   delete the AppImage or tar.gz folder, exits; Windows starts the installer's uninstaller.
 - AT-SPI confirmation flow for both.
 
-Status (2026-12-06): desktop integration done in its own PR (Remove QMM follows separately).
+Status (2026-12-06): desktop integration merged (PR #84); Remove QMM in the next PR.
 - Core: `IDesktopIntegration` (IsAvailable, GetState, ApplyAsync, RefreshAsync), `IDesktopEntryFormatter`,
   `DesktopIntegrationState`, `ApplicationExecutable`, `IApplicationIcon` (App embeds `Assets/QMM.png`).
 - Platform: `LinuxDesktopIntegration` (XDG paths, `X-QMM-Managed=true` marker, gio trust best-effort),
@@ -48,3 +48,13 @@ Status (2026-12-06): desktop integration done in its own PR (Remove QMM follows 
   Desktop (Linux only); counted in Save (n).
 - Tests: formatter and view-model unit tests, Settings/wizard tests via `FakeDesktopIntegration`, integration tests
   on a temp home (Linux only), a headless UI test of the Desktop section.
+
+Remove QMM (second PR):
+- Core: `IQmmRemoval` (GetOptions, RemoveAsync), `QmmRemovalKind` (NotInstalled, Uninstaller, InApp),
+  `QmmRemovalOptions`, `QmmRemovalRequest`; `IInstalledCopy` / `InstalledCopy` (uninstall entry for the running copy,
+  now also used by `InstallerEntryVersionSync`).
+- Platform: `WindowsQmmRemoval` (starts `UninstallString` without waiting; portable: names the folder with
+  Update.exe), `LinuxQmmRemoval` (entries, then data and AppImage when asked; never a custom `--app-data`).
+- App: `QmmRemovalWorkflow` (confirm / dialog / message, then shutdown), `RemoveQmmDialogViewModel` + view, More menu
+  item `More.RemoveQmm`.
+- Not automated: launching the real Inno uninstaller from QMM (the package tests already cover the uninstaller itself).

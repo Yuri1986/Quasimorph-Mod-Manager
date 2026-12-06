@@ -3,7 +3,6 @@ using System.Security;
 using Microsoft.Extensions.Logging;
 
 using QMM.Core.Installer.Abstractions;
-using QMM.Core.Installer.Models;
 using QMM.Core.Versioning.Abstractions;
 
 namespace QMM.Core.Installer.Services;
@@ -14,8 +13,8 @@ namespace QMM.Core.Installer.Services;
 /// Velopack's portable layout, so <c>DisplayVersion</c> is rewritten here at startup.
 /// </summary>
 public sealed class InstallerEntryVersionSync(
+    IInstalledCopy installedCopy,
     ICurrentUserRegistry registry,
-    ApplicationFolder applicationFolder,
     IVersionProvider version,
     ILogger<InstallerEntryVersionSync> logger) : IInstallerEntryVersionSync
 {
@@ -23,14 +22,12 @@ public sealed class InstallerEntryVersionSync(
     /// Inno Setup's uninstall key: the installer's AppId followed by <c>_is1</c>. Keep the AppId in step with
     /// <c>scripts/installer/windows/QMM.iss</c>.
     /// </summary>
-    public const string UninstallKey =
-        @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0B2D4E-3C1A-4E8B-9D57-2A41C8E0B913}_is1";
+    public const string UninstallKey = InstalledCopy.UninstallKey;
 
     /// <inheritdoc />
     public void Sync()
     {
-        var installLocation = registry.GetString(UninstallKey, "InstallLocation");
-        if (string.IsNullOrWhiteSpace(installLocation) || !IsRunningFrom(installLocation))
+        if (installedCopy.Find() is null)
         {
             return;
         }
@@ -53,17 +50,5 @@ public sealed class InstallerEntryVersionSync(
         {
             logger.LogWarning(exception, "Couldn't update the version in Installed apps to {Version}", current);
         }
-    }
-
-    // The executable runs from <install folder>\current, so its parent is the folder the installer recorded.
-    // Windows paths compare case-insensitively; this entry only exists on Windows.
-    private bool IsRunningFrom(string installLocation)
-    {
-        var executableFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(applicationFolder.Path));
-        var installRoot = Path.GetDirectoryName(executableFolder);
-        return installRoot is not null && string.Equals(
-            installRoot,
-            Path.TrimEndingDirectorySeparator(Path.GetFullPath(installLocation)),
-            StringComparison.OrdinalIgnoreCase);
     }
 }
