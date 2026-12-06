@@ -22,9 +22,9 @@ Six groups, each one entry workflow; the work itself lives in reusable workflows
 | Group | Entry | Runs |
 | --- | --- | --- |
 | 1 Build | `build.yml`: every PR and push to main | build, format and cleanup checks, script tests, every default test; jobs `ubuntu-latest` and `windows-latest` are the required checks |
-| 2 Nightly | `nightly.yml`: 03:00 UTC, manual | the full suite on main; skipped when main is unchanged since the last green scheduled run; one "Nightly run failed" issue opened, updated and closed automatically |
+| 2 Nightly | `nightly.yml`: every night (external scheduler, ADR 0012), manual | the full suite on main; skipped when main is unchanged since the last green scheduled run; one "Nightly run failed" issue opened, updated and closed automatically |
 | 3 Release | `release.yml`: tag `v*.*.*` | the full suite on the tag commit, the tagged assets and their package tests, the release, then post-release verification |
-| 4 Weekly security and health | `health.yml`: Mondays, manual | CodeQL (C#, JavaScript, workflows), vulnerable NuGet packages on both OSes, licences of shipped packages against `.github/license-allowlist.json`, links in the docs (lychee, `.lycheeignore`), the Steam markup check; one issue per failing check |
+| 4 Weekly security and health | `health.yml`: Mondays (external scheduler, ADR 0012), manual | CodeQL (C#, JavaScript, workflows), vulnerable NuGet packages on both OSes, licences of shipped packages against `.github/license-allowlist.json`, links in the docs (lychee, `.lycheeignore`), the Steam markup check; one issue per failing check |
 | 5 Post-release verification | `post-release.yml`: called by the release, manual for any tag | downloads the published assets: checksums and names, install, start, uninstall, and the real GitHub update feed from the previous release |
 | 6 On-demand full run | `full-suite.yml`: manual on any branch, and PRs touching workflows, Docker, packaging, self-update, platform or E2E code | build, Live tests (not on PRs), `e2e.yml` (Windows + Linux), `linux-docker.yml`, `packages.yml` (dry run) |
 
@@ -48,8 +48,7 @@ Reusable only: `e2e.yml` (the shared scenarios on Windows over Appium and on Lin
 - A tag takes about 20 to 40 minutes to become a release instead of about 8, mostly the E2E jobs. Re-running one failed
   job is possible from the run page.
 - Required checks keep their names (`ubuntu-latest`, `windows-latest`); the main ruleset needs no change.
-- GitHub disables scheduled workflows in a public repository after 60 days without activity in it and only warns by
-  e-mail; `nightly.yml` and `health.yml` must then be re-enabled by hand (`docs/releasing.md`). No keep-alive bot,
-  because it would commit noise to main.
+- How the nightly and weekly runs start is amended by ADR 0012 (an external scheduler instead of GitHub's cron, which
+  also removes the 60-day disable).
 - Workflows that exist only on a branch can't be started by hand until they are on main; a change to them is tested
   through the full suite's pull request trigger.

@@ -2,19 +2,24 @@ name: Nightly
 
 # Group 2 of the CI groups (plan 131, ADR 0011): the full suite (full-suite.yml) on main every night, on Windows and
 # Linux, so what the pull request checks leave out (Live, E2E, Docker image, packages) is caught within a day.
-# - Skips when main hasn't changed since the last green scheduled run (Actions history stays readable). A red run is
-#   never skipped: the next night tries again even without new commits.
+# - Started every night by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
+#   docs/releasing.md). GitHub's own cron is not used: here its runs started 1 to 23 hours late or not at all.
+#   Scheduled runs are named "Nightly (scheduled)", which is how later runs find them in the history.
+# - A scheduled run skips when main hasn't changed since the last green scheduled run (Actions history stays readable).
+#   A red run is never skipped: the next night tries again even without new commits.
 # - A failed scheduled run opens the issue "Nightly run failed" or comments on the open one; the next green run closes
 #   it. So red nights can't pile up unseen.
-# - GitHub disables scheduled workflows in a public repository after 60 days without activity in it, and only warns by
-#   e-mail. Re-enable it under Actions → Nightly → Enable workflow (docs/releasing.md).
+run-name: ${{ inputs.scheduled && 'Nightly (scheduled)' || 'Nightly' }}
+
 on:
-  schedule:
-    - cron: "0 3 * * *"   # every night, 03:00 UTC
   workflow_dispatch:
     inputs:
+      scheduled:
+        description: A scheduled run (set by the external scheduler); skips an unchanged main and reports to the issue.
+        type: boolean
+        default: false
       force:
-        description: Run even when main hasn't changed since the last green run.
+        description: Run even when main hasn't changed since the last green run (ignored for scheduled runs).
         type: boolean
         default: true
 
@@ -38,13 +43,14 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          SCHEDULED: ${{ inputs.scheduled }}
           FORCE: ${{ inputs.force }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$FORCE" = "true" ]; then
+          if [ "$SCHEDULED" != "true" ] && [ "$FORCE" = "true" ]; then
             echo "Forced run."; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=schedule&status=success&branch=main&per_page=1" \
-            --jq '.workflow_runs[0] | "\(.head_sha) \(.html_url)"')
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=workflow_dispatch&status=success&branch=main&per_page=100" \
+            --jq '[.workflow_runs[] | select(.display_title == "Nightly (scheduled)")][0] // empty | "\(.head_sha) \(.html_url)"')
           if [ -n "$last" ] && [ "${last%% *}" = "$GITHUB_SHA" ]; then
             echo "::notice::main is unchanged since the last green run (${last#* }); nothing to do."
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -66,7 +72,7 @@ jobs:
   report:
     name: Tracking issue
     needs: [changed, full-suite]
-    if: always() && github.event_name == 'schedule' && needs.changed.outputs.run == 'true'
+    if: always() && inputs.scheduled && needs.changed.outputs.run == 'true'
     runs-on: ubuntu-latest
     permissions:
       actions: read
