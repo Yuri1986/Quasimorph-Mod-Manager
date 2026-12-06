@@ -76,7 +76,7 @@ jobs:
           - rid: linux-x64
             os: ubuntu-latest
             publish-args: -p:IncludeNativeLibrariesForSelfExtract=true
-            vpk-args: --mainExe QMM
+            vpk-args: --mainExe QMM --icon src/QMM.App/Assets/QMM.png
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -487,7 +487,8 @@ jobs:
             -p:IncludeNativeLibrariesForSelfExtract=true -p:Version="$new_version" -o "$RUNNER_TEMP/publish-update"
           dotnet tool install -g vpk --version "$VPK_VERSION"
           vpk pack --packId "$VELOPACK_ID" --packVersion "$new_version" --packDir "$RUNNER_TEMP/publish-update" --packTitle QMM \
-            --packAuthors Yuri1986 --channel "$RID" --delta None --outputDir "$RUNNER_TEMP/feed" --mainExe QMM
+            --packAuthors Yuri1986 --channel "$RID" --delta None --outputDir "$RUNNER_TEMP/feed" --mainExe QMM \
+            --icon src/QMM.App/Assets/QMM.png
           echo "UPDATE_FEED=$RUNNER_TEMP/feed" >> "$GITHUB_ENV"
           ls -l "$RUNNER_TEMP/feed"
 
