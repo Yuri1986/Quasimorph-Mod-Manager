@@ -52,14 +52,15 @@ public sealed class GitHubAssetSelector : IGitHubAssetSelector
         ArgumentNullException.ThrowIfNull(pattern);
         ArgumentNullException.ThrowIfNull(assetName);
         var regex = new StringBuilder("^");
-        foreach (var part in pattern.Split('*'))
+        var parts = pattern.Split('*');
+        for (var i = 0; i < parts.Length; i++)
         {
-            if (regex.Length > 1)
+            if (i > 0)
             {
                 regex.Append(".+?");
             }
 
-            regex.Append(Regex.Escape(part));
+            regex.Append(Regex.Escape(parts[i]));
         }
 
         regex.Append('$');

@@ -64,6 +64,21 @@ public sealed class ForEverySetting : IDisposable
     }
 
     [Test]
+    [Arguments("-4294967295")]
+    [Arguments("4294967297")]
+    public async Task ANumberOutsideTheRangeOfTheSettingIsNotAWholeNumber(string text)
+    {
+        var window = _fixture.CreateSettingsWindow();
+        var retention = (TextSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.LogRetentionDays);
+
+        retention.Text = text;
+
+        await Assert.That(retention.Reason).IsEqualTo("Log retention: enter a whole number");
+        await Assert.That(retention.HasParseError).IsTrue();
+        await Assert.That(window.SaveCommand.CanExecute(null)).IsFalse();
+    }
+
+    [Test]
     public async Task TheModsFolderFollowsTheGameFolderBeingTyped()
     {
         var game = _fixture.CreateGameFolder(withMods: false);

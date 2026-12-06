@@ -114,18 +114,23 @@ public sealed class HeroicGogLibrary(
             return null;
         }
 
-        var stream = fileSystem.File.OpenRead(file);
-        await using (stream.ConfigureAwait(false))
+        try
         {
-            try
+            var stream = fileSystem.File.OpenRead(file);
+            await using (stream.ConfigureAwait(false))
             {
                 return await JsonDocument.ParseAsync(stream, JsonOptions, cancellationToken).ConfigureAwait(false);
             }
-            catch (JsonException exception)
-            {
-                logger.LogWarning(exception, "Ignoring malformed Heroic file {File}", file);
-                return null;
-            }
+        }
+        catch (JsonException exception)
+        {
+            logger.LogWarning(exception, "Ignoring malformed Heroic file {File}", file);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(exception, "Ignoring unreadable Heroic file {File}", file);
+            return null;
         }
     }
 
