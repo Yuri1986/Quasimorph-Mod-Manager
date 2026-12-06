@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.Core.Processes.Exceptions;
 using QMM.Core.Processes.Models;
 using QMM.Platform.Shared.Processes.Services;
@@ -18,7 +20,7 @@ public class ForWorkingFolderAndEnvironment
                 ? new ProcessRequest("cmd", ["/c", "cd& echo %QMM_TEST_VALUE%"], folder.FullName, environment)
                 : new ProcessRequest("sh", ["-c", "pwd -P; echo $QMM_TEST_VALUE"], folder.FullName, environment);
 
-            var exitCode = await new SystemProcessRunner().RunAsync(request, lines.Add, CancellationToken.None);
+            var exitCode = await new SystemProcessRunner(TimeProvider.System, NullLogger<SystemProcessRunner>.Instance).RunAsync(request, lines.Add, CancellationToken.None);
 
             var output = lines.Select(l => l.Text.Trim()).ToList();
             await Assert.That(exitCode).IsEqualTo(0);

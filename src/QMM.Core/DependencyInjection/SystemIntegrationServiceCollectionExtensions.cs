@@ -1,7 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using QMM.Core.GameProcess.Abstractions;
 using QMM.Core.GameProcess.Services;
+using QMM.Core.Processes.Abstractions;
+using QMM.Core.Processes.Services;
 using QMM.Core.Shell.Abstractions;
 using QMM.Core.Shell.Models;
 using QMM.Core.Shell.Services;
@@ -27,6 +30,8 @@ public static class SystemIntegrationServiceCollectionExtensions
         services.AddTransient<IGameProcessMatcher, GameProcessMatcher>();
         services.AddSingleton(ShellLauncherOptions.Default);
         services.AddTransient<IShellLauncher, ShellLauncher>();
+        // Shared with the other launcher; TryAdd keeps a single registration when both are added.
+        services.TryAddTransient<IEarlyExitWatcher, EarlyExitWatcher>();
         return services;
     }
 }

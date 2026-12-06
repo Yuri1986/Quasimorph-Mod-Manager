@@ -19,6 +19,7 @@ public class ShouldResolveInfrastructureServices : ContainerTestBase
         await Assert.That(services.GetService<IFileSystem>()).IsNotNull();
         await Assert.That(services.GetService<IClock>()).IsNotNull();
         await Assert.That(services.GetService<IProcessRunner>()).IsNotNull();
+        await Assert.That(services.GetService<IProcessStarter>()).IsNotNull();
         await Assert.That(services.GetService<IJsonFileStore<SampleDocument>>()).IsNotNull();
     }
 }

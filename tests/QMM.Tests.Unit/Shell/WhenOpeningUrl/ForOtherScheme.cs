@@ -13,7 +13,7 @@ public class ForOtherScheme : ShellLauncherTestBase
         await Assert.That(() => Linux.OpenUrlAsync(new Uri(address), CancellationToken.None))
             .Throws<ArgumentException>();
 
-        await Assert.That(Runner.Requests).IsEmpty();
+        await Assert.That(Starter.Requests).IsEmpty();
     }
 
     [Test]

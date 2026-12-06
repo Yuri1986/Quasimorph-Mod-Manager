@@ -10,10 +10,10 @@ public class ForWebAddress : ShellLauncherTestBase
     [Arguments("steam://url/CommunityFilePage/3291766133")]
     public async Task RunsTheOsOpener_WithTheAddress(string address)
     {
-        Runner.Enqueue(0);
+        Starter.Enqueue(0);
 
         await Linux.OpenUrlAsync(new Uri(address), CancellationToken.None);
 
-        await Assert.That(Runner.Requests[0]).IsEquivalentTo(new ProcessRequest("xdg-open", [address]));
+        await Assert.That(Starter.Requests[0]).IsEquivalentTo(new ProcessRequest("xdg-open", [address]));
     }
 }

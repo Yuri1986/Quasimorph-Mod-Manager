@@ -13,7 +13,7 @@ public class ForEarlyExit : GameLauncherTestBase
     [Test]
     public async Task AnErrorCodeIsReported()
     {
-        RunnerReturns(Task.FromResult(3));
+        Starter.Enqueue(3);
 
         var exception = await Assert.That(() => CreateLauncher().LaunchAsync()).Throws<GameLaunchException>();
 
@@ -23,7 +23,7 @@ public class ForEarlyExit : GameLauncherTestBase
     [Test]
     public async Task AFailedStartIsReported()
     {
-        RunnerReturns(Task.FromException<int>(new ProcessStartException("not found")));
+        Starter.EnqueueFailure(new ProcessStartException("not found"));
 
         var exception = await Assert.That(() => CreateLauncher().LaunchAsync()).Throws<GameLaunchException>();
 
@@ -33,7 +33,7 @@ public class ForEarlyExit : GameLauncherTestBase
     [Test]
     public async Task StillRunningCountsAsStarted()
     {
-        RunnerReturns(new TaskCompletionSource<int>().Task);
+        var game = Starter.EnqueueRunning();
 
         var launch = CreateLauncher().LaunchAsync();
         await Assert.That(launch.IsCompleted).IsFalse();
@@ -42,5 +42,18 @@ public class ForEarlyExit : GameLauncherTestBase
         await launch.WaitAsync(TimeSpan.FromSeconds(10));
 
         await Assert.That(Started).IsNotNull();
+        await Assert.That(game.IsDisposed).IsTrue();
+    }
+
+    [Test]
+    public async Task AnErrorCodeWithinTheWaitIsReported()
+    {
+        var game = Starter.EnqueueRunning();
+
+        var launch = CreateLauncher().LaunchAsync();
+        game.Exit(4);
+
+        var exception = await Assert.That(() => launch).Throws<GameLaunchException>();
+        await Assert.That(exception!.Message).Contains("exit code 4");
     }
 }

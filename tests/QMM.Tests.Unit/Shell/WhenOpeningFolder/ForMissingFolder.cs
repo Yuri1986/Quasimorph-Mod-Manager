@@ -8,6 +8,6 @@ public class ForMissingFolder : ShellLauncherTestBase
         await Assert.That(() => Linux.OpenFolderAsync(FileSystem.Path.Combine(Folder, "gone"), CancellationToken.None))
             .Throws<DirectoryNotFoundException>();
 
-        await Assert.That(Runner.Requests).IsEmpty();
+        await Assert.That(Starter.Requests).IsEmpty();
     }
 }

@@ -12,7 +12,7 @@ public class ForEmptyLaunchCommand : GameLauncherTestBase
     {
         var executable = Path.Combine(GameFolder, "Quasimorph.exe");
         Defaults.Create(GameFolder).Returns(new ProcessRequest(executable, [], GameFolder));
-        RunnerReturns(Task.FromResult(0));
+        Starter.Enqueue(0);
 
         await CreateLauncher().LaunchAsync();
 

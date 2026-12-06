@@ -19,7 +19,7 @@ namespace QMM.Platform.Windows.SelfRemoval.Services;
 /// </summary>
 public sealed class WindowsQmmRemoval(
     IInstalledCopy installedCopy,
-    IProcessRunner processes,
+    IProcessStarter processes,
     IFileSystem fileSystem,
     ApplicationFolder applicationFolder,
     IAppDataPaths paths,
@@ -49,15 +49,12 @@ public sealed class WindowsQmmRemoval(
             logger.LogInformation("Starting QMM's uninstaller {Uninstaller}", uninstaller);
         }
 
-        // The uninstaller outlives QMM, so it isn't awaited or cancelled; only a failed start is reported. It waits
-        // (with Retry) until QMM has closed.
+        // The uninstaller outlives QMM, so it is started detached; its exit isn't awaited and it isn't cancelled. Only a
+        // failed start is reported. It waits (with Retry) until QMM has closed.
         try
         {
-            var run = processes.RunAsync(new ProcessRequest(uninstaller, []), null, CancellationToken.None);
-            if (run.IsFaulted)
-            {
-                await run;
-            }
+            using var started = await processes.StartAsync(new ProcessRequest(uninstaller, []), CancellationToken.None)
+                .ConfigureAwait(false);
         }
         catch (ProcessStartException exception)
         {

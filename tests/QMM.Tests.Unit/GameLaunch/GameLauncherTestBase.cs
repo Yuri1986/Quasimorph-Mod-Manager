@@ -7,14 +7,15 @@ using NSubstitute;
 using QMM.Core.GameLaunch.Abstractions;
 using QMM.Core.GameLaunch.Models;
 using QMM.Core.GameLaunch.Services;
-using QMM.Core.Processes.Abstractions;
 using QMM.Core.Processes.Models;
+using QMM.Core.Processes.Services;
 using QMM.Core.Settings.Models;
+using QMM.Tests.Common.Processes.Services;
 
 namespace QMM.Tests.Unit.GameLaunch;
 
 /// <summary>
-/// A <see cref="GameLauncher" /> with substitute settings, default command and process runner.
+/// A <see cref="GameLauncher" /> with substitute settings, default command and process starter.
 /// </summary>
 public abstract class GameLauncherTestBase
 {
@@ -31,9 +32,9 @@ public abstract class GameLauncherTestBase
 
     protected IDefaultLaunchCommandProvider Defaults { get; } = Substitute.For<IDefaultLaunchCommandProvider>();
 
-    protected IProcessRunner Runner { get; } = Substitute.For<IProcessRunner>();
+    protected FakeProcessStarter Starter { get; } = new();
 
-    protected ProcessRequest? Started { get; private set; }
+    protected ProcessRequest? Started => Starter.Requests.Count > 0 ? Starter.Requests[^1] : null;
 
     protected FakeTimeProvider Time { get; } = new();
 
@@ -44,19 +45,8 @@ public abstract class GameLauncherTestBase
             Settings,
             new LaunchCommandParser(),
             Defaults,
-            Runner,
+            new EarlyExitWatcher(Starter, Time),
             new GameLaunchOptions(EarlyExitWait),
-            Time,
             NullLogger<GameLauncher>.Instance);
 
-    /// <summary>
-    /// Makes the runner return <paramref name="result" /> and remember the request.
-    /// </summary>
-    protected void RunnerReturns(Task<int> result) =>
-        Runner.RunAsync(Arg.Any<ProcessRequest>(), Arg.Any<Action<ProcessOutputLine>?>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                Started = call.Arg<ProcessRequest>();
-                return result;
-            });
 }

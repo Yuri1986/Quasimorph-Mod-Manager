@@ -18,7 +18,7 @@ public class ForInstallerAndPortableCopies
 {
     private readonly FakeFileSystem _fileSystem = new();
     private readonly IInstalledCopy _installed = Substitute.For<IInstalledCopy>();
-    private readonly ScriptedProcessRunner _processes = new();
+    private readonly FakeProcessStarter _processes = new();
     private readonly IAppDataPaths _paths = Substitute.For<IAppDataPaths>();
     private readonly IAppDataLocation _location = Substitute.For<IAppDataLocation>();
     private readonly string _root;
@@ -50,12 +50,13 @@ public class ForInstallerAndPortableCopies
     public async Task RemoveStartsTheUninstallerWithoutWaitingForIt()
     {
         InstallWithUninstaller();
-        _processes.Enqueue(0);
+        _processes.EnqueueRunning();
 
         await Create(_fileSystem.Path.Combine(InstallFolder, "current")).RemoveAsync(QmmRemovalRequest.KeepData);
 
         await Assert.That(_processes.Requests.Single().FileName).IsEqualTo(Uninstaller);
         await Assert.That(_processes.Requests.Single().Arguments).IsEmpty();
+        await Assert.That(_processes.Started.Single().IsDisposed).IsTrue();
     }
 
     [Test]
