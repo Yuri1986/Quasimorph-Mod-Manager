@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Logging;
 
@@ -73,6 +74,11 @@ public sealed class WorkshopRequiredItemsClient(
         catch (HttpRequestException exception)
         {
             return WorkshopRequiredItemsLookup.Unknown(id, $"Couldn't reach Steam: {exception.Message}");
+        }
+        catch (RegexMatchTimeoutException exception)
+        {
+            logger.LogWarning(exception, "Workshop item {WorkshopId}: reading its required items took too long", id);
+            return WorkshopRequiredItemsLookup.Unknown(id, "Steam's page took too long to read.");
         }
     }
 }

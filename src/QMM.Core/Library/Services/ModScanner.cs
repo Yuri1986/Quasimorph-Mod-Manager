@@ -4,12 +4,14 @@ using Microsoft.Extensions.Logging;
 
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
+using QMM.Core.Storage.Exceptions;
 
 namespace QMM.Core.Library.Services;
 
 /// <summary>
 /// <see cref="IModScanner" /> on <see cref="IFileSystem" />: reads each folder's manifest and thumbnail, and detects
-/// its source from QMM state and the folder name.
+/// its source from QMM state and the folder name. A <c>state.json</c> written by a newer QMM is left untouched and
+/// read as empty, so sources are detected from folder names alone.
 /// </summary>
 public sealed class ModScanner : IModScanner
 {
@@ -59,7 +61,7 @@ public sealed class ModScanner : IModScanner
             return [];
         }
 
-        var state = await _stateStore.LoadAsync(cancellationToken);
+        var state = await LoadStateAsync(cancellationToken).ConfigureAwait(false);
         var mods = new List<InstalledMod>();
         foreach (var folderPath in _fileSystem.Directory.EnumerateDirectories(modsFolder))
         {
@@ -88,6 +90,21 @@ public sealed class ModScanner : IModScanner
         }
 
         return mods;
+    }
+
+    private async Task<IReadOnlyDictionary<string, ModStateEntry>> LoadStateAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _stateStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (JsonFileVersionTooNewException exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "state.json was written by a newer QMM; mods are detected from their folder names");
+            return new Dictionary<string, ModStateEntry>(StringComparer.OrdinalIgnoreCase);
+        }
     }
 
     private async Task<ManifestReadResult> ReadManifestAsync(string folderPath, CancellationToken cancellationToken)

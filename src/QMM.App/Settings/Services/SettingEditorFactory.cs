@@ -95,6 +95,7 @@ public sealed class SettingEditorFactory(
             s => s.LogRetentionDays,
             (s, value) => s.LogRetentionDays = (int)value,
             (f, value) => f with { LogRetentionDays = (int)value },
+            int.MinValue,
             int.MaxValue),
         Choice(
             SettingKey.LogLevel,
@@ -201,11 +202,13 @@ public sealed class SettingEditorFactory(
         Func<QmmSettings, long> read,
         Action<QmmSettings, long> apply,
         Func<SettingsFile, long, SettingsFile> write,
+        long minimum = long.MinValue,
         long maximum = long.MaxValue)
     {
         var displayName = validation.GetDisplayName(key);
         bool TryParse(string text, out long value) =>
             long.TryParse(text.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value)
+            && value >= minimum
             && value <= maximum;
 
         return new TextSettingViewModel(

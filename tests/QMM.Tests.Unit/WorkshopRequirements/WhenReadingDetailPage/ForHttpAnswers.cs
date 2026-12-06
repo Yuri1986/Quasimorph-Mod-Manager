@@ -1,8 +1,14 @@
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
+using NSubstitute;
+
+using QMM.Core.WorkshopRequirements.Abstractions;
 using QMM.Core.WorkshopRequirements.Models;
 using QMM.Core.WorkshopRequirements.Services;
 using QMM.Tests.Common.Http.Services;
@@ -61,6 +67,23 @@ public class ForHttpAnswers
 
         await Assert.That(lookup.Status).IsEqualTo(WorkshopRequiredItemsStatus.Unknown);
         await Assert.That(lookup.Error).Contains("offline");
+    }
+
+    [Test]
+    public async Task AParserTimeout_IsUnknown_NotAnException()
+    {
+        var parser = Substitute.For<IWorkshopRequiredItemsPageParser>();
+        parser.Parse(Arg.Any<ulong>(), Arg.Any<string>()).Returns(_ => throw new RegexMatchTimeoutException());
+        var logger = new FakeLogger<WorkshopRequiredItemsClient>();
+        var http = new StubHttpMessageHandler(_ => Html("""<a id="SubscribeItemBtn"></a>"""));
+        var client = new WorkshopRequiredItemsClient(new StubHttpClientFactory(http), parser, Options, logger);
+
+        var lookup = await client.GetAsync(Id);
+
+        await Assert.That(lookup.Status).IsEqualTo(WorkshopRequiredItemsStatus.Unknown);
+        await Assert.That(lookup.Error).IsEqualTo("Steam's page took too long to read.");
+        await Assert.That(logger.Collector.Count).IsEqualTo(1);
+        await Assert.That(logger.LatestRecord.Level).IsEqualTo(LogLevel.Warning);
     }
 
     [Test]

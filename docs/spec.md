@@ -98,7 +98,7 @@ Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each 
 | Check for QMM updates on startup | on | — | — |
 | Check for mod updates on startup | on | — | — |
 | QMM update channel | `Stable` | `Stable`, `ReleaseCandidate` or `Developer` | — |
-| Workshop browser start page | the Quasimorph browse list URL | a `steamcommunity.com` URL | — |
+| Workshop browser start page | the Quasimorph browse list URL | a `steamcommunity.com` (or `www.steamcommunity.com`) URL | — |
 | Theme | `System` | `System`, `Dark` or `Light` | — |
 | Accent colour | `Orange` | `Orange`, `Red`, `Green`, `Teal`, `Blue` or `Purple` | — |
 | Log folder | `<AppData>/logs` | exists and is writable, or can be created | — |
@@ -634,7 +634,7 @@ QMM writes one log file per start into the log folder, starts a new file when th
 
 ## Rules
 
-1. **State:** `<AppData>/state.json`, never inside the mods folder. One entry per installed mod, keyed by its folder name: `folder`, `title`, `uniqueModName`, `source` (see Mod sources and identity), `timeUpdated` (Workshop; null means unknown baseline), and `installedAt`. `source` is an object whose `kind` is `workshop`, `github`, `archive` or `manual`, with that kind's fields (for example `{ "kind": "workshop", "workshopId": 3348894966 }`). Folder keys match case-insensitively. A corrupt `state.json` is moved aside and detection falls back to folder names; an entry without a `source` is ignored. The library scan skips leftover `.qmm-tmp`/`.qmm-old` folders.
+1. **State:** `<AppData>/state.json`, never inside the mods folder. One entry per installed mod, keyed by its folder name: `folder`, `title`, `uniqueModName`, `source` (see Mod sources and identity), `timeUpdated` (Workshop; null means unknown baseline), and `installedAt`. `source` is an object whose `kind` is `workshop`, `github`, `archive` or `manual`, with that kind's fields (for example `{ "kind": "workshop", "workshopId": 3348894966 }`). Folder keys match case-insensitively. A corrupt `state.json` is moved aside and detection falls back to folder names; a `state.json` written by a newer QMM is left untouched, the library scan detects sources from folder names (with a warning in the log), and installs are refused until QMM is updated; an entry without a `source` is ignored. The library scan skips leftover `.qmm-tmp`/`.qmm-old` folders.
 2. **Safe swap:** copy into `<mods>/<folder>.qmm-tmp`, rename the old folder to `.qmm-old`, rename the tmp folder into place, then trash `.qmm-old`. If any step fails, roll back. Clean up leftover `.qmm-tmp`/`.qmm-old` folders on startup: delete `.qmm-tmp`, trash a `.qmm-old` whose mod folder exists, and rename a `.qmm-old` whose mod folder is missing back into place.
 3. **Keep user files:** config-like files inside a mod folder that the new version doesn't contain (`.txt`, `.ini`, `.cfg`, `.config`, `.json`, `.yaml`, `.yml`, `.toml`, for example `config.txt`) are copied back after the swap, and logged. Other files the new version dropped (assemblies, data) are not, so an old DLL can't come back (Jerzy, 2026-11-29).
 4. **Never touch files outside** the mods folder, `<AppData>`, and the single file `modprefs.json`. Only read `Player.log`.

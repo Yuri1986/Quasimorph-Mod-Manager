@@ -98,4 +98,17 @@ public class ForSettings : LibraryTestBase
         await Assert.That(snapshot.Mods.Count).IsEqualTo(1);
         await Assert.That(snapshot.LoadOrder).IsNull();
     }
+
+    [Test]
+    public async Task WithStateFromANewerQmm_ModsShowWithSourcesFromTheirFolderNames()
+    {
+        _settings.ModsFolder = ModsFolder;
+        CreateMod("MCM", "Crynano_ModConfigMenu");
+        WriteStateFile("""{ "schemaVersion": 99, "mods": {} }""");
+
+        var snapshot = await CreateLoader().LoadAsync();
+
+        await Assert.That(snapshot.Mods.Single().Source).IsTypeOf<ManualModSource>();
+        await Assert.That(FileSystem.File.Exists(StateFile)).IsTrue();
+    }
 }

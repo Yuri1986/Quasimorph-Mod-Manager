@@ -39,13 +39,13 @@ public abstract class LibraryTestBase
     protected ModStateStore CreateStateStore(ILogger<ModStateStore>? logger = null) =>
         new(new JsonFileStore<ModStateDocument>(FileSystem, Clock, []), Paths, logger ?? NullLogger<ModStateStore>.Instance);
 
-    protected ModScanner CreateScanner(ModStateStore? stateStore = null) =>
+    protected ModScanner CreateScanner(ModStateStore? stateStore = null, ILogger<ModScanner>? logger = null) =>
         new(
             FileSystem,
             new ModManifestParser(),
             new ModSourceDetector(),
             stateStore ?? CreateStateStore(),
-            NullLogger<ModScanner>.Instance);
+            logger ?? NullLogger<ModScanner>.Instance);
 
     /// <summary>
     /// Creates the mod folder <paramref name="folder" />, with a manifest for <paramref name="uniqueModName" /> and

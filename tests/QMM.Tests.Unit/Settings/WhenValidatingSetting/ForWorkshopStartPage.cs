@@ -8,6 +8,7 @@ public class ForWorkshopStartPage : ValidatorTestBase
     [Arguments("https://steamcommunity.com/app/2059170/workshop/")]
     [Arguments("https://steamcommunity.com/workshop/browse/?appid=2059170")]
     [Arguments("http://STEAMCOMMUNITY.com/")]
+    [Arguments("https://www.steamcommunity.com/workshop/browse/?appid=2059170")]
     public async Task SteamCommunityUrl_IsValid(string page)
     {
         var result = Validate(SettingKey.WorkshopStartPage, new QmmSettings { WorkshopStartPage = page });
@@ -18,6 +19,7 @@ public class ForWorkshopStartPage : ValidatorTestBase
     [Test]
     [Arguments("https://example.com/")]
     [Arguments("https://steamcommunity.com.example.com/")]
+    [Arguments("https://shop.steamcommunity.com/")]
     [Arguments("ftp://steamcommunity.com/")]
     [Arguments("steamcommunity.com/app/2059170/workshop/")]
     public async Task OtherUrl_IsInvalid(string page)
