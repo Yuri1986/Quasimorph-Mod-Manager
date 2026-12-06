@@ -152,7 +152,7 @@ jobs:
           mkdir -p "$target"
           case "$RUNNER_OS" in
             Windows)
-              exe="publish/$RID/QMM.exe" ;;
+              exe="$PWD/publish/$RID/QMM.exe" ;;
             Linux)
               tar -xzf "dist/QMM-$VERSION-$RID.tar.gz" -C "$target"
               exe="$target/QMM" ;;
