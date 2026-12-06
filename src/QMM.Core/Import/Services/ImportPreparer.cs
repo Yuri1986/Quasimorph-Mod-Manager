@@ -131,7 +131,7 @@ public sealed class ImportPreparer : IImportPreparer
             var roots = await _rootFinder.FindAsync(staging, cancellationToken);
             if (roots.Count == 0)
             {
-                throw new ModImportException($"No modmanifest.json found in {name}.");
+                throw new ModImportException($"No modmanifest.json found in {name}.", ModImportFailure.NoManifest);
             }
 
             if (_logger.IsEnabled(LogLevel.Information))

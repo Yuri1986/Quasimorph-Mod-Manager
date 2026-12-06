@@ -55,7 +55,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     private readonly ILoadOrderSorter _sorter;
     private readonly IStagedLoadOrder _stagedOrder;
     private readonly IPlayerLogReader _playerLog;
-    private readonly IShellLauncher _shell;
+    private readonly ILogFileOpener _logFiles;
     private readonly IModDisplayFormatter _formatter;
     private readonly IThumbnailLoader _thumbnails;
     private readonly IOperationGuard _guard;
@@ -103,7 +103,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         IModPageLinks pageLinks,
         IPageOpener pages,
         IFolderOpener folders,
-        IShellLauncher shell,
+        ILogFileOpener logFiles,
         IClock clock,
         IUiDispatcher dispatcher,
         ILogger<LibraryViewModel> logger)
@@ -130,7 +130,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         _pageLinks = pageLinks;
         _pages = pages;
         _folders = folders;
-        _shell = shell;
+        _logFiles = logFiles;
         _dispatcher = dispatcher;
         _logger = logger;
         _sessionStart = clock.UtcNow;
@@ -490,8 +490,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
                 {
                     await _dialogs.ShowErrorAsync(
                         "Can't save the load order",
-                        "The game data folder isn't set, so modprefs.json can't be written.",
-                        ["Close"]);
+                        "The game data folder isn't set, so modprefs.json can't be written.");
                     return false;
                 }
 
@@ -503,7 +502,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Saving the load order failed");
-            await _dialogs.ShowErrorAsync("Can't save the load order", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't save the load order", exception.Message);
             return false;
         }
     }
@@ -810,8 +809,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
                 "These mods depend on each other in a circle, so no load order can put each one after its "
                     + "dependencies. Nothing was changed.\n\n"
                     + string.Join("\n", result.Cycles)
-                    + "\n\n(\"A → B\" means A depends on B.)",
-                ["Close"]);
+                    + "\n\n(\"A → B\" means A depends on B.)");
             return;
         }
 
@@ -860,8 +858,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
                     Show(snapshot, keepChanges: false);
                     await _dialogs.ShowErrorAsync(
                         "Can't clean up the mod list",
-                        "No mods were found in the mods folder, so the mod list was left as it is.",
-                        ["Close"]);
+                        "No mods were found in the mods folder, so the mod list was left as it is.");
                     return;
                 }
 
@@ -880,7 +877,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Cleaning up the mod list failed");
-            await _dialogs.ShowErrorAsync("Can't clean up the mod list", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't clean up the mod list", exception.Message);
         }
     }
 
@@ -899,7 +896,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Couldn't read Player.log");
-            await _dialogs.ShowErrorAsync("Can't read Player.log", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't read Player.log", exception.Message);
             return;
         }
 
@@ -911,7 +908,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
                 "Load failures",
                 "The game data folder has no Player.log yet. Start the game once, then check again.");
         }
-        else if (await _dialogs.ShowDialogAsync(new PlayerLogCheckViewModel(report, Mods, _shell)) is { } folder
+        else if (await _dialogs.ShowDialogAsync(new PlayerLogCheckViewModel(report, Mods, _logFiles, _formatter)) is { } folder
             && Mods.FirstOrDefault(row => row.Folder == folder) is { } shown)
         {
             ShowMod(shown);
@@ -1064,7 +1061,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             _logger.LogError(exception, "Couldn't scan the mods folder");
-            await _dialogs.ShowErrorAsync("Can't scan the mods folder", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't scan the mods folder", exception.Message);
         }
     }
 

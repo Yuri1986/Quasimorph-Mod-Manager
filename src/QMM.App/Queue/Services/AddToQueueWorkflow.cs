@@ -59,8 +59,6 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
     /// </summary>
     public const string NestedCollectionReason = "is a collection inside collection {0}; add it on its own to queue its items";
 
-    private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
-
     private readonly IOperationGuard _guard;
     private readonly IDialogService _dialogs;
     private readonly IModInputClassifier _classifier;
@@ -217,7 +215,7 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
             notices.Add(rejected.Count == 1 ? "1 item wasn't added." : $"{rejected.Count} items weren't added.");
             await _dialogs.ShowMessageAsync(
                 NotAddedTitle,
-                string.Join(Paragraph, rejected.Select(item => $"{item.Text}: {item.Reason}")));
+                string.Join(DialogTexts.Paragraph, rejected.Select(item => $"{item.Text}: {item.Reason}")));
         }
 
         return new AddInputsResult(string.Join(" ", notices), addedWorkshop);
@@ -253,7 +251,7 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
         var nested = collection.NestedCollectionIds.Count;
         if (nested > 0)
         {
-            message += Paragraph + (nested == 1
+            message += DialogTexts.Paragraph + (nested == 1
                 ? "It also holds 1 collection, which isn't added. Add it on its own to queue its items."
                 : $"It also holds {nested} collections, which aren't added. Add them on their own to queue their items.");
         }

@@ -1,4 +1,5 @@
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 using QMM.App.Dialogs.Models;
 using QMM.App.Shell.Services;
@@ -14,8 +15,9 @@ public class ForPageOpener
 
     private readonly RecordingShellLauncher _shell = new();
     private readonly RecordingDialogService _dialogs = new();
+    private readonly FakeLogger<PageOpener> _logger = new();
 
-    private PageOpener Opener() => new(_shell, _dialogs, NullLogger<PageOpener>.Instance);
+    private PageOpener Opener() => new(_shell, _dialogs, _logger);
 
     [Test]
     public async Task OpensThePage()
@@ -36,5 +38,33 @@ public class ForPageOpener
         var dialog = _dialogs.Shown.Single();
         await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
         await Assert.That(dialog.Title).IsEqualTo("Can't open the mod's page");
+        await Assert.That(dialog.Message).IsEqualTo("no browser");
+        await Assert.That(dialog.Buttons).IsEquivalentTo([DialogTexts.CloseButton]);
+        await Assert.That(_logger.Collector.Count).IsEqualTo(1);
+        await Assert.That(_logger.LatestRecord.Level).IsEqualTo(LogLevel.Warning);
+    }
+
+    [Test]
+    public async Task TryOpen_OpensThePage_AndReturnsNoError()
+    {
+        var error = await Opener().TryOpenAsync(Page);
+
+        await Assert.That(error).IsNull();
+        await Assert.That(_shell.Opened).IsEquivalentTo([Page.AbsoluteUri]);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task TryOpen_AFailure_ReturnsWhy_LogsOnce_AndShowsNoDialog(bool refused)
+    {
+        _shell.Failure = refused ? new ArgumentException("not a web address") : new ShellLaunchException("not a web address");
+
+        var error = await Opener().TryOpenAsync(Page);
+
+        await Assert.That(error).IsEqualTo("not a web address");
+        await Assert.That(_dialogs.Shown).IsEmpty();
+        await Assert.That(_logger.Collector.Count).IsEqualTo(1);
+        await Assert.That(_logger.LatestRecord.Level).IsEqualTo(LogLevel.Warning);
     }
 }

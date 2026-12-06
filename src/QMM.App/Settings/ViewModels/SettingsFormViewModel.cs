@@ -177,7 +177,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Couldn't save the settings");
-            await _services.Dialogs.ShowErrorAsync("Can't save the settings", exception.Message, ["Close"]);
+            await _services.Dialogs.ShowErrorAsync("Can't save the settings", exception.Message);
             return false;
         }
 
@@ -198,8 +198,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         {
             await _services.Dialogs.ShowErrorAsync(
                 "Can't create the folder",
-                result.Reason ?? folder.DisplayName,
-                ["Close"]);
+                result.Reason ?? folder.DisplayName);
         }
         else if (_logger.IsEnabled(LogLevel.Information))
         {

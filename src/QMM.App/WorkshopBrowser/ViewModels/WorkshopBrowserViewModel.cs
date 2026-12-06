@@ -9,14 +9,13 @@ using Microsoft.Extensions.Options;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Abstractions;
+using QMM.App.Shell.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.App.WorkshopBrowser.Models;
 using QMM.Core.Operations.Models;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Settings.Models;
-using QMM.Core.Shell.Abstractions;
-using QMM.Core.Shell.Exceptions;
 using QMM.Core.WorkshopBrowser.Abstractions;
 using QMM.Core.WorkshopBrowser.Models;
 
@@ -40,7 +39,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly IWorkshopPageMessageParser _messages;
     private readonly IAddToQueueWorkflow _addWorkflow;
     private readonly IOperationGuard _guard;
-    private readonly IShellLauncher _shell;
+    private readonly IPageOpener _pages;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IWorkshopPageScriptHost _pageScript;
     private readonly IRequiredItemsCheck _requiredItems;
@@ -64,13 +63,27 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         IWorkshopPageMessageParser messages,
         IAddToQueueWorkflow addWorkflow,
         IOperationGuard guard,
-        IShellLauncher shell,
+        IPageOpener pages,
         IOptionsMonitor<QmmSettings> settings,
         IWorkshopPageScriptHost pageScript,
         IRequiredItemsCheck requiredItems,
         IDownloadQueue queue,
         ILogger<WorkshopBrowserViewModel> logger)
     {
+        ArgumentNullException.ThrowIfNull(webViews);
+        ArgumentNullException.ThrowIfNull(engineProbe);
+        ArgumentNullException.ThrowIfNull(enginePlatform);
+        ArgumentNullException.ThrowIfNull(classifier);
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentNullException.ThrowIfNull(messages);
+        ArgumentNullException.ThrowIfNull(addWorkflow);
+        ArgumentNullException.ThrowIfNull(guard);
+        ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(pageScript);
+        ArgumentNullException.ThrowIfNull(requiredItems);
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(logger);
         _webViews = webViews;
         _engineProbe = engineProbe;
         _enginePlatform = enginePlatform;
@@ -79,7 +92,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         _messages = messages;
         _addWorkflow = addWorkflow;
         _guard = guard;
-        _shell = shell;
+        _pages = pages;
         _settings = settings;
         _pageScript = pageScript;
         _requiredItems = requiredItems;
@@ -435,21 +448,18 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
 
     private async Task OpenExternallyAsync(Uri uri)
     {
-        try
+        if (await _pages.TryOpenAsync(uri) is { } error)
         {
-            await _shell.OpenUrlAsync(uri, CancellationToken.None);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Opened {Url} in the system browser", uri);
-            }
+            Notice = $"Couldn't open {uri} in your web browser: {error}";
+            return;
+        }
 
-            Notice = $"Opened {uri.Host} in your web browser; only steamcommunity.com opens here.";
-        }
-        catch (ShellLaunchException exception)
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            _logger.LogWarning(exception, "Couldn't open {Url} in the system browser", uri);
-            Notice = $"Couldn't open {uri} in your web browser: {exception.Message}";
+            _logger.LogInformation("Opened {Url} in the system browser", uri);
         }
+
+        Notice = $"Opened {uri.Host} in your web browser; only steamcommunity.com opens here.";
     }
 
     private void SetCurrent(Uri uri)

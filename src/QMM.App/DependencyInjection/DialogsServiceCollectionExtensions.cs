@@ -19,7 +19,8 @@ public static class DialogsServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IDialogService" />, <see cref="IWindowService" />, <see cref="IFilePickerService" />,
-    /// <see cref="IUiDispatcher" /> and the message dialog's view. Needs the desktop lifetime (<c>AddQmmAppShell</c>).
+    /// <see cref="IBatchResultReporter" />, <see cref="IUiDispatcher" /> and the message dialog's view. Needs the desktop
+    /// lifetime (<c>AddQmmAppShell</c>).
     /// </summary>
     public static IServiceCollection AddQmmDialogs(this IServiceCollection services)
     {
@@ -30,6 +31,7 @@ public static class DialogsServiceCollectionExtensions
         services.AddTransient<IDialogService, AvaloniaDialogService>();
         services.AddTransient<IWindowService, AvaloniaWindowService>();
         services.AddTransient<IFilePickerService, AvaloniaFilePickerService>();
+        services.AddTransient<IBatchResultReporter, BatchResultReporter>();
 
         services.AddQmmView<MessageDialogViewModel, MessageDialogView>();
         return services;

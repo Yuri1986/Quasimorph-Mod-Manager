@@ -45,7 +45,7 @@ public class ForEntries
             _queue,
             new GitHubReleaseInstaller(
                 _client,
-                new GitHubAssetSelector(),
+                new GitHubTargetChooser(new GitHubAssetSelector(), _choices),
                 _choices,
                 _downloader,
                 _staging,
@@ -166,7 +166,7 @@ public class ForEntries
         _queue.With(Entry(GitHubAssetSelector.ZipballPattern));
         Release(new GitHubReleaseBuilder().Tag("v1"));
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new ModImportException("No modmanifest.json found in r-v1.zip."));
+            .ThrowsAsync(new ModImportException("No modmanifest.json found in r-v1.zip.", ModImportFailure.NoManifest));
 
         var result = await _runner.RunAsync();
 
@@ -178,6 +178,19 @@ public class ForEntries
             Arg.Any<IProgress<GitHubDownloadProgress>?>(),
             Arg.Any<CancellationToken>());
         _staging.Received(1).DeleteFolder(Path.Combine(Root, "download1"));
+    }
+
+    [Test]
+    public async Task ASourceArchiveThatFailsForAnotherReason_KeepsTheImportMessage()
+    {
+        _queue.With(Entry(GitHubAssetSelector.ZipballPattern));
+        Release(new GitHubReleaseBuilder().Tag("v1"));
+        _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new ModImportException("No modmanifest.json found in r-v1.zip."));
+
+        var result = await _runner.RunAsync();
+
+        await Assert.That(result.Failures.Single().Error).IsEqualTo("No modmanifest.json found in r-v1.zip.");
     }
 
     [Test]

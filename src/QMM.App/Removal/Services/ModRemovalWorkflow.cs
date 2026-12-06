@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Removal.Abstractions;
@@ -35,8 +36,6 @@ public sealed class ModRemovalWorkflow : IModRemovalWorkflow
     /// How many mods the confirmation for several mods lists by name before "and N more".
     /// </summary>
     public const int ListedNames = 10;
-
-    private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
 
     private readonly IOperationGuard _guard;
     private readonly IDialogService _dialogs;
@@ -90,11 +89,11 @@ public sealed class ModRemovalWorkflow : IModRemovalWorkflow
         var outcome = await RemoveOneAsync(mod, cancellationToken);
         if (outcome.Error is { } error)
         {
-            await _dialogs.ShowErrorAsync("Can't remove mod", error, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't remove mod", error);
         }
         else if (outcome.Notes.Count > 0)
         {
-            await _dialogs.ShowMessageAsync("Mod removed", string.Join(Paragraph, outcome.Notes));
+            await _dialogs.ShowMessageAsync("Mod removed", string.Join(DialogTexts.Paragraph, outcome.Notes));
         }
 
         return outcome.Removed;
@@ -140,18 +139,18 @@ public sealed class ModRemovalWorkflow : IModRemovalWorkflow
 
         if (errors.Count > 0)
         {
-            var message = $"Removed {removed} of {mods.Count} mods. These couldn't be removed:{Paragraph}"
+            var message = $"Removed {removed} of {mods.Count} mods. These couldn't be removed:{DialogTexts.Paragraph}"
                 + string.Join(Environment.NewLine, errors);
             if (notes.Count > 0)
             {
-                message += Paragraph + string.Join(Paragraph, notes);
+                message += DialogTexts.Paragraph + string.Join(DialogTexts.Paragraph, notes);
             }
 
-            await _dialogs.ShowErrorAsync("Can't remove every mod", message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't remove every mod", message);
         }
         else if (notes.Count > 0)
         {
-            await _dialogs.ShowMessageAsync("Mods removed", string.Join(Paragraph, notes));
+            await _dialogs.ShowMessageAsync("Mods removed", string.Join(DialogTexts.Paragraph, notes));
         }
 
         return removed;

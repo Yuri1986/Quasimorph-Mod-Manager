@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.Import.Abstractions;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
@@ -32,8 +33,6 @@ public sealed class ModImportWorkflow : IModImportWorkflow
     /// </summary>
     public const string SummaryTitle = "Import finished";
 
-    private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
-
     private readonly IOperationGuard _guard;
     private readonly ITrustNotice _trustNotice;
     private readonly IOperationTracker _tracker;
@@ -42,6 +41,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
     private readonly IModInstaller _installer;
     private readonly IStagingArea _staging;
     private readonly IDialogService _dialogs;
+    private readonly IBatchResultReporter _reporter;
     private readonly ILogger<ModImportWorkflow> _logger;
 
     public ModImportWorkflow(
@@ -53,6 +53,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         IModInstaller installer,
         IStagingArea staging,
         IDialogService dialogs,
+        IBatchResultReporter reporter,
         ILogger<ModImportWorkflow> logger)
     {
         ArgumentNullException.ThrowIfNull(guard);
@@ -63,6 +64,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         ArgumentNullException.ThrowIfNull(installer);
         ArgumentNullException.ThrowIfNull(staging);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(logger);
         _guard = guard;
         _trustNotice = trustNotice;
@@ -72,6 +74,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         _installer = installer;
         _staging = staging;
         _dialogs = dialogs;
+        _reporter = reporter;
         _logger = logger;
     }
 
@@ -113,7 +116,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
             catch (ModImportException exception)
             {
                 _logger.LogError(exception, "Couldn't import {ImportName}", name);
-                await _dialogs.ShowErrorAsync(ErrorTitle, exception.Message, ["Close"]);
+                await _dialogs.ShowErrorAsync(ErrorTitle, exception.Message);
                 return false;
             }
         }
@@ -145,7 +148,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         CancellationToken cancellationToken)
     {
         var installed = 0;
-        var failures = new List<string>();
+        var failures = new List<BatchFailure>();
         var warnings = new List<string>();
         foreach (var root in selected)
         {
@@ -164,27 +167,18 @@ public sealed class ModImportWorkflow : IModImportWorkflow
                 catch (ModInstallException exception)
                 {
                     _logger.LogError(exception, "Couldn't install {ModRoot} from {ImportName}", label, package.Name);
-                    failures.Add($"{label}: {exception.Message}");
+                    failures.Add(new BatchFailure(label, exception.Message));
                 }
             }
         }
 
-        if (failures.Count > 0)
-        {
-            var text = installed == 0
-                ? string.Join(Paragraph, failures)
-                : $"Installed {installed} of {selected.Count} mods. These failed:{Paragraph}{string.Join(Paragraph, failures)}";
-            if (warnings.Count > 0)
-            {
-                text += Paragraph + string.Join(Paragraph, warnings);
-            }
-
-            await _dialogs.ShowErrorAsync(installed == 0 ? ErrorTitle : SummaryTitle, text, ["Close"]);
-        }
-        else if (warnings.Count > 0)
-        {
-            await _dialogs.ShowMessageAsync(SummaryTitle, string.Join(Paragraph, warnings));
-        }
+        await _reporter.ReportAsync(new BatchReport(
+            installed,
+            $"Installed {installed} of {selected.Count} mods. These failed:",
+            ErrorTitle,
+            SummaryTitle,
+            failures,
+            warnings));
 
         return installed > 0;
     }

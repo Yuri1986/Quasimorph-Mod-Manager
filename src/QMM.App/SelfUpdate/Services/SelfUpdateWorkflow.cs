@@ -210,7 +210,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
     {
         if (loud)
         {
-            await _dialogs.ShowErrorAsync(CheckFailedTitle, error, ["Close"]);
+            await _dialogs.ShowErrorAsync(CheckFailedTitle, error);
             return;
         }
 

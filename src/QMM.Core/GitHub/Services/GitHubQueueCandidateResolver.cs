@@ -9,8 +9,8 @@ using QMM.Core.Time.Abstractions;
 namespace QMM.Core.GitHub.Services;
 
 /// <summary>
-/// <see cref="IGitHubQueueCandidateResolver" /> on <see cref="IGitHubReleaseClient" />,
-/// <see cref="IGitHubAssetSelector" /> and <see cref="IGitHubChoices" />. New entries never include pre-releases
+/// <see cref="IGitHubQueueCandidateResolver" /> on <see cref="IGitHubReleaseClient" /> and
+/// <see cref="IGitHubTargetChooser" />. New entries never include pre-releases
 /// (the per-mod option starts off).
 /// </summary>
 public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
@@ -18,7 +18,7 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
     /// <summary>
     /// The asset name shown for the repository's source archive.
     /// </summary>
-    public const string ZipballAssetName = "Source code";
+    public const string ZipballAssetName = GitHubTargetChooser.ZipballDisplayName;
 
     /// <summary>
     /// The reason given when the user cancelled the choice among several archives.
@@ -31,26 +31,22 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
     public const string NoArchiveReason = "Its release has no .zip, .tar.gz or .tgz file.";
 
     private readonly IGitHubReleaseClient _client;
-    private readonly IGitHubAssetSelector _selector;
-    private readonly IGitHubChoices _choices;
+    private readonly IGitHubTargetChooser _chooser;
     private readonly IClock _clock;
     private readonly ILogger<GitHubQueueCandidateResolver> _logger;
 
     public GitHubQueueCandidateResolver(
         IGitHubReleaseClient client,
-        IGitHubAssetSelector selector,
-        IGitHubChoices choices,
+        IGitHubTargetChooser chooser,
         IClock clock,
         ILogger<GitHubQueueCandidateResolver> logger)
     {
         ArgumentNullException.ThrowIfNull(client);
-        ArgumentNullException.ThrowIfNull(selector);
-        ArgumentNullException.ThrowIfNull(choices);
+        ArgumentNullException.ThrowIfNull(chooser);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(logger);
         _client = client;
-        _selector = selector;
-        _choices = choices;
+        _chooser = chooser;
         _clock = clock;
         _logger = logger;
     }
@@ -93,34 +89,14 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
         }
 
         var release = lookup.Release;
-        var selection = _selector.Select(release, null);
-        GitHubDownloadTarget? target;
-        string assetName;
-        if (selection.Asset is { } asset)
+        var choice = await _chooser.ChooseAsync(name, reference.Repository, release, assetPattern: null).ConfigureAwait(false);
+        if (!choice.IsChosen)
         {
-            target = _selector.ForAsset(asset);
-            assetName = asset.Name;
+            return (null, choice.Status == GitHubTargetChoiceStatus.NoAssetChosen ? NoAssetChosenReason : NoArchiveReason);
         }
-        else if (selection.Candidates.Count > 1)
-        {
-            var chosen = await _choices.ChooseAssetAsync(name, release, selection.Candidates);
-            if (chosen is null)
-            {
-                return (null, NoAssetChosenReason);
-            }
 
-            target = _selector.ForAsset(chosen);
-            assetName = chosen.Name;
-        }
-        else if (release.ZipballUrl is not null && await _choices.ConfirmZipballAsync(name, release))
-        {
-            target = _selector.ForZipball(reference.Repository, release);
-            assetName = ZipballAssetName;
-        }
-        else
-        {
-            return (null, NoArchiveReason);
-        }
+        var target = choice.Target;
+        var assetName = choice.DisplayName;
 
         if (_logger.IsEnabled(LogLevel.Information))
         {

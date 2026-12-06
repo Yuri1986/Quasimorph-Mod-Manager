@@ -1,4 +1,5 @@
 using QMM.Core.Import.Exceptions;
+using QMM.Core.Import.Models;
 using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -39,6 +40,7 @@ public class ForUnusableInput
         var exception = await Assert.ThrowsAsync<ModImportException>(() => _fixture.Preparer.PrepareArchiveAsync(path));
 
         await Assert.That(exception!.Message).IsEqualTo("readme.txt isn't a .zip, .tar.gz or .tgz archive.");
+        await Assert.That(exception.Reason).IsEqualTo(ModImportFailure.Other);
     }
 
     [Test]
@@ -49,6 +51,7 @@ public class ForUnusableInput
         var exception = await Assert.ThrowsAsync<ModImportException>(() => _fixture.Preparer.PrepareArchiveAsync(path));
 
         await Assert.That(exception!.Message).IsEqualTo("No modmanifest.json found in NotAMod.zip.");
+        await Assert.That(exception.Reason).IsEqualTo(ModImportFailure.NoManifest);
         await Assert.That(_fixture.StagingLeftovers()).IsEmpty();
     }
 

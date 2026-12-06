@@ -294,7 +294,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         catch (ModListFileException exception)
         {
             _logger.LogWarning(exception, "Couldn't import the mod list {Path}", path);
-            await _dialogs.ShowErrorAsync("Can't import the mod list", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't import the mod list", exception.Message);
             return;
         }
 
@@ -328,7 +328,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         catch (ModListFileException exception)
         {
             _logger.LogError(exception, "Couldn't export the mod list to {Path}", path);
-            await _dialogs.ShowErrorAsync("Can't export the mod list", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't export the mod list", exception.Message);
         }
     }
 
@@ -343,7 +343,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Couldn't save the mod lists");
-            await _dialogs.ShowErrorAsync("Can't save the mod lists", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't save the mod lists", exception.Message);
             return false;
         }
     }

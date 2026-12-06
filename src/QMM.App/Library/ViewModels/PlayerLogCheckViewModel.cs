@@ -4,9 +4,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.ViewModels;
+using QMM.App.Library.Abstractions;
+using QMM.App.Shell.Abstractions;
 using QMM.Core.LoadFailures.Models;
-using QMM.Core.Shell.Abstractions;
-using QMM.Core.Shell.Exceptions;
 
 namespace QMM.App.Library.ViewModels;
 
@@ -26,18 +26,24 @@ public sealed partial class PlayerLogCheckViewModel : DialogViewModel<string>
     /// </summary>
     public const string DefaultHint = "Check that the mods it needs are active and load before it, or look for a newer version.";
 
-    private readonly IShellLauncher _shell;
+    private readonly ILogFileOpener _logFiles;
     private readonly string? _logPath;
 
     /// <summary>
     /// Creates the dialog for <paramref name="report" />; <paramref name="rows" /> are the library's rows, which give
     /// the titles and the hints (the scan's other problems with the mod).
     /// </summary>
-    public PlayerLogCheckViewModel(PlayerLogReport report, IReadOnlyList<ModRowViewModel> rows, IShellLauncher shell)
+    public PlayerLogCheckViewModel(
+        PlayerLogReport report,
+        IReadOnlyList<ModRowViewModel> rows,
+        ILogFileOpener logFiles,
+        IModDisplayFormatter formatter)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
-        _shell = shell;
+        ArgumentNullException.ThrowIfNull(logFiles);
+        ArgumentNullException.ThrowIfNull(formatter);
+        _logFiles = logFiles;
         _logPath = report.Path;
         Failures = [.. report.Failures.Select(failure =>
         {
@@ -56,9 +62,7 @@ public sealed partial class PlayerLogCheckViewModel : DialogViewModel<string>
             1 => "1 mod failed to load at the last game start",
             var count => string.Create(CultureInfo.CurrentCulture, $"{count} mods failed to load at the last game start"),
         };
-        Subtitle = string.Create(
-            CultureInfo.InvariantCulture,
-            $"Player.log written at the last game start: {report.LoggedAt.ToLocalTime():yyyy-MM-dd HH:mm}. Only load failures are read; QMM never changes this file.");
+        Subtitle = $"Player.log written at the last game start: {formatter.FormatLocalTime(report.LoggedAt)}. Only load failures are read; QMM never changes this file.";
         OpenPlayerLogCommand = new AsyncRelayCommand(OpenPlayerLogAsync, () => _logPath is not null);
         CloseCommand = new RelayCommand(() => Close(null));
     }
@@ -110,14 +114,7 @@ public sealed partial class PlayerLogCheckViewModel : DialogViewModel<string>
 
     private async Task OpenPlayerLogAsync()
     {
-        try
-        {
-            OpenError = null;
-            await _shell.OpenLogFileAsync(_logPath!, CancellationToken.None);
-        }
-        catch (Exception exception) when (exception is ShellLaunchException or IOException or ArgumentException)
-        {
-            OpenError = exception.Message;
-        }
+        OpenError = null;
+        OpenError = await _logFiles.TryOpenAsync(_logPath!);
     }
 }

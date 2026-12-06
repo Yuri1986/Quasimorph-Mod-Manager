@@ -2,8 +2,13 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
+using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
 using QMM.App.Library.Views;
+using QMM.App.Shell.Services;
+using QMM.Core.Library.Services;
 using QMM.Core.LoadFailures.Models;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Shell.Services;
@@ -34,7 +39,11 @@ public class ShouldListTheFailures
                 Path.Combine(Path.GetTempPath(), "Player.log"));
             var view = new PlayerLogCheckView
             {
-                DataContext = new PlayerLogCheckViewModel(report, [], new RecordingShellLauncher()),
+                DataContext = new PlayerLogCheckViewModel(
+                    report,
+                    [],
+                    new LogFileOpener(new RecordingShellLauncher(), NullLogger<LogFileOpener>.Instance),
+                    new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System)),
             };
             var window = new Window { Content = view };
             window.Show();

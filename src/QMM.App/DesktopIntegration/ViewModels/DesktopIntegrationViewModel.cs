@@ -93,7 +93,7 @@ public sealed partial class DesktopIntegrationViewModel : ObservableObject
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Couldn't change QMM's desktop entries");
-            await _dialogs.ShowErrorAsync("Can't change the desktop entries", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't change the desktop entries", exception.Message);
             return false;
         }
 

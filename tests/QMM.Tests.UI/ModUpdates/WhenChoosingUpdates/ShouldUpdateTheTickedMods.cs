@@ -8,10 +8,12 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.Dialogs.Services;
 using QMM.App.Dialogs.Views;
+using QMM.App.Library.Services;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.ModUpdates.Views;
 using QMM.App.Threading.Services;
 using QMM.Core.Library.Models;
+using QMM.Core.Library.Services;
 using QMM.Core.ModUpdates.Models;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Library.Services;
@@ -42,6 +44,7 @@ public class ShouldUpdateTheTickedMods
             $"Mod {id}",
             new RemoteModVersion(RemoteModVersionKind.Available, DateTimeOffset.UnixEpoch, ChangeNotesUrl: new Uri("https://steamcommunity.com/"))),
         $"Workshop {id}",
+        new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System),
         index,
         _ => Task.CompletedTask);
 

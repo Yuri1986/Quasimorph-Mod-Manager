@@ -219,6 +219,23 @@ public class ForCommands
     }
 
     [Test]
+    public async Task OpenPage_ThatFails_ShowsTheErrorWithTheQueuesTitle()
+    {
+        _builder.Queue.With(
+            new QueueEntry(new GitHubModSource("o", "r", "Mod-*.zip", "v1.0", null, false), "r", null, FakeClock.DefaultStart));
+        _builder.Shell.Failure = new ShellLaunchException("No browser.");
+        var panel = await LoadedPanel();
+
+        await panel.Entries[0].OpenPageCommand.ExecuteAsync(panel.Entries[0]);
+
+        var dialog = _builder.Dialogs.Shown.Single();
+        await Assert.That(dialog.Title).IsEqualTo(DownloadQueueViewModel.OpenPageErrorTitle);
+        await Assert.That(dialog.Title).IsEqualTo("Can't open the page");
+        await Assert.That(dialog.Message).IsEqualTo("No browser.");
+        await Assert.That(dialog.Buttons).IsEquivalentTo(["Close"]);
+    }
+
+    [Test]
     public async Task AGitHubRow_ShowsOwnerRepoTagAndAsset_WithTheGitHubIcon()
     {
         _builder.Queue.With(new QueueEntry(

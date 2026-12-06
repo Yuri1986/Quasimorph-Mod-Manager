@@ -4,7 +4,7 @@ using QMM.Core.LoadFailures.Models;
 namespace QMM.App.Library.Abstractions;
 
 /// <summary>
-/// Turns library data into the text the library list and the Problems panel show.
+/// Turns library data into the text the library list, the Problems panel and the dialogs about mods show.
 /// </summary>
 public interface IModDisplayFormatter
 {
@@ -33,6 +33,11 @@ public interface IModDisplayFormatter
     /// The text shown next to a mod that failed to load: the log's time (local) and the reason.
     /// </summary>
     string FormatLoadFailure(ModLoadFailure failure, DateTimeOffset loggedAt);
+
+    /// <summary>
+    /// <paramref name="time" /> in the local time zone as <c>yyyy-MM-dd HH:mm</c>.
+    /// </summary>
+    string FormatLocalTime(DateTimeOffset time);
 
     /// <summary>
     /// The warning shown on a Workshop mod that Steam banned, with Steam's reason when it sent one.

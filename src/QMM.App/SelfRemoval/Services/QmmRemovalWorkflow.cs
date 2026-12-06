@@ -122,7 +122,7 @@ public sealed class QmmRemovalWorkflow : IQmmRemovalWorkflow
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Couldn't remove QMM");
-            await _dialogs.ShowErrorAsync(failureTitle, exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync(failureTitle, exception.Message);
             return false;
         }
     }

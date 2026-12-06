@@ -1,4 +1,10 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+
+using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
+using QMM.App.Shell.Services;
+using QMM.Core.Library.Services;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.Shell.Exceptions;
 using QMM.Tests.Common.Shell.Services;
@@ -10,12 +16,26 @@ public class ForDialog : LibraryViewModelTestBase
     private static readonly DateTimeOffset LoggedAt = new(2026, 11, 29, 14, 2, 0, TimeSpan.Zero);
     private static readonly string LogPath = Path.Combine(Path.GetTempPath(), "qmm-game-data", "Player.log");
 
+    private static readonly TimeZoneInfo PlusTwo = TimeZoneInfo.CreateCustomTimeZone("QMM+2", TimeSpan.FromHours(2), "QMM+2", "QMM+2");
+
     private readonly RecordingShellLauncher _shell = new();
+    private readonly FakeTimeProvider _time = new();
+
+    public ForDialog()
+    {
+        _time.SetLocalTimeZone(PlusTwo);
+    }
+
+    private PlayerLogCheckViewModel Create(PlayerLogReport report, IReadOnlyList<ModRowViewModel> rows) => new(
+        report,
+        rows,
+        new LogFileOpener(_shell, NullLogger<LogFileOpener>.Instance),
+        new ModDisplayFormatter(new ModSourceDetector(), _time));
 
     private async Task<PlayerLogCheckViewModel> Dialog(params ModLoadFailure[] failures)
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
-        return new PlayerLogCheckViewModel(new PlayerLogReport(LoggedAt, failures, LogPath), library.Mods, _shell);
+        return Create(new PlayerLogReport(LoggedAt, failures, LogPath), library.Mods);
     }
 
     [Test]
@@ -38,8 +58,7 @@ public class ForDialog : LibraryViewModelTestBase
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
         var mcm = Row(library, "MCM");
-        var dialog = new PlayerLogCheckViewModel(
-            new PlayerLogReport(LoggedAt, [new ModLoadFailure("MCM", "x")], LogPath), library.Mods, _shell);
+        var dialog = Create(new PlayerLogReport(LoggedAt, [new ModLoadFailure("MCM", "x")], LogPath), library.Mods);
 
         await Assert.That(dialog.Failures.Single().Hint).IsEqualTo(mcm.Problems ?? PlayerLogCheckViewModel.DefaultHint);
         await Assert.That(mcm.Problems).IsNotNull();
@@ -50,9 +69,8 @@ public class ForDialog : LibraryViewModelTestBase
     {
         var dialog = await Dialog(new ModLoadFailure("MCM", "x"));
 
-        var local = LoggedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         await Assert.That(dialog.Heading).IsEqualTo("1 mod failed to load at the last game start");
-        await Assert.That(dialog.Subtitle).StartsWith($"Player.log written at the last game start: {local}.");
+        await Assert.That(dialog.Subtitle).StartsWith("Player.log written at the last game start: 2026-11-29 16:02.");
     }
 
     [Test]
@@ -75,6 +93,17 @@ public class ForDialog : LibraryViewModelTestBase
         await dialog.OpenPlayerLogCommand.ExecuteAsync(null);
 
         await Assert.That(dialog.OpenError).IsEqualTo("No editor.");
+    }
+
+    [Test]
+    public async Task OpenPlayerLogThatIsGoneSaysWhy()
+    {
+        _shell.Failure = new FileNotFoundException("The file is gone.");
+        var dialog = await Dialog();
+
+        await dialog.OpenPlayerLogCommand.ExecuteAsync(null);
+
+        await Assert.That(dialog.OpenError).IsEqualTo("The file is gone.");
     }
 
     [Test]

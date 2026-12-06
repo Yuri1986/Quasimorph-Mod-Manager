@@ -1,8 +1,12 @@
 using CommunityToolkit.Mvvm.Input;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.App.Help.ViewModels;
+using QMM.App.Shell.Services;
 using QMM.Core.Logging.Models;
 using QMM.Core.Shell.Exceptions;
+using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Shell.Services;
 
 namespace QMM.Tests.Unit.Shell.WhenUsingMenuCommands;
@@ -64,7 +68,7 @@ public class ForHelpItems
     public async Task About_RepositoryLinkOpensTheBrowser()
     {
         var shell = new RecordingShellLauncher();
-        var about = new AboutViewModel("1.2.3", shell);
+        var about = new AboutViewModel("1.2.3", new PageOpener(shell, new RecordingDialogService(), NullLogger<PageOpener>.Instance));
 
         await ((IAsyncRelayCommand)about.OpenRepositoryCommand).ExecuteAsync(null);
 
@@ -75,7 +79,7 @@ public class ForHelpItems
     public async Task About_ALinkThatFailsSaysWhy()
     {
         var shell = new RecordingShellLauncher { Failure = new ShellLaunchException("No browser.") };
-        var about = new AboutViewModel("1.2.3", shell);
+        var about = new AboutViewModel("1.2.3", new PageOpener(shell, new RecordingDialogService(), NullLogger<PageOpener>.Instance));
 
         await ((IAsyncRelayCommand)about.OpenRepositoryCommand).ExecuteAsync(null);
 

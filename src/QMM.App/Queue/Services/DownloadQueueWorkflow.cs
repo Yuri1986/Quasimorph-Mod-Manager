@@ -1,4 +1,5 @@
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.Import.Abstractions;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
@@ -30,15 +31,13 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
     /// </summary>
     public const string SummaryTitle = "Download queue finished";
 
-    private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
-
     private readonly IOperationGuard _guard;
     private readonly IOperationTracker _tracker;
     private readonly IDownloadQueueRunner _runner;
     private readonly IGitHubQueueRunner _gitHubRunner;
     private readonly IDownloadQueue _queue;
     private readonly ITrustNotice _trustNotice;
-    private readonly IDialogService _dialogs;
+    private readonly IBatchResultReporter _reporter;
 
     public DownloadQueueWorkflow(
         IOperationGuard guard,
@@ -47,7 +46,7 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         IGitHubQueueRunner gitHubRunner,
         IDownloadQueue queue,
         ITrustNotice trustNotice,
-        IDialogService dialogs)
+        IBatchResultReporter reporter)
     {
         ArgumentNullException.ThrowIfNull(guard);
         ArgumentNullException.ThrowIfNull(tracker);
@@ -55,14 +54,14 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         ArgumentNullException.ThrowIfNull(gitHubRunner);
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(trustNotice);
-        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(reporter);
         _guard = guard;
         _tracker = tracker;
         _runner = runner;
         _gitHubRunner = gitHubRunner;
         _queue = queue;
         _trustNotice = trustNotice;
-        _dialogs = dialogs;
+        _reporter = reporter;
     }
 
     /// <inheritdoc />
@@ -86,24 +85,14 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
             }
         }
 
-        if (result.Failures.Count > 0)
-        {
-            var failures = string.Join(Paragraph, result.Failures.Select(failure => $"{failure.Title}: {failure.Error}"));
-            var total = result.Installed.Count + result.Failures.Count + result.Cancelled.Count;
-            var text = result.Installed.Count == 0
-                ? failures
-                : $"Installed {result.Installed.Count} of {total} mods. These failed and stay in the queue:{Paragraph}{failures}";
-            if (result.Warnings.Count > 0)
-            {
-                text += Paragraph + string.Join(Paragraph, result.Warnings);
-            }
-
-            await _dialogs.ShowErrorAsync(result.Installed.Count == 0 ? FailedTitle : SummaryTitle, text, ["Close"]);
-        }
-        else if (result.Warnings.Count > 0)
-        {
-            await _dialogs.ShowMessageAsync(SummaryTitle, string.Join(Paragraph, result.Warnings));
-        }
+        var total = result.Installed.Count + result.Failures.Count + result.Cancelled.Count;
+        await _reporter.ReportAsync(new BatchReport(
+            result.Installed.Count,
+            $"Installed {result.Installed.Count} of {total} mods. These failed and stay in the queue:",
+            FailedTitle,
+            SummaryTitle,
+            [.. result.Failures.Select(failure => new BatchFailure(failure.Title, failure.Error))],
+            result.Warnings));
 
         return result;
     }

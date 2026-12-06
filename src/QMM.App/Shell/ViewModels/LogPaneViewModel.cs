@@ -218,7 +218,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
     {
         if (!await _clipboard.SetTextAsync(FilteredText()))
         {
-            await _dialogs.ShowErrorAsync("Can't copy the log", "No clipboard is available.", ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't copy the log", "No clipboard is available.");
         }
     }
 
@@ -238,7 +238,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            await _dialogs.ShowErrorAsync("Can't export the log", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't export the log", exception.Message);
         }
     }
 }

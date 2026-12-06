@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NSubstitute;
 
+using QMM.App.Dialogs.Services;
 using QMM.App.Import.Abstractions;
 using QMM.App.Import.Services;
 using QMM.Core.Operations.Services;
@@ -31,6 +32,7 @@ public abstract class ImportWorkflowTestBase : InstallTestBase
             Pipeline.Installer,
             Import.Staging,
             Dialogs,
+            new BatchResultReporter(Dialogs),
             NullLogger<ModImportWorkflow>.Instance);
     }
 

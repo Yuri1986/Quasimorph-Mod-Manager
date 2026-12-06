@@ -50,6 +50,9 @@ public sealed class RecordingDialogService : IDialogService
     }
 
     /// <inheritdoc />
+    public Task ShowErrorAsync(string title, string message) => ShowErrorAsync(title, message, [DialogTexts.CloseButton]);
+
+    /// <inheritdoc />
     public Task<string?> ShowErrorAsync(string title, string message, IReadOnlyList<string> buttons)
     {
         _shown.Add(new RecordedDialog(DialogKind.Error, title, message, buttons, null));

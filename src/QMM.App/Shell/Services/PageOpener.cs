@@ -8,7 +8,9 @@ using QMM.Core.Shell.Exceptions;
 namespace QMM.App.Shell.Services;
 
 /// <summary>
-/// <see cref="IPageOpener" /> through the shell launcher.
+/// <see cref="IPageOpener" /> through <see cref="IShellLauncher.OpenUrlAsync" />, which refuses an address it doesn't
+/// open (<see cref="ArgumentException" />) and reports a browser that can't be started
+/// (<see cref="ShellLaunchException" />).
 /// </summary>
 public sealed class PageOpener : IPageOpener
 {
@@ -29,14 +31,24 @@ public sealed class PageOpener : IPageOpener
     /// <inheritdoc />
     public async Task OpenAsync(Uri page, string description)
     {
+        if (await TryOpenAsync(page) is { } error)
+        {
+            await _dialogs.ShowErrorAsync($"Can't open {description}", error);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> TryOpenAsync(Uri page)
+    {
         try
         {
             await _shell.OpenUrlAsync(page, CancellationToken.None);
+            return null;
         }
         catch (Exception exception) when (exception is ShellLaunchException or ArgumentException)
         {
             _logger.LogWarning(exception, "Couldn't open {Page}", page);
-            await _dialogs.ShowErrorAsync($"Can't open {description}", exception.Message, ["Close"]);
+            return exception.Message;
         }
     }
 }

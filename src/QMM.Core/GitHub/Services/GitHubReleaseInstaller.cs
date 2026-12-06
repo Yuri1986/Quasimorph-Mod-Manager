@@ -18,8 +18,7 @@ namespace QMM.Core.GitHub.Services;
 
 /// <summary>
 /// <see cref="IGitHubReleaseInstaller" />: the release from <see cref="IGitHubReleaseClient" />, the file from
-/// <see cref="IGitHubAssetSelector" /> (asking through <see cref="IGitHubChoices" /> only when the remembered pattern
-/// doesn't pick one), the download into a staging folder, <see cref="IImportPreparer" /> for safe extraction and mod
+/// <see cref="IGitHubTargetChooser" /> (asking only when the remembered pattern doesn't pick one), the download into a staging folder, <see cref="IImportPreparer" /> for safe extraction and mod
 /// discovery, then <see cref="IModInstaller" /> for each chosen mod. Both staging folders are deleted whatever
 /// happens.
 /// </summary>
@@ -33,7 +32,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         + "building; this only works when the repository contains a built mod (a modmanifest.json next to the DLLs).";
 
     private readonly IGitHubReleaseClient _client;
-    private readonly IGitHubAssetSelector _selector;
+    private readonly IGitHubTargetChooser _chooser;
     private readonly IGitHubChoices _choices;
     private readonly IGitHubDownloader _downloader;
     private readonly IStagingArea _staging;
@@ -44,7 +43,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
 
     public GitHubReleaseInstaller(
         IGitHubReleaseClient client,
-        IGitHubAssetSelector selector,
+        IGitHubTargetChooser chooser,
         IGitHubChoices choices,
         IGitHubDownloader downloader,
         IStagingArea staging,
@@ -54,7 +53,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         ILogger<GitHubReleaseInstaller> logger)
     {
         ArgumentNullException.ThrowIfNull(client);
-        ArgumentNullException.ThrowIfNull(selector);
+        ArgumentNullException.ThrowIfNull(chooser);
         ArgumentNullException.ThrowIfNull(choices);
         ArgumentNullException.ThrowIfNull(downloader);
         ArgumentNullException.ThrowIfNull(staging);
@@ -63,7 +62,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(logger);
         _client = client;
-        _selector = selector;
+        _chooser = chooser;
         _choices = choices;
         _downloader = downloader;
         _staging = staging;
@@ -95,11 +94,13 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         }
 
         var release = lookup.Release;
-        var target = await ChooseTargetAsync(name, source, release);
-        if (target is null)
+        var choice = await _chooser.ChooseAsync(name, source.Repo, release, source.AssetPattern).ConfigureAwait(false);
+        if (!choice.IsChosen)
         {
             return GitHubInstallOutcome.Cancelled(release.TagName);
         }
+
+        var target = choice.Target;
 
         var downloadFolder = _staging.CreateFolder();
         ImportPackage package;
@@ -118,7 +119,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         catch (ModImportException exception)
         {
             _logger.LogError(exception, "Couldn't extract {Repository} {Tag}", name, release.TagName);
-            var noManifest = exception.Message == $"No modmanifest.json found in {target.FileName}.";
+            var noManifest = exception.Reason == ModImportFailure.NoManifest;
             return GitHubInstallOutcome.Failed(target.IsZipball && noManifest ? NeedsBuildingReason : exception.Message, release.TagName);
         }
         finally
@@ -140,22 +141,6 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         {
             _staging.DeleteFolder(package.StagingFolder);
         }
-    }
-
-    private async Task<GitHubDownloadTarget?> ChooseTargetAsync(string name, GitHubModSource source, GitHubRelease release)
-    {
-        var selection = _selector.Select(release, source.AssetPattern);
-        return selection.Asset is { } asset
-            ? _selector.ForAsset(asset)
-            : selection.UseZipball && release.ZipballUrl is not null
-            ? _selector.ForZipball(source.Repo, release)
-            : selection.Candidates.Count > 1
-            ? await _choices.ChooseAssetAsync(name, release, selection.Candidates) is { } chosen
-                ? _selector.ForAsset(chosen)
-                : null
-            : release.ZipballUrl is not null && await _choices.ConfirmZipballAsync(name, release)
-            ? _selector.ForZipball(source.Repo, release)
-            : null;
     }
 
     private async Task<GitHubInstallOutcome> InstallModsAsync(

@@ -82,7 +82,7 @@ public sealed partial class GitHubTokenViewModel : ObservableObject
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Couldn't change the GitHub token");
-            await _dialogs.ShowErrorAsync(ErrorTitle, exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync(ErrorTitle, exception.Message);
         }
         finally
         {

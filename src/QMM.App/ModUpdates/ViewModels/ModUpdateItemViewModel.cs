@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using QMM.App.Library.Abstractions;
 using QMM.Core.ModUpdates.Models;
 
 namespace QMM.App.ModUpdates.ViewModels;
@@ -14,20 +15,32 @@ namespace QMM.App.ModUpdates.ViewModels;
 public sealed partial class ModUpdateItemViewModel : ObservableObject
 {
     /// <summary>
+    /// The text shown for a date that isn't known.
+    /// </summary>
+    public const string UnknownTime = "unknown";
+
+    /// <summary>
     /// Creates the row for <paramref name="update" />.
     /// </summary>
     /// <param name="update">The outdated mod.</param>
     /// <param name="source">The source as the library shows it, for example "Workshop 3348894966".</param>
+    /// <param name="formatter">Formats the dates in local time.</param>
     /// <param name="index">The row's position, for its automation ID.</param>
     /// <param name="openChangeNotes">Opens the change notes page.</param>
-    public ModUpdateItemViewModel(ModUpdateCandidate update, string source, int index, Func<Uri, Task> openChangeNotes)
+    public ModUpdateItemViewModel(
+        ModUpdateCandidate update,
+        string source,
+        IModDisplayFormatter formatter,
+        int index,
+        Func<Uri, Task> openChangeNotes)
     {
         ArgumentNullException.ThrowIfNull(update);
+        ArgumentNullException.ThrowIfNull(formatter);
         ArgumentNullException.ThrowIfNull(openChangeNotes);
         Update = update;
         Source = update.Remote.Tag is { } tag ? $"{source} ({tag})" : source;
-        InstalledText = FormatTime(update.InstalledAt);
-        UpdatedText = FormatTime(update.Remote.UpdatedAt);
+        InstalledText = update.InstalledAt is { } installedAt ? formatter.FormatLocalTime(installedAt) : UnknownTime;
+        UpdatedText = update.Remote.UpdatedAt is { } updatedAt ? formatter.FormatLocalTime(updatedAt) : UnknownTime;
         AutomationId = string.Create(CultureInfo.InvariantCulture, $"ModUpdates.Item{index + 1}");
         OpenChangeNotesCommand = new AsyncRelayCommand(
             () => update.Remote.ChangeNotesUrl is { } url ? openChangeNotes(url) : Task.CompletedTask,
@@ -79,7 +92,4 @@ public sealed partial class ModUpdateItemViewModel : ObservableObject
     /// Opens the Workshop change notes or the GitHub release page in the system browser.
     /// </summary>
     public IAsyncRelayCommand OpenChangeNotesCommand { get; }
-
-    private static string FormatTime(DateTimeOffset? time) =>
-        time?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "unknown";
 }

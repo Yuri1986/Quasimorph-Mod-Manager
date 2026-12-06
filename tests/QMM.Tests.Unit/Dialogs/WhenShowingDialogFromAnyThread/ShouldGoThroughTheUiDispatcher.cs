@@ -37,6 +37,14 @@ public class ShouldGoThroughTheUiDispatcher
     }
 
     [Test]
+    public async Task ForAnErrorWithOnlyClose()
+    {
+        await _service.ShowErrorAsync("Title", "Message");
+
+        await AssertMarshalledOnce();
+    }
+
+    [Test]
     public async Task ForAConfirmation()
     {
         await _service.ConfirmAsync("Title", "Message", "Yes", "No");

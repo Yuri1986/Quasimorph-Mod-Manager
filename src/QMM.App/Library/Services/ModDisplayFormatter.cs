@@ -8,16 +8,20 @@ using QMM.Core.LoadFailures.Models;
 namespace QMM.App.Library.Services;
 
 /// <summary>
-/// <see cref="IModDisplayFormatter" /> with the library's English texts.
+/// <see cref="IModDisplayFormatter" /> with the library's English texts, and times in the local time zone of
+/// <see cref="TimeProvider" />.
 /// </summary>
 public sealed class ModDisplayFormatter : IModDisplayFormatter
 {
     private readonly IModSourceDetector _sourceDetector;
+    private readonly TimeProvider _time;
 
-    public ModDisplayFormatter(IModSourceDetector sourceDetector)
+    public ModDisplayFormatter(IModSourceDetector sourceDetector, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(sourceDetector);
+        ArgumentNullException.ThrowIfNull(time);
         _sourceDetector = sourceDetector;
+        _time = time;
     }
 
     /// <inheritdoc />
@@ -98,11 +102,15 @@ public sealed class ModDisplayFormatter : IModDisplayFormatter
     }
 
     /// <inheritdoc />
+    public string FormatLocalTime(DateTimeOffset time) =>
+        TimeZoneInfo.ConvertTime(time, _time.LocalTimeZone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
+    /// <inheritdoc />
     public string FormatBan(string? banReason) =>
         string.IsNullOrWhiteSpace(banReason)
             ? "Steam banned this Workshop item. A ban can mean malware: consider removing the mod."
             : $"Steam banned this Workshop item ({banReason.Trim()}). A ban can mean malware: consider removing the mod.";
 
-    private static string FormatLogTime(DateTimeOffset? loggedAt) =>
-        loggedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "unknown time";
+    private string FormatLogTime(DateTimeOffset? loggedAt) =>
+        loggedAt is { } time ? FormatLocalTime(time) : "unknown time";
 }

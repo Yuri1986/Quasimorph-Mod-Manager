@@ -6,7 +6,6 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Queue.Abstractions;
@@ -17,8 +16,6 @@ using QMM.App.Threading.Services;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Abstractions;
-using QMM.Core.Shell.Abstractions;
-using QMM.Core.Shell.Exceptions;
 
 namespace QMM.App.Queue.ViewModels;
 
@@ -33,7 +30,12 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// <summary>
     /// The title of the error shown when an item's page can't be opened.
     /// </summary>
-    public const string OpenPageErrorTitle = "Can't open the page";
+    public const string OpenPageErrorTitle = "Can't open " + OpenPageDescription;
+
+    /// <summary>
+    /// What <see cref="OpenPageErrorTitle" /> calls the page, passed to <see cref="IPageOpener" />.
+    /// </summary>
+    public const string OpenPageDescription = "the page";
 
     private readonly IDownloadQueue _queue;
     private readonly IAddToQueueWorkflow _addWorkflow;
@@ -43,8 +45,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private readonly IWorkshopBrowserOpener _browser;
     private readonly IStatusNotes _notes;
     private readonly IUiDispatcher _dispatcher;
-    private readonly IShellLauncher _shell;
-    private readonly IDialogService _dialogs;
+    private readonly IPageOpener _pages;
     private readonly IRequiredItemsCheck _requiredItems;
     private bool _rebuildPending;
 
@@ -57,8 +58,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         IWorkshopBrowserOpener browser,
         IStatusNotes notes,
         IUiDispatcher dispatcher,
-        IShellLauncher shell,
-        IDialogService dialogs,
+        IPageOpener pages,
         UpdateStripViewModel updates,
         IRequiredItemsCheck requiredItems)
     {
@@ -70,8 +70,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         ArgumentNullException.ThrowIfNull(browser);
         ArgumentNullException.ThrowIfNull(notes);
         ArgumentNullException.ThrowIfNull(dispatcher);
-        ArgumentNullException.ThrowIfNull(shell);
-        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(requiredItems);
         _queue = queue;
@@ -82,8 +81,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         _browser = browser;
         _notes = notes;
         _dispatcher = dispatcher;
-        _shell = shell;
-        _dialogs = dialogs;
+        _pages = pages;
         Updates = updates;
         updates.PropertyChanged += OnUpdatesChanged;
         _requiredItems = requiredItems;
@@ -321,15 +319,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
                 break;
             case GitHubModSource gitHub:
                 // GitHub pages open in the system browser; the Workshop browser only shows steamcommunity.com.
-                try
-                {
-                    await _shell.OpenUrlAsync(GitHubPage(gitHub), CancellationToken.None);
-                }
-                catch (ShellLaunchException exception)
-                {
-                    await _dialogs.ShowErrorAsync(OpenPageErrorTitle, exception.Message, ["Close"]);
-                }
-
+                await _pages.OpenAsync(GitHubPage(gitHub), OpenPageDescription);
                 break;
             default:
                 break;

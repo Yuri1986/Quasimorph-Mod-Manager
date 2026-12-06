@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.Queue.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.Core.Queue.Abstractions;
@@ -73,7 +74,7 @@ public sealed class RequiredItemsOffer : IRequiredItemsOffer
 
         var lines = string.Join(Environment.NewLine, missing.Select(item => "• " + Describe(item)));
         var message = $"{Subject(neededBy)} these Workshop items, which aren't installed or queued:"
-            + $"{Environment.NewLine}{Environment.NewLine}{lines}{Environment.NewLine}{Environment.NewLine}Queue them too?";
+            + $"{DialogTexts.Paragraph}{lines}{DialogTexts.Paragraph}Queue them too?";
         if (!await _dialogs.ConfirmAsync(Title, message, QueueButton, SkipButton))
         {
             return null;
