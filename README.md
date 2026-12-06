@@ -14,6 +14,13 @@ Valve's software under Valve's terms; QMM never redistributes it.
 The planned behaviour is specified in [docs/spec.md](docs/spec.md); the engineering rules are in
 [CLAUDE.md](CLAUDE.md).
 
+## Windows: "Windows protected your PC"
+
+QMM's Windows installer and app aren't code-signed, because a signing certificate costs money every year. The first
+time you run the installer, Microsoft Defender SmartScreen may show "Windows protected your PC". Click **More info**,
+check that the app is QMM, then click **Run anyway**. Some antivirus programs flag unsigned new apps the same way.
+Download QMM only from this repository's [Releases](https://github.com/Yuri1986/Quasimorph-Mod-Manager/releases) page.
+
 ## Linux requirements
 
 QMM's Linux build is self-contained (.NET is inside), but it needs a few system libraries that minimal installs and
