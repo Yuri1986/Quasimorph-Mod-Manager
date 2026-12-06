@@ -27,6 +27,7 @@ on:
       - docker/**
       - global.json
       - scripts/ci/**
+      - scripts/installer/**
       - scripts/linux-confirmation/**
       - scripts/package-tests/**
       - scripts/test-linux.*

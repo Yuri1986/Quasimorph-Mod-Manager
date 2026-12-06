@@ -3,8 +3,8 @@ name: Post-release verification
 # Group 5 of the CI groups (plan 131, ADR 0011): checks what users actually download, after the release exists. The
 # release workflow already tested the files it built; this downloads them back from the GitHub release and checks:
 # - the names and SHA256SUMS.txt as published;
-# - Windows: Setup.exe installs silently, starts, reports its version and install kind, and uninstalls keeping
-#   <AppData>; Linux: the AppImage and the tar.gz start and report theirs;
+# - Windows: Setup.exe (QMM's Inno Setup installer, ADR 0014) installs silently, starts, reports its version and
+#   install kind, and uninstalls keeping <AppData>; Linux: the AppImage and the tar.gz start and report theirs;
 # - the real update feed: the installed release finds itself up to date on GitHub, and an installed copy of the
 #   previous release of the same kind (stable, release candidate or developer build; scripts/ci/previous-release.sh) is
 #   offered this one, anonymously and without --update-feed. The first release of its kind, or one whose predecessor
@@ -76,7 +76,6 @@ jobs:
     env:
       VERSION: ${{ needs.assets.outputs.version }}
       PREVIOUS: ${{ needs.assets.outputs.previous }}
-      UNINSTALL_KEY: HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QuasimorphModManager
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -86,30 +85,45 @@ jobs:
       - name: Build the update check
         run: dotnet build tests/QMM.Tests.E2E
 
-      # Velopack starts the app after installing; close it so the next step starts from a known state.
+      # Releases before ADR 0014 shipped Velopack's one-click Setup.exe (into %LOCALAPPDATA%\QuasimorphModManager); that
+      # copy is uninstalled again after the check, keeping <AppData>, so this release's install is checked on its own.
       - name: Install the previous release and check it is offered this one
         if: env.PREVIOUS != ''
         run: |
+          . scripts/package-tests/windows-installer.ps1
           gh release download $env:PREVIOUS --repo $env:GITHUB_REPOSITORY --pattern "$env:VELOPACK_ID-win-x64-Setup.exe" --dir previous
-          $process = Start-Process -FilePath (Get-Item "previous/$env:VELOPACK_ID-win-x64-Setup.exe").FullName -ArgumentList '--silent' -PassThru -Wait
-          if ($process.ExitCode -ne 0) { throw "The previous Setup.exe exited with $($process.ExitCode)" }
-          Start-Sleep -Seconds 10
-          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
-          $env:QMM_POST_RELEASE_APP = Join-Path $env:LOCALAPPDATA "$env:VELOPACK_ID\current\QMM.exe"
+          $setup = Get-Item "previous/$env:VELOPACK_ID-win-x64-Setup.exe"
+          $innoSetup = $setup.VersionInfo.FileDescription -eq 'Quasimorph Mod Manager Setup'
+          if ($innoSetup) {
+            $root = Install-Qmm -Setup $setup.FullName
+            $env:QMM_POST_RELEASE_APP = Join-Path $root 'current\QMM.exe'
+          } else {
+            $process = Start-Process -FilePath $setup.FullName -ArgumentList '--silent' -PassThru -Wait
+            if ($process.ExitCode -ne 0) { throw "The previous Setup.exe exited with $($process.ExitCode)" }
+            # Velopack starts the app after installing; close it so the check starts from a known state.
+            Start-Sleep -Seconds 10
+            Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
+            $env:QMM_POST_RELEASE_APP = Join-Path $env:LOCALAPPDATA "$env:VELOPACK_ID\current\QMM.exe"
+          }
           $env:QMM_POST_RELEASE_VERSION = $env:VERSION
           dotnet run --project tests/QMM.Tests.E2E --no-build -- --treenode-filter "/*/*/*/*[Category=PostRelease]" --minimum-expected-tests 1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not $innoSetup) {
+            Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
+            $command = (Get-ItemProperty $VelopackUninstallKey).UninstallString
+            Start-Process -FilePath cmd.exe -ArgumentList '/c', "$command --silent" -PassThru -Wait | Out-Null
+            foreach ($attempt in 1..30) { if (-not (Test-Path $VelopackUninstallKey)) { break }; Start-Sleep -Seconds 2 }
+          }
 
-      # Over the previous copy, if any, as a user's installer would run.
-      - name: Install this release (Setup.exe --silent)
+      # Over the previous copy, if it came from this installer too (an upgrade keeps its folder), as a user would.
+      - name: Install this release (Setup.exe /VERYSILENT)
         run: |
+          . scripts/package-tests/windows-installer.ps1
           gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern "$env:VELOPACK_ID-win-x64-Setup.exe" --pattern "$env:VELOPACK_ID-win-x64-Portable.zip" --dir dist
-          $process = Start-Process -FilePath (Get-Item "dist/$env:VELOPACK_ID-win-x64-Setup.exe").FullName -ArgumentList '--silent' -PassThru -Wait
-          if ($process.ExitCode -ne 0) { throw "Setup.exe exited with $($process.ExitCode)" }
-          Start-Sleep -Seconds 10
-          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
-          "INSTALLED_APP=$(Join-Path $env:LOCALAPPDATA "$env:VELOPACK_ID\current\QMM.exe")" >> $env:GITHUB_ENV
-          "QMM_APP_DATA=$(Join-Path $env:LOCALAPPDATA 'QMM')" >> $env:GITHUB_ENV
+          $root = Install-Qmm -Setup "dist/$env:VELOPACK_ID-win-x64-Setup.exe"
+          Assert-QmmInstalled -Root $root -Version $env:VERSION -StartMenu $true -Desktop $false
+          "INSTALL_ROOT=$root" >> $env:GITHUB_ENV
+          "INSTALLED_APP=$(Join-Path $root 'current\QMM.exe')" >> $env:GITHUB_ENV
 
       - name: Start it, version and install kind
         shell: bash
@@ -131,17 +145,13 @@ jobs:
 
       - name: Uninstall keeps <AppData>
         run: |
-          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
-          New-Item -ItemType Directory -Force $env:QMM_APP_DATA | Out-Null
-          $marker = Join-Path $env:QMM_APP_DATA 'post-release-marker.txt'
+          . scripts/package-tests/windows-installer.ps1
+          New-Item -ItemType Directory -Force $QmmAppData | Out-Null
+          $marker = Join-Path $QmmAppData 'post-release-marker.txt'
           Set-Content $marker 'must survive the uninstall'
-          $command = (Get-ItemProperty $env:UNINSTALL_KEY).UninstallString
-          $process = Start-Process -FilePath cmd.exe -ArgumentList '/c', "$command --silent" -PassThru -Wait
-          "Exit code: $($process.ExitCode)"
-          $root = Join-Path $env:LOCALAPPDATA $env:VELOPACK_ID
-          foreach ($attempt in 1..30) { if (-not (Test-Path $root)) { break }; Start-Sleep -Seconds 2 }
-          if (Test-Path $root) { throw "$root is still there" }
-          if (-not (Test-Path $marker)) { throw "The uninstall deleted QMM's <AppData> ($env:QMM_APP_DATA)" }
+          Uninstall-Qmm
+          Assert-QmmUninstalled -Root $env:INSTALL_ROOT
+          if (-not (Test-Path $marker)) { throw "The uninstall deleted QMM's <AppData> ($QmmAppData)" }
 
   linux:
     name: Linux (downloaded AppImage and tar.gz)

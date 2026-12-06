@@ -9,7 +9,7 @@ public class ForWindows
     private static readonly string Home = Path.Combine(Path.GetTempPath(), "qmm-unit", "home");
 
     [Test]
-    public async Task IsQmmUnderLocalAppData()
+    public async Task IsQuasimorphModManagerUnderLocalAppData()
     {
         var localAppData = Path.Combine(Home, "AppData", "Local");
         var environment = new FakeSystemEnvironment()
@@ -17,7 +17,7 @@ public class ForWindows
 
         var root = new WindowsAppDataLocation(environment).GetDefaultRoot();
 
-        await Assert.That(root).IsEqualTo(Path.Combine(localAppData, "QMM"));
+        await Assert.That(root).IsEqualTo(Path.Combine(localAppData, "QuasimorphModManager"));
     }
 
     [Test]

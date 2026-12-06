@@ -36,7 +36,7 @@ env:
   DOTNET_NOLOGO: "1"
   # Keep in step with the Velopack package in Directory.Packages.props.
   VPK_VERSION: "1.2.161"
-  # Not "QMM": Velopack installs to %LocalAppData%\<id> and deletes it on uninstall, and that is QMM's <AppData>.
+  # Names Velopack's packages and feed. The Windows installer is QMM's own (ADR 0014) and keeps this name for its asset.
   VELOPACK_ID: QuasimorphModManager
 
 jobs:
@@ -142,6 +142,31 @@ jobs:
           cp velopack/* dist/
           ls -l dist
 
+      # QMM's own installer (ADR 0014) replaces Velopack's one-click Setup.exe under the same asset name: an Inno Setup
+      # wizard with a folder page, shortcut choices and the keep-or-delete-data question on uninstall. It installs the
+      # portable zip's layout, whose .portable marker makes Velopack leave the shortcuts and the uninstall entry alone
+      # when it updates. Inno Setup 6 comes with the windows-latest image.
+      - name: Windows installer (Inno Setup)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $layout = Join-Path $env:RUNNER_TEMP 'installer-layout'
+          7z x "dist/$env:VELOPACK_ID-$env:RID-Portable.zip" -o"$layout" | Out-Null
+          if (-not (Test-Path (Join-Path $layout '.portable'))) {
+            Write-Output "::warning::Velopack's portable zip has no .portable marker; the installer adds one"
+            New-Item -ItemType File (Join-Path $layout '.portable') | Out-Null
+          }
+          Get-ChildItem -Force $layout | Select-Object Name
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source }
+          Remove-Item "dist/$env:VELOPACK_ID-$env:RID-Setup.exe"
+          $numeric = ($env:VERSION -split '[-+]')[0]
+          & $iscc /Q "/DAppVersion=$env:VERSION" "/DNumericVersion=$numeric" "/DSourceDir=$layout" `
+            "/DIconFile=$PWD\src\QMM.App\Assets\QMM.ico" "/DOutputDir=$PWD\dist" "/DOutputName=$env:VELOPACK_ID-$env:RID-Setup" `
+            scripts\installer\windows\QMM.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC exited with $LASTEXITCODE" }
+          Get-ChildItem dist | Select-Object Name, Length
+
       # The smoke tests run against the unpacked asset, so they cover the packaging too. Windows has no plain archive,
       # so its published executable stands in for a manual copy.
       - name: Unpack the asset
@@ -221,7 +246,6 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
       RID: win-x64
-      UNINSTALL_KEY: HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\QuasimorphModManager
       QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
       QMM_E2E_AUTOMATION_NAME: NovaWindows
     steps:
@@ -234,35 +258,23 @@ jobs:
           name: asset-win-x64
           path: dist
 
-      - name: Install (Setup.exe --silent)
+      # QMM's Inno Setup wizard (ADR 0014), silently: a folder of the user's choice (with a space in it) and only the
+      # Start menu shortcut, the wizard's default choice.
+      - name: Install (Setup.exe /VERYSILENT) into a chosen folder
         run: |
-          $setup = Get-Item "dist/$env:VELOPACK_ID-$env:RID-Setup.exe"
-          $process = Start-Process -FilePath $setup.FullName -ArgumentList '--silent' -PassThru -Wait
-          if ($process.ExitCode -ne 0) { throw "Setup.exe exited with $($process.ExitCode)" }
-          # Velopack starts the app after installing; close it so the next steps start from a known state.
-          Start-Sleep -Seconds 10
-          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
-          $root = Join-Path $env:LOCALAPPDATA $env:VELOPACK_ID
+          . scripts/package-tests/windows-installer.ps1
+          $root = Install-Qmm -Setup "dist/$env:VELOPACK_ID-$env:RID-Setup.exe" -Folder (Join-Path $env:RUNNER_TEMP 'My Games\Quasimorph Mod Manager')
           "INSTALL_ROOT=$root" >> $env:GITHUB_ENV
           "INSTALLED_APP=$(Join-Path $root 'current\QMM.exe')" >> $env:GITHUB_ENV
-          # QMM's own <AppData> (WindowsAppDataLocation); it must outlive the uninstall.
-          "QMM_APP_DATA=$(Join-Path $env:LOCALAPPDATA 'QMM')" >> $env:GITHUB_ENV
+          # QMM's own <AppData> (WindowsAppDataLocation); it must outlive an uninstall that doesn't ask to delete it.
+          "QMM_APP_DATA=$QmmAppData" >> $env:GITHUB_ENV
 
-      - name: Check the install folder, shortcut and uninstall entry
+      - name: Check the install folder, shortcuts and uninstall entry
         run: |
-          foreach ($file in "current\QMM.exe", "current\Assets\workshop.js", "Update.exe") {
-            if (-not (Test-Path (Join-Path $env:INSTALL_ROOT $file))) { Get-ChildItem -Recurse $env:INSTALL_ROOT | Select-Object FullName; throw "Missing $file" }
-          }
-          $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
-          $shortcuts = @(Get-ChildItem $startMenu -Recurse -Filter 'QMM*.lnk')
-          if ($shortcuts.Count -eq 0) { Get-ChildItem $startMenu -Recurse -Filter '*.lnk' | Select-Object FullName; throw 'No QMM Start menu shortcut' }
-          "Start menu shortcut: $($shortcuts[0].FullName)"
-          "SHORTCUT=$($shortcuts[0].FullName)" >> $env:GITHUB_ENV
-          $entry = Get-ItemProperty $env:UNINSTALL_KEY
-          $entry | Format-List DisplayName, DisplayVersion, UninstallString, InstallLocation
-          # Windows shows major.minor.patch only, so Velopack leaves the pre-release suffix out of DisplayVersion.
-          $expected = ($env:VERSION -split '[-+]')[0]
-          if ($entry.DisplayVersion -ne $expected) { throw "Uninstall entry has version '$($entry.DisplayVersion)', expected '$expected'" }
+          . scripts/package-tests/windows-installer.ps1
+          if (-not $env:INSTALL_ROOT.EndsWith('My Games\Quasimorph Mod Manager')) { throw "Installed into $env:INSTALL_ROOT, not the chosen folder" }
+          # The installer writes the full SemVer version; QMM keeps it current after a self-update.
+          Assert-QmmInstalled -Root $env:INSTALL_ROOT -Version $env:VERSION -StartMenu $true -Desktop $false
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -338,25 +350,42 @@ jobs:
           $version = (& $env:INSTALLED_APP --version | Out-String).Trim()
           if ($version -ne $env:NEW_VERSION) { throw "After the update, --version printed '$version', expected '$env:NEW_VERSION'" }
           "Installed copy is now $version"
-          Get-ItemProperty $env:UNINSTALL_KEY | Format-List DisplayVersion
+          # The restarted copy rewrote the entry's version (InstallerEntryVersionSync); Velopack added no shortcut or entry.
+          . scripts/package-tests/windows-installer.ps1
+          Assert-QmmInstalled -Root $env:INSTALL_ROOT -Version $env:NEW_VERSION -StartMenu $true -Desktop $false
 
-      - name: Uninstall (UninstallString --silent) keeps <AppData>
+      # A silent uninstall answers the data question with its default: keep. A file the user put in the install folder
+      # stays too, because the uninstaller removes QMM's own items by name.
+      - name: Uninstall (UninstallString /VERYSILENT) keeps <AppData> and other files
         run: |
-          Get-Process QMM -ErrorAction SilentlyContinue | Stop-Process -Force
-          New-Item -ItemType Directory -Force $env:QMM_APP_DATA | Out-Null
-          $marker = Join-Path $env:QMM_APP_DATA 'package-test-marker.txt'
+          . scripts/package-tests/windows-installer.ps1
+          New-Item -ItemType Directory -Force $QmmAppData | Out-Null
+          $marker = Join-Path $QmmAppData 'package-test-marker.txt'
           Set-Content $marker 'must survive the uninstall'
-          $command = (Get-ItemProperty $env:UNINSTALL_KEY).UninstallString
-          "Uninstall: $command --silent"
-          $process = Start-Process -FilePath cmd.exe -ArgumentList '/c', "$command --silent" -PassThru -Wait
-          "Exit code: $($process.ExitCode)"
-          # Update.exe may finish deleting its own folder just after it exits.
-          foreach ($attempt in 1..30) { if (-not (Test-Path $env:INSTALL_ROOT)) { break }; Start-Sleep -Seconds 2 }
-          if (Test-Path $env:INSTALL_ROOT) { Get-ChildItem -Recurse $env:INSTALL_ROOT | Select-Object FullName; throw "$env:INSTALL_ROOT is still there" }
-          if (Test-Path $env:SHORTCUT) { throw "The Start menu shortcut is still there" }
-          if (Test-Path $env:UNINSTALL_KEY) { throw "The uninstall entry is still there" }
-          if (-not (Test-Path $marker)) { throw "The uninstall deleted QMM's <AppData> ($env:QMM_APP_DATA)" }
-          "Uninstalled; <AppData> kept: $(Get-ChildItem $env:QMM_APP_DATA | Select-Object -ExpandProperty Name)"
+          $userFile = Join-Path $env:INSTALL_ROOT 'notes-of-the-user.txt'
+          Set-Content $userFile 'not QMM''s file'
+          Uninstall-Qmm
+          Assert-QmmUninstalled -Root $env:INSTALL_ROOT
+          if (-not (Test-Path $marker)) { throw "The uninstall deleted QMM's <AppData> ($QmmAppData)" }
+          if (-not (Test-Path -LiteralPath $userFile)) { throw 'The uninstall deleted a file that QMM did not install' }
+          "Uninstalled; <AppData> kept: $(Get-ChildItem $QmmAppData | Select-Object -ExpandProperty Name)"
+
+      # The wizard's default folder (%LOCALAPPDATA%\Programs\Quasimorph Mod Manager) with both shortcuts, then the
+      # uninstall's "delete the data too" answer (/DELETEDATA when silent).
+      - name: Install into the default folder with both shortcuts, uninstall deleting <AppData>
+        run: |
+          . scripts/package-tests/windows-installer.ps1
+          $root = Install-Qmm -Setup "dist/$env:VELOPACK_ID-$env:RID-Setup.exe" -Tasks 'startmenuicon,desktopicon'
+          $default = Join-Path $env:LOCALAPPDATA 'Programs\Quasimorph Mod Manager'
+          if ($root -ne $default) { throw "Installed into $root, expected the default $default" }
+          Assert-QmmInstalled -Root $root -Version $env:VERSION -StartMenu $true -Desktop $true
+          New-Item -ItemType Directory -Force (Join-Path $QmmAppData 'logs') | Out-Null
+          Set-Content (Join-Path $QmmAppData 'settings.json') '{ "schemaVersion": 1 }'
+          Uninstall-Qmm -DeleteData
+          Assert-QmmUninstalled -Root $root
+          if (Test-Path $root) { Get-ChildItem -Force -Recurse $root | Select-Object FullName; throw "$root is still there" }
+          if (Test-Path $QmmAppData) { Get-ChildItem -Force -Recurse $QmmAppData | Select-Object FullName; throw "/DELETEDATA kept $QmmAppData" }
+          'Uninstalled with the data'
 
       - name: Upload the Appium log and QMM logs
         if: failure()
@@ -398,9 +427,9 @@ jobs:
           cp "dist/$VELOPACK_ID-$RID.AppImage" "$app"
           chmod +x "$app"
           echo "APPIMAGE_FILE=$app" >> "$GITHUB_ENV"
-          # A clean <AppData> ($XDG_DATA_HOME/qmm) that the restarted copy finds too.
+          # A clean <AppData> ($XDG_DATA_HOME/quasimorph-mod-manager) that the restarted copy finds too.
           echo "XDG_DATA_HOME=$RUNNER_TEMP/xdg" >> "$GITHUB_ENV"
-          echo "QMM_APP_DATA=$RUNNER_TEMP/xdg/qmm" >> "$GITHUB_ENV"
+          echo "QMM_APP_DATA=$RUNNER_TEMP/xdg/quasimorph-mod-manager" >> "$GITHUB_ENV"
 
       # Velopack's AppImage runtime (the static type-2 runtime) mounts itself with FUSE through fusermount3 or
       # fusermount; it never loads libfuse2. Without FUSE it stops with "Cannot mount AppImage" and only runs when told

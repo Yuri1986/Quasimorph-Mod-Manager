@@ -1,14 +1,17 @@
-using QMM.Core;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Host.Abstractions;
 
 namespace QMM.Platform.Windows.AppData.Services;
 
 /// <summary>
-/// The default <c>&lt;AppData&gt;</c> on Windows: <c>%LOCALAPPDATA%\QMM</c>.
+/// The default <c>&lt;AppData&gt;</c> on Windows: <c>%LOCALAPPDATA%\QuasimorphModManager</c>. The installer (ADR 0014)
+/// puts the app in its own folder, so this folder holds only QMM's data and its uninstaller can offer to delete it.
 /// </summary>
 public sealed class WindowsAppDataLocation(ISystemEnvironment environment) : IAppDataLocation
 {
+    // Keep in step with DataDir in scripts/installer/windows/QMM.iss.
+    private const string FolderName = "QuasimorphModManager";
+
     /// <inheritdoc />
     public string GetDefaultRoot()
     {
@@ -16,6 +19,6 @@ public sealed class WindowsAppDataLocation(ISystemEnvironment environment) : IAp
         return string.IsNullOrEmpty(localAppData)
             ? throw new InvalidOperationException(
                 "The local application data folder is unknown. Start QMM with --app-data <folder>.")
-            : Path.Combine(localAppData, ProductInfo.Name);
+            : Path.Combine(localAppData, FolderName);
     }
 }
