@@ -34,22 +34,10 @@ public sealed class PublishedFileDetailsEntry
     public long TimeUpdated { get; init; }
 
     /// <summary>
-    /// Content size in bytes.
-    /// </summary>
-    [JsonPropertyName("file_size")]
-    public long FileSize { get; init; }
-
-    /// <summary>
     /// The app the item belongs to.
     /// </summary>
     [JsonPropertyName("consumer_app_id")]
     public uint? ConsumerAppId { get; init; }
-
-    /// <summary>
-    /// The preview image URL.
-    /// </summary>
-    [JsonPropertyName("preview_url")]
-    public string? PreviewUrl { get; init; }
 
     /// <summary>
     /// Whether Steam banned the item (<c>banned: 1</c>). A banned item still answers <c>result: 1</c>, unlike a deleted

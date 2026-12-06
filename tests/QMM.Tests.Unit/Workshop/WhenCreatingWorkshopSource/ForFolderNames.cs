@@ -22,7 +22,7 @@ public class ForFolderNames
     }
 
     private static WorkshopItemDetails Details(string title) =>
-        new(3348894966, title, new DateTimeOffset(2025, 6, 7, 8, 9, 10, TimeSpan.Zero), 1, 2059170, null);
+        new(3348894966, title, new DateTimeOffset(2025, 6, 7, 8, 9, 10, TimeSpan.Zero));
 
     private static readonly ModManifest Manifest = new("DoubleBackpackSize", [], []);
 

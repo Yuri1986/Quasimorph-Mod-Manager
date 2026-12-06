@@ -45,8 +45,8 @@ public sealed class VelopackUpdateManager : IVelopackUpdateManager
     public bool IsInstalled { get; }
 
     /// <inheritdoc />
-    public async Task<UpdateInfo?> CheckForUpdatesAsync(QmmUpdateChannel channel) =>
-        await Create(channel).CheckForUpdatesAsync();
+    public Task<UpdateInfo?> CheckForUpdatesAsync(QmmUpdateChannel channel) =>
+        Create(channel).CheckForUpdatesAsync();
 
     /// <inheritdoc />
     public Task DownloadUpdatesAsync(UpdateInfo update, QmmUpdateChannel channel, Action<int> progress, CancellationToken cancellationToken) =>

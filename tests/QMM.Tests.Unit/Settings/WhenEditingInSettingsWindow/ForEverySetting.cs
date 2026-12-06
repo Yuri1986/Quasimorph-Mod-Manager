@@ -17,7 +17,7 @@ public sealed class ForEverySetting : IDisposable
 
         await Assert.That(window.Editors.Select(editor => editor.Key))
             .IsEquivalentTo(Enum.GetValues<SettingKey>().Where(key => key != SettingKey.GitHubToken));
-        await Assert.That(window.GitHubTokenStatus).IsEqualTo("Not set");
+        await Assert.That(window.GitHubToken.Status).IsEqualTo("Not set");
     }
 
     [Test]

@@ -24,7 +24,7 @@ public class ForSteamAnswers
     }
 
     private static WorkshopItemLookup Ok(ulong id, string title) =>
-        new(id, WorkshopItemStatus.Ok, 1, new WorkshopItemDetails(id, title, Updated, 100, 2059170, null), 2059170);
+        new(id, WorkshopItemStatus.Ok, new WorkshopItemDetails(id, title, Updated), 2059170);
 
     [Test]
     public async Task UsableItems_BecomeEntriesWithTitleAndTimeUpdated()
@@ -49,8 +49,8 @@ public class ForSteamAnswers
         _api.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>())
             .Returns(new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
             [
-                new WorkshopItemLookup(1, WorkshopItemStatus.Unavailable, 9, null, null),
-                new WorkshopItemLookup(2, WorkshopItemStatus.WrongApp, 1, null, 294100),
+                new WorkshopItemLookup(1, WorkshopItemStatus.Unavailable, null, null),
+                new WorkshopItemLookup(2, WorkshopItemStatus.WrongApp, null, 294100),
                 Ok(3, "Fine"),
             ]));
 
@@ -67,10 +67,10 @@ public class ForSteamAnswers
     [Test]
     public async Task ABannedItem_IsRejected_WithSteamsReason()
     {
-        var details = new WorkshopItemDetails(4, "Bad", Updated, 100, 2059170, null);
+        var details = new WorkshopItemDetails(4, "Bad", Updated);
         _api.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>())
             .Returns(new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
-                [new WorkshopItemLookup(4, WorkshopItemStatus.Banned, 1, details, 2059170, "Malware")]));
+                [new WorkshopItemLookup(4, WorkshopItemStatus.Banned, details, 2059170, "Malware")]));
 
         var result = await _resolver.ResolveAsync([4]);
 

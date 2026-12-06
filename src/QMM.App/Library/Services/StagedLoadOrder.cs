@@ -9,11 +9,11 @@ namespace QMM.App.Library.Services;
 /// </summary>
 public sealed class StagedLoadOrder(ILoadOrderStaging staging) : IStagedLoadOrder
 {
-    /// <inheritdoc />
-    public event EventHandler? Changed;
+    // The load order in modprefs.json at the last scan or save, or null when it isn't known.
+    private ModLoadOrder? _saved;
 
     /// <inheritdoc />
-    public ModLoadOrder? Saved { get; private set; }
+    public event EventHandler? Changed;
 
     /// <inheritdoc />
     public ModLoadOrder? Staged { get; private set; }
@@ -36,7 +36,7 @@ public sealed class StagedLoadOrder(ILoadOrderStaging staging) : IStagedLoadOrde
         ArgumentNullException.ThrowIfNull(installed);
 
         var keep = keepChanges && HasChanges && saved is not null;
-        Saved = saved;
+        _saved = saved;
         Installed = installed;
         Staged = keep ? Staged : saved;
         Recalculate();
@@ -64,7 +64,7 @@ public sealed class StagedLoadOrder(ILoadOrderStaging staging) : IStagedLoadOrde
     {
         ArgumentNullException.ThrowIfNull(written);
 
-        Saved = written;
+        _saved = written;
         Staged = written;
         Recalculate();
     }
@@ -72,14 +72,14 @@ public sealed class StagedLoadOrder(ILoadOrderStaging staging) : IStagedLoadOrde
     /// <inheritdoc />
     public void Restore()
     {
-        Staged = Saved;
+        Staged = _saved;
         Recalculate();
     }
 
     private void Recalculate()
     {
         ActiveNames = Staged is null ? [] : staging.ActiveNames(Staged, Installed);
-        ChangeCount = Saved is null || Staged is null ? 0 : staging.CountChanges(Saved, Staged, Installed);
+        ChangeCount = _saved is null || Staged is null ? 0 : staging.CountChanges(_saved, Staged, Installed);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

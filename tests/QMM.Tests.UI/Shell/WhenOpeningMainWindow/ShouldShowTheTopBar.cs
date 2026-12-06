@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
-using QMM.App.Shell.Models;
 using QMM.App.Shell.Views;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Shell.Services;
@@ -28,7 +27,7 @@ public class ShouldShowTheTopBar(HeadlessSession session)
         "More.OpenGameDataFolder", "More.OpenLogFolder", "More.CheckForQmmUpdates", "More.About", "More.RemoveQmm", "More.Exit",
     ];
 
-    private sealed record ItemState(string AutomationId, bool HasCommand, bool IsStub, bool IsEnabled);
+    private sealed record ItemState(string AutomationId, bool HasCommand, bool IsEnabled);
 
     private sealed record TopBarState(List<string> Buttons, List<ItemState> AddMod, List<ItemState> More);
 
@@ -58,7 +57,6 @@ public class ShouldShowTheTopBar(HeadlessSession session)
             .Select(item => new ItemState(
                 AutomationProperties.GetAutomationId(item) ?? string.Empty,
                 item.Command is not null,
-                item.Command is UnavailableCommand,
                 item.IsEffectivelyEnabled))
             .ToList();
         flyout.Hide();
@@ -97,7 +95,7 @@ public class ShouldShowTheTopBar(HeadlessSession session)
         var topBar = await ReadTopBar();
         var items = topBar.AddMod.Concat(topBar.More).ToList();
 
-        await Assert.That(items.Where(item => !item.HasCommand || item.IsStub || !item.IsEnabled).Select(item => item.AutomationId))
+        await Assert.That(items.Where(item => !item.HasCommand || !item.IsEnabled).Select(item => item.AutomationId))
             .IsEmpty();
     }
 }

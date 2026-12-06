@@ -26,7 +26,6 @@ public sealed class ModImportWorkflow(
     IOperationTracker tracker,
     IImportPreparer preparer,
     IModRootSelector selector,
-    IImportModSourceFactory sources,
     IModInstaller installer,
     IStagingArea staging,
     IDialogService dialogs,
@@ -123,7 +122,7 @@ public sealed class ModImportWorkflow(
             {
                 try
                 {
-                    var result = await installer.InstallAsync(sources.Create(package, root), cancellationToken);
+                    var result = await installer.InstallAsync(new ImportedModSource(root.Path, package.Source), cancellationToken);
                     if (result.Status == ModInstallStatus.Installed)
                     {
                         installed++;

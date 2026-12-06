@@ -170,8 +170,8 @@ public class ForEntries
 
         var result = await _runner.RunAsync();
 
-        await Assert.That(result.Failures.Single().Error).IsEqualTo(GitHubQueueRunner.NeedsBuildingReason);
-        await Assert.That(_queue.Entries.Single().Error).IsEqualTo(GitHubQueueRunner.NeedsBuildingReason);
+        await Assert.That(result.Failures.Single().Error).IsEqualTo(GitHubReleaseInstaller.NeedsBuildingReason);
+        await Assert.That(_queue.Entries.Single().Error).IsEqualTo(GitHubReleaseInstaller.NeedsBuildingReason);
         await _downloader.Received(1).DownloadAsync(
             new Uri("https://api.github.com/repos/o/r/zipball/v1"),
             Path.Combine(Root, "download1", "r-v1.zip"),

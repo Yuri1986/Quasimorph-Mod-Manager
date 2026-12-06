@@ -245,7 +245,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
             if (result is not null)
             {
                 Notice = result.Notice;
-                if (await _requiredItems.CheckAsync(result.AddedWorkshopEntries ?? []) is { Length: > 0 } required)
+                if (await _requiredItems.CheckAsync(result.AddedWorkshopEntries) is { Length: > 0 } required)
                 {
                     Notice = string.IsNullOrEmpty(Notice) ? required : $"{Notice} {required}";
                 }

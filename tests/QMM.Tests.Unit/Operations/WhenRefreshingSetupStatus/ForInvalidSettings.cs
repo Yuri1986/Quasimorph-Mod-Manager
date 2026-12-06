@@ -79,7 +79,7 @@ public class ForInvalidSettings : OperationsTestBase
         monitor.Start();
 
         CreateValidSetup();
-        monitor.Refresh();
+        _onChange!(Current, null);
 
         await Assert.That(_banner.IsVisible).IsFalse();
         await Assert.That(_markers.All.Any(marker => marker.HasWarning)).IsFalse();

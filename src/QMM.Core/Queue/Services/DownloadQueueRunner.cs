@@ -24,11 +24,6 @@ public sealed class DownloadQueueRunner(
     IWorkshopItemsInstaller itemsInstaller,
     ILogger<DownloadQueueRunner> logger) : IDownloadQueueRunner
 {
-    /// <summary>
-    /// The error recorded when SteamCMD gave no reason.
-    /// </summary>
-    public const string NoDownloadReason = WorkshopItemsInstaller.NoDownloadReason;
-
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
@@ -89,7 +84,7 @@ public sealed class DownloadQueueRunner(
                     cancelled.Add(outcome.Title);
                     break;
                 default:
-                    await FailAsync(entry, outcome.Title, outcome.Error ?? NoDownloadReason, failures);
+                    await FailAsync(entry, outcome.Title, outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason, failures);
                     break;
             }
         }

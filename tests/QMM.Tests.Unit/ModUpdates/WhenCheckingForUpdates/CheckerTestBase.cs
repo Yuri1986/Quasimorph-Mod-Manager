@@ -31,11 +31,10 @@ public abstract class CheckerTestBase
                         ? new WorkshopItemLookup(
                             id,
                             Banned.ContainsKey(id) ? WorkshopItemStatus.Banned : WorkshopItemStatus.Ok,
-                            1,
-                            new WorkshopItemDetails(id, $"Item {id}", updated, 1, 2059170, null),
+                            new WorkshopItemDetails(id, $"Item {id}", updated),
                             2059170,
                             Banned.GetValueOrDefault(id))
-                        : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, 9, null, null))]));
+                        : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, null, null))]));
     }
 
     protected LibraryFixture Fixture { get; } = new();

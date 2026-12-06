@@ -8,13 +8,8 @@ namespace QMM.Core.Settings.Abstractions;
 public interface IMissingFolderCreator
 {
     /// <summary>
-    /// Validates <paramref name="key" />, creates its folder when the result offers that, and validates again.
-    /// </summary>
-    /// <returns>The final result; when creating fails, an invalid result that says why.</returns>
-    SettingValidationResult CreateFolder(SettingKey key);
-
-    /// <summary>
-    /// The same for <paramref name="settings" /> instead of the saved settings, for a form the user hasn't saved yet.
+    /// Validates <paramref name="key" /> in <paramref name="settings" /> (a form the user may not have saved yet),
+    /// creates its folder when the result offers that, and validates again.
     /// </summary>
     /// <returns>The final result; when creating fails, an invalid result that says why.</returns>
     SettingValidationResult CreateFolder(QmmSettings settings, SettingKey key);

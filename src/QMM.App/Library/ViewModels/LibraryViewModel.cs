@@ -125,8 +125,8 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         _logger = logger;
         _sessionStart = clock.UtcNow;
 
-        Inactive = new ModListViewModel("Library.Inactive", NoModsText);
-        Active = new ModListViewModel("Library.Active", "No mod is active. Select mods on the left and press ».");
+        Inactive = new ModListViewModel(NoModsText);
+        Active = new ModListViewModel("No mod is active. Select mods on the left and press ».");
         RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsScanning);
         SaveCommand = new AsyncRelayCommand(SaveChangesAsync, () => HasChanges);
         RestoreCommand = new RelayCommand(_stagedOrder.Restore, () => HasChanges);

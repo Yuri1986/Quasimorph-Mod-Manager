@@ -50,15 +50,6 @@ public sealed class WorkshopApiClient(
     }
 
     /// <inheritdoc />
-    public async Task<WorkshopApiResult<WorkshopCollectionLookup>> GetCollectionChildrenAsync(
-        ulong id,
-        CancellationToken cancellationToken = default)
-    {
-        var result = await GetCollectionsAsync([id], cancellationToken).ConfigureAwait(false);
-        return result.IsSuccess ? new(result.Value.Single()) : new(result.Error);
-    }
-
-    /// <inheritdoc />
     public async Task<WorkshopApiResult<IReadOnlyList<WorkshopCollectionLookup>>> GetCollectionsAsync(
         IEnumerable<ulong> ids,
         CancellationToken cancellationToken = default)
@@ -128,13 +119,13 @@ public sealed class WorkshopApiClient(
     {
         if (entry is null || entry.Result != SteamOk)
         {
-            return new(id, WorkshopCollectionStatus.Unavailable, entry?.Result ?? 0, [], []);
+            return new(id, WorkshopCollectionStatus.Unavailable, [], []);
         }
 
         var children = entry.Children ?? [];
         if (children.Count == 0)
         {
-            return new(id, WorkshopCollectionStatus.NotACollection, entry.Result, [], []);
+            return new(id, WorkshopCollectionStatus.NotACollection, [], []);
         }
 
         var items = children
@@ -145,14 +136,14 @@ public sealed class WorkshopApiClient(
             .Where(c => c.FileType == CollectionChildEntry.CollectionFileType)
             .Select(c => c.PublishedFileId)
             .ToList();
-        return new(id, WorkshopCollectionStatus.Ok, entry.Result, items, collections);
+        return new(id, WorkshopCollectionStatus.Ok, items, collections);
     }
 
     private WorkshopItemLookup ToLookup(ulong id, PublishedFileDetailsEntry? entry)
     {
         if (entry is null || entry.Result != SteamOk)
         {
-            return new(id, WorkshopItemStatus.Unavailable, entry?.Result ?? 0, null, entry?.ConsumerAppId);
+            return new(id, WorkshopItemStatus.Unavailable, null, entry?.ConsumerAppId);
         }
 
         if (entry.ConsumerAppId != options.AppId)
@@ -162,23 +153,20 @@ public sealed class WorkshopApiClient(
                 id,
                 entry.ConsumerAppId,
                 options.AppId);
-            return new(id, WorkshopItemStatus.WrongApp, entry.Result, null, entry.ConsumerAppId);
+            return new(id, WorkshopItemStatus.WrongApp, null, entry.ConsumerAppId);
         }
 
         var details = new WorkshopItemDetails(
             id,
             entry.Title ?? string.Empty,
-            DateTimeOffset.FromUnixTimeSeconds(entry.TimeUpdated),
-            entry.FileSize,
-            options.AppId,
-            Uri.TryCreate(entry.PreviewUrl, UriKind.Absolute, out var preview) ? preview : null);
+            DateTimeOffset.FromUnixTimeSeconds(entry.TimeUpdated));
         if (entry.Banned)
         {
             logger.LogWarning("Workshop item {WorkshopId} is banned on Steam: {BanReason}", id, entry.BanReason);
             var reason = string.IsNullOrWhiteSpace(entry.BanReason) ? null : entry.BanReason.Trim();
-            return new(id, WorkshopItemStatus.Banned, entry.Result, details, entry.ConsumerAppId, reason);
+            return new(id, WorkshopItemStatus.Banned, details, entry.ConsumerAppId, reason);
         }
 
-        return new(id, WorkshopItemStatus.Ok, entry.Result, details, entry.ConsumerAppId);
+        return new(id, WorkshopItemStatus.Ok, details, entry.ConsumerAppId);
     }
 }

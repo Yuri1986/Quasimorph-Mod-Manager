@@ -212,8 +212,8 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
 
             var result = await runner.RunAsync();
 
-            await Assert.That(result.Failures.Single().Error).IsEqualTo(GitHubQueueRunner.NeedsBuildingReason);
-            await Assert.That(queue.Entries.Single().Error).IsEqualTo(GitHubQueueRunner.NeedsBuildingReason);
+            await Assert.That(result.Failures.Single().Error).IsEqualTo(GitHubReleaseInstaller.NeedsBuildingReason);
+            await Assert.That(queue.Entries.Single().Error).IsEqualTo(GitHubReleaseInstaller.NeedsBuildingReason);
         }
 
         await Assert.That(ModsFolderEntries()).IsEmpty();

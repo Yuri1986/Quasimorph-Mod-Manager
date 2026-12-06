@@ -22,9 +22,6 @@ public sealed class MissingFolderCreator : IMissingFolderCreator
     }
 
     /// <inheritdoc />
-    public SettingValidationResult CreateFolder(SettingKey key) => Create(() => _validation.Validate(key)[0]);
-
-    /// <inheritdoc />
     public SettingValidationResult CreateFolder(QmmSettings settings, SettingKey key)
     {
         ArgumentNullException.ThrowIfNull(settings);

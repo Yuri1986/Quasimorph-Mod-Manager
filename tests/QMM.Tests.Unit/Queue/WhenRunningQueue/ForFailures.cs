@@ -13,7 +13,7 @@ public class ForFailures : QueueRunnerTestBase
     {
         Publish(1000001, "One", "One");
         SetLookup(new WorkshopItemLookup(
-            1000002, WorkshopItemStatus.Ok, 1, new WorkshopItemDetails(1000002, "Two", Updated, 1, 2059170, null), 2059170));
+            1000002, WorkshopItemStatus.Ok, new WorkshopItemDetails(1000002, "Two", Updated), 2059170));
         Queue.With(Entry(1000001), Entry(1000002));
 
         var result = await Runner.RunAsync();
@@ -26,7 +26,7 @@ public class ForFailures : QueueRunnerTestBase
     [Test]
     public async Task AnItemSteamNoLongerHas_OrOfAnotherGame_FailsWithoutDownloading()
     {
-        SetLookup(new WorkshopItemLookup(1000003, WorkshopItemStatus.WrongApp, 1, null, 294100));
+        SetLookup(new WorkshopItemLookup(1000003, WorkshopItemStatus.WrongApp, null, 294100));
         Queue.With(Entry(1000001, "Gone"), Entry(1000003, "Other game"));
 
         var result = await Runner.RunAsync();
@@ -40,7 +40,7 @@ public class ForFailures : QueueRunnerTestBase
     public async Task AnItemBannedSinceItWasQueued_FailsWithoutDownloading()
     {
         SetLookup(new WorkshopItemLookup(
-            1000004, WorkshopItemStatus.Banned, 1, new WorkshopItemDetails(1000004, "Bad", Updated, 1, 2059170, null), 2059170));
+            1000004, WorkshopItemStatus.Banned, new WorkshopItemDetails(1000004, "Bad", Updated), 2059170));
         Queue.With(Entry(1000004, "Bad"));
 
         var result = await Runner.RunAsync();

@@ -11,9 +11,4 @@ public interface ISetupStatusMonitor
     /// thread.
     /// </summary>
     void Start();
-
-    /// <summary>
-    /// Computes the banner and markers now. Call it on the UI thread.
-    /// </summary>
-    void Refresh();
 }

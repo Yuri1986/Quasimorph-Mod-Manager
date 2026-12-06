@@ -288,7 +288,7 @@ public sealed class MainWindowViewModelBuilder
             LibraryLoader,
             new ModStatusResolver(UpdateStatuses, new ModVersionComparer()),
             new ModProblemDetector(),
-            new LoadOrderService(ModPrefs, new LoadOrderEditor(), new LoadOrderSorter(), NullLogger<LoadOrderService>.Instance),
+            new LoadOrderService(ModPrefs, new LoadOrderEditor(), NullLogger<LoadOrderService>.Instance),
             new LoadOrderStaging(),
             new LoadOrderSorter(),
             new StagedLoadOrder(new LoadOrderStaging()),
