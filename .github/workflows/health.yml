@@ -9,12 +9,18 @@ name: Weekly health
 # - Licences of every shipped package against an allow-list (QMM is MIT and ships its dependencies in one file).
 # - Broken links in the README and docs.
 # - The Workshop page script against the real Steam pages (CLAUDE.md, UI testing layer 3).
-# GitHub disables scheduled workflows in a public repository after 60 days without activity in it; re-enable it under
-# Actions → Weekly health → Enable workflow (docs/releasing.md).
+# Started every Monday by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
+# docs/releasing.md); GitHub's own cron is not used. Scheduled runs are named "Weekly health (scheduled)", which is how
+# the Steam markup skip streak finds them in the history.
+run-name: ${{ inputs.scheduled && 'Weekly health (scheduled)' || 'Weekly health' }}
+
 on:
-  schedule:
-    - cron: "0 4 * * 1"   # Mondays, 04:00 UTC
   workflow_dispatch:
+    inputs:
+      scheduled:
+        description: A scheduled run (set by the external scheduler); reports to the tracking issues.
+        type: boolean
+        default: false
 
 concurrency:
   group: health
@@ -133,7 +139,7 @@ jobs:
   report:
     name: Tracking issues
     needs: [codeql, packages, licenses, links]
-    if: always() && github.event_name == 'schedule'
+    if: always() && inputs.scheduled
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -212,7 +218,7 @@ jobs:
 
       # Scheduled runs only: a manual run reports to whoever started it.
       - name: Open an issue
-        if: failure() && steps.markup.outcome == 'failure' && github.event_name == 'schedule'
+        if: failure() && steps.markup.outcome == 'failure' && inputs.scheduled
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -253,7 +259,7 @@ jobs:
       # until one ran without skipping. Runs where the job didn't run don't count; a failed or older run (without
       # the skip step) ends the streak.
       - name: Open an issue after 3 skips in a row
-        if: steps.skip.outputs.skipped == 'true' && github.event_name == 'schedule'
+        if: steps.skip.outputs.skipped == 'true' && inputs.scheduled
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -263,8 +269,8 @@ jobs:
             exit 0
           fi
           streak=1
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/health.yml/runs?event=schedule&status=completed&per_page=40" \
-                         --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id"); do
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/health.yml/runs?event=workflow_dispatch&status=completed&per_page=100" \
+                         --jq "[.workflow_runs[] | select(.display_title == \"Weekly health (scheduled)\" and .id != $GITHUB_RUN_ID)][:40][] | .id"); do
             step=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
               --jq ".jobs[] | select(.name == env.MARKUP_JOB and (.conclusion == \"success\" or .conclusion == \"failure\")) | ([.steps[] | select(.name == env.SKIP_STEP) | .conclusion][0] // \"none\")")
             [ -z "$step" ] && continue
@@ -281,7 +287,7 @@ jobs:
           fi
 
       - name: Close the skip issue
-        if: steps.skip.outputs.skipped == 'false' && github.event_name == 'schedule'
+        if: steps.skip.outputs.skipped == 'false' && inputs.scheduled
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -80,11 +80,29 @@ Jerzy starts a release.** Everything before the tag can be repeated as often as 
 3. RC installs are offered `1.0.0` automatically (it is newer than any `1.0.0-rc.N`). Stable installs only ever see
    stable releases from now on.
 
-## Scheduled workflows stop after 60 days without activity
+## Nightly and weekly runs: the external scheduler
 
-GitHub disables scheduled workflows in a public repository after 60 days without activity in it (a push, a pull
-request, issue activity), and only warns by e-mail. That stops `nightly.yml` and `health.yml` silently. Re-enable each
-under Actions → the workflow → "Enable workflow" before the next release.
+GitHub's own cron is not used, because its runs started hours late or not at all (ADR 0012). An external scheduler
+(cron-job.org) starts both workflows through the API with `scheduled: true`; their runs show up as "Nightly (scheduled)"
+and "Weekly health (scheduled)".
+
+1. **Token:** GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token. Repository access:
+   only this repository. Permissions: Actions, read and write (Metadata read-only is added by itself). Expiration: the
+   longest offered. Keep it only in the scheduler.
+2. **Jobs** on cron-job.org (time zone UTC; off the full hour, when GitHub is busiest):
+
+   | Job | Schedule | URL |
+   | --- | --- | --- |
+   | Nightly | every day, 02:17 | `https://api.github.com/repos/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/nightly.yml/dispatches` |
+   | Weekly health | Mondays, 04:23 | `https://api.github.com/repos/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/health.yml/dispatches` |
+
+   Both: method `POST`; headers `Accept: application/vnd.github+json`, `Authorization: Bearer <token>`,
+   `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json`; body
+   `{"ref":"main","inputs":{"scheduled":"true"}}`. Turn on the e-mail notification for failed executions. GitHub
+   answers a good call with 204 (or 200).
+3. **Check:** "Test run" in cron-job.org starts a real run; it appears under Actions with "(scheduled)" in its name.
+4. **When the token expires** the calls fail with 401 and cron-job.org e-mails you: generate a new token and paste it
+   into both jobs.
 
 ## Known gaps
 
