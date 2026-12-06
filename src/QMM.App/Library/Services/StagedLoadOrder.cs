@@ -7,10 +7,18 @@ namespace QMM.App.Library.Services;
 /// <summary>
 /// <see cref="IStagedLoadOrder" /> over <see cref="ILoadOrderStaging" />. Use it on the UI thread.
 /// </summary>
-public sealed class StagedLoadOrder(ILoadOrderStaging staging) : IStagedLoadOrder
+public sealed class StagedLoadOrder : IStagedLoadOrder
 {
     // The load order in modprefs.json at the last scan or save, or null when it isn't known.
     private ModLoadOrder? _saved;
+
+    private readonly ILoadOrderStaging _staging;
+
+    public StagedLoadOrder(ILoadOrderStaging staging)
+    {
+        ArgumentNullException.ThrowIfNull(staging);
+        _staging = staging;
+    }
 
     /// <inheritdoc />
     public event EventHandler? Changed;
@@ -57,7 +65,7 @@ public sealed class StagedLoadOrder(ILoadOrderStaging staging) : IStagedLoadOrde
     }
 
     /// <inheritdoc />
-    public ModLoadOrder? ToSave() => Staged is null ? null : staging.Normalize(Staged, Installed);
+    public ModLoadOrder? ToSave() => Staged is null ? null : _staging.Normalize(Staged, Installed);
 
     /// <inheritdoc />
     public void MarkSaved(ModLoadOrder written)
@@ -78,8 +86,8 @@ public sealed class StagedLoadOrder(ILoadOrderStaging staging) : IStagedLoadOrde
 
     private void Recalculate()
     {
-        ActiveNames = Staged is null ? [] : staging.ActiveNames(Staged, Installed);
-        ChangeCount = _saved is null || Staged is null ? 0 : staging.CountChanges(_saved, Staged, Installed);
+        ActiveNames = Staged is null ? [] : _staging.ActiveNames(Staged, Installed);
+        ChangeCount = _saved is null || Staged is null ? 0 : _staging.CountChanges(_saved, Staged, Installed);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

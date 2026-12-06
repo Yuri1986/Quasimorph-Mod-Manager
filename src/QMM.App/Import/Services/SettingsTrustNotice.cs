@@ -11,10 +11,7 @@ namespace QMM.App.Import.Services;
 /// <see cref="ITrustNotice" /> that remembers the confirmation as <c>trustNoticeAcknowledged</c> in
 /// <c>settings.json</c>. When the file can't be read or written, the notice shows (again) rather than being skipped.
 /// </summary>
-public sealed class SettingsTrustNotice(
-    ISettingsStore settings,
-    IDialogService dialogs,
-    ILogger<SettingsTrustNotice> logger) : ITrustNotice
+public sealed class SettingsTrustNotice : ITrustNotice
 {
     /// <summary>
     /// The notice's title.
@@ -36,34 +33,51 @@ public sealed class SettingsTrustNotice(
         + "from sources you trust.\n\nThis is true of Workshop items too, but archives and GitHub downloads are where "
         + "a random file is most likely to slip in. QMM shows this notice once.";
 
+    private readonly ISettingsStore _settings;
+    private readonly IDialogService _dialogs;
+    private readonly ILogger<SettingsTrustNotice> _logger;
+
+    public SettingsTrustNotice(
+        ISettingsStore settings,
+        IDialogService dialogs,
+        ILogger<SettingsTrustNotice> logger)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logger);
+        _settings = settings;
+        _dialogs = dialogs;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<bool> AcknowledgeAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            if ((await settings.LoadAsync(cancellationToken)).TrustNoticeAcknowledged == true)
+            if ((await _settings.LoadAsync(cancellationToken)).TrustNoticeAcknowledged == true)
             {
                 return true;
             }
         }
         catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't read whether the trust notice was confirmed");
+            _logger.LogWarning(exception, "Couldn't read whether the trust notice was confirmed");
         }
 
-        if (!await dialogs.ConfirmAsync(DialogTitle, Message, ContinueButton, CancelButton))
+        if (!await _dialogs.ConfirmAsync(DialogTitle, Message, ContinueButton, CancelButton))
         {
             return false;
         }
 
         try
         {
-            await settings.UpdateAsync(file => file with { TrustNoticeAcknowledged = true }, cancellationToken);
-            logger.LogInformation("The trust notice was confirmed");
+            await _settings.UpdateAsync(file => file with { TrustNoticeAcknowledged = true }, cancellationToken);
+            _logger.LogInformation("The trust notice was confirmed");
         }
         catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't remember that the trust notice was confirmed");
+            _logger.LogWarning(exception, "Couldn't remember that the trust notice was confirmed");
         }
 
         return true;

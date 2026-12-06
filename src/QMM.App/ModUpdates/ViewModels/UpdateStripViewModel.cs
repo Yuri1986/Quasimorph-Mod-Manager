@@ -14,8 +14,16 @@ namespace QMM.App.ModUpdates.ViewModels;
 /// thread. An updated item's tile goes away at once; a failed or cancelled one stays until the run ends. Register it
 /// as a singleton (shared state: the tiles, filled by the update workflow and shown by the strip).
 /// </summary>
-public sealed class UpdateStripViewModel(IUiDispatcher dispatcher) : ObservableObject, IUpdateStrip
+public sealed class UpdateStripViewModel : ObservableObject, IUpdateStrip
 {
+    private readonly IUiDispatcher _dispatcher;
+
+    public UpdateStripViewModel(IUiDispatcher dispatcher)
+    {
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        _dispatcher = dispatcher;
+    }
+
     /// <summary>
     /// The tiles, in the order the items were reported.
     /// </summary>
@@ -37,11 +45,11 @@ public sealed class UpdateStripViewModel(IUiDispatcher dispatcher) : ObservableO
     public void Report(ModUpdateItemProgress value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        dispatcher.Post(() => Apply(value));
+        _dispatcher.Post(() => Apply(value));
     }
 
     /// <inheritdoc />
-    public void Clear() => dispatcher.Post(() =>
+    public void Clear() => _dispatcher.Post(() =>
     {
         Tiles.Clear();
         Changed();

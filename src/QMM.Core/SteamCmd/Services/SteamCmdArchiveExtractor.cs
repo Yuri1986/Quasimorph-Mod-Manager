@@ -13,10 +13,18 @@ namespace QMM.Core.SteamCmd.Services;
 /// when its target does too. Unix execute bits in the archive are reported, not applied, so the caller marks those
 /// files through the OS.
 /// </summary>
-public sealed class SteamCmdArchiveExtractor(IFileSystem fileSystem) : ISteamCmdArchiveExtractor
+public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
 {
     private const UnixFileMode AnyExecute =
         UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+
+    private readonly IFileSystem _fileSystem;
+
+    public SteamCmdArchiveExtractor(IFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        _fileSystem = fileSystem;
+    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<string>> ExtractAsync(
@@ -27,8 +35,8 @@ public sealed class SteamCmdArchiveExtractor(IFileSystem fileSystem) : ISteamCmd
         ArgumentNullException.ThrowIfNull(archivePath);
         ArgumentNullException.ThrowIfNull(destinationFolder);
 
-        var root = fileSystem.Path.GetFullPath(destinationFolder);
-        fileSystem.Directory.CreateDirectory(root);
+        var root = _fileSystem.Path.GetFullPath(destinationFolder);
+        _fileSystem.Directory.CreateDirectory(root);
         try
         {
             if (archivePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
@@ -47,13 +55,13 @@ public sealed class SteamCmdArchiveExtractor(IFileSystem fileSystem) : ISteamCmd
             throw new SteamCmdArchiveException($"The SteamCMD archive is damaged: {exception.Message}", exception);
         }
 
-        throw new SteamCmdArchiveException($"{fileSystem.Path.GetFileName(archivePath)} isn't a .zip or .tar.gz archive.");
+        throw new SteamCmdArchiveException($"{_fileSystem.Path.GetFileName(archivePath)} isn't a .zip or .tar.gz archive.");
     }
 
     private async Task<IReadOnlyList<string>> ExtractZipAsync(string archivePath, string root, CancellationToken cancellationToken)
     {
         var executables = new List<string>();
-        var stream = fileSystem.File.OpenRead(archivePath);
+        var stream = _fileSystem.File.OpenRead(archivePath);
         await using (stream.ConfigureAwait(false))
         {
             using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
@@ -63,7 +71,7 @@ public sealed class SteamCmdArchiveExtractor(IFileSystem fileSystem) : ISteamCmd
                 var target = ResolveInside(root, entry.FullName);
                 if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
                 {
-                    fileSystem.Directory.CreateDirectory(target);
+                    _fileSystem.Directory.CreateDirectory(target);
                     continue;
                 }
 
@@ -87,7 +95,7 @@ public sealed class SteamCmdArchiveExtractor(IFileSystem fileSystem) : ISteamCmd
     private async Task<IReadOnlyList<string>> ExtractTarGzAsync(string archivePath, string root, CancellationToken cancellationToken)
     {
         var executables = new List<string>();
-        var stream = fileSystem.File.OpenRead(archivePath);
+        var stream = _fileSystem.File.OpenRead(archivePath);
         await using (stream.ConfigureAwait(false))
         {
             var gzip = new GZipStream(stream, CompressionMode.Decompress);
@@ -102,7 +110,7 @@ public sealed class SteamCmdArchiveExtractor(IFileSystem fileSystem) : ISteamCmd
                         switch (entry.EntryType)
                         {
                             case TarEntryType.Directory:
-                                fileSystem.Directory.CreateDirectory(target);
+                                _fileSystem.Directory.CreateDirectory(target);
                                 break;
                             case TarEntryType.RegularFile or TarEntryType.V7RegularFile or TarEntryType.ContiguousFile:
                                 await WriteFileAsync(target, entry.DataStream, cancellationToken).ConfigureAwait(false);
@@ -132,8 +140,8 @@ public sealed class SteamCmdArchiveExtractor(IFileSystem fileSystem) : ISteamCmd
 
     private async Task WriteFileAsync(string target, Stream? content, CancellationToken cancellationToken)
     {
-        fileSystem.Directory.CreateDirectory(fileSystem.Path.GetDirectoryName(target)!);
-        var output = fileSystem.File.Create(target);
+        _fileSystem.Directory.CreateDirectory(_fileSystem.Path.GetDirectoryName(target)!);
+        var output = _fileSystem.File.Create(target);
         await using (output.ConfigureAwait(false))
         {
             if (content is not null)
@@ -145,33 +153,33 @@ public sealed class SteamCmdArchiveExtractor(IFileSystem fileSystem) : ISteamCmd
 
     private void CreateSymbolicLink(string root, string target, string linkName)
     {
-        var parent = fileSystem.Path.GetDirectoryName(target)!;
-        if (fileSystem.Path.IsPathRooted(linkName))
+        var parent = _fileSystem.Path.GetDirectoryName(target)!;
+        if (_fileSystem.Path.IsPathRooted(linkName))
         {
             throw Escapes(linkName);
         }
 
-        _ = ResolveInside(root, fileSystem.Path.GetRelativePath(root, fileSystem.Path.Combine(parent, linkName)));
-        fileSystem.Directory.CreateDirectory(parent);
-        if (fileSystem.File.Exists(target))
+        _ = ResolveInside(root, _fileSystem.Path.GetRelativePath(root, _fileSystem.Path.Combine(parent, linkName)));
+        _fileSystem.Directory.CreateDirectory(parent);
+        if (_fileSystem.File.Exists(target))
         {
-            fileSystem.File.Delete(target);
+            _fileSystem.File.Delete(target);
         }
 
-        fileSystem.File.CreateSymbolicLink(target, linkName);
+        _fileSystem.File.CreateSymbolicLink(target, linkName);
     }
 
     private string ResolveInside(string root, string entryName)
     {
-        if (string.IsNullOrEmpty(entryName) || fileSystem.Path.IsPathRooted(entryName))
+        if (string.IsNullOrEmpty(entryName) || _fileSystem.Path.IsPathRooted(entryName))
         {
             throw Escapes(entryName);
         }
 
-        var full = fileSystem.Path.GetFullPath(fileSystem.Path.Combine(root, entryName));
-        var relative = fileSystem.Path.GetRelativePath(root, full);
-        return relative == ".." || relative.StartsWith(".." + fileSystem.Path.DirectorySeparatorChar, StringComparison.Ordinal)
-            || fileSystem.Path.IsPathRooted(relative)
+        var full = _fileSystem.Path.GetFullPath(_fileSystem.Path.Combine(root, entryName));
+        var relative = _fileSystem.Path.GetRelativePath(root, full);
+        return relative == ".." || relative.StartsWith(".." + _fileSystem.Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            || _fileSystem.Path.IsPathRooted(relative)
             ? throw Escapes(entryName)
             : full;
     }

@@ -8,12 +8,17 @@ namespace QMM.Tests.E2E.Support.Services;
 /// waits for Valve's CDN and SteamCMD's self-update. It lives in a temp folder outside every fake install; the scenario
 /// that tests QMM's own SteamCMD download (<c>Queue/WhenAddingById</c>) doesn't use it.
 /// </summary>
-public sealed class SteamCmdCache(HttpClient http)
+public sealed class SteamCmdCache
 {
     private static readonly Uri WindowsArchive = new("https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip");
     private static readonly Uri LinuxArchive = new("https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz");
 
-    private readonly HttpClient _http = http;
+    private readonly HttpClient _http;
+
+    public SteamCmdCache(HttpClient http)
+    {
+        _http = http;
+    }
 
     /// <summary>
     /// The shared folder.

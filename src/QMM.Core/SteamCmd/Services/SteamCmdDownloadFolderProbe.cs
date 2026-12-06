@@ -10,29 +10,40 @@ namespace QMM.Core.SteamCmd.Services;
 /// <see cref="ISteamCmdDownloadFolderProbe" /> on <see cref="IFileSystem" />. Idea from SoftKnight Workshop Manager's
 /// <c>InstallationService.DownloadSucceeded</c> (Apache-2.0); no code copied.
 /// </summary>
-public sealed class SteamCmdDownloadFolderProbe(IFileSystem fileSystem, SteamCmdOptions options) : ISteamCmdDownloadFolderProbe
+public sealed class SteamCmdDownloadFolderProbe : ISteamCmdDownloadFolderProbe
 {
+    private readonly IFileSystem _fileSystem;
+    private readonly SteamCmdOptions _options;
+
+    public SteamCmdDownloadFolderProbe(IFileSystem fileSystem, SteamCmdOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(options);
+        _fileSystem = fileSystem;
+        _options = options;
+    }
+
     /// <inheritdoc />
     public string? FindDownloadedItem(string steamCmdFolder, ulong id, DateTimeOffset notBefore)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(steamCmdFolder);
 
-        var folder = fileSystem.Path.Combine(
+        var folder = _fileSystem.Path.Combine(
             steamCmdFolder,
             "steamapps",
             "workshop",
             "content",
-            options.AppId.ToString(CultureInfo.InvariantCulture),
+            _options.AppId.ToString(CultureInfo.InvariantCulture),
             id.ToString(CultureInfo.InvariantCulture));
-        if (!fileSystem.Directory.Exists(folder))
+        if (!_fileSystem.Directory.Exists(folder))
         {
             return null;
         }
 
         // Some file systems store times coarsely (FAT: 2 s), so a small tolerance keeps a fresh download from looking old.
-        var threshold = notBefore.UtcDateTime - options.DownloadFolderTimeTolerance;
-        var newest = fileSystem.Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
-            .Select(file => fileSystem.File.GetLastWriteTimeUtc(file))
+        var threshold = notBefore.UtcDateTime - _options.DownloadFolderTimeTolerance;
+        var newest = _fileSystem.Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+            .Select(file => _fileSystem.File.GetLastWriteTimeUtc(file))
             .DefaultIfEmpty(DateTime.MinValue)
             .Max();
         return newest != DateTime.MinValue && newest >= threshold ? folder : null;

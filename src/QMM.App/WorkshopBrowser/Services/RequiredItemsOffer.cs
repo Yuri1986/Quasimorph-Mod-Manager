@@ -14,11 +14,7 @@ namespace QMM.App.WorkshopBrowser.Services;
 /// <see cref="IAddToQueueWorkflow.AddInputsAsync" />, so Steam's details and the app check apply to them as to any
 /// other item.
 /// </summary>
-public sealed class RequiredItemsOffer(
-    IInstalledWorkshopItems installed,
-    IDownloadQueue queue,
-    IDialogService dialogs,
-    IAddToQueueWorkflow addWorkflow) : IRequiredItemsOffer
+public sealed class RequiredItemsOffer : IRequiredItemsOffer
 {
     /// <summary>
     /// The question's title.
@@ -35,6 +31,27 @@ public sealed class RequiredItemsOffer(
     /// </summary>
     public const string SkipButton = "Not now";
 
+    private readonly IInstalledWorkshopItems _installed;
+    private readonly IDownloadQueue _queue;
+    private readonly IDialogService _dialogs;
+    private readonly IAddToQueueWorkflow _addWorkflow;
+
+    public RequiredItemsOffer(
+        IInstalledWorkshopItems installed,
+        IDownloadQueue queue,
+        IDialogService dialogs,
+        IAddToQueueWorkflow addWorkflow)
+    {
+        ArgumentNullException.ThrowIfNull(installed);
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(addWorkflow);
+        _installed = installed;
+        _queue = queue;
+        _dialogs = dialogs;
+        _addWorkflow = addWorkflow;
+    }
+
     /// <inheritdoc />
     public async Task<string?> OfferAsync(
         IReadOnlyList<string> neededBy,
@@ -43,8 +60,8 @@ public sealed class RequiredItemsOffer(
     {
         ArgumentNullException.ThrowIfNull(neededBy);
         ArgumentNullException.ThrowIfNull(required);
-        var installedIds = installed.Ids;
-        var queuedIds = queue.Entries.Select(entry => entry.WorkshopId).OfType<ulong>().ToHashSet();
+        var installedIds = _installed.Ids;
+        var queuedIds = _queue.Entries.Select(entry => entry.WorkshopId).OfType<ulong>().ToHashSet();
         var missing = required
             .Where(item => !installedIds.Contains(item.Id) && !queuedIds.Contains(item.Id))
             .DistinctBy(item => item.Id)
@@ -57,7 +74,7 @@ public sealed class RequiredItemsOffer(
         var lines = string.Join(Environment.NewLine, missing.Select(item => "• " + Describe(item)));
         var message = $"{Subject(neededBy)} these Workshop items, which aren't installed or queued:"
             + $"{Environment.NewLine}{Environment.NewLine}{lines}{Environment.NewLine}{Environment.NewLine}Queue them too?";
-        if (!await dialogs.ConfirmAsync(Title, message, QueueButton, SkipButton))
+        if (!await _dialogs.ConfirmAsync(Title, message, QueueButton, SkipButton))
         {
             return null;
         }
@@ -65,7 +82,7 @@ public sealed class RequiredItemsOffer(
         var inputs = missing
             .Select(item => new ClassifiedInput(Text(item.Id), ModInputKind.Workshop, WorkshopId: item.Id))
             .ToList();
-        return await addWorkflow.AddInputsAsync(inputs, cancellationToken);
+        return await _addWorkflow.AddInputsAsync(inputs, cancellationToken);
     }
 
     // "Better Inventory needs", "A and B need", "A, B and 3 more mods need".

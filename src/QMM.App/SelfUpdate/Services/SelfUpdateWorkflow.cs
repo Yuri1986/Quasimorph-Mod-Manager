@@ -26,17 +26,7 @@ namespace QMM.App.SelfUpdate.Services;
 /// stable release once that is newer. Register it as a singleton: it
 /// remembers whether a check runs and which startup note it showed.
 /// </summary>
-public sealed class SelfUpdateWorkflow(
-    ISelfUpdateService service,
-    IOperationTracker tracker,
-    IDialogService dialogs,
-    IStatusNotes notes,
-    IApplicationLifetimeService lifetime,
-    IUiDispatcher dispatcher,
-    IOptionsMonitor<QmmSettings> settings,
-    IVersionProvider version,
-    IUpdateChannelPolicy channels,
-    ILogger<SelfUpdateWorkflow> logger) : IStartupSelfUpdateCheck, ISelfUpdateWorkflow
+public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWorkflow
 {
     /// <summary>
     /// The title of the messages and errors of a check.
@@ -61,6 +51,51 @@ public sealed class SelfUpdateWorkflow(
     private bool _running;
     private string? _startupNote;
 
+    private readonly ISelfUpdateService _service;
+    private readonly IOperationTracker _tracker;
+    private readonly IDialogService _dialogs;
+    private readonly IStatusNotes _notes;
+    private readonly IApplicationLifetimeService _lifetime;
+    private readonly IUiDispatcher _dispatcher;
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly IVersionProvider _version;
+    private readonly IUpdateChannelPolicy _channels;
+    private readonly ILogger<SelfUpdateWorkflow> _logger;
+
+    public SelfUpdateWorkflow(
+        ISelfUpdateService service,
+        IOperationTracker tracker,
+        IDialogService dialogs,
+        IStatusNotes notes,
+        IApplicationLifetimeService lifetime,
+        IUiDispatcher dispatcher,
+        IOptionsMonitor<QmmSettings> settings,
+        IVersionProvider version,
+        IUpdateChannelPolicy channels,
+        ILogger<SelfUpdateWorkflow> logger)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(notes);
+        ArgumentNullException.ThrowIfNull(lifetime);
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(version);
+        ArgumentNullException.ThrowIfNull(channels);
+        ArgumentNullException.ThrowIfNull(logger);
+        _service = service;
+        _tracker = tracker;
+        _dialogs = dialogs;
+        _notes = notes;
+        _lifetime = lifetime;
+        _dispatcher = dispatcher;
+        _settings = settings;
+        _version = version;
+        _channels = channels;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public Task<bool> RunAsync(CancellationToken cancellationToken = default) => RunExclusiveAsync(loud: false, cancellationToken);
 
@@ -71,7 +106,7 @@ public sealed class SelfUpdateWorkflow(
     {
         if (_running)
         {
-            logger.LogInformation("A QMM update check is already running; the new one was ignored");
+            _logger.LogInformation("A QMM update check is already running; the new one was ignored");
             return false;
         }
 
@@ -88,15 +123,15 @@ public sealed class SelfUpdateWorkflow(
 
     private async Task<bool> CheckAndOfferAsync(bool loud, CancellationToken cancellationToken)
     {
-        var channel = channels.Resolve(settings.CurrentValue.QmmUpdateChannel, version.InformationalVersion);
+        var channel = _channels.Resolve(_settings.CurrentValue.QmmUpdateChannel, _version.InformationalVersion);
         SelfUpdateCheckResult result;
         try
         {
-            result = await service.CheckAsync(channel, cancellationToken);
+            result = await _service.CheckAsync(channel, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogError(exception, "The QMM update check failed");
+            _logger.LogError(exception, "The QMM update check failed");
 
             await ReportFailureAsync(loud, exception.Message);
             return false;
@@ -113,7 +148,7 @@ public sealed class SelfUpdateWorkflow(
         {
             if (loud)
             {
-                await dialogs.ShowMessageAsync(Title, $"You're on the latest version ({result.CurrentVersion}).");
+                await _dialogs.ShowMessageAsync(Title, $"You're on the latest version ({result.CurrentVersion}).");
             }
 
             return false;
@@ -123,27 +158,27 @@ public sealed class SelfUpdateWorkflow(
         using (var prompt = new SelfUpdateDialogViewModel(
             offer,
             (progress, token) => UpdateAsync(offer, channel, progress, token),
-            tracker,
-            dispatcher,
-            logger))
+            _tracker,
+            _dispatcher,
+            _logger))
         {
-            outcome = await dialogs.ShowDialogAsync(prompt);
+            outcome = await _dialogs.ShowDialogAsync(prompt);
         }
 
         switch (outcome)
         {
             case SelfUpdateOutcome.Restarting:
-                if (logger.IsEnabled(LogLevel.Information))
+                if (_logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("Shutting down so QMM {NewVersion} can be applied", offer.NewVersion);
+                    _logger.LogInformation("Shutting down so QMM {NewVersion} can be applied", offer.NewVersion);
                 }
 
-                lifetime.Shutdown();
+                _lifetime.Shutdown();
                 return true;
             case null:
-                if (logger.IsEnabled(LogLevel.Information))
+                if (_logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("The QMM {NewVersion} update was put off", offer.NewVersion);
+                    _logger.LogInformation("The QMM {NewVersion} update was put off", offer.NewVersion);
                 }
 
                 return false;
@@ -159,14 +194,14 @@ public sealed class SelfUpdateWorkflow(
         CancellationToken cancellationToken)
     {
         // The prompt disables "Update now" while an operation runs; this catches one that started in between.
-        if (tracker.Running is [var running, ..])
+        if (_tracker.Running is [var running, ..])
         {
             throw new InvalidOperationException($"\"{running}\" is still running. Try again when it has finished.");
         }
 
-        using (tracker.Begin(OperationName))
+        using (_tracker.Begin(OperationName))
         {
-            return await service.UpdateAsync(offer, channel, progress, cancellationToken);
+            return await _service.UpdateAsync(offer, channel, progress, cancellationToken);
         }
     }
 
@@ -175,20 +210,20 @@ public sealed class SelfUpdateWorkflow(
     {
         if (loud)
         {
-            await dialogs.ShowErrorAsync(CheckFailedTitle, error, ["Close"]);
+            await _dialogs.ShowErrorAsync(CheckFailedTitle, error, ["Close"]);
             return;
         }
 
         RemoveStartupNote();
         _startupNote = StartupNotePrefix + error;
-        notes.Add(_startupNote);
+        _notes.Add(_startupNote);
     }
 
     private void RemoveStartupNote()
     {
         if (_startupNote is not null)
         {
-            notes.Remove(_startupNote);
+            _notes.Remove(_startupNote);
             _startupNote = null;
         }
     }

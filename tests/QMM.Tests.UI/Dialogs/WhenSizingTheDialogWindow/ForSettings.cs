@@ -13,11 +13,18 @@ namespace QMM.Tests.UI.Dialogs.WhenSizingTheDialogWindow;
 /// Issue #77: the Settings window was cut to 640 pixels wide, which hid Save, Cancel and the right half of every setting.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public sealed class ForSettings(HeadlessSession session) : IDisposable
+public sealed class ForSettings : IDisposable
 {
     private static readonly string[] Footer = ["Settings.Save", "Settings.Cancel", "Settings.RunFirstRunWizard"];
 
     private readonly SettingsFormFixture _fixture = new();
+
+    private readonly HeadlessSession _session;
+
+    public ForSettings(HeadlessSession session)
+    {
+        _session = session;
+    }
 
     public void Dispose() => _fixture.Dispose();
 
@@ -26,7 +33,7 @@ public sealed class ForSettings(HeadlessSession session) : IDisposable
     {
         var viewModel = _fixture.CreateSettingsWindow();
 
-        var (size, inside) = await session.Dispatch(() =>
+        var (size, inside) = await _session.Dispatch(() =>
         {
             var window = new DialogWindow { Content = new SettingsWindowView { DataContext = viewModel } };
             window.Show();
@@ -45,7 +52,7 @@ public sealed class ForSettings(HeadlessSession session) : IDisposable
     {
         var viewModel = _fixture.CreateSettingsWindow();
 
-        var (size, inside) = await session.Dispatch(() =>
+        var (size, inside) = await _session.Dispatch(() =>
         {
             var window = new DialogWindow { Content = new SettingsWindowView { DataContext = viewModel } };
             window.Show();

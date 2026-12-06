@@ -22,8 +22,15 @@ namespace QMM.Tests.UI.ModUpdates.WhenChoosingUpdates;
 /// ticked ones.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldUpdateTheTickedMods(HeadlessSession session)
+public class ShouldUpdateTheTickedMods
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldUpdateTheTickedMods(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private static T Find<T>(Visual root, string automationId)
         where T : Control =>
         root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
@@ -40,7 +47,7 @@ public class ShouldUpdateTheTickedMods(HeadlessSession session)
     [Test]
     public async Task ListsTheModsTicked_AndReturnsTheTickedOnes()
     {
-        var (title, ticked, result) = await session.Dispatch(async () =>
+        var (title, ticked, result) = await _session.Dispatch(async () =>
         {
             var owner = new Window();
             owner.Show();
@@ -69,8 +76,15 @@ public class ShouldUpdateTheTickedMods(HeadlessSession session)
         await Assert.That(result!.Select(update => update.Title)).IsEquivalentTo(["Mod 1000001"]);
     }
 
-    private sealed class FixedOwner(Window owner) : IWindowOwnerProvider
+    private sealed class FixedOwner : IWindowOwnerProvider
     {
-        public Window? GetOwner() => owner;
+        private readonly Window _owner;
+
+        public FixedOwner(Window owner)
+        {
+            _owner = owner;
+        }
+
+        public Window? GetOwner() => _owner;
     }
 }

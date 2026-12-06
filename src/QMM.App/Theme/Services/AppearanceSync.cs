@@ -11,21 +11,41 @@ namespace QMM.App.Theme.Services;
 /// <see cref="IAppearanceSync" /> that listens to the settings. Register it as a singleton: it holds the change
 /// subscription, which <see cref="Dispose" /> ends.
 /// </summary>
-public sealed class AppearanceSync(
-    IOptionsMonitor<QmmSettings> settings,
-    IAccentPalette palette,
-    IAppearance appearance,
-    IUiDispatcher dispatcher,
-    ILogger<AppearanceSync> logger) : IAppearanceSync, IDisposable
+public sealed class AppearanceSync : IAppearanceSync, IDisposable
 {
     private IDisposable? _subscription;
     private (ThemeSetting Theme, AccentSetting Accent)? _applied;
 
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly IAccentPalette _palette;
+    private readonly IAppearance _appearance;
+    private readonly IUiDispatcher _dispatcher;
+    private readonly ILogger<AppearanceSync> _logger;
+
+    public AppearanceSync(
+        IOptionsMonitor<QmmSettings> settings,
+        IAccentPalette palette,
+        IAppearance appearance,
+        IUiDispatcher dispatcher,
+        ILogger<AppearanceSync> logger)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(palette);
+        ArgumentNullException.ThrowIfNull(appearance);
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(logger);
+        _settings = settings;
+        _palette = palette;
+        _appearance = appearance;
+        _dispatcher = dispatcher;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public void Start()
     {
-        Apply(settings.CurrentValue);
-        _subscription ??= settings.OnChange(changed => dispatcher.Post(() => Apply(changed)));
+        Apply(_settings.CurrentValue);
+        _subscription ??= _settings.OnChange(changed => _dispatcher.Post(() => Apply(changed)));
     }
 
     /// <inheritdoc />
@@ -36,12 +56,12 @@ public sealed class AppearanceSync(
             return;
         }
 
-        appearance.Apply(theme, palette.Get(accent));
+        _appearance.Apply(theme, _palette.Get(accent));
         _applied = (theme, accent);
     }
 
     /// <inheritdoc />
-    public void EndPreview() => Apply(settings.CurrentValue);
+    public void EndPreview() => Apply(_settings.CurrentValue);
 
     /// <summary>
     /// Stops listening to the settings.
@@ -60,10 +80,10 @@ public sealed class AppearanceSync(
             return;
         }
 
-        appearance.Apply(current.Theme, palette.Get(current.Accent));
-        if (_applied is not null && logger.IsEnabled(LogLevel.Information))
+        _appearance.Apply(current.Theme, _palette.Get(current.Accent));
+        if (_applied is not null && _logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Appearance changed: theme {Theme}, accent {Accent}", current.Theme, current.Accent);
+            _logger.LogInformation("Appearance changed: theme {Theme}, accent {Accent}", current.Theme, current.Accent);
         }
 
         _applied = wanted;

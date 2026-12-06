@@ -60,8 +60,15 @@ public class ForAppDataSwitch
         await Assert.That(paths.Root).IsEqualTo(Path.GetFullPath(Path.Combine("portable", "data")));
     }
 
-    private sealed class FakeAppDataLocation(string root) : IAppDataLocation
+    private sealed class FakeAppDataLocation : IAppDataLocation
     {
-        public string GetDefaultRoot() => root;
+        private readonly string _root;
+
+        public FakeAppDataLocation(string root)
+        {
+            _root = root;
+        }
+
+        public string GetDefaultRoot() => _root;
     }
 }

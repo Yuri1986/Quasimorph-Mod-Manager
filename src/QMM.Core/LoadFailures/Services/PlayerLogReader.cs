@@ -12,36 +12,50 @@ namespace QMM.Core.LoadFailures.Services;
 /// <see cref="IPlayerLogReader" /> on <see cref="IFileSystem" />. The file is opened for shared reading, because the
 /// running game keeps it open.
 /// </summary>
-public sealed class PlayerLogReader(
-    IFileSystem fileSystem,
-    IOptionsMonitor<QmmSettings> settings,
-    IPlayerLogParser parser) : IPlayerLogReader
+public sealed class PlayerLogReader : IPlayerLogReader
 {
     /// <summary>
     /// The log's name in the Game data folder.
     /// </summary>
     public const string FileName = "Player.log";
 
+    private readonly IFileSystem _fileSystem;
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly IPlayerLogParser _parser;
+
+    public PlayerLogReader(
+        IFileSystem fileSystem,
+        IOptionsMonitor<QmmSettings> settings,
+        IPlayerLogParser parser)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(parser);
+        _fileSystem = fileSystem;
+        _settings = settings;
+        _parser = parser;
+    }
+
     /// <inheritdoc />
     public async Task<PlayerLogReport?> ReadAsync(CancellationToken cancellationToken = default)
     {
-        var folder = settings.CurrentValue.GameDataFolder;
+        var folder = _settings.CurrentValue.GameDataFolder;
         if (string.IsNullOrWhiteSpace(folder))
         {
             return null;
         }
 
-        var path = fileSystem.Path.Combine(folder, FileName);
-        if (!fileSystem.File.Exists(path))
+        var path = _fileSystem.Path.Combine(folder, FileName);
+        if (!_fileSystem.File.Exists(path))
         {
             return null;
         }
 
-        var loggedAt = new DateTimeOffset(fileSystem.File.GetLastWriteTimeUtc(path), TimeSpan.Zero);
-        await using var stream = fileSystem.FileStream.New(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var loggedAt = new DateTimeOffset(_fileSystem.File.GetLastWriteTimeUtc(path), TimeSpan.Zero);
+        await using var stream = _fileSystem.FileStream.New(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream);
         var text = await reader.ReadToEndAsync(cancellationToken);
         using var lines = new StringReader(text);
-        return new PlayerLogReport(loggedAt, parser.Parse(lines), path);
+        return new PlayerLogReport(loggedAt, _parser.Parse(lines), path);
     }
 }

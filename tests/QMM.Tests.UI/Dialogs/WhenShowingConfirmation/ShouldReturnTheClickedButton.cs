@@ -14,14 +14,21 @@ using QMM.Tests.Common.Headless.Services;
 namespace QMM.Tests.UI.Dialogs.WhenShowingConfirmation;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldReturnTheClickedButton(HeadlessSession session)
+public class ShouldReturnTheClickedButton
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldReturnTheClickedButton(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private static T Find<T>(Visual root, string automationId)
         where T : Control =>
         root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
 
     private Task<(string? Title, string? Message, bool Confirmed, bool Closed)> ClickButton(string automationId) =>
-        session.Dispatch(async () =>
+        _session.Dispatch(async () =>
         {
             var owner = new Window();
             owner.Show();
@@ -62,8 +69,15 @@ public class ShouldReturnTheClickedButton(HeadlessSession session)
         await Assert.That(closed).IsTrue();
     }
 
-    private sealed class FixedOwner(Window owner) : IWindowOwnerProvider
+    private sealed class FixedOwner : IWindowOwnerProvider
     {
-        public Window? GetOwner() => owner;
+        private readonly Window _owner;
+
+        public FixedOwner(Window owner)
+        {
+            _owner = owner;
+        }
+
+        public Window? GetOwner() => _owner;
     }
 }

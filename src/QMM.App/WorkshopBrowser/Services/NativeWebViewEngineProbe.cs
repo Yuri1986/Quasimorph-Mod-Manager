@@ -11,7 +11,7 @@ namespace QMM.App.WorkshopBrowser.Services;
 /// <see cref="IWebViewEngineProbe" /> over <see cref="WebViewAdapterInfo.GetAdapterInfo" />, in the order Avalonia
 /// tries the engines. Engines of another OS report themselves as unsupported, so no OS check is needed here.
 /// </summary>
-public sealed class NativeWebViewEngineProbe(ILogger<NativeWebViewEngineProbe> logger) : IWebViewEngineProbe
+public sealed class NativeWebViewEngineProbe : IWebViewEngineProbe
 {
     private static readonly WebViewAdapterType[] Engines =
     [
@@ -20,6 +20,14 @@ public sealed class NativeWebViewEngineProbe(ILogger<NativeWebViewEngineProbe> l
         WebViewAdapterType.WpeWebKit,
         WebViewAdapterType.WebKitGtk,
     ];
+
+    private readonly ILogger<NativeWebViewEngineProbe> _logger;
+
+    public NativeWebViewEngineProbe(ILogger<NativeWebViewEngineProbe> logger)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public WebViewEngineStatus Probe()
@@ -34,9 +42,9 @@ public sealed class NativeWebViewEngineProbe(ILogger<NativeWebViewEngineProbe> l
             }
             catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException or TypeInitializationException or InvalidOperationException)
             {
-                if (logger.IsEnabled(LogLevel.Debug))
+                if (_logger.IsEnabled(LogLevel.Debug))
                 {
-                    logger.LogDebug(exception, "Checking the {Engine} web view engine failed", engine);
+                    _logger.LogDebug(exception, "Checking the {Engine} web view engine failed", engine);
                 }
 
                 continue;

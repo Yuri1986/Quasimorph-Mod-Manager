@@ -15,7 +15,7 @@ namespace QMM.Platform.Linux.Secrets.Services;
 /// those permissions and then moved over the old one, so the value is never readable by others, even briefly.
 /// </summary>
 [UnsupportedOSPlatform("windows")]
-public sealed class LinuxSecretStore(IFileSystem fileSystem, IAppDataPaths paths, ILogger<LinuxSecretStore> logger) : ISecretStore
+public sealed class LinuxSecretStore : ISecretStore
 {
     /// <summary>
     /// The permissions of a secret file.
@@ -27,17 +27,31 @@ public sealed class LinuxSecretStore(IFileSystem fileSystem, IAppDataPaths paths
     /// </summary>
     public const UnixFileMode FolderMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
+    private readonly IFileSystem _fileSystem;
+    private readonly IAppDataPaths _paths;
+    private readonly ILogger<LinuxSecretStore> _logger;
+
+    public LinuxSecretStore(IFileSystem fileSystem, IAppDataPaths paths, ILogger<LinuxSecretStore> logger)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(logger);
+        _fileSystem = fileSystem;
+        _paths = paths;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public string? Get(string name)
     {
         var file = FilePath(name);
         try
         {
-            return fileSystem.File.Exists(file) ? fileSystem.File.ReadAllText(file, Encoding.UTF8) : null;
+            return _fileSystem.File.Exists(file) ? _fileSystem.File.ReadAllText(file, Encoding.UTF8) : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't read the stored secret {SecretName}", name);
+            _logger.LogWarning(exception, "Couldn't read the stored secret {SecretName}", name);
             return null;
         }
     }
@@ -47,13 +61,13 @@ public sealed class LinuxSecretStore(IFileSystem fileSystem, IAppDataPaths paths
     {
         ArgumentNullException.ThrowIfNull(value);
         var file = FilePath(name);
-        var folder = fileSystem.Path.GetDirectoryName(file)!;
-        fileSystem.Directory.CreateDirectory(folder, FolderMode);
-        fileSystem.File.SetUnixFileMode(folder, FolderMode);
+        var folder = _fileSystem.Path.GetDirectoryName(file)!;
+        _fileSystem.Directory.CreateDirectory(folder, FolderMode);
+        _fileSystem.File.SetUnixFileMode(folder, FolderMode);
         var temp = file + ".tmp";
-        if (fileSystem.File.Exists(temp))
+        if (_fileSystem.File.Exists(temp))
         {
-            fileSystem.File.Delete(temp);
+            _fileSystem.File.Delete(temp);
         }
 
         var options = new FileStreamOptions
@@ -62,15 +76,15 @@ public sealed class LinuxSecretStore(IFileSystem fileSystem, IAppDataPaths paths
             Access = FileAccess.Write,
             UnixCreateMode = FileMode,
         };
-        using (var stream = fileSystem.FileStream.New(temp, options))
+        using (var stream = _fileSystem.FileStream.New(temp, options))
         {
             stream.Write(Encoding.UTF8.GetBytes(value));
         }
 
-        fileSystem.File.Move(temp, file, overwrite: true);
-        if (logger.IsEnabled(LogLevel.Information))
+        _fileSystem.File.Move(temp, file, overwrite: true);
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Stored the secret {SecretName}", name);
+            _logger.LogInformation("Stored the secret {SecretName}", name);
         }
     }
 
@@ -78,12 +92,12 @@ public sealed class LinuxSecretStore(IFileSystem fileSystem, IAppDataPaths paths
     public void Delete(string name)
     {
         var file = FilePath(name);
-        if (fileSystem.File.Exists(file))
+        if (_fileSystem.File.Exists(file))
         {
-            fileSystem.File.Delete(file);
-            if (logger.IsEnabled(LogLevel.Information))
+            _fileSystem.File.Delete(file);
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Deleted the secret {SecretName}", name);
+                _logger.LogInformation("Deleted the secret {SecretName}", name);
             }
         }
     }
@@ -91,6 +105,6 @@ public sealed class LinuxSecretStore(IFileSystem fileSystem, IAppDataPaths paths
     private string FilePath(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return fileSystem.Path.Combine(paths.Root, "secrets", name);
+        return _fileSystem.Path.Combine(_paths.Root, "secrets", name);
     }
 }

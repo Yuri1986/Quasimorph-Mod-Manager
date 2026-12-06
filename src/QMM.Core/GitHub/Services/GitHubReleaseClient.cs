@@ -17,16 +17,36 @@ namespace QMM.Core.GitHub.Services;
 /// tag is <c>/releases/tags/&lt;tag&gt;</c>. Every answer is cached with its <c>ETag</c> through
 /// <see cref="IGitHubResponseCache" />.
 /// </summary>
-public sealed class GitHubReleaseClient(
-    IHttpClientFactory httpClientFactory,
-    IGitHubResponseCache cache,
-    IGitHubTokenStore token,
-    GitHubApiOptions options,
-    ILogger<GitHubReleaseClient> logger) : IGitHubReleaseClient
+public sealed class GitHubReleaseClient : IGitHubReleaseClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new();
 
     private bool _announcedTestApi;
+
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IGitHubResponseCache _cache;
+    private readonly IGitHubTokenStore _token;
+    private readonly GitHubApiOptions _options;
+    private readonly ILogger<GitHubReleaseClient> _logger;
+
+    public GitHubReleaseClient(
+        IHttpClientFactory httpClientFactory,
+        IGitHubResponseCache cache,
+        IGitHubTokenStore token,
+        GitHubApiOptions options,
+        ILogger<GitHubReleaseClient> logger)
+    {
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(cache);
+        ArgumentNullException.ThrowIfNull(token);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(logger);
+        _httpClientFactory = httpClientFactory;
+        _cache = cache;
+        _token = token;
+        _options = options;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<GitHubReleaseLookup> GetReleaseAsync(
@@ -55,7 +75,7 @@ public sealed class GitHubReleaseClient(
             return latest.Value is { } release ? GitHubReleaseLookup.Found(release) : GitHubReleaseLookup.Failed(latest.Error!);
         }
 
-        var list = await ListReleasesAsync(owner, repository, options.ReleasesPageSize, cancellationToken);
+        var list = await ListReleasesAsync(owner, repository, _options.ReleasesPageSize, cancellationToken);
         return !list.IsSuccess
             ? GitHubReleaseLookup.Failed(list.Error)
             : list.Releases.Count == 0
@@ -89,13 +109,13 @@ public sealed class GitHubReleaseClient(
     // A test-only API address (--github-api) is logged as a warning once per run, like the other test switches.
     private void AnnounceTestApi()
     {
-        if (_announcedTestApi || options.BaseAddress == GitHubApiOptions.GitHubBaseAddress)
+        if (_announcedTestApi || _options.BaseAddress == GitHubApiOptions.GitHubBaseAddress)
         {
             return;
         }
 
         _announcedTestApi = true;
-        logger.LogWarning("GitHub requests go to the test API {GitHubApi} (--github-api), not to GitHub", options.BaseAddress);
+        _logger.LogWarning("GitHub requests go to the test API {GitHubApi} (--github-api), not to GitHub", _options.BaseAddress);
     }
 
     private static GitHubApiError NotFound(string message) => new(GitHubApiErrorKind.NotFound, message);
@@ -104,19 +124,19 @@ public sealed class GitHubReleaseClient(
         where T : class
     {
         AnnounceTestApi();
-        var uri = new Uri(options.BaseAddress, path);
+        var uri = new Uri(_options.BaseAddress, path);
         var key = uri.AbsoluteUri;
-        var cached = await cache.GetAsync(key, cancellationToken);
+        var cached = await _cache.GetAsync(key, cancellationToken);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(options.Timeout);
+        timeout.CancelAfter(_options.Timeout);
         try
         {
-            using var client = httpClientFactory.CreateClient(HttpClientNames.Default);
+            using var client = _httpClientFactory.CreateClient(HttpClientNames.Default);
             client.Timeout = Timeout.InfiniteTimeSpan;
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
-            if (token.Get() is { } secret)
+            if (_token.Get() is { } secret)
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
             }
@@ -126,17 +146,17 @@ public sealed class GitHubReleaseClient(
                 request.Headers.TryAddWithoutValidation("If-None-Match", cached.ETag);
             }
 
-            if (logger.IsEnabled(LogLevel.Debug))
+            if (_logger.IsEnabled(LogLevel.Debug))
             {
-                logger.LogDebug("GET {Uri}", uri);
+                _logger.LogDebug("GET {Uri}", uri);
             }
 
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (response.StatusCode == HttpStatusCode.NotModified && cached is not null)
             {
-                if (logger.IsEnabled(LogLevel.Debug))
+                if (_logger.IsEnabled(LogLevel.Debug))
                 {
-                    logger.LogDebug("{Uri} is unchanged; using the cached answer", uri);
+                    _logger.LogDebug("{Uri} is unchanged; using the cached answer", uri);
                 }
 
                 return Parse<T>(cached.Body, name);
@@ -145,7 +165,7 @@ public sealed class GitHubReleaseClient(
             if (!response.IsSuccessStatusCode)
             {
                 var error = ToError(response, name, notFoundMessage);
-                logger.LogWarning("GitHub request {Uri} failed ({Kind}): {Message}", uri, error.Kind, error.Message);
+                _logger.LogWarning("GitHub request {Uri} failed ({Kind}): {Message}", uri, error.Kind, error.Message);
                 return new Answer<T>(null, error);
             }
 
@@ -153,20 +173,20 @@ public sealed class GitHubReleaseClient(
             var answer = Parse<T>(body, name);
             if (answer.Value is not null && response.Headers.ETag is { } etag)
             {
-                await cache.SetAsync(key, new GitHubCacheEntry(etag.ToString(), body), CancellationToken.None);
+                await _cache.SetAsync(key, new GitHubCacheEntry(etag.ToString(), body), CancellationToken.None);
             }
 
             return answer;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            var message = $"GitHub didn't answer within {options.Timeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} s.";
-            logger.LogWarning("GitHub request {Uri} timed out", uri);
+            var message = $"GitHub didn't answer within {_options.Timeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} s.";
+            _logger.LogWarning("GitHub request {Uri} timed out", uri);
             return new Answer<T>(null, new GitHubApiError(GitHubApiErrorKind.Timeout, message));
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
-            logger.LogWarning(exception, "GitHub request {Uri} failed", uri);
+            _logger.LogWarning(exception, "GitHub request {Uri} failed", uri);
             return new Answer<T>(null, new GitHubApiError(GitHubApiErrorKind.Network, $"Couldn't reach GitHub: {exception.Message}"));
         }
     }
@@ -182,7 +202,7 @@ public sealed class GitHubReleaseClient(
         }
         catch (JsonException exception)
         {
-            logger.LogWarning(exception, "GitHub's answer for {Repository} couldn't be read", name);
+            _logger.LogWarning(exception, "GitHub's answer for {Repository} couldn't be read", name);
             return new Answer<T>(null, new GitHubApiError(
                 GitHubApiErrorKind.InvalidResponse,
                 $"GitHub's answer for {name} couldn't be read: {exception.Message}"));

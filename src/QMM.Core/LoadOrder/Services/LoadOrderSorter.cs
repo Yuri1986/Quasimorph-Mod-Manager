@@ -132,19 +132,30 @@ public sealed class LoadOrderSorter : ILoadOrderSorter
     }
 
     // Tarjan's strongly connected components over the entries left when the sort got stuck.
-    private sealed class Tarjan(List<string> nodes, Dictionary<string, List<string>> edges)
+    private sealed class Tarjan
     {
+        private readonly List<string> _nodeList;
+        private readonly Dictionary<string, List<string>> _edges;
         private readonly Dictionary<string, int> _index = new(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _lowLink = new(StringComparer.Ordinal);
         private readonly HashSet<string> _onStack = new(StringComparer.Ordinal);
         private readonly Stack<string> _stack = new();
-        private readonly HashSet<string> _nodes = new(nodes, StringComparer.Ordinal);
+        private readonly HashSet<string> _nodes;
         private readonly List<List<string>> _components = [];
         private int _next;
 
+        public Tarjan(List<string> nodes, Dictionary<string, List<string>> edges)
+        {
+            ArgumentNullException.ThrowIfNull(nodes);
+            ArgumentNullException.ThrowIfNull(edges);
+            _nodeList = nodes;
+            _edges = edges;
+            _nodes = new(nodes, StringComparer.Ordinal);
+        }
+
         public List<List<string>> Components()
         {
-            foreach (var node in nodes.Where(node => !_index.ContainsKey(node)))
+            foreach (var node in _nodeList.Where(node => !_index.ContainsKey(node)))
             {
                 Visit(node);
             }
@@ -157,7 +168,7 @@ public sealed class LoadOrderSorter : ILoadOrderSorter
             _index[node] = _lowLink[node] = _next++;
             _stack.Push(node);
             _onStack.Add(node);
-            foreach (var target in edges[node].Where(_nodes.Contains))
+            foreach (var target in _edges[node].Where(_nodes.Contains))
             {
                 if (!_index.TryGetValue(target, out int value))
                 {

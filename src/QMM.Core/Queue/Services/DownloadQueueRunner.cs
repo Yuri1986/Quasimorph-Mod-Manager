@@ -18,17 +18,34 @@ namespace QMM.Core.Queue.Services;
 /// the details call fails, the items are still downloaded and installed as <c>"&lt;id&gt;"</c> with an unknown
 /// baseline. An item that fails doesn't stop the others.
 /// </summary>
-public sealed class DownloadQueueRunner(
-    IDownloadQueue queue,
-    IWorkshopApiClient api,
-    IWorkshopItemsInstaller itemsInstaller,
-    ILogger<DownloadQueueRunner> logger) : IDownloadQueueRunner
+public sealed class DownloadQueueRunner : IDownloadQueueRunner
 {
+    private readonly IDownloadQueue _queue;
+    private readonly IWorkshopApiClient _api;
+    private readonly IWorkshopItemsInstaller _itemsInstaller;
+    private readonly ILogger<DownloadQueueRunner> _logger;
+
+    public DownloadQueueRunner(
+        IDownloadQueue queue,
+        IWorkshopApiClient api,
+        IWorkshopItemsInstaller itemsInstaller,
+        ILogger<DownloadQueueRunner> logger)
+    {
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(itemsInstaller);
+        ArgumentNullException.ThrowIfNull(logger);
+        _queue = queue;
+        _api = api;
+        _itemsInstaller = itemsInstaller;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
-        await queue.LoadAsync(cancellationToken);
-        var entries = queue.Entries.Where(entry => entry.WorkshopId is not null).ToList();
+        await _queue.LoadAsync(cancellationToken);
+        var entries = _queue.Entries.Where(entry => entry.WorkshopId is not null).ToList();
         if (entries.Count == 0)
         {
             return QueueRunResult.Empty;
@@ -69,18 +86,18 @@ public sealed class DownloadQueueRunner(
                 details?.GetValueOrDefault(entry.WorkshopId!.Value)?.Details))
             .ToList();
         var byId = toDownload.ToDictionary(entry => entry.WorkshopId!.Value);
-        await foreach (var outcome in itemsInstaller.InstallAsync(requests, progress, cancellationToken))
+        await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken))
         {
             var entry = byId[outcome.Id];
             switch (outcome.Status)
             {
                 case InstallOutcomeStatus.Installed:
-                    await queue.RemoveAsync([entry.Key], CancellationToken.None);
+                    await _queue.RemoveAsync([entry.Key], CancellationToken.None);
                     installed.Add(outcome.Title);
                     warnings.AddRange(outcome.Warnings);
                     break;
                 case InstallOutcomeStatus.Cancelled:
-                    await queue.MarkQueuedAsync(entry.Key, CancellationToken.None);
+                    await _queue.MarkQueuedAsync(entry.Key, CancellationToken.None);
                     cancelled.Add(outcome.Title);
                     break;
                 default:
@@ -97,13 +114,13 @@ public sealed class DownloadQueueRunner(
         List<string> warnings,
         CancellationToken cancellationToken)
     {
-        var result = await api.GetDetailsAsync(entries.Select(entry => entry.WorkshopId!.Value), cancellationToken);
+        var result = await _api.GetDetailsAsync(entries.Select(entry => entry.WorkshopId!.Value), cancellationToken);
         if (result.IsSuccess)
         {
             return result.Value.ToDictionary(lookup => lookup.Id);
         }
 
-        logger.LogWarning("Couldn't read Workshop details before downloading: {Error}", result.Error.Message);
+        _logger.LogWarning("Couldn't read Workshop details before downloading: {Error}", result.Error.Message);
         warnings.Add(
             $"Couldn't read the items' details from Steam ({result.Error.Message}). New mods are installed into folders named by their ID, and their update baseline is unknown.");
         return null;
@@ -111,8 +128,8 @@ public sealed class DownloadQueueRunner(
 
     private async Task FailAsync(QueueEntry entry, string title, string error, List<QueueItemFailure> failures)
     {
-        logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
+        _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
         failures.Add(new QueueItemFailure(title, error));
-        await queue.MarkFailedAsync(entry.Key, error, CancellationToken.None);
+        await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None);
     }
 }

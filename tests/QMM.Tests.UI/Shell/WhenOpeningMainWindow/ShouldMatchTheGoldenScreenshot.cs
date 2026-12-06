@@ -10,8 +10,15 @@ using QMM.Tests.UI.Support.Services;
 namespace QMM.Tests.UI.Shell.WhenOpeningMainWindow;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldMatchTheGoldenScreenshot(HeadlessSession session)
+public class ShouldMatchTheGoldenScreenshot
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldMatchTheGoldenScreenshot(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task WhenEmpty()
     {
@@ -19,7 +26,7 @@ public class ShouldMatchTheGoldenScreenshot(HeadlessSession session)
         const string goldenName = "MainWindow.Empty";
         var golden = new GoldenScreenshot(goldenFolder, goldenName);
 
-        var (problem, candidate, others) = await session.Dispatch(() =>
+        var (problem, candidate, others) = await _session.Dispatch(() =>
         {
             var window = new MainWindow { DataContext = new MainWindowViewModelBuilder().Build() };
             window.Show();

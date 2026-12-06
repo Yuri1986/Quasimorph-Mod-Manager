@@ -14,12 +14,19 @@ using QMM.Tests.Common.Threading.Services;
 namespace QMM.Tests.UI.Shell.WhenAddingStatusNote;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldShowItInTheStatusBar(HeadlessSession session)
+public class ShouldShowItInTheStatusBar
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldShowItInTheStatusBar(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task AsText()
     {
-        var texts = await session.Dispatch(() =>
+        var texts = await _session.Dispatch(() =>
         {
             var notes = new StatusNotes(new ImmediateUiDispatcher());
             var builder = new MainWindowViewModelBuilder();

@@ -20,28 +20,54 @@ namespace QMM.Platform.Linux.DesktopIntegration.Services;
 /// marked trusted for GNOME. The entries point at the AppImage file (<c>$APPIMAGE</c>) or the running executable.
 /// </summary>
 [UnsupportedOSPlatform("windows")]
-public sealed class LinuxDesktopIntegration(
-    IFileSystem fileSystem,
-    ISystemEnvironment environment,
-    IProcessRunner processes,
-    IApplicationIcon icon,
-    ApplicationExecutable executable,
-    IDesktopEntryFormatter formatter,
-    ILogger<LinuxDesktopIntegration> logger) : IDesktopIntegration
+public sealed class LinuxDesktopIntegration : IDesktopIntegration
 {
     private const string FileName = DesktopEntryFormatter.Id + ".desktop";
 
     private const UnixFileMode EntryMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
         | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
 
+    private readonly IFileSystem _fileSystem;
+    private readonly ISystemEnvironment _environment;
+    private readonly IProcessRunner _processes;
+    private readonly IApplicationIcon _icon;
+    private readonly ApplicationExecutable _executable;
+    private readonly IDesktopEntryFormatter _formatter;
+    private readonly ILogger<LinuxDesktopIntegration> _logger;
+
+    public LinuxDesktopIntegration(
+        IFileSystem fileSystem,
+        ISystemEnvironment environment,
+        IProcessRunner processes,
+        IApplicationIcon icon,
+        ApplicationExecutable executable,
+        IDesktopEntryFormatter formatter,
+        ILogger<LinuxDesktopIntegration> logger)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(processes);
+        ArgumentNullException.ThrowIfNull(icon);
+        ArgumentNullException.ThrowIfNull(executable);
+        ArgumentNullException.ThrowIfNull(formatter);
+        ArgumentNullException.ThrowIfNull(logger);
+        _fileSystem = fileSystem;
+        _environment = environment;
+        _processes = processes;
+        _icon = icon;
+        _executable = executable;
+        _formatter = formatter;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public bool IsAvailable => true;
 
-    private string Home => environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 0 } home
+    private string Home => _environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 0 } home
         ? home
         : throw new IOException("The home folder is unknown.");
 
-    private string DataHome => Absolute(environment.GetEnvironmentVariable("XDG_DATA_HOME"))
+    private string DataHome => Absolute(_environment.GetEnvironmentVariable("XDG_DATA_HOME"))
         ?? Path.Combine(Home, ".local", "share");
 
     private string MenuEntryPath => Path.Combine(DataHome, "applications", FileName);
@@ -50,7 +76,7 @@ public sealed class LinuxDesktopIntegration(
 
     private string DesktopShortcutPath => Path.Combine(DesktopFolder(), FileName);
 
-    private string TargetPath => Absolute(environment.GetEnvironmentVariable("APPIMAGE")) ?? executable.Path;
+    private string TargetPath => Absolute(_environment.GetEnvironmentVariable("APPIMAGE")) ?? _executable.Path;
 
     /// <inheritdoc />
     public DesktopIntegrationState GetState() =>
@@ -62,12 +88,12 @@ public sealed class LinuxDesktopIntegration(
         ArgumentNullException.ThrowIfNull(wanted);
 
         var hasIcon = wanted.MenuEntry || wanted.DesktopShortcut ? WriteIcon() : DeleteIcon();
-        var entry = formatter.Format(TargetPath, hasIcon);
+        var entry = _formatter.Format(TargetPath, hasIcon);
         await SetAsync(MenuEntryPath, wanted.MenuEntry, entry, trust: false, cancellationToken);
         await SetAsync(DesktopShortcutPath, wanted.DesktopShortcut, entry, trust: true, cancellationToken);
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Desktop integration set: application menu {MenuEntry}, desktop shortcut {DesktopShortcut}",
                 wanted.MenuEntry,
                 wanted.DesktopShortcut);
@@ -85,7 +111,7 @@ public sealed class LinuxDesktopIntegration(
                 return;
             }
 
-            var target = formatter.QuoteExec(TargetPath);
+            var target = _formatter.QuoteExec(TargetPath);
             if (Exec(MenuEntryPath) is not { } menuExec || menuExec == target)
             {
                 if (Exec(DesktopShortcutPath) is not { } desktopExec || desktopExec == target)
@@ -95,14 +121,14 @@ public sealed class LinuxDesktopIntegration(
             }
 
             await ApplyAsync(state, cancellationToken);
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Pointed QMM's desktop entries at {Executable}", TargetPath);
+                _logger.LogInformation("Pointed QMM's desktop entries at {Executable}", TargetPath);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't update QMM's desktop entries");
+            _logger.LogWarning(exception, "Couldn't update QMM's desktop entries");
         }
     }
 
@@ -113,8 +139,8 @@ public sealed class LinuxDesktopIntegration(
     {
         try
         {
-            return fileSystem.File.Exists(path)
-                && fileSystem.File.ReadAllText(path).Contains(DesktopEntryFormatter.ManagedKey + "=true", StringComparison.Ordinal);
+            return _fileSystem.File.Exists(path)
+                && _fileSystem.File.ReadAllText(path).Contains(DesktopEntryFormatter.ManagedKey + "=true", StringComparison.Ordinal);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -122,7 +148,7 @@ public sealed class LinuxDesktopIntegration(
         }
     }
 
-    private string? Exec(string path) => IsOurs(path) ? formatter.ReadExec(fileSystem.File.ReadAllText(path)) : null;
+    private string? Exec(string path) => IsOurs(path) ? _formatter.ReadExec(_fileSystem.File.ReadAllText(path)) : null;
 
     private async Task SetAsync(string path, bool wanted, string entry, bool trust, CancellationToken cancellationToken)
     {
@@ -130,21 +156,21 @@ public sealed class LinuxDesktopIntegration(
         {
             if (IsOurs(path))
             {
-                fileSystem.File.Delete(path);
+                _fileSystem.File.Delete(path);
             }
 
             return;
         }
 
         var folder = Path.GetDirectoryName(path)!;
-        if (trust && !fileSystem.Directory.Exists(folder))
+        if (trust && !_fileSystem.Directory.Exists(folder))
         {
             throw new IOException($"There is no desktop folder ({folder}).");
         }
 
-        fileSystem.Directory.CreateDirectory(folder);
-        fileSystem.File.WriteAllText(path, entry);
-        fileSystem.File.SetUnixFileMode(path, EntryMode);
+        _fileSystem.Directory.CreateDirectory(folder);
+        _fileSystem.File.WriteAllText(path, entry);
+        _fileSystem.File.SetUnixFileMode(path, EntryMode);
         if (trust)
         {
             await TrustAsync(path, cancellationToken);
@@ -156,31 +182,31 @@ public sealed class LinuxDesktopIntegration(
     {
         try
         {
-            await processes.RunAsync(new ProcessRequest("gio", ["set", path, "metadata::trusted", "true"]), null, cancellationToken);
+            await _processes.RunAsync(new ProcessRequest("gio", ["set", path, "metadata::trusted", "true"]), null, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            if (logger.IsEnabled(LogLevel.Debug))
+            if (_logger.IsEnabled(LogLevel.Debug))
             {
-                logger.LogDebug(exception, "Couldn't mark {Shortcut} as trusted with gio", path);
+                _logger.LogDebug(exception, "Couldn't mark {Shortcut} as trusted with gio", path);
             }
         }
     }
 
     private bool WriteIcon()
     {
-        fileSystem.Directory.CreateDirectory(Path.GetDirectoryName(IconPath)!);
-        using var source = icon.OpenPng();
-        using var target = fileSystem.File.Create(IconPath);
+        _fileSystem.Directory.CreateDirectory(Path.GetDirectoryName(IconPath)!);
+        using var source = _icon.OpenPng();
+        using var target = _fileSystem.File.Create(IconPath);
         source.CopyTo(target);
         return true;
     }
 
     private bool DeleteIcon()
     {
-        if (fileSystem.File.Exists(IconPath))
+        if (_fileSystem.File.Exists(IconPath))
         {
-            fileSystem.File.Delete(IconPath);
+            _fileSystem.File.Delete(IconPath);
         }
 
         return false;
@@ -189,11 +215,11 @@ public sealed class LinuxDesktopIntegration(
     // user-dirs.dirs holds lines such as XDG_DESKTOP_DIR="$HOME/Desktop" (only $HOME is allowed as a variable).
     private string DesktopFolder()
     {
-        var configHome = Absolute(environment.GetEnvironmentVariable("XDG_CONFIG_HOME")) ?? Path.Combine(Home, ".config");
+        var configHome = Absolute(_environment.GetEnvironmentVariable("XDG_CONFIG_HOME")) ?? Path.Combine(Home, ".config");
         var userDirs = Path.Combine(configHome, "user-dirs.dirs");
-        if (fileSystem.File.Exists(userDirs))
+        if (_fileSystem.File.Exists(userDirs))
         {
-            foreach (var line in fileSystem.File.ReadAllLines(userDirs))
+            foreach (var line in _fileSystem.File.ReadAllLines(userDirs))
             {
                 var trimmed = line.Trim();
                 if (!trimmed.StartsWith("XDG_DESKTOP_DIR=", StringComparison.Ordinal))

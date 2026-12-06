@@ -6,11 +6,17 @@ namespace QMM.Tests.Common.Http.Services;
 /// <see cref="HttpMessageHandler" /> that answers from a function supplied by the test and records every request
 /// and its body. Nothing goes to the network.
 /// </summary>
-public sealed class StubHttpMessageHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond)
-    : HttpMessageHandler
+public sealed class StubHttpMessageHandler : HttpMessageHandler
 {
     private readonly List<HttpRequestMessage> _requests = [];
     private readonly List<string?> _bodies = [];
+
+    private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _respond;
+
+    public StubHttpMessageHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond)
+    {
+        _respond = respond;
+    }
 
     /// <summary>
     /// Answers every request with an empty <c>200 OK</c>.
@@ -46,7 +52,7 @@ public sealed class StubHttpMessageHandler(Func<HttpRequestMessage, Cancellation
         cancellationToken.ThrowIfCancellationRequested();
         _requests.Add(request);
         _bodies.Add(request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken));
-        var response = await respond(request, cancellationToken);
+        var response = await _respond(request, cancellationToken);
         response.RequestMessage ??= request;
         return response;
     }

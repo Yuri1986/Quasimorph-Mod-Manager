@@ -8,8 +8,15 @@ namespace QMM.App.Settings.ViewModels;
 /// One setting in the Settings window or the first-run wizard: its value, and its validation status for the draft
 /// the form validates live.
 /// </summary>
-public abstract partial class SettingEditorViewModel(SettingKey key, string displayName) : ObservableObject
+public abstract partial class SettingEditorViewModel : ObservableObject
 {
+    public SettingEditorViewModel(SettingKey key, string displayName)
+    {
+        ArgumentNullException.ThrowIfNull(displayName);
+        Key = key;
+        DisplayName = displayName;
+    }
+
     /// <summary>
     /// Raised when the user changes the value.
     /// </summary>
@@ -18,12 +25,12 @@ public abstract partial class SettingEditorViewModel(SettingKey key, string disp
     /// <summary>
     /// The setting.
     /// </summary>
-    public SettingKey Key { get; } = key;
+    public SettingKey Key { get; }
 
     /// <summary>
     /// The setting's name as shown.
     /// </summary>
-    public string DisplayName { get; } = displayName;
+    public string DisplayName { get; }
 
     /// <summary>
     /// The automation ID of the editor; its parts append <c>.Text</c>, <c>.Status</c> and so on.

@@ -13,7 +13,7 @@ namespace QMM.Tests.UI.Shell.WhenOpeningMainWindow;
 /// Spec "Top bar": Mod list ▾, Add mod ▾, Workshop, Updates, Settings and More ▾, with a working command behind every item.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldShowTheTopBar(HeadlessSession session)
+public class ShouldShowTheTopBar
 {
     private static readonly string[] ExpectedButtons =
         ["TopBar.ModList", "TopBar.AddMod", "TopBar.Workshop", "TopBar.Updates", "TopBar.Settings", "TopBar.More"];
@@ -27,11 +27,18 @@ public class ShouldShowTheTopBar(HeadlessSession session)
         "More.OpenGameDataFolder", "More.OpenLogFolder", "More.CheckForQmmUpdates", "More.About", "More.RemoveQmm", "More.Exit",
     ];
 
+    private readonly HeadlessSession _session;
+
+    public ShouldShowTheTopBar(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private sealed record ItemState(string AutomationId, bool HasCommand, bool IsEnabled);
 
     private sealed record TopBarState(List<string> Buttons, List<ItemState> AddMod, List<ItemState> More);
 
-    private Task<TopBarState> ReadTopBar() => session.Dispatch(() =>
+    private Task<TopBarState> ReadTopBar() => _session.Dispatch(() =>
     {
         var window = new MainWindow { DataContext = new MainWindowViewModelBuilder().Build() };
         window.Show();

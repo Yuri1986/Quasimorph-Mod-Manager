@@ -19,12 +19,7 @@ namespace QMM.App.Removal.Services;
 /// <see cref="IModRemovalWorkflow" /> on <see cref="IOperationGuard" />, <see cref="IDialogService" /> and
 /// <see cref="IModRemover" />.
 /// </summary>
-public sealed class ModRemovalWorkflow(
-    IOperationGuard guard,
-    IDialogService dialogs,
-    IOperationTracker tracker,
-    IModRemover remover,
-    ILogger<ModRemovalWorkflow> logger) : IModRemovalWorkflow
+public sealed class ModRemovalWorkflow : IModRemovalWorkflow
 {
     /// <summary>
     /// The confirmation's button that removes the mod.
@@ -43,11 +38,36 @@ public sealed class ModRemovalWorkflow(
 
     private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
 
+    private readonly IOperationGuard _guard;
+    private readonly IDialogService _dialogs;
+    private readonly IOperationTracker _tracker;
+    private readonly IModRemover _remover;
+    private readonly ILogger<ModRemovalWorkflow> _logger;
+
+    public ModRemovalWorkflow(
+        IOperationGuard guard,
+        IDialogService dialogs,
+        IOperationTracker tracker,
+        IModRemover remover,
+        ILogger<ModRemovalWorkflow> logger)
+    {
+        ArgumentNullException.ThrowIfNull(guard);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(remover);
+        ArgumentNullException.ThrowIfNull(logger);
+        _guard = guard;
+        _dialogs = dialogs;
+        _tracker = tracker;
+        _remover = remover;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<bool> RemoveAsync(InstalledMod mod, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mod);
-        if (await guard.EnsureAsync(Operation.Remove, cancellationToken) != GuardDecision.Proceed)
+        if (await _guard.EnsureAsync(Operation.Remove, cancellationToken) != GuardDecision.Proceed)
         {
             return false;
         }
@@ -62,7 +82,7 @@ public sealed class ModRemovalWorkflow(
         }
 
         question.Append('.');
-        if (!await dialogs.ConfirmAsync("Remove mod", question.ToString(), RemoveButton, CancelButton))
+        if (!await _dialogs.ConfirmAsync("Remove mod", question.ToString(), RemoveButton, CancelButton))
         {
             return false;
         }
@@ -70,11 +90,11 @@ public sealed class ModRemovalWorkflow(
         var outcome = await RemoveOneAsync(mod, cancellationToken);
         if (outcome.Error is { } error)
         {
-            await dialogs.ShowErrorAsync("Can't remove mod", error, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't remove mod", error, ["Close"]);
         }
         else if (outcome.Notes.Count > 0)
         {
-            await dialogs.ShowMessageAsync("Mod removed", string.Join(Paragraph, outcome.Notes));
+            await _dialogs.ShowMessageAsync("Mod removed", string.Join(Paragraph, outcome.Notes));
         }
 
         return outcome.Removed;
@@ -94,8 +114,8 @@ public sealed class ModRemovalWorkflow(
                 break;
         }
 
-        if (await guard.EnsureAsync(Operation.Remove, cancellationToken) != GuardDecision.Proceed
-            || !await dialogs.ConfirmAsync("Remove mods", ManyQuestion(mods), RemoveButton, CancelButton))
+        if (await _guard.EnsureAsync(Operation.Remove, cancellationToken) != GuardDecision.Proceed
+            || !await _dialogs.ConfirmAsync("Remove mods", ManyQuestion(mods), RemoveButton, CancelButton))
         {
             return 0;
         }
@@ -127,11 +147,11 @@ public sealed class ModRemovalWorkflow(
                 message += Paragraph + string.Join(Paragraph, notes);
             }
 
-            await dialogs.ShowErrorAsync("Can't remove every mod", message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't remove every mod", message, ["Close"]);
         }
         else if (notes.Count > 0)
         {
-            await dialogs.ShowMessageAsync("Mods removed", string.Join(Paragraph, notes));
+            await _dialogs.ShowMessageAsync("Mods removed", string.Join(Paragraph, notes));
         }
 
         return removed;
@@ -167,11 +187,11 @@ public sealed class ModRemovalWorkflow(
 
     private async Task<RemovalOutcome> RemoveOneAsync(InstalledMod mod, CancellationToken cancellationToken)
     {
-        using (tracker.Begin($"Removing {NameOf(mod)}"))
+        using (_tracker.Begin($"Removing {NameOf(mod)}"))
         {
             try
             {
-                var result = await remover.RemoveAsync(mod.Folder, cancellationToken);
+                var result = await _remover.RemoveAsync(mod.Folder, cancellationToken);
                 var notes = new List<string>(result.Warnings);
                 if (result.Trash.Destination == TrashDestination.FallbackFolder)
                 {
@@ -182,7 +202,7 @@ public sealed class ModRemovalWorkflow(
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or TrashFailedException)
             {
-                logger.LogError(exception, "Couldn't remove {ModFolder}", mod.Folder);
+                _logger.LogError(exception, "Couldn't remove {ModFolder}", mod.Folder);
                 return new RemovalOutcome(false, [], exception.Message);
             }
         }

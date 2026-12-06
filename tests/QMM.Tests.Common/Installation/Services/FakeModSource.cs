@@ -11,21 +11,32 @@ namespace QMM.Tests.Common.Installation.Services;
 /// <c>"&lt;id&gt; &lt;title&gt;"</c>); without one like an archive (new folder = the sanitized
 /// <c>UniqueModName</c>). Clean-up deletes the source folder and is recorded.
 /// </summary>
-public sealed class FakeModSource(IFileSystem fileSystem, string sourceFolder, string title, ulong? workshopId) : IModSource
+public sealed class FakeModSource : IModSource
 {
+    private readonly IFileSystem _fileSystem;
+    private readonly ulong? _workshopId;
+
+    public FakeModSource(IFileSystem fileSystem, string sourceFolder, string title, ulong? workshopId)
+    {
+        _fileSystem = fileSystem;
+        SourceFolder = sourceFolder;
+        Title = title;
+        _workshopId = workshopId;
+    }
+
     /// <summary>
     /// How many times <see cref="CleanUpAsync" /> ran.
     /// </summary>
     public int CleanUpCalls { get; private set; }
 
     /// <inheritdoc />
-    public string SourceFolder => sourceFolder;
+    public string SourceFolder { get; }
 
     /// <inheritdoc />
-    public string Title => title;
+    public string Title { get; }
 
     /// <inheritdoc />
-    public ModSource Source => workshopId is { } id
+    public ModSource Source => _workshopId is { } id
         ? new WorkshopModSource(id)
         : new ArchiveModSource("mod.zip", new string('0', 64), new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
@@ -33,30 +44,30 @@ public sealed class FakeModSource(IFileSystem fileSystem, string sourceFolder, s
     public DateTimeOffset? TimeUpdated { get; set; }
 
     /// <inheritdoc />
-    public bool AdoptsByUniqueModName => workshopId is not null;
+    public bool AdoptsByUniqueModName => _workshopId is not null;
 
     /// <inheritdoc />
-    public bool IsSameMod(ModSource recorded) => workshopId is { } id && recorded is WorkshopModSource workshop && workshop.WorkshopId == id;
+    public bool IsSameMod(ModSource recorded) => _workshopId is { } id && recorded is WorkshopModSource workshop && workshop.WorkshopId == id;
 
     /// <inheritdoc />
     public bool IsOwnFolderName(string folder) =>
-        workshopId is { } id && (folder == id.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        _workshopId is { } id && (folder == id.ToString(System.Globalization.CultureInfo.InvariantCulture)
             || folder.StartsWith($"{id} ", StringComparison.Ordinal));
 
     /// <inheritdoc />
-    public string GetNewFolderName(ModManifest manifest) => workshopId is { } id ? $"{id} {title}".Trim() : string.Empty;
+    public string GetNewFolderName(ModManifest manifest) => _workshopId is { } id ? $"{id} {Title}".Trim() : string.Empty;
 
     /// <inheritdoc />
     public string GetNumberedFolderName(string folderName, int number) =>
-        workshopId is null ? $"{folderName}-{number}" : $"{folderName} ({number})";
+        _workshopId is null ? $"{folderName}-{number}" : $"{folderName} ({number})";
 
     /// <inheritdoc />
     public Task CleanUpAsync(CancellationToken cancellationToken)
     {
         CleanUpCalls++;
-        if (fileSystem.Directory.Exists(sourceFolder))
+        if (_fileSystem.Directory.Exists(SourceFolder))
         {
-            fileSystem.Directory.Delete(sourceFolder, recursive: true);
+            _fileSystem.Directory.Delete(SourceFolder, recursive: true);
         }
 
         return Task.CompletedTask;

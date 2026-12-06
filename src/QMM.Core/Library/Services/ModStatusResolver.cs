@@ -10,8 +10,19 @@ namespace QMM.Core.Library.Services;
 /// versions the last update check found (<see cref="IModUpdateStatusCache" />), compared by
 /// <see cref="IModVersionComparer" />.
 /// </summary>
-public sealed class ModStatusResolver(IModUpdateStatusCache updates, IModVersionComparer comparer) : IModStatusResolver
+public sealed class ModStatusResolver : IModStatusResolver
 {
+    private readonly IModUpdateStatusCache _updates;
+    private readonly IModVersionComparer _comparer;
+
+    public ModStatusResolver(IModUpdateStatusCache updates, IModVersionComparer comparer)
+    {
+        ArgumentNullException.ThrowIfNull(updates);
+        ArgumentNullException.ThrowIfNull(comparer);
+        _updates = updates;
+        _comparer = comparer;
+    }
+
     /// <inheritdoc />
     public ModStatus Resolve(InstalledMod mod, ModLoadOrder? loadOrder)
     {
@@ -21,7 +32,7 @@ public sealed class ModStatusResolver(IModUpdateStatusCache updates, IModVersion
         {
             _ when IsDisabled(mod, loadOrder) => ModStatus.Disabled,
             GitHubModSource { Pinned: true } => ModStatus.Pinned,
-            WorkshopModSource when updates.Get(mod.Folder) is { Kind: RemoteModVersionKind.Banned } => ModStatus.BannedOnWorkshop,
+            WorkshopModSource when _updates.Get(mod.Folder) is { Kind: RemoteModVersionKind.Banned } => ModStatus.BannedOnWorkshop,
             WorkshopModSource when mod.State?.TimeUpdated is null => ModStatus.UnknownBaseline,
             WorkshopModSource or GitHubModSource => FromLastCheck(mod),
             _ => ModStatus.NotUpdatable,
@@ -33,11 +44,11 @@ public sealed class ModStatusResolver(IModUpdateStatusCache updates, IModVersion
         && loadOrder is not null
         && loadOrder.Disabled.Contains(name, StringComparer.Ordinal);
 
-    private ModStatus FromLastCheck(InstalledMod mod) => updates.Get(mod.Folder) switch
+    private ModStatus FromLastCheck(InstalledMod mod) => _updates.Get(mod.Folder) switch
     {
         { Kind: RemoteModVersionKind.RemovedFromWorkshop } when mod.Source is WorkshopModSource => ModStatus.RemovedFromWorkshop,
         { Kind: RemoteModVersionKind.ReleaseMissing } when mod.Source is GitHubModSource => ModStatus.ReleaseMissing,
-        { } remote when comparer.IsOutdated(mod, remote) => ModStatus.UpdateAvailable,
+        { } remote when _comparer.IsOutdated(mod, remote) => ModStatus.UpdateAvailable,
         _ => ModStatus.UpToDate,
     };
 }

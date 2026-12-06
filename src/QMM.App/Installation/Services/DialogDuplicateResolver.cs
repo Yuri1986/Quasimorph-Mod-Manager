@@ -12,7 +12,7 @@ namespace QMM.App.Installation.Services;
 /// <see cref="IDuplicateResolver" /> that asks in a dialog: "Replace", "Keep both" or "Cancel". Closing the dialog
 /// without a button cancels. When replacing would switch a Workshop or GitHub mod to an archive, the dialog says so.
 /// </summary>
-public sealed class DialogDuplicateResolver(IDialogService dialogs) : IDuplicateResolver
+public sealed class DialogDuplicateResolver : IDuplicateResolver
 {
     /// <summary>
     /// The button that replaces the other folders.
@@ -28,6 +28,14 @@ public sealed class DialogDuplicateResolver(IDialogService dialogs) : IDuplicate
     /// The button that doesn't install.
     /// </summary>
     public const string CancelButton = "Cancel";
+
+    private readonly IDialogService _dialogs;
+
+    public DialogDuplicateResolver(IDialogService dialogs)
+    {
+        ArgumentNullException.ThrowIfNull(dialogs);
+        _dialogs = dialogs;
+    }
 
     /// <inheritdoc />
     public async Task<DuplicateResolution> ResolveAsync(
@@ -59,7 +67,7 @@ public sealed class DialogDuplicateResolver(IDialogService dialogs) : IDuplicate
             "Duplicate mod",
             message.ToString(),
             [ReplaceButton, KeepBothButton, CancelButton]);
-        var clicked = await dialogs.ShowDialogAsync(dialog);
+        var clicked = await _dialogs.ShowDialogAsync(dialog);
         return clicked switch
         {
             ReplaceButton => DuplicateResolution.Replace,

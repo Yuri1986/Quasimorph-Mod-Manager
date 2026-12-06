@@ -11,8 +11,15 @@ using QMM.Tests.UI.Support.Services;
 namespace QMM.Tests.UI.Library.WhenShowingLibrary;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldMatchTheGoldenScreenshot(HeadlessSession session)
+public class ShouldMatchTheGoldenScreenshot
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldMatchTheGoldenScreenshot(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task WithTheExistingInstall()
     {
@@ -20,7 +27,7 @@ public class ShouldMatchTheGoldenScreenshot(HeadlessSession session)
         const string goldenName = "MainWindow.Library";
         var golden = new GoldenScreenshot(goldenFolder, goldenName);
 
-        var (problem, candidate) = await session.Dispatch(async () =>
+        var (problem, candidate) = await _session.Dispatch(async () =>
         {
             var builder = new MainWindowViewModelBuilder();
             builder.LibraryLoader.Snapshot = new LibraryFixture().ExistingInstall();

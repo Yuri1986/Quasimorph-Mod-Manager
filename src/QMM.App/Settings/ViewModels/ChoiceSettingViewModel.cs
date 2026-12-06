@@ -6,25 +6,37 @@ namespace QMM.App.Settings.ViewModels;
 /// <summary>
 /// A setting with a fixed set of values, shown as a drop-down, joined buttons or colour swatches.
 /// </summary>
-public sealed class ChoiceSettingViewModel(
-    SettingKey key,
-    string displayName,
-    IReadOnlyList<ChoiceOption> options,
-    TextSettingAccessor accessor,
-    ChoicePresentation presentation = ChoicePresentation.List) : SettingEditorViewModel(key, displayName)
+public sealed class ChoiceSettingViewModel : SettingEditorViewModel
 {
     private ChoiceOption? _initial;
     private ChoiceOption? _selected;
 
+    private readonly TextSettingAccessor _accessor;
+
+    public ChoiceSettingViewModel(
+        SettingKey key,
+        string displayName,
+        IReadOnlyList<ChoiceOption> options,
+        TextSettingAccessor accessor,
+        ChoicePresentation presentation = ChoicePresentation.List)
+        : base(key, displayName)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(accessor);
+        _accessor = accessor;
+        Options = options;
+        Presentation = presentation;
+    }
+
     /// <summary>
     /// The values offered.
     /// </summary>
-    public IReadOnlyList<ChoiceOption> Options { get; } = options;
+    public IReadOnlyList<ChoiceOption> Options { get; }
 
     /// <summary>
     /// How the values are shown.
     /// </summary>
-    public ChoicePresentation Presentation { get; } = presentation;
+    public ChoicePresentation Presentation { get; }
 
     /// <summary>
     /// Whether the values are a drop-down.
@@ -63,16 +75,16 @@ public sealed class ChoiceSettingViewModel(
     public override void Load(QmmSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var value = accessor.Read(settings);
+        var value = _accessor.Read(settings);
         _initial = Options.FirstOrDefault(option => option.Value == value);
         SetProperty(ref _selected, _initial, nameof(SelectedOption));
     }
 
     /// <inheritdoc />
     public override string? ApplyTo(QmmSettings draft) =>
-        _selected is null ? $"{DisplayName}: choose a value" : accessor.Apply(draft, _selected.Value);
+        _selected is null ? $"{DisplayName}: choose a value" : _accessor.Apply(draft, _selected.Value);
 
     /// <inheritdoc />
     public override SettingsFile WriteTo(SettingsFile file) =>
-        _selected is null ? file : accessor.Write(file, _selected.Value);
+        _selected is null ? file : _accessor.Write(file, _selected.Value);
 }

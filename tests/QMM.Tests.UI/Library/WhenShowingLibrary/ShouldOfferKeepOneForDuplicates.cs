@@ -11,12 +11,19 @@ namespace QMM.Tests.UI.Library.WhenShowingLibrary;
 /// panel offers "Keep this copy".
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldOfferKeepOneForDuplicates(HeadlessSession session)
+public class ShouldOfferKeepOneForDuplicates
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldOfferKeepOneForDuplicates(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task AndRemoveTheOtherFolderWhenOneIsKept()
     {
-        var (footer, warning, keepVisible, removed) = await session.Dispatch(async () =>
+        var (footer, warning, keepVisible, removed) = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             var footerText = library.Find<TextBlock>("Library.Warnings.Text").Text;

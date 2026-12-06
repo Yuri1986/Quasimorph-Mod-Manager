@@ -18,8 +18,15 @@ namespace QMM.Tests.UI.Queue.WhenShowingQueue;
 /// Spec "Download queue": the download strip shows each entry's title, ID and badge.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldListEveryEntryWithItsBadge(HeadlessSession session)
+public class ShouldListEveryEntryWithItsBadge
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldListEveryEntryWithItsBadge(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private static QueueEntry Entry(ulong id, string title, string? error = null) =>
         new(new WorkshopModSource(id), title, null, FakeClock.DefaultStart, error);
 
@@ -30,7 +37,7 @@ public class ShouldListEveryEntryWithItsBadge(HeadlessSession session)
     [Test]
     public async Task InTheMainWindow()
     {
-        var (rows, emptyHintVisible) = await session.Dispatch(async () =>
+        var (rows, emptyHintVisible) = await _session.Dispatch(async () =>
         {
             var builder = new MainWindowViewModelBuilder();
             builder.LibraryLoader.Snapshot = new LibraryFixture().ExistingInstall();
@@ -60,7 +67,7 @@ public class ShouldListEveryEntryWithItsBadge(HeadlessSession session)
     [Test]
     public async Task OrSayThatItIsEmpty()
     {
-        var (hintVisible, buttons, stripShown) = await session.Dispatch(async () =>
+        var (hintVisible, buttons, stripShown) = await _session.Dispatch(async () =>
         {
             var viewModel = new MainWindowViewModelBuilder().Build();
             await viewModel.Queue.LoadAsync();

@@ -4,11 +4,16 @@ namespace QMM.Tests.E2E.Support.Services;
 /// Reads the end of QMM's newest log file in an <c>&lt;AppData&gt;</c> folder, for failure messages: CI keeps the test
 /// output, and QMM's log usually says why a step didn't happen.
 /// </summary>
-public sealed class QmmLogReader(string? appDataFolder)
+public sealed class QmmLogReader
 {
-    private readonly string? _appDataFolder = appDataFolder;
+    private readonly string? _appDataFolder;
 
     private const int LineCount = 30;
+
+    public QmmLogReader(string? appDataFolder)
+    {
+        _appDataFolder = appDataFolder;
+    }
 
     /// <summary>
     /// The last lines of the newest log in the app data folder's <c>logs</c>, after the settings dump, or an empty string

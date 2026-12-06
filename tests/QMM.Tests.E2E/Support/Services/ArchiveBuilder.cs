@@ -3,12 +3,17 @@ using System.IO.Compression;
 namespace QMM.Tests.E2E.Support.Services;
 
 /// <summary>
-/// Makes the archives the import scenarios pick in the file dialog, inside <paramref name="root" /> (a fake install's
-/// temp folder): zips of one or several mod folders, and archives QMM must refuse.
+/// Makes the archives the import scenarios pick in the file dialog, inside the root folder given to the
+/// constructor (a fake install's temp folder): zips of one or several mod folders, and archives QMM must refuse.
 /// </summary>
-public sealed class ArchiveBuilder(string root)
+public sealed class ArchiveBuilder
 {
-    private readonly string _root = root;
+    private readonly string _root;
+
+    public ArchiveBuilder(string root)
+    {
+        _root = root;
+    }
 
     /// <summary>
     /// A zip of mod folders, each with a <c>modmanifest.json</c> naming its UniqueModName.

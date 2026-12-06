@@ -13,15 +13,22 @@ namespace QMM.Tests.UI.Library.WhenEditingLoadOrder;
 /// and load order"): every edit is staged until Save.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldStageFromTheLists(HeadlessSession session)
+public class ShouldStageFromTheLists
 {
     private const string Backpack = "3348894966 Double Backpack Size";
     private const string IngameMenu = "blvcknwh1te_QM_MCM_IngameMenu";
 
+    private readonly HeadlessSession _session;
+
+    public ShouldStageFromTheLists(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task DoubleClickingAnActiveRow_DeactivatesIt_UntilSave()
     {
-        var (inactive, writes, saveText, disabled) = await session.Dispatch(async () =>
+        var (inactive, writes, saveText, disabled) = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             var centre = library.CentreOf(library.Find<ListBoxItem>($"Library.Mod.{Backpack}"));
@@ -48,7 +55,7 @@ public class ShouldStageFromTheLists(HeadlessSession session)
     [Test]
     public async Task TheColumnButton_ActivatesTheSelectedInactiveMod()
     {
-        var active = await session.Dispatch(async () =>
+        var active = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             var centre = library.CentreOf(library.Find<ListBoxItem>("Library.Mod.ShowHunger"));
@@ -67,7 +74,7 @@ public class ShouldStageFromTheLists(HeadlessSession session)
     [Test]
     public async Task DroppingARowOnAnother_MovesIt()
     {
-        var shown = await session.Dispatch(async () =>
+        var shown = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             var target = library.CentreOf(library.Find<ListBoxItem>($"Library.Mod.{Backpack}"));
@@ -88,7 +95,7 @@ public class ShouldStageFromTheLists(HeadlessSession session)
     [Test]
     public async Task AltUp_MovesTheSelectedRow()
     {
-        var shown = await session.Dispatch(async () =>
+        var shown = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             var list = library.Find<ListBox>("Library.Active.List");

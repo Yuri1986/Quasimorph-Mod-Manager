@@ -11,9 +11,16 @@ using QMM.Tests.Common.Settings.Services;
 namespace QMM.Tests.UI.Setup.WhenShowingFirstRunWizard;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public sealed class ShouldShowEachFolderWithItsStatus(HeadlessSession session) : IDisposable
+public sealed class ShouldShowEachFolderWithItsStatus : IDisposable
 {
     private readonly SettingsFormFixture _fixture = new();
+
+    private readonly HeadlessSession _session;
+
+    public ShouldShowEachFolderWithItsStatus(HeadlessSession session)
+    {
+        _session = session;
+    }
 
     public void Dispose() => _fixture.Dispose();
 
@@ -31,7 +38,7 @@ public sealed class ShouldShowEachFolderWithItsStatus(HeadlessSession session) :
         await wizard.DetectAsync();
         wizard.GoTo(WizardStep.Game);
 
-        var result = await session.Dispatch(() =>
+        var result = await _session.Dispatch(() =>
         {
             var window = new Window { Content = new FirstRunWizardView { DataContext = wizard } };
             window.Show();
@@ -65,7 +72,7 @@ public sealed class ShouldShowEachFolderWithItsStatus(HeadlessSession session) :
     {
         var wizard = _fixture.CreateWizard();
 
-        var missing = await session.Dispatch(() =>
+        var missing = await _session.Dispatch(() =>
         {
             var window = new Window { Content = new FirstRunWizardView { DataContext = wizard } };
             window.Show();

@@ -11,12 +11,26 @@ namespace QMM.App.Settings.Services;
 /// the user asked for it. Only one Settings window is open at a time. Register it as a singleton (it remembers whether
 /// the window is open).
 /// </summary>
-public sealed class SettingsWindowOpener(
-    Func<SettingsWindowViewModel> createViewModel,
-    IDialogService dialogs,
-    IFirstRunWizardOpener wizard) : ISettingsWindowOpener
+public sealed class SettingsWindowOpener : ISettingsWindowOpener
 {
     private bool _isOpen;
+
+    private readonly Func<SettingsWindowViewModel> _createViewModel;
+    private readonly IDialogService _dialogs;
+    private readonly IFirstRunWizardOpener _wizard;
+
+    public SettingsWindowOpener(
+        Func<SettingsWindowViewModel> createViewModel,
+        IDialogService dialogs,
+        IFirstRunWizardOpener wizard)
+    {
+        ArgumentNullException.ThrowIfNull(createViewModel);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(wizard);
+        _createViewModel = createViewModel;
+        _dialogs = dialogs;
+        _wizard = wizard;
+    }
 
     /// <inheritdoc />
     public event EventHandler? Closed;
@@ -33,7 +47,7 @@ public sealed class SettingsWindowOpener(
         SettingsWindowResult result;
         try
         {
-            result = await dialogs.ShowDialogAsync(createViewModel());
+            result = await _dialogs.ShowDialogAsync(_createViewModel());
         }
         finally
         {
@@ -44,7 +58,7 @@ public sealed class SettingsWindowOpener(
 
         if (result == SettingsWindowResult.RunWizard)
         {
-            await wizard.OpenAsync();
+            await _wizard.OpenAsync();
         }
     }
 }

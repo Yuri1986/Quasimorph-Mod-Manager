@@ -12,9 +12,14 @@ public class ForMigrationsWithGap : JsonFileStoreTestBase
         await Assert.That(() => Store<RenamedDocument>(new MigrationFrom(2))).Throws<ArgumentException>();
     }
 
-    private sealed class MigrationFrom(int fromVersion) : IJsonFileMigration<RenamedDocument>
+    private sealed class MigrationFrom : IJsonFileMigration<RenamedDocument>
     {
-        public int FromVersion => fromVersion;
+        public MigrationFrom(int fromVersion)
+        {
+            FromVersion = fromVersion;
+        }
+
+        public int FromVersion { get; }
 
         public JsonObject Migrate(JsonObject content) => content;
     }

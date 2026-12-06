@@ -9,32 +9,43 @@ namespace QMM.App.ModLists.ViewModels;
 /// <summary>
 /// One list in the Mod list ▾ menu.
 /// </summary>
-public sealed class ModListItemViewModel(ModList list, bool isCurrent, IAsyncRelayCommand<ModListItemViewModel> load)
+public sealed class ModListItemViewModel
 {
+    private readonly ModList _list;
+
+    public ModListItemViewModel(ModList list, bool isCurrent, IAsyncRelayCommand<ModListItemViewModel> load)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(load);
+        _list = list;
+        IsCurrent = isCurrent;
+        LoadCommand = load;
+    }
+
     /// <summary>
     /// The list's name.
     /// </summary>
-    public string Name => list.Name;
+    public string Name => _list.Name;
 
     /// <summary>
     /// "5 mods".
     /// </summary>
-    public string CountText => list.Mods.Count == 1
+    public string CountText => _list.Mods.Count == 1
         ? "1 mod"
-        : string.Create(CultureInfo.CurrentCulture, $"{list.Mods.Count} mods");
+        : string.Create(CultureInfo.CurrentCulture, $"{_list.Mods.Count} mods");
 
     /// <summary>
     /// Whether this is the list Save writes to (shown with a check mark).
     /// </summary>
-    public bool IsCurrent => isCurrent;
+    public bool IsCurrent { get; }
 
     /// <summary>
     /// The item's AutomationId.
     /// </summary>
-    public string AutomationId => $"ModList.Load.{list.Name}";
+    public string AutomationId => $"ModList.Load.{_list.Name}";
 
     /// <summary>
     /// Loads the list.
     /// </summary>
-    public IAsyncRelayCommand<ModListItemViewModel> LoadCommand => load;
+    public IAsyncRelayCommand<ModListItemViewModel> LoadCommand { get; }
 }

@@ -18,14 +18,37 @@ namespace QMM.App.Settings.Services;
 /// read, applied to a draft and written to <c>settings.json</c>. An empty text box removes the key from the file, so the
 /// default (or the derived value) applies again.
 /// </summary>
-public sealed class SettingEditorFactory(
-    IFilePickerService picker,
-    IGameLocator gameLocator,
-    IGameDataLocator gameDataLocator,
-    ISettingsValidationService validation,
-    IAccentPalette accents,
-    IFolderOpener folders) : ISettingEditorFactory
+public sealed class SettingEditorFactory : ISettingEditorFactory
 {
+    private readonly IFilePickerService _picker;
+    private readonly IGameLocator _gameLocator;
+    private readonly IGameDataLocator _gameDataLocator;
+    private readonly ISettingsValidationService _validation;
+    private readonly IAccentPalette _accents;
+    private readonly IFolderOpener _folders;
+
+    public SettingEditorFactory(
+        IFilePickerService picker,
+        IGameLocator gameLocator,
+        IGameDataLocator gameDataLocator,
+        ISettingsValidationService validation,
+        IAccentPalette accents,
+        IFolderOpener folders)
+    {
+        ArgumentNullException.ThrowIfNull(picker);
+        ArgumentNullException.ThrowIfNull(gameLocator);
+        ArgumentNullException.ThrowIfNull(gameDataLocator);
+        ArgumentNullException.ThrowIfNull(validation);
+        ArgumentNullException.ThrowIfNull(accents);
+        ArgumentNullException.ThrowIfNull(folders);
+        _picker = picker;
+        _gameLocator = gameLocator;
+        _gameDataLocator = gameDataLocator;
+        _validation = validation;
+        _accents = accents;
+        _folders = folders;
+    }
+
     /// <inheritdoc />
     public IReadOnlyList<SettingEditorViewModel> CreateAll() =>
     [
@@ -117,7 +140,7 @@ public sealed class SettingEditorFactory(
     private ChoiceSettingViewModel Accent() => Choice(
         SettingKey.Accent,
         [.. Enum.GetValues<AccentSetting>().Select(accent =>
-            new ChoiceOption(accent.ToString(), accent.ToString(), accents.Get(accent).Dark.Fill))],
+            new ChoiceOption(accent.ToString(), accent.ToString(), _accents.Get(accent).Dark.Fill))],
         s => s.Accent.ToString(),
         (s, value) => s.Accent = Enum.Parse<AccentSetting>(value),
         (f, value) => f with { Accent = Enum.Parse<AccentSetting>(value) },
@@ -136,7 +159,7 @@ public sealed class SettingEditorFactory(
         s => s.GameFolder,
         (s, path) => s.GameFolder = path,
         (f, path) => f with { GameFolder = path },
-        gameLocator.FindAsync);
+        _gameLocator.FindAsync);
 
     private FolderSettingViewModel ModsFolder() => Folder(
         SettingKey.ModsFolder,
@@ -150,7 +173,7 @@ public sealed class SettingEditorFactory(
         s => s.GameDataFolder,
         (s, path) => s.GameDataFolder = path,
         (f, path) => f with { GameDataFolder = path },
-        gameDataLocator.FindAsync);
+        _gameDataLocator.FindAsync);
 
     private FolderSettingViewModel SteamCmdFolder() => Folder(
         SettingKey.SteamCmdFolder,
@@ -167,7 +190,7 @@ public sealed class SettingEditorFactory(
         Func<CancellationToken, Task<IReadOnlyList<DetectedFolder>>>? detector) =>
         new(
             key,
-            validation.GetDisplayName(key),
+            _validation.GetDisplayName(key),
             new TextSettingAccessor(
                 s => read(s) ?? string.Empty,
                 (s, text) =>
@@ -176,8 +199,8 @@ public sealed class SettingEditorFactory(
                     return null;
                 },
                 (f, text) => write(f, NullIfEmpty(text))),
-            picker,
-            folders,
+            _picker,
+            _folders,
             detector);
 
     private TextSettingViewModel Text(
@@ -187,7 +210,7 @@ public sealed class SettingEditorFactory(
         Func<SettingsFile, string, SettingsFile> write) =>
         new(
             key,
-            validation.GetDisplayName(key),
+            _validation.GetDisplayName(key),
             new TextSettingAccessor(
                 read,
                 (s, text) =>
@@ -205,7 +228,7 @@ public sealed class SettingEditorFactory(
         long minimum = long.MinValue,
         long maximum = long.MaxValue)
     {
-        var displayName = validation.GetDisplayName(key);
+        var displayName = _validation.GetDisplayName(key);
         bool TryParse(string text, out long value) =>
             long.TryParse(text.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value)
             && value >= minimum
@@ -238,7 +261,7 @@ public sealed class SettingEditorFactory(
         ChoicePresentation presentation = ChoicePresentation.List) =>
         new(
             key,
-            validation.GetDisplayName(key),
+            _validation.GetDisplayName(key),
             options,
             new TextSettingAccessor(
                 read,
@@ -255,5 +278,5 @@ public sealed class SettingEditorFactory(
         Func<QmmSettings, bool> read,
         Action<QmmSettings, bool> apply,
         Func<SettingsFile, bool, SettingsFile> write) =>
-        new(key, validation.GetDisplayName(key), new ToggleSettingAccessor(read, apply, write));
+        new(key, _validation.GetDisplayName(key), new ToggleSettingAccessor(read, apply, write));
 }

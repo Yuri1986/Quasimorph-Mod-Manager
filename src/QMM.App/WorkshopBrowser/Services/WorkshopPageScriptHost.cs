@@ -16,23 +16,39 @@ namespace QMM.App.WorkshopBrowser.Services;
 /// are pushed once per UI turn, however many rows changed. Register it as a singleton: it holds the attached web view
 /// and subscribes to the queue and the library.
 /// </summary>
-public sealed class WorkshopPageScriptHost(
-    IWorkshopScriptSource source,
-    IWorkshopPageStateScript stateScript,
-    IDownloadQueue queue,
-    IInstalledWorkshopItems installed,
-    IUiDispatcher dispatcher,
-    ILogger<WorkshopPageScriptHost> logger) : IWorkshopPageScriptHost, IDisposable
+public sealed class WorkshopPageScriptHost : IWorkshopPageScriptHost, IDisposable
 {
-    private readonly IWorkshopScriptSource _source = source;
-    private readonly IWorkshopPageStateScript _stateScript = stateScript;
-    private readonly IDownloadQueue _queue = queue;
-    private readonly IInstalledWorkshopItems _installed = installed;
-    private readonly IUiDispatcher _dispatcher = dispatcher;
-    private readonly ILogger<WorkshopPageScriptHost> _logger = logger;
+    private readonly IWorkshopScriptSource _source;
+    private readonly IWorkshopPageStateScript _stateScript;
+    private readonly IDownloadQueue _queue;
+    private readonly IInstalledWorkshopItems _installed;
+    private readonly IUiDispatcher _dispatcher;
+    private readonly ILogger<WorkshopPageScriptHost> _logger;
     private IWorkshopWebView? _webView;
     private bool _missingLogged;
     private bool _pushPending;
+
+    public WorkshopPageScriptHost(
+        IWorkshopScriptSource source,
+        IWorkshopPageStateScript stateScript,
+        IDownloadQueue queue,
+        IInstalledWorkshopItems installed,
+        IUiDispatcher dispatcher,
+        ILogger<WorkshopPageScriptHost> logger)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(stateScript);
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(installed);
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(logger);
+        _source = source;
+        _stateScript = stateScript;
+        _queue = queue;
+        _installed = installed;
+        _dispatcher = dispatcher;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public void Attach(IWorkshopWebView webView)

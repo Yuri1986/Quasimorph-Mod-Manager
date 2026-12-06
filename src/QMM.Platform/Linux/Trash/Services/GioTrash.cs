@@ -11,8 +11,16 @@ namespace QMM.Platform.Linux.Trash.Services;
 /// <summary>
 /// <see cref="ISystemTrash" /> through <c>gio trash</c> (GLib), which handles trash folders on other file systems too.
 /// </summary>
-public sealed class GioTrash(IProcessRunner processRunner) : ISystemTrash
+public sealed class GioTrash : ISystemTrash
 {
+    private readonly IProcessRunner _processRunner;
+
+    public GioTrash(IProcessRunner processRunner)
+    {
+        ArgumentNullException.ThrowIfNull(processRunner);
+        _processRunner = processRunner;
+    }
+
     /// <inheritdoc />
     public string Name => "gio trash";
 
@@ -24,7 +32,7 @@ public sealed class GioTrash(IProcessRunner processRunner) : ISystemTrash
         int exitCode;
         try
         {
-            exitCode = await processRunner.RunAsync(
+            exitCode = await _processRunner.RunAsync(
                 new ProcessRequest("gio", ["trash", "--", path]),
                 line => errors.Add(line.Text),
                 cancellationToken);

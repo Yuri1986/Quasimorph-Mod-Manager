@@ -11,11 +11,16 @@ namespace QMM.Tests.WebScript.WorkshopScript.WhenSelectorsBreak;
 /// </summary>
 [Arguments("chromium")]
 [Arguments("webkit")]
-public class ForBrowsePage(string browserName) : IAsyncDisposable
+public class ForBrowsePage : IAsyncDisposable
 {
     private const string Url = "https://steamcommunity.com/workshop/browse/?appid=2059170";
 
-    private readonly WorkshopScriptPage _page = new(browserName);
+    private readonly WorkshopScriptPage _page;
+
+    public ForBrowsePage(string browserName)
+    {
+        _page = new(browserName);
+    }
 
     [Test]
     public async Task OneNoTilesMessage_IsPosted()

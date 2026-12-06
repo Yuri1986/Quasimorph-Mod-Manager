@@ -22,8 +22,16 @@ using QMM.Core.Logging.Abstractions;
 
 namespace QMM.App;
 
-public partial class App(StartupOptions options) : Application
+public partial class App : Application
 {
+    private readonly StartupOptions _options;
+
+    public App(StartupOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _options = options;
+    }
+
     // Needed by the XAML runtime loader and the designer.
     public App() : this(StartupOptions.Default)
     {
@@ -35,7 +43,7 @@ public partial class App(StartupOptions options) : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var services = CompositionRoot.Build(options, desktop);
+            var services = CompositionRoot.Build(_options, desktop);
             services.GetRequiredService<IUnhandledExceptionLogger>().Attach();
             services.GetRequiredService<ILoggingStartup>().Run();
             services.GetRequiredService<IAppearanceSync>().Start();
@@ -54,7 +62,7 @@ public partial class App(StartupOptions options) : Application
             window.Opened += async (_, _) => await queue.LoadAsync();
             desktop.Exit += (_, _) => services.Dispose();
 
-            if (options.ExitAfterStartup)
+            if (_options.ExitAfterStartup)
             {
                 services.GetRequiredService<ExitAfterStartupBehavior>().Attach(window);
             }

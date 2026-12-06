@@ -13,12 +13,19 @@ using QMM.Tests.Common.Shell.Services;
 namespace QMM.Tests.UI.Shell.WhenOpeningLogDrawer;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldShowFiltersAndActions(HeadlessSession session)
+public class ShouldShowFiltersAndActions
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldShowFiltersAndActions(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task FromTheStatusBarLogButton()
     {
-        var (badgeBefore, ids, badgeAfter, closed) = await session.Dispatch(() =>
+        var (badgeBefore, ids, badgeAfter, closed) = await _session.Dispatch(() =>
         {
             var builder = new MainWindowViewModelBuilder();
             builder.LogFeed.Add(new LogFeedEntry(DateTimeOffset.UtcNow, LogLevel.Warning, "Test", "Careful", null));

@@ -10,26 +10,40 @@ namespace QMM.App.SelfUpdate.Services;
 /// <see cref="IUpdatedToNotice" /> on <see cref="StartupOptions.UpdatedToVersion" />, which <c>Program</c> fills from
 /// Velopack's <c>OnRestarted</c> hook. That hook runs only in the run right after an update, so the notice shows once.
 /// </summary>
-public sealed class UpdatedToNotice(StartupOptions options, IDialogService dialogs, ILogger<UpdatedToNotice> logger) : IUpdatedToNotice
+public sealed class UpdatedToNotice : IUpdatedToNotice
 {
     /// <summary>
     /// The notice's title.
     /// </summary>
     public const string Title = "QMM updated";
 
+    private readonly StartupOptions _options;
+    private readonly IDialogService _dialogs;
+    private readonly ILogger<UpdatedToNotice> _logger;
+
+    public UpdatedToNotice(StartupOptions options, IDialogService dialogs, ILogger<UpdatedToNotice> logger)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logger);
+        _options = options;
+        _dialogs = dialogs;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public Task ShowAsync()
     {
-        if (options.UpdatedToVersion is not { } version)
+        if (_options.UpdatedToVersion is not { } version)
         {
             return Task.CompletedTask;
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("QMM restarted after updating to {Version}", version);
+            _logger.LogInformation("QMM restarted after updating to {Version}", version);
         }
 
-        return dialogs.ShowMessageAsync(Title, $"Updated to {version}.");
+        return _dialogs.ShowMessageAsync(Title, $"Updated to {version}.");
     }
 }

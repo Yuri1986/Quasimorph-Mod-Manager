@@ -18,14 +18,7 @@ namespace QMM.App.Queue.Services;
 /// trust notice. A queue with only GitHub entries needs the Install operation's settings (no SteamCMD). Failures are
 /// shown in an error dialog, warnings alone in a message.
 /// </summary>
-public sealed class DownloadQueueWorkflow(
-    IOperationGuard guard,
-    IOperationTracker tracker,
-    IDownloadQueueRunner runner,
-    IGitHubQueueRunner gitHubRunner,
-    IDownloadQueue queue,
-    ITrustNotice trustNotice,
-    IDialogService dialogs) : IDownloadQueueWorkflow
+public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
 {
     /// <summary>
     /// The title of the error shown when nothing was installed.
@@ -39,24 +32,57 @@ public sealed class DownloadQueueWorkflow(
 
     private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
 
+    private readonly IOperationGuard _guard;
+    private readonly IOperationTracker _tracker;
+    private readonly IDownloadQueueRunner _runner;
+    private readonly IGitHubQueueRunner _gitHubRunner;
+    private readonly IDownloadQueue _queue;
+    private readonly ITrustNotice _trustNotice;
+    private readonly IDialogService _dialogs;
+
+    public DownloadQueueWorkflow(
+        IOperationGuard guard,
+        IOperationTracker tracker,
+        IDownloadQueueRunner runner,
+        IGitHubQueueRunner gitHubRunner,
+        IDownloadQueue queue,
+        ITrustNotice trustNotice,
+        IDialogService dialogs)
+    {
+        ArgumentNullException.ThrowIfNull(guard);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(runner);
+        ArgumentNullException.ThrowIfNull(gitHubRunner);
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(trustNotice);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        _guard = guard;
+        _tracker = tracker;
+        _runner = runner;
+        _gitHubRunner = gitHubRunner;
+        _queue = queue;
+        _trustNotice = trustNotice;
+        _dialogs = dialogs;
+    }
+
     /// <inheritdoc />
     public async Task<QueueRunResult?> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
-        await queue.LoadAsync(cancellationToken);
-        var hasGitHub = queue.Entries.Any(entry => entry.Source is GitHubModSource);
-        var gitHubOnly = hasGitHub && queue.Entries.All(entry => entry.Source is GitHubModSource);
-        if (await guard.EnsureAsync(gitHubOnly ? Operation.Install : Operation.DownloadQueue, cancellationToken) != GuardDecision.Proceed)
+        await _queue.LoadAsync(cancellationToken);
+        var hasGitHub = _queue.Entries.Any(entry => entry.Source is GitHubModSource);
+        var gitHubOnly = hasGitHub && _queue.Entries.All(entry => entry.Source is GitHubModSource);
+        if (await _guard.EnsureAsync(gitHubOnly ? Operation.Install : Operation.DownloadQueue, cancellationToken) != GuardDecision.Proceed)
         {
             return null;
         }
 
         QueueRunResult result;
-        using (tracker.Begin("Downloading the queue"))
+        using (_tracker.Begin("Downloading the queue"))
         {
-            result = gitHubOnly ? QueueRunResult.Empty : await runner.RunAsync(progress, cancellationToken);
-            if (hasGitHub && await trustNotice.AcknowledgeAsync(cancellationToken))
+            result = gitHubOnly ? QueueRunResult.Empty : await _runner.RunAsync(progress, cancellationToken);
+            if (hasGitHub && await _trustNotice.AcknowledgeAsync(cancellationToken))
             {
-                result = Combine(result, await gitHubRunner.RunAsync(progress, cancellationToken));
+                result = Combine(result, await _gitHubRunner.RunAsync(progress, cancellationToken));
             }
         }
 
@@ -72,11 +98,11 @@ public sealed class DownloadQueueWorkflow(
                 text += Paragraph + string.Join(Paragraph, result.Warnings);
             }
 
-            await dialogs.ShowErrorAsync(result.Installed.Count == 0 ? FailedTitle : SummaryTitle, text, ["Close"]);
+            await _dialogs.ShowErrorAsync(result.Installed.Count == 0 ? FailedTitle : SummaryTitle, text, ["Close"]);
         }
         else if (result.Warnings.Count > 0)
         {
-            await dialogs.ShowMessageAsync(SummaryTitle, string.Join(Paragraph, result.Warnings));
+            await _dialogs.ShowMessageAsync(SummaryTitle, string.Join(Paragraph, result.Warnings));
         }
 
         return result;

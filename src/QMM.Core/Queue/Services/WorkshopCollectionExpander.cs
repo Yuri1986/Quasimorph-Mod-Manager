@@ -10,10 +10,21 @@ namespace QMM.Core.Queue.Services;
 /// <summary>
 /// <see cref="IWorkshopCollectionExpander" /> on <see cref="IWorkshopApiClient" />.
 /// </summary>
-public sealed class WorkshopCollectionExpander(
-    IWorkshopApiClient api,
-    ILogger<WorkshopCollectionExpander> logger) : IWorkshopCollectionExpander
+public sealed class WorkshopCollectionExpander : IWorkshopCollectionExpander
 {
+    private readonly IWorkshopApiClient _api;
+    private readonly ILogger<WorkshopCollectionExpander> _logger;
+
+    public WorkshopCollectionExpander(
+        IWorkshopApiClient api,
+        ILogger<WorkshopCollectionExpander> logger)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(logger);
+        _api = api;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<WorkshopCollectionExpansion> ExpandAsync(IReadOnlyList<ulong> ids, CancellationToken cancellationToken = default)
     {
@@ -24,10 +35,10 @@ public sealed class WorkshopCollectionExpander(
             return new WorkshopCollectionExpansion([], [], null);
         }
 
-        var result = await api.GetCollectionsAsync(distinct, cancellationToken);
+        var result = await _api.GetCollectionsAsync(distinct, cancellationToken);
         if (!result.IsSuccess)
         {
-            logger.LogWarning("Couldn't check whether {WorkshopIds} are collections: {Error}", distinct, result.Error.Message);
+            _logger.LogWarning("Couldn't check whether {WorkshopIds} are collections: {Error}", distinct, result.Error.Message);
             return new WorkshopCollectionExpansion(
                 distinct,
                 [],
@@ -40,9 +51,9 @@ public sealed class WorkshopCollectionExpander(
         {
             if (lookup.Status == WorkshopCollectionStatus.Ok)
             {
-                if (logger.IsEnabled(LogLevel.Debug))
+                if (_logger.IsEnabled(LogLevel.Debug))
                 {
-                    logger.LogDebug(
+                    _logger.LogDebug(
                         "Workshop item {WorkshopId} is a collection of {ItemCount} items and {CollectionCount} collections",
                         lookup.Id,
                         lookup.ItemIds.Count,

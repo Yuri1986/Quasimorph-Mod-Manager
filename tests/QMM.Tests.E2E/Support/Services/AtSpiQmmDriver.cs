@@ -11,7 +11,7 @@ namespace QMM.Tests.E2E.Support.Services;
 /// the pointer, so the driver points at a control before it presses keys in it. Disposing kills QMM and closes the bus
 /// connection.
 /// </summary>
-public sealed class AtSpiQmmDriver(AtSpiDesktop desktop, Process process, string appDataFolder) : IQmmDriver
+public sealed class AtSpiQmmDriver : IQmmDriver
 {
     // X key codes (evdev): Return, Control_L and L.
     private const int ReturnKey = 36;
@@ -22,10 +22,17 @@ public sealed class AtSpiQmmDriver(AtSpiDesktop desktop, Process process, string
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(1);
 
-    private readonly AtSpiDesktop _desktop = desktop;
-    private readonly Process _process = process;
+    private readonly AtSpiDesktop _desktop;
+    private readonly Process _process;
 
-    public string AppDataFolder { get; } = appDataFolder;
+    public AtSpiQmmDriver(AtSpiDesktop desktop, Process process, string appDataFolder)
+    {
+        _desktop = desktop;
+        _process = process;
+        AppDataFolder = appDataFolder;
+    }
+
+    public string AppDataFolder { get; }
 
     public async Task WaitForAsync(string automationId, TimeSpan? timeout = null) =>
         await Find(automationId, timeout);

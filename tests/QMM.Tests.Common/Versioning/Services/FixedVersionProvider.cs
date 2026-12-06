@@ -5,8 +5,13 @@ namespace QMM.Tests.Common.Versioning.Services;
 /// <summary>
 /// <see cref="IVersionProvider" /> with a fixed version.
 /// </summary>
-public sealed class FixedVersionProvider(string version = "1.2.3") : IVersionProvider
+public sealed class FixedVersionProvider : IVersionProvider
 {
+    public FixedVersionProvider(string version = "1.2.3")
+    {
+        InformationalVersion = version;
+    }
+
     /// <inheritdoc />
-    public string InformationalVersion => version;
+    public string InformationalVersion { get; }
 }

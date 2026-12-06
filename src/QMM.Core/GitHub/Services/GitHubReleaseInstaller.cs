@@ -23,16 +23,7 @@ namespace QMM.Core.GitHub.Services;
 /// discovery, then <see cref="IModInstaller" /> for each chosen mod. Both staging folders are deleted whatever
 /// happens.
 /// </summary>
-public sealed class GitHubReleaseInstaller(
-    IGitHubReleaseClient client,
-    IGitHubAssetSelector selector,
-    IGitHubChoices choices,
-    IGitHubDownloader downloader,
-    IStagingArea staging,
-    IImportPreparer preparer,
-    IModInstaller installer,
-    IFileSystem fileSystem,
-    ILogger<GitHubReleaseInstaller> logger) : IGitHubReleaseInstaller
+public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
 {
     /// <summary>
     /// The error of a source archive without <c>modmanifest.json</c> (spec "From GitHub", Pick the asset).
@@ -40,6 +31,47 @@ public sealed class GitHubReleaseInstaller(
     public const string NeedsBuildingReason =
         "The repository's source archive has no modmanifest.json. Most mod repositories hold source code that needs "
         + "building; this only works when the repository contains a built mod (a modmanifest.json next to the DLLs).";
+
+    private readonly IGitHubReleaseClient _client;
+    private readonly IGitHubAssetSelector _selector;
+    private readonly IGitHubChoices _choices;
+    private readonly IGitHubDownloader _downloader;
+    private readonly IStagingArea _staging;
+    private readonly IImportPreparer _preparer;
+    private readonly IModInstaller _installer;
+    private readonly IFileSystem _fileSystem;
+    private readonly ILogger<GitHubReleaseInstaller> _logger;
+
+    public GitHubReleaseInstaller(
+        IGitHubReleaseClient client,
+        IGitHubAssetSelector selector,
+        IGitHubChoices choices,
+        IGitHubDownloader downloader,
+        IStagingArea staging,
+        IImportPreparer preparer,
+        IModInstaller installer,
+        IFileSystem fileSystem,
+        ILogger<GitHubReleaseInstaller> logger)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(selector);
+        ArgumentNullException.ThrowIfNull(choices);
+        ArgumentNullException.ThrowIfNull(downloader);
+        ArgumentNullException.ThrowIfNull(staging);
+        ArgumentNullException.ThrowIfNull(preparer);
+        ArgumentNullException.ThrowIfNull(installer);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(logger);
+        _client = client;
+        _selector = selector;
+        _choices = choices;
+        _downloader = downloader;
+        _staging = staging;
+        _preparer = preparer;
+        _installer = installer;
+        _fileSystem = fileSystem;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<GitHubInstallOutcome> InstallAsync(
@@ -51,7 +83,7 @@ public sealed class GitHubReleaseInstaller(
 
         var name = $"{source.Owner}/{source.Repo}";
         progress?.Report($"Reading the release of {name}");
-        var lookup = await client.GetReleaseAsync(
+        var lookup = await _client.GetReleaseAsync(
             source.Owner,
             source.Repo,
             source.Pinned ? source.Tag : null,
@@ -69,29 +101,29 @@ public sealed class GitHubReleaseInstaller(
             return GitHubInstallOutcome.Cancelled(release.TagName);
         }
 
-        var downloadFolder = staging.CreateFolder();
+        var downloadFolder = _staging.CreateFolder();
         ImportPackage package;
         try
         {
-            var file = fileSystem.Path.Combine(downloadFolder, target.FileName);
-            await downloader.DownloadAsync(target.Url, file, new DownloadProgress(progress, $"{name} {release.TagName}"), cancellationToken);
+            var file = _fileSystem.Path.Combine(downloadFolder, target.FileName);
+            await _downloader.DownloadAsync(target.Url, file, new DownloadProgress(progress, $"{name} {release.TagName}"), cancellationToken);
             progress?.Report($"Extracting {target.FileName}");
-            package = await preparer.PrepareArchiveAsync(file, cancellationToken);
+            package = await _preparer.PrepareArchiveAsync(file, cancellationToken);
         }
         catch (GitHubDownloadException exception)
         {
-            logger.LogError(exception, "Couldn't download {Repository} {Tag}", name, release.TagName);
+            _logger.LogError(exception, "Couldn't download {Repository} {Tag}", name, release.TagName);
             return GitHubInstallOutcome.Failed(exception.Message, release.TagName);
         }
         catch (ModImportException exception)
         {
-            logger.LogError(exception, "Couldn't extract {Repository} {Tag}", name, release.TagName);
+            _logger.LogError(exception, "Couldn't extract {Repository} {Tag}", name, release.TagName);
             var noManifest = exception.Message == $"No modmanifest.json found in {target.FileName}.";
             return GitHubInstallOutcome.Failed(target.IsZipball && noManifest ? NeedsBuildingReason : exception.Message, release.TagName);
         }
         finally
         {
-            staging.DeleteFolder(downloadFolder);
+            _staging.DeleteFolder(downloadFolder);
         }
 
         try
@@ -106,23 +138,23 @@ public sealed class GitHubReleaseInstaller(
         }
         finally
         {
-            staging.DeleteFolder(package.StagingFolder);
+            _staging.DeleteFolder(package.StagingFolder);
         }
     }
 
     private async Task<GitHubDownloadTarget?> ChooseTargetAsync(string name, GitHubModSource source, GitHubRelease release)
     {
-        var selection = selector.Select(release, source.AssetPattern);
+        var selection = _selector.Select(release, source.AssetPattern);
         return selection.Asset is { } asset
-            ? selector.ForAsset(asset)
+            ? _selector.ForAsset(asset)
             : selection.UseZipball && release.ZipballUrl is not null
-            ? selector.ForZipball(source.Repo, release)
+            ? _selector.ForZipball(source.Repo, release)
             : selection.Candidates.Count > 1
-            ? await choices.ChooseAssetAsync(name, release, selection.Candidates) is { } chosen
-                ? selector.ForAsset(chosen)
+            ? await _choices.ChooseAssetAsync(name, release, selection.Candidates) is { } chosen
+                ? _selector.ForAsset(chosen)
                 : null
-            : release.ZipballUrl is not null && await choices.ConfirmZipballAsync(name, release)
-            ? selector.ForZipball(source.Repo, release)
+            : release.ZipballUrl is not null && await _choices.ConfirmZipballAsync(name, release)
+            ? _selector.ForZipball(source.Repo, release)
             : null;
     }
 
@@ -133,7 +165,7 @@ public sealed class GitHubReleaseInstaller(
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        var selected = await choices.SelectModsAsync(package);
+        var selected = await _choices.SelectModsAsync(package);
         if (selected.Count == 0)
         {
             return GitHubInstallOutcome.Cancelled(recorded.Tag);
@@ -148,7 +180,7 @@ public sealed class GitHubReleaseInstaller(
             progress?.Report($"Installing {label}");
             try
             {
-                var result = await installer.InstallAsync(
+                var result = await _installer.InstallAsync(
                     new GitHubReleaseModSource(root.Path, recorded, package.Roots.Count == 1),
                     cancellationToken);
                 if (result.Status == ModInstallStatus.Installed)
@@ -159,7 +191,7 @@ public sealed class GitHubReleaseInstaller(
             }
             catch (ModInstallException exception)
             {
-                logger.LogError(exception, "Couldn't install {ModRoot} from {Repository}", label, name);
+                _logger.LogError(exception, "Couldn't install {ModRoot} from {Repository}", label, name);
                 errors.Add(selected.Count == 1 ? exception.Message : $"{label}: {exception.Message}");
             }
         }
@@ -174,9 +206,9 @@ public sealed class GitHubReleaseInstaller(
             return GitHubInstallOutcome.Cancelled(recorded.Tag);
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Installed {Repository} {Tag}: {Mods}", name, recorded.Tag, installed);
+            _logger.LogInformation("Installed {Repository} {Tag}: {Mods}", name, recorded.Tag, installed);
         }
 
         return new GitHubInstallOutcome(InstallOutcomeStatus.Installed, installed, null, warnings, recorded.Tag);
@@ -185,13 +217,23 @@ public sealed class GitHubReleaseInstaller(
     /// <summary>
     /// Turns byte counts into "Downloading owner/repo tag: 40 %" steps, reported only when the percentage changes.
     /// </summary>
-    private sealed class DownloadProgress(IProgress<string>? progress, string label) : IProgress<GitHubDownloadProgress>
+    private sealed class DownloadProgress : IProgress<GitHubDownloadProgress>
     {
         private long _last = -1;
 
+        private readonly IProgress<string>? _progress;
+        private readonly string _label;
+
+        public DownloadProgress(IProgress<string>? progress, string label)
+        {
+            ArgumentNullException.ThrowIfNull(label);
+            _progress = progress;
+            _label = label;
+        }
+
         public void Report(GitHubDownloadProgress value)
         {
-            if (progress is null)
+            if (_progress is null)
             {
                 return;
             }
@@ -201,7 +243,7 @@ public sealed class GitHubReleaseInstaller(
                 if (_last < 0)
                 {
                     _last = 0;
-                    progress.Report($"Downloading {label}");
+                    _progress.Report($"Downloading {_label}");
                 }
 
                 return;
@@ -211,7 +253,7 @@ public sealed class GitHubReleaseInstaller(
             if (percent != _last)
             {
                 _last = percent;
-                progress.Report(string.Create(CultureInfo.InvariantCulture, $"Downloading {label}: {percent} %"));
+                _progress.Report(string.Create(CultureInfo.InvariantCulture, $"Downloading {_label}: {percent} %"));
             }
         }
     }

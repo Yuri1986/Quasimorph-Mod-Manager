@@ -13,16 +13,30 @@ namespace QMM.Core.GitHub.Services;
 /// another. An installed entry leaves the queue, a failed one stays marked with the reason, and a cancelled one stays
 /// queued. An entry that fails doesn't stop the others.
 /// </summary>
-public sealed class GitHubQueueRunner(
-    IDownloadQueue queue,
-    IGitHubReleaseInstaller releaseInstaller,
-    ILogger<GitHubQueueRunner> logger) : IGitHubQueueRunner
+public sealed class GitHubQueueRunner : IGitHubQueueRunner
 {
+    private readonly IDownloadQueue _queue;
+    private readonly IGitHubReleaseInstaller _releaseInstaller;
+    private readonly ILogger<GitHubQueueRunner> _logger;
+
+    public GitHubQueueRunner(
+        IDownloadQueue queue,
+        IGitHubReleaseInstaller releaseInstaller,
+        ILogger<GitHubQueueRunner> logger)
+    {
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(releaseInstaller);
+        ArgumentNullException.ThrowIfNull(logger);
+        _queue = queue;
+        _releaseInstaller = releaseInstaller;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
-        await queue.LoadAsync(cancellationToken);
-        var entries = queue.Entries.Where(entry => entry.Source is GitHubModSource).ToList();
+        await _queue.LoadAsync(cancellationToken);
+        var entries = _queue.Entries.Where(entry => entry.Source is GitHubModSource).ToList();
         if (entries.Count == 0)
         {
             return QueueRunResult.Empty;
@@ -36,28 +50,28 @@ public sealed class GitHubQueueRunner(
         {
             var source = (GitHubModSource)entry.Source;
             var name = $"{source.Owner}/{source.Repo}";
-            var outcome = await releaseInstaller.InstallAsync(source, progress, cancellationToken);
+            var outcome = await _releaseInstaller.InstallAsync(source, progress, cancellationToken);
             installed.AddRange(outcome.Installed);
             warnings.AddRange(outcome.Warnings);
             switch (outcome.Status)
             {
                 case InstallOutcomeStatus.Installed:
-                    await queue.RemoveAsync([entry.Key], CancellationToken.None);
+                    await _queue.RemoveAsync([entry.Key], CancellationToken.None);
                     break;
                 case InstallOutcomeStatus.Cancelled:
-                    if (logger.IsEnabled(LogLevel.Information))
+                    if (_logger.IsEnabled(LogLevel.Information))
                     {
-                        logger.LogInformation("Cancelled installing {Repository}; it stays queued", name);
+                        _logger.LogInformation("Cancelled installing {Repository}; it stays queued", name);
                     }
 
                     cancelled.Add(entry.DisplayTitle);
-                    await queue.MarkQueuedAsync(entry.Key, CancellationToken.None);
+                    await _queue.MarkQueuedAsync(entry.Key, CancellationToken.None);
                     break;
                 default:
                     var error = outcome.Error ?? string.Empty;
-                    logger.LogWarning("GitHub entry {QueueItem} failed: {Error}", name, error);
+                    _logger.LogWarning("GitHub entry {QueueItem} failed: {Error}", name, error);
                     failures.Add(new QueueItemFailure(entry.DisplayTitle, error));
-                    await queue.MarkFailedAsync(entry.Key, error, CancellationToken.None);
+                    await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None);
                     break;
             }
         }

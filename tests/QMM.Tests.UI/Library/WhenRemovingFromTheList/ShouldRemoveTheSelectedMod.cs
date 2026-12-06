@@ -14,12 +14,19 @@ namespace QMM.Tests.UI.Library.WhenRemovingFromTheList;
 /// view": selecting several mods).
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldRemoveTheSelectedMod(HeadlessSession session)
+public class ShouldRemoveTheSelectedMod
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldRemoveTheSelectedMod(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task WhenPressingDelete()
     {
-        var removed = await session.Dispatch(async () =>
+        var removed = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             var list = library.Find<ListBox>("Library.Inactive.List");
@@ -41,7 +48,7 @@ public class ShouldRemoveTheSelectedMod(HeadlessSession session)
     [Test]
     public async Task WhenCtrlClickingTwoRows_ThenClickingTheSelectionBarsRemove()
     {
-        var (selected, text, removed) = await session.Dispatch(async () =>
+        var (selected, text, removed) = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             foreach (var (folder, modifiers) in new[] { ("blvcknwh1te_QM_MCM_IngameMenu", RawInputModifiers.None), ("MCM", RawInputModifiers.Control) })
@@ -74,7 +81,7 @@ public class ShouldRemoveTheSelectedMod(HeadlessSession session)
     [Test]
     public async Task FromTheRowsContextMenu()
     {
-        var (header, removed) = await session.Dispatch(async () =>
+        var (header, removed) = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             var row = library.Find<ListBoxItem>("Library.Mod.ShowHunger").GetVisualDescendants().OfType<Grid>().First(grid => grid.ContextMenu is not null);

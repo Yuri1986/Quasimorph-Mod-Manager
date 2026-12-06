@@ -13,18 +13,35 @@ namespace QMM.App.SelfRemoval.Services;
 /// <see cref="IQmmRemovalWorkflow" />: the installer's uninstaller on Windows (after a confirmation), the removal
 /// dialog on Linux, and an explanation for a portable copy, which has nothing to uninstall.
 /// </summary>
-public sealed class QmmRemovalWorkflow(
-    IQmmRemoval removal,
-    IDialogService dialogs,
-    IApplicationLifetimeService lifetime,
-    ILogger<QmmRemovalWorkflow> logger) : IQmmRemovalWorkflow
+public sealed class QmmRemovalWorkflow : IQmmRemovalWorkflow
 {
     private const string ModsStay = "Installed mods stay in the game folder.";
+
+    private readonly IQmmRemoval _removal;
+    private readonly IDialogService _dialogs;
+    private readonly IApplicationLifetimeService _lifetime;
+    private readonly ILogger<QmmRemovalWorkflow> _logger;
+
+    public QmmRemovalWorkflow(
+        IQmmRemoval removal,
+        IDialogService dialogs,
+        IApplicationLifetimeService lifetime,
+        ILogger<QmmRemovalWorkflow> logger)
+    {
+        ArgumentNullException.ThrowIfNull(removal);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(lifetime);
+        ArgumentNullException.ThrowIfNull(logger);
+        _removal = removal;
+        _dialogs = dialogs;
+        _lifetime = lifetime;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task RunAsync()
     {
-        var options = removal.GetOptions();
+        var options = _removal.GetOptions();
         switch (options.Kind)
         {
             case QmmRemovalKind.Uninstaller:
@@ -34,7 +51,7 @@ public sealed class QmmRemovalWorkflow(
                 await RemoveInAppAsync(options);
                 break;
             default:
-                await dialogs.ShowMessageAsync("Remove QMM from this computer", PortableMessage(options));
+                await _dialogs.ShowMessageAsync("Remove QMM from this computer", PortableMessage(options));
                 break;
         }
     }
@@ -54,7 +71,7 @@ public sealed class QmmRemovalWorkflow(
 
     private async Task UninstallAsync()
     {
-        var confirmed = await dialogs.ConfirmAsync(
+        var confirmed = await _dialogs.ConfirmAsync(
             "Remove QMM from this computer?",
             "QMM closes and its uninstaller opens. The uninstaller removes QMM and its shortcuts, and asks whether to "
             + $"delete QMM's data too. {ModsStay}",
@@ -67,13 +84,13 @@ public sealed class QmmRemovalWorkflow(
 
         if (await TryRemoveAsync(QmmRemovalRequest.KeepData, "Can't start the uninstaller"))
         {
-            lifetime.Shutdown();
+            _lifetime.Shutdown();
         }
     }
 
     private async Task RemoveInAppAsync(QmmRemovalOptions options)
     {
-        if (await dialogs.ShowDialogAsync(new RemoveQmmDialogViewModel(options)) is not { } request)
+        if (await _dialogs.ShowDialogAsync(new RemoveQmmDialogViewModel(options)) is not { } request)
         {
             return;
         }
@@ -91,21 +108,21 @@ public sealed class QmmRemovalWorkflow(
             closing += $" Delete its folder to finish: {options.ApplicationLocation}";
         }
 
-        await dialogs.ShowMessageAsync("QMM has been removed", closing);
-        lifetime.Shutdown();
+        await _dialogs.ShowMessageAsync("QMM has been removed", closing);
+        _lifetime.Shutdown();
     }
 
     private async Task<bool> TryRemoveAsync(QmmRemovalRequest request, string failureTitle)
     {
         try
         {
-            await removal.RemoveAsync(request);
+            await _removal.RemoveAsync(request);
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            logger.LogError(exception, "Couldn't remove QMM");
-            await dialogs.ShowErrorAsync(failureTitle, exception.Message, ["Close"]);
+            _logger.LogError(exception, "Couldn't remove QMM");
+            await _dialogs.ShowErrorAsync(failureTitle, exception.Message, ["Close"]);
             return false;
         }
     }

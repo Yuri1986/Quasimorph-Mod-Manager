@@ -32,8 +32,15 @@ public abstract class BootstrapTestBase : SteamCmdTestBase
     /// <summary>
     /// Records reports synchronously (unlike <see cref="Progress{T}" />, which posts them).
     /// </summary>
-    private sealed class SyncProgress(List<SteamCmdBootstrapProgress> target) : IProgress<SteamCmdBootstrapProgress>
+    private sealed class SyncProgress : IProgress<SteamCmdBootstrapProgress>
     {
-        public void Report(SteamCmdBootstrapProgress value) => target.Add(value);
+        private readonly List<SteamCmdBootstrapProgress> _target;
+
+        public SyncProgress(List<SteamCmdBootstrapProgress> target)
+        {
+            _target = target;
+        }
+
+        public void Report(SteamCmdBootstrapProgress value) => _target.Add(value);
     }
 }

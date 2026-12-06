@@ -42,8 +42,15 @@ public sealed class FakeSettingsMonitor : IOptionsMonitor<QmmSettings>
         }
     }
 
-    private sealed class Subscription(Action dispose) : IDisposable
+    private sealed class Subscription : IDisposable
     {
-        public void Dispose() => dispose();
+        private readonly Action _dispose;
+
+        public Subscription(Action dispose)
+        {
+            _dispose = dispose;
+        }
+
+        public void Dispose() => _dispose();
     }
 }

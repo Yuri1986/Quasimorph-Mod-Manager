@@ -11,8 +11,18 @@ namespace QMM.Platform.Shared.GameDetection.Services;
 /// Runs a locator's sources in order and keeps the proposed folders that exist, without duplicates. A source that
 /// throws is logged as one warning and contributes nothing, so detection never surfaces an exception to the user.
 /// </summary>
-public abstract class FolderLocatorBase(IFileSystem fileSystem, ILogger logger)
+public abstract class FolderLocatorBase
 {
+    private readonly ILogger _logger;
+
+    public FolderLocatorBase(IFileSystem fileSystem, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(logger);
+        _logger = logger;
+        FileSystem = fileSystem;
+    }
+
     /// <summary>
     /// How paths are compared when removing duplicates: case-insensitive on Windows, ordinal elsewhere.
     /// </summary>
@@ -21,7 +31,7 @@ public abstract class FolderLocatorBase(IFileSystem fileSystem, ILogger logger)
     /// <summary>
     /// The file system the locator checks folders on.
     /// </summary>
-    protected IFileSystem FileSystem { get; } = fileSystem;
+    protected IFileSystem FileSystem { get; }
 
     /// <summary>
     /// Wraps a synchronous source.
@@ -50,7 +60,7 @@ public abstract class FolderLocatorBase(IFileSystem fileSystem, ILogger logger)
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger.LogWarning(exception, "Game detection source {Source} failed", source.Name);
+                _logger.LogWarning(exception, "Game detection source {Source} failed", source.Name);
                 continue;
             }
 
@@ -58,9 +68,9 @@ public abstract class FolderLocatorBase(IFileSystem fileSystem, ILogger logger)
             {
                 if (TryNormalize(candidate.Path) is { } path && FileSystem.Directory.Exists(path) && seen.Add(path))
                 {
-                    if (logger.IsEnabled(LogLevel.Debug))
+                    if (_logger.IsEnabled(LogLevel.Debug))
                     {
-                        logger.LogDebug("Detected {Folder} from {Source}", path, candidate.Source);
+                        _logger.LogDebug("Detected {Folder} from {Source}", path, candidate.Source);
                     }
 
                     found.Add(candidate with { Path = path });

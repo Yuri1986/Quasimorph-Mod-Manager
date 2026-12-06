@@ -9,12 +9,17 @@ namespace QMM.Core.Http.Services;
 /// Builds QMM's <c>User-Agent</c> header: <c>QMM/&lt;version&gt; (+https://github.com/&lt;repository&gt;)</c>.
 /// GitHub's API rejects requests without one.
 /// </summary>
-public sealed class UserAgent(IVersionProvider versionProvider) : IUserAgent
+public sealed class UserAgent : IUserAgent
 {
+    public UserAgent(IVersionProvider versionProvider)
+    {
+        ArgumentNullException.ThrowIfNull(versionProvider);
+        Values = [
+            new(ProductInfo.Name, versionProvider.InformationalVersion),
+            new($"(+https://github.com/{ProductInfo.UpdateRepository})"),
+        ];
+    }
+
     /// <inheritdoc />
-    public IReadOnlyList<ProductInfoHeaderValue> Values { get; } =
-    [
-        new(ProductInfo.Name, versionProvider.InformationalVersion),
-        new($"(+https://github.com/{ProductInfo.UpdateRepository})"),
-    ];
+    public IReadOnlyList<ProductInfoHeaderValue> Values { get; }
 }

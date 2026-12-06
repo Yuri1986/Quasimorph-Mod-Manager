@@ -13,12 +13,7 @@ namespace QMM.Core.GitHub.Services;
 /// <see cref="IGitHubAssetSelector" /> and <see cref="IGitHubChoices" />. New entries never include pre-releases
 /// (the per-mod option starts off).
 /// </summary>
-public sealed class GitHubQueueCandidateResolver(
-    IGitHubReleaseClient client,
-    IGitHubAssetSelector selector,
-    IGitHubChoices choices,
-    IClock clock,
-    ILogger<GitHubQueueCandidateResolver> logger) : IGitHubQueueCandidateResolver
+public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
 {
     /// <summary>
     /// The asset name shown for the repository's source archive.
@@ -34,6 +29,31 @@ public sealed class GitHubQueueCandidateResolver(
     /// The reason given when the release has no archive and the user declined the source archive.
     /// </summary>
     public const string NoArchiveReason = "Its release has no .zip, .tar.gz or .tgz file.";
+
+    private readonly IGitHubReleaseClient _client;
+    private readonly IGitHubAssetSelector _selector;
+    private readonly IGitHubChoices _choices;
+    private readonly IClock _clock;
+    private readonly ILogger<GitHubQueueCandidateResolver> _logger;
+
+    public GitHubQueueCandidateResolver(
+        IGitHubReleaseClient client,
+        IGitHubAssetSelector selector,
+        IGitHubChoices choices,
+        IClock clock,
+        ILogger<GitHubQueueCandidateResolver> logger)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(selector);
+        ArgumentNullException.ThrowIfNull(choices);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(logger);
+        _client = client;
+        _selector = selector;
+        _choices = choices;
+        _clock = clock;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<GitHubQueueCandidates> ResolveAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default)
@@ -66,35 +86,35 @@ public sealed class GitHubQueueCandidateResolver(
     private async Task<(QueueEntry? Entry, string? Reason)> ResolveOneAsync(GitHubRepositoryReference reference, CancellationToken cancellationToken)
     {
         var name = $"{reference.Owner}/{reference.Repository}";
-        var lookup = await client.GetReleaseAsync(reference.Owner, reference.Repository, reference.Tag, includePrerelease: false, cancellationToken);
+        var lookup = await _client.GetReleaseAsync(reference.Owner, reference.Repository, reference.Tag, includePrerelease: false, cancellationToken);
         if (!lookup.IsSuccess)
         {
             return (null, lookup.Error.Message);
         }
 
         var release = lookup.Release;
-        var selection = selector.Select(release, null);
+        var selection = _selector.Select(release, null);
         GitHubDownloadTarget? target;
         string assetName;
         if (selection.Asset is { } asset)
         {
-            target = selector.ForAsset(asset);
+            target = _selector.ForAsset(asset);
             assetName = asset.Name;
         }
         else if (selection.Candidates.Count > 1)
         {
-            var chosen = await choices.ChooseAssetAsync(name, release, selection.Candidates);
+            var chosen = await _choices.ChooseAssetAsync(name, release, selection.Candidates);
             if (chosen is null)
             {
                 return (null, NoAssetChosenReason);
             }
 
-            target = selector.ForAsset(chosen);
+            target = _selector.ForAsset(chosen);
             assetName = chosen.Name;
         }
-        else if (release.ZipballUrl is not null && await choices.ConfirmZipballAsync(name, release))
+        else if (release.ZipballUrl is not null && await _choices.ConfirmZipballAsync(name, release))
         {
-            target = selector.ForZipball(reference.Repository, release);
+            target = _selector.ForZipball(reference.Repository, release);
             assetName = ZipballAssetName;
         }
         else
@@ -102,9 +122,9 @@ public sealed class GitHubQueueCandidateResolver(
             return (null, NoArchiveReason);
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Resolved {Repository} to release {Tag}, file {AssetName} (pattern {AssetPattern})",
                 name,
                 release.TagName,
@@ -120,6 +140,6 @@ public sealed class GitHubQueueCandidateResolver(
             release.PublishedAt,
             IncludePrerelease: false,
             Pinned: reference.Tag is not null);
-        return (new QueueEntry(source, reference.Repository, release.PublishedAt, clock.UtcNow, AssetName: assetName), null);
+        return (new QueueEntry(source, reference.Repository, release.PublishedAt, _clock.UtcNow, AssetName: assetName), null);
     }
 }

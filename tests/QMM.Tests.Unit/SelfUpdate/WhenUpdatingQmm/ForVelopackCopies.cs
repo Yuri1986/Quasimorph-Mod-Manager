@@ -85,8 +85,15 @@ public class ForVelopackCopies : VelopackTestBase
     /// <summary>
     /// Reports at once, unlike <see cref="Progress{T}" />, which posts to the thread pool.
     /// </summary>
-    private sealed class SynchronousProgress(Action<int> report) : IProgress<int>
+    private sealed class SynchronousProgress : IProgress<int>
     {
-        public void Report(int value) => report(value);
+        private readonly Action<int> _report;
+
+        public SynchronousProgress(Action<int> report)
+        {
+            _report = report;
+        }
+
+        public void Report(int value) => _report(value);
     }
 }

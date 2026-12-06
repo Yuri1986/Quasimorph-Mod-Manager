@@ -13,31 +13,51 @@ namespace QMM.App.Installation.Services;
 /// <summary>
 /// <see cref="IStartupInstallCleanup" /> on <see cref="IInstallLeftoverCleaner" /> and the mods folder setting.
 /// </summary>
-public sealed class StartupInstallCleanup(
-    IOptionsMonitor<QmmSettings> settings,
-    IModsFolderResolver modsFolderResolver,
-    IFileSystem fileSystem,
-    IInstallLeftoverCleaner cleaner,
-    ILogger<StartupInstallCleanup> logger) : IStartupInstallCleanup
+public sealed class StartupInstallCleanup : IStartupInstallCleanup
 {
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly IModsFolderResolver _modsFolderResolver;
+    private readonly IFileSystem _fileSystem;
+    private readonly IInstallLeftoverCleaner _cleaner;
+    private readonly ILogger<StartupInstallCleanup> _logger;
+
+    public StartupInstallCleanup(
+        IOptionsMonitor<QmmSettings> settings,
+        IModsFolderResolver modsFolderResolver,
+        IFileSystem fileSystem,
+        IInstallLeftoverCleaner cleaner,
+        ILogger<StartupInstallCleanup> logger)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(modsFolderResolver);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(cleaner);
+        ArgumentNullException.ThrowIfNull(logger);
+        _settings = settings;
+        _modsFolderResolver = modsFolderResolver;
+        _fileSystem = fileSystem;
+        _cleaner = cleaner;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            var modsFolder = modsFolderResolver.Resolve(settings.CurrentValue);
+            var modsFolder = _modsFolderResolver.Resolve(_settings.CurrentValue);
             if (string.IsNullOrWhiteSpace(modsFolder)
-                || !fileSystem.Path.IsPathFullyQualified(modsFolder)
-                || !fileSystem.Directory.Exists(modsFolder))
+                || !_fileSystem.Path.IsPathFullyQualified(modsFolder)
+                || !_fileSystem.Directory.Exists(modsFolder))
             {
                 return;
             }
 
-            await cleaner.CleanAsync(modsFolder, cancellationToken);
+            await _cleaner.CleanAsync(modsFolder, cancellationToken);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't clean up install leftovers at startup");
+            _logger.LogWarning(exception, "Couldn't clean up install leftovers at startup");
         }
     }
 }

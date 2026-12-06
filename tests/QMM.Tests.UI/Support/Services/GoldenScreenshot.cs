@@ -10,7 +10,7 @@ namespace QMM.Tests.UI.Support.Services;
 /// test). A missing golden or a mismatch saves the frame to <c>TestResults/golden-candidates</c> in the repository
 /// (uploaded by CI), so a new golden can be reviewed and committed.
 /// </summary>
-public sealed class GoldenScreenshot(string folder, string name, string? os = null)
+public sealed class GoldenScreenshot
 {
     // A pixel differs when a channel differs by more than this (anti-aliasing noise stays below it).
     private const int ChannelTolerance = 24;
@@ -18,15 +18,21 @@ public sealed class GoldenScreenshot(string folder, string name, string? os = nu
     // The share of differing pixels allowed before the frame counts as changed.
     private const double PixelTolerance = 0.002;
 
+    public GoldenScreenshot(string folder, string name, string? os = null)
+    {
+        FileName = $"{name}.{os ?? CurrentOs()}.png";
+        GoldenPath = Path.Combine(AppContext.BaseDirectory, folder, FileName);
+    }
+
     /// <summary>
     /// The golden's file name for this OS.
     /// </summary>
-    public string FileName { get; } = $"{name}.{os ?? CurrentOs()}.png";
+    public string FileName { get; }
 
     /// <summary>
     /// The golden's full path in the test output.
     /// </summary>
-    public string GoldenPath => Path.Combine(AppContext.BaseDirectory, folder, FileName);
+    public string GoldenPath { get; }
 
     /// <summary>
     /// The OS names used in golden file names.

@@ -15,10 +15,24 @@ namespace QMM.Platform.Windows.Secrets.Services;
 /// <c>&lt;AppData&gt;/secrets/&lt;name&gt;.dpapi</c>, so only the same Windows account can read it.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class WindowsSecretStore(IFileSystem fileSystem, IAppDataPaths paths, ILogger<WindowsSecretStore> logger) : ISecretStore
+public sealed class WindowsSecretStore : ISecretStore
 {
     // Ties the encrypted blobs to QMM, so another program using DPAPI for the same user can't mistake them for its own.
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("QMM secret store v1");
+
+    private readonly IFileSystem _fileSystem;
+    private readonly IAppDataPaths _paths;
+    private readonly ILogger<WindowsSecretStore> _logger;
+
+    public WindowsSecretStore(IFileSystem fileSystem, IAppDataPaths paths, ILogger<WindowsSecretStore> logger)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(logger);
+        _fileSystem = fileSystem;
+        _paths = paths;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public string? Get(string name)
@@ -26,17 +40,17 @@ public sealed class WindowsSecretStore(IFileSystem fileSystem, IAppDataPaths pat
         var file = FilePath(name);
         try
         {
-            if (!fileSystem.File.Exists(file))
+            if (!_fileSystem.File.Exists(file))
             {
                 return null;
             }
 
-            var plain = ProtectedData.Unprotect(fileSystem.File.ReadAllBytes(file), Entropy, DataProtectionScope.CurrentUser);
+            var plain = ProtectedData.Unprotect(_fileSystem.File.ReadAllBytes(file), Entropy, DataProtectionScope.CurrentUser);
             return Encoding.UTF8.GetString(plain);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicException)
         {
-            logger.LogWarning(exception, "Couldn't read the stored secret {SecretName}", name);
+            _logger.LogWarning(exception, "Couldn't read the stored secret {SecretName}", name);
             return null;
         }
     }
@@ -46,13 +60,13 @@ public sealed class WindowsSecretStore(IFileSystem fileSystem, IAppDataPaths pat
     {
         ArgumentNullException.ThrowIfNull(value);
         var file = FilePath(name);
-        fileSystem.Directory.CreateDirectory(fileSystem.Path.GetDirectoryName(file)!);
+        _fileSystem.Directory.CreateDirectory(_fileSystem.Path.GetDirectoryName(file)!);
         var temp = file + ".tmp";
-        fileSystem.File.WriteAllBytes(temp, ProtectedData.Protect(Encoding.UTF8.GetBytes(value), Entropy, DataProtectionScope.CurrentUser));
-        fileSystem.File.Move(temp, file, overwrite: true);
-        if (logger.IsEnabled(LogLevel.Information))
+        _fileSystem.File.WriteAllBytes(temp, ProtectedData.Protect(Encoding.UTF8.GetBytes(value), Entropy, DataProtectionScope.CurrentUser));
+        _fileSystem.File.Move(temp, file, overwrite: true);
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Stored the secret {SecretName}", name);
+            _logger.LogInformation("Stored the secret {SecretName}", name);
         }
     }
 
@@ -60,12 +74,12 @@ public sealed class WindowsSecretStore(IFileSystem fileSystem, IAppDataPaths pat
     public void Delete(string name)
     {
         var file = FilePath(name);
-        if (fileSystem.File.Exists(file))
+        if (_fileSystem.File.Exists(file))
         {
-            fileSystem.File.Delete(file);
-            if (logger.IsEnabled(LogLevel.Information))
+            _fileSystem.File.Delete(file);
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Deleted the secret {SecretName}", name);
+                _logger.LogInformation("Deleted the secret {SecretName}", name);
             }
         }
     }
@@ -73,6 +87,6 @@ public sealed class WindowsSecretStore(IFileSystem fileSystem, IAppDataPaths pat
     private string FilePath(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return fileSystem.Path.Combine(paths.Root, "secrets", name + ".dpapi");
+        return _fileSystem.Path.Combine(_paths.Root, "secrets", name + ".dpapi");
     }
 }

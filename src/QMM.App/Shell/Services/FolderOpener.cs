@@ -10,20 +10,33 @@ namespace QMM.App.Shell.Services;
 /// <summary>
 /// <see cref="IFolderOpener" /> through <see cref="IShellLauncher" />.
 /// </summary>
-public sealed class FolderOpener(IShellLauncher shell, IDialogService dialogs, ILogger<FolderOpener> logger)
-    : IFolderOpener
+public sealed class FolderOpener : IFolderOpener
 {
+    private readonly IShellLauncher _shell;
+    private readonly IDialogService _dialogs;
+    private readonly ILogger<FolderOpener> _logger;
+
+    public FolderOpener(IShellLauncher shell, IDialogService dialogs, ILogger<FolderOpener> logger)
+    {
+        ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logger);
+        _shell = shell;
+        _dialogs = dialogs;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task OpenAsync(string folder, string description)
     {
         try
         {
-            await shell.OpenFolderAsync(folder, CancellationToken.None);
+            await _shell.OpenFolderAsync(folder, CancellationToken.None);
         }
         catch (Exception exception) when (exception is ShellLaunchException or IOException or ArgumentException)
         {
-            logger.LogWarning(exception, "Couldn't open {Folder}", folder);
-            await dialogs.ShowErrorAsync($"Can't open {description}", exception.Message, ["Close"]);
+            _logger.LogWarning(exception, "Couldn't open {Folder}", folder);
+            await _dialogs.ShowErrorAsync($"Can't open {description}", exception.Message, ["Close"]);
         }
     }
 }

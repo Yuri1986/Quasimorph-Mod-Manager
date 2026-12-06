@@ -14,12 +14,19 @@ using QMM.Tests.Common.Shell.Services;
 namespace QMM.Tests.UI.Shell.WhenLogging;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldShowTheEntryInTheLogPane(HeadlessSession session)
+public class ShouldShowTheEntryInTheLogPane
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldShowTheEntryInTheLogPane(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task LoggedFromAnotherThread()
     {
-        var texts = await session.Dispatch(async () =>
+        var texts = await _session.Dispatch(async () =>
         {
             var builder = new MainWindowViewModelBuilder { Dispatcher = new AvaloniaUiDispatcher() };
             var viewModel = builder.Build();

@@ -7,22 +7,36 @@ namespace QMM.App.Shell.Services;
 /// <summary>
 /// <see cref="IStartupStatusNotes" /> for the settings file and the log folder.
 /// </summary>
-public sealed class StartupStatusNotes(
-    ISettingsFileReader settingsFile,
-    ILogSession logSession,
-    IStatusNotes notes) : IStartupStatusNotes
+public sealed class StartupStatusNotes : IStartupStatusNotes
 {
+    private readonly ISettingsFileReader _settingsFile;
+    private readonly ILogSession _logSession;
+    private readonly IStatusNotes _notes;
+
+    public StartupStatusNotes(
+        ISettingsFileReader settingsFile,
+        ILogSession logSession,
+        IStatusNotes notes)
+    {
+        ArgumentNullException.ThrowIfNull(settingsFile);
+        ArgumentNullException.ThrowIfNull(logSession);
+        ArgumentNullException.ThrowIfNull(notes);
+        _settingsFile = settingsFile;
+        _logSession = logSession;
+        _notes = notes;
+    }
+
     /// <inheritdoc />
     public void Publish()
     {
-        if (settingsFile.LastResult is { Problem: { } settingsProblem })
+        if (_settingsFile.LastResult is { Problem: { } settingsProblem })
         {
-            notes.Add(settingsProblem);
+            _notes.Add(settingsProblem);
         }
 
-        if (logSession.Target.Problem is { } logProblem)
+        if (_logSession.Target.Problem is { } logProblem)
         {
-            notes.Add(logProblem);
+            _notes.Add(logProblem);
         }
     }
 }

@@ -10,9 +10,16 @@ using QMM.Tests.Common.Settings.Services;
 namespace QMM.Tests.UI.Settings.WhenShowingSettingsWindow;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public sealed class ShouldShowEverySetting(HeadlessSession session) : IDisposable
+public sealed class ShouldShowEverySetting : IDisposable
 {
     private readonly SettingsFormFixture _fixture = new();
+
+    private readonly HeadlessSession _session;
+
+    public ShouldShowEverySetting(HeadlessSession session)
+    {
+        _session = session;
+    }
 
     public void Dispose() => _fixture.Dispose();
 
@@ -31,7 +38,7 @@ public sealed class ShouldShowEverySetting(HeadlessSession session) : IDisposabl
     {
         var viewModel = _fixture.CreateSettingsWindow();
 
-        var ids = await session.Dispatch(() =>
+        var ids = await _session.Dispatch(() =>
         {
             var window = new Window { Content = new SettingsWindowView { DataContext = viewModel } };
             window.Show();
@@ -66,7 +73,7 @@ public sealed class ShouldShowEverySetting(HeadlessSession session) : IDisposabl
     {
         var viewModel = _fixture.CreateSettingsWindow();
 
-        var (savingBefore, savingAfter, reason) = await session.Dispatch(() =>
+        var (savingBefore, savingAfter, reason) = await _session.Dispatch(() =>
         {
             var window = new Window { Content = new SettingsWindowView { DataContext = viewModel } };
             window.Show();

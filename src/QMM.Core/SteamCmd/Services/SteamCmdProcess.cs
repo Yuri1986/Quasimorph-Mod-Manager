@@ -14,13 +14,33 @@ namespace QMM.Core.SteamCmd.Services;
 /// <see cref="ISteamCmdProcess" /> on <see cref="IProcessRunner" />. Each output line is logged as Information, so it
 /// reaches the log pane and the log file.
 /// </summary>
-public sealed class SteamCmdProcess(
-    IProcessRunner processRunner,
-    IFileSystem fileSystem,
-    ISteamCmdPlatform platform,
-    ISteamCmdMissingLibraryDetector missingLibraryDetector,
-    ILogger<SteamCmdProcess> logger) : ISteamCmdProcess
+public sealed class SteamCmdProcess : ISteamCmdProcess
 {
+    private readonly IProcessRunner _processRunner;
+    private readonly IFileSystem _fileSystem;
+    private readonly ISteamCmdPlatform _platform;
+    private readonly ISteamCmdMissingLibraryDetector _missingLibraryDetector;
+    private readonly ILogger<SteamCmdProcess> _logger;
+
+    public SteamCmdProcess(
+        IProcessRunner processRunner,
+        IFileSystem fileSystem,
+        ISteamCmdPlatform platform,
+        ISteamCmdMissingLibraryDetector missingLibraryDetector,
+        ILogger<SteamCmdProcess> logger)
+    {
+        ArgumentNullException.ThrowIfNull(processRunner);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(platform);
+        ArgumentNullException.ThrowIfNull(missingLibraryDetector);
+        ArgumentNullException.ThrowIfNull(logger);
+        _processRunner = processRunner;
+        _fileSystem = fileSystem;
+        _platform = platform;
+        _missingLibraryDetector = missingLibraryDetector;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<SteamCmdRunResult> RunAsync(
         string folder,
@@ -31,16 +51,16 @@ public sealed class SteamCmdProcess(
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var executable = fileSystem.Path.Combine(folder, platform.ExecutableName);
+        var executable = _fileSystem.Path.Combine(folder, _platform.ExecutableName);
         var missingLibrary = false;
         void OnOutput(ProcessOutputLine line)
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("SteamCMD: {Line}", line.Text);
+                _logger.LogInformation("SteamCMD: {Line}", line.Text);
             }
 
-            if (platform.MissingLibraryHint is not null && missingLibraryDetector.IsMissingLibrary(line.Text))
+            if (_platform.MissingLibraryHint is not null && _missingLibraryDetector.IsMissingLibrary(line.Text))
             {
                 missingLibrary = true;
             }
@@ -48,37 +68,37 @@ public sealed class SteamCmdProcess(
             onLine?.Invoke(line.Text);
         }
 
-        if (logger.IsEnabled(LogLevel.Debug))
+        if (_logger.IsEnabled(LogLevel.Debug))
         {
-            logger.LogDebug("Running {Executable} {Arguments}", executable, string.Join(' ', arguments));
+            _logger.LogDebug("Running {Executable} {Arguments}", executable, string.Join(' ', arguments));
         }
 
         int exitCode;
         try
         {
-            exitCode = await processRunner
+            exitCode = await _processRunner
                 .RunAsync(new ProcessRequest(executable, arguments, folder), OnOutput, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (ProcessStartException exception)
         {
-            logger.LogError(exception, "SteamCMD couldn't be started from {Folder}", folder);
+            _logger.LogError(exception, "SteamCMD couldn't be started from {Folder}", folder);
             return new SteamCmdRunResult(
                 null,
                 new SteamCmdProblem($"SteamCMD couldn't be started: {exception.Message}"));
         }
 
-        if (logger.IsEnabled(LogLevel.Debug))
+        if (_logger.IsEnabled(LogLevel.Debug))
         {
-            logger.LogDebug("SteamCMD exited with code {ExitCode}", exitCode);
+            _logger.LogDebug("SteamCMD exited with code {ExitCode}", exitCode);
         }
 
         if (missingLibrary)
         {
-            logger.LogWarning("SteamCMD can't start: system libraries are missing");
+            _logger.LogWarning("SteamCMD can't start: system libraries are missing");
             return new SteamCmdRunResult(
                 exitCode,
-                new SteamCmdProblem("SteamCMD can't start because system libraries are missing.", platform.MissingLibraryHint));
+                new SteamCmdProblem("SteamCMD can't start because system libraries are missing.", _platform.MissingLibraryHint));
         }
 
         return new SteamCmdRunResult(exitCode, null);

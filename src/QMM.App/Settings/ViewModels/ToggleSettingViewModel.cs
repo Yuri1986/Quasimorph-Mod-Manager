@@ -6,11 +6,19 @@ namespace QMM.App.Settings.ViewModels;
 /// <summary>
 /// An on/off setting, shown as a check box.
 /// </summary>
-public sealed class ToggleSettingViewModel(SettingKey key, string displayName, ToggleSettingAccessor accessor)
-    : SettingEditorViewModel(key, displayName)
+public sealed class ToggleSettingViewModel : SettingEditorViewModel
 {
     private bool _initial;
     private bool _isChecked;
+
+    private readonly ToggleSettingAccessor _accessor;
+
+    public ToggleSettingViewModel(SettingKey key, string displayName, ToggleSettingAccessor accessor)
+        : base(key, displayName)
+    {
+        ArgumentNullException.ThrowIfNull(accessor);
+        _accessor = accessor;
+    }
 
     /// <summary>
     /// Whether the setting is on.
@@ -34,17 +42,17 @@ public sealed class ToggleSettingViewModel(SettingKey key, string displayName, T
     public override void Load(QmmSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        _initial = accessor.Read(settings);
+        _initial = _accessor.Read(settings);
         SetProperty(ref _isChecked, _initial, nameof(IsChecked));
     }
 
     /// <inheritdoc />
     public override string? ApplyTo(QmmSettings draft)
     {
-        accessor.Apply(draft, _isChecked);
+        _accessor.Apply(draft, _isChecked);
         return null;
     }
 
     /// <inheritdoc />
-    public override SettingsFile WriteTo(SettingsFile file) => accessor.Write(file, _isChecked);
+    public override SettingsFile WriteTo(SettingsFile file) => _accessor.Write(file, _isChecked);
 }

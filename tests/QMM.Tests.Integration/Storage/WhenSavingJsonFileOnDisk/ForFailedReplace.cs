@@ -33,8 +33,13 @@ public class ForFailedReplace : OnDiskStoreTestBase
 
         public override IFile File { get; }
 
-        private sealed class MoveFailingFile(IFileSystem fileSystem) : FileWrapper(fileSystem)
+        private sealed class MoveFailingFile : FileWrapper
         {
+            public MoveFailingFile(IFileSystem fileSystem)
+                : base(fileSystem)
+            {
+            }
+
             public override void Move(string sourceFileName, string destFileName, bool overwrite) =>
                 throw new IOException("Simulated crash while replacing the file.");
         }

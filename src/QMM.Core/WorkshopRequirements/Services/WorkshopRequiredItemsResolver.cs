@@ -9,16 +9,33 @@ namespace QMM.Core.WorkshopRequirements.Services;
 /// <see cref="IWorkshopRequiredItemsResolver" /> on <see cref="IWorkshopRequiredItemsClient" />, paced with
 /// <see cref="TimeProvider" />.
 /// </summary>
-public sealed class WorkshopRequiredItemsResolver(
-    IWorkshopRequiredItemsClient client,
-    WorkshopRequirementsOptions options,
-    TimeProvider time,
-    ILogger<WorkshopRequiredItemsResolver> logger) : IWorkshopRequiredItemsResolver
+public sealed class WorkshopRequiredItemsResolver : IWorkshopRequiredItemsResolver
 {
     /// <summary>
     /// The error of an item left out because the check reached <see cref="WorkshopRequirementsOptions.MaxPagesPerCheck" />.
     /// </summary>
     public const string TooManyPagesError = "Not checked: too many items at once.";
+
+    private readonly IWorkshopRequiredItemsClient _client;
+    private readonly WorkshopRequirementsOptions _options;
+    private readonly TimeProvider _time;
+    private readonly ILogger<WorkshopRequiredItemsResolver> _logger;
+
+    public WorkshopRequiredItemsResolver(
+        IWorkshopRequiredItemsClient client,
+        WorkshopRequirementsOptions options,
+        TimeProvider time,
+        ILogger<WorkshopRequiredItemsResolver> logger)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(logger);
+        _client = client;
+        _options = options;
+        _time = time;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<WorkshopRequiredItemsLookup>> ResolveAsync(
@@ -38,7 +55,7 @@ public sealed class WorkshopRequiredItemsResolver(
                 continue;
             }
 
-            if (requests >= options.MaxPagesPerCheck)
+            if (requests >= _options.MaxPagesPerCheck)
             {
                 lookups.Add(WorkshopRequiredItemsLookup.Unknown(id, TooManyPagesError));
                 continue;
@@ -46,20 +63,20 @@ public sealed class WorkshopRequiredItemsResolver(
 
             if (requests > 0)
             {
-                await Task.Delay(options.DelayBetweenPages, time, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(_options.DelayBetweenPages, _time, cancellationToken).ConfigureAwait(false);
             }
 
             requests++;
-            var lookup = await client.GetAsync(id, cancellationToken).ConfigureAwait(false);
+            var lookup = await _client.GetAsync(id, cancellationToken).ConfigureAwait(false);
             lookups.Add(lookup);
             if (lookup.Status == WorkshopRequiredItemsStatus.RateLimited)
             {
                 rateLimited = true;
-                logger.LogWarning("Steam is limiting requests; the required items of the remaining Workshop items stay unknown");
+                _logger.LogWarning("Steam is limiting requests; the required items of the remaining Workshop items stay unknown");
             }
             else if (lookup.Status == WorkshopRequiredItemsStatus.Unknown)
             {
-                logger.LogWarning("Couldn't read the required items of Workshop item {WorkshopId}: {Error}", id, lookup.Error);
+                _logger.LogWarning("Couldn't read the required items of Workshop item {WorkshopId}: {Error}", id, lookup.Error);
             }
         }
 

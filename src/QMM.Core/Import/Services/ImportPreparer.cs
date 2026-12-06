@@ -197,26 +197,37 @@ public sealed class ImportPreparer : IImportPreparer
     /// <summary>
     /// What one folder copy may still write.
     /// </summary>
-    private sealed class CopyBudget(ArchiveLimits limits, string folderName)
+    private sealed class CopyBudget
     {
         private long _bytes;
         private int _entries;
 
+        private readonly ArchiveLimits _limits;
+        private readonly string _folderName;
+
+        public CopyBudget(ArchiveLimits limits, string folderName)
+        {
+            ArgumentNullException.ThrowIfNull(limits);
+            ArgumentNullException.ThrowIfNull(folderName);
+            _limits = limits;
+            _folderName = folderName;
+        }
+
         public void CountEntry()
         {
-            if (++_entries > limits.MaxEntries)
+            if (++_entries > _limits.MaxEntries)
             {
                 throw new ModImportException(
-                    $"{folderName} holds more than {limits.MaxEntriesText} files and folders, so it wasn't imported.");
+                    $"{_folderName} holds more than {_limits.MaxEntriesText} files and folders, so it wasn't imported.");
             }
         }
 
         public void Spend(int bytes)
         {
             _bytes += bytes;
-            if (_bytes > limits.MaxTotalBytes)
+            if (_bytes > _limits.MaxTotalBytes)
             {
-                throw new ModImportException($"{folderName} is larger than {limits.MaxTotalSizeText}, so it wasn't imported.");
+                throw new ModImportException($"{_folderName} is larger than {_limits.MaxTotalSizeText}, so it wasn't imported.");
             }
         }
     }

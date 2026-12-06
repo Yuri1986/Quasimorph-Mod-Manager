@@ -11,14 +11,21 @@ using QMM.Tests.Common.Headless.Services;
 namespace QMM.Tests.UI.Theme.WhenChangingAppearance;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldRepaintTheApp(HeadlessSession session)
+public class ShouldRepaintTheApp
 {
     private readonly AccentPalette _palette = new();
+
+    private readonly HeadlessSession _session;
+
+    public ShouldRepaintTheApp(HeadlessSession session)
+    {
+        _session = session;
+    }
 
     [Test]
     public async Task DarkTheme_SwitchesTheVariantAndTheBackground()
     {
-        var (variant, background) = await session.Dispatch(() =>
+        var (variant, background) = await _session.Dispatch(() =>
         {
             var appearance = new AvaloniaAppearance();
             try
@@ -39,7 +46,7 @@ public class ShouldRepaintTheApp(HeadlessSession session)
     [Test]
     public async Task NewAccent_RecoloursAShownControl()
     {
-        var (before, after) = await session.Dispatch(() =>
+        var (before, after) = await _session.Dispatch(() =>
         {
             var appearance = new AvaloniaAppearance();
             var border = new Border { Width = 10, Height = 10 };

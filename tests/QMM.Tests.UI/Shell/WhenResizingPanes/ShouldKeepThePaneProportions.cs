@@ -20,14 +20,21 @@ namespace QMM.Tests.UI.Shell.WhenResizingPanes;
 /// Windows and Linux alike.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldKeepThePaneProportions(HeadlessSession session)
+public class ShouldKeepThePaneProportions
 {
     private const double Tolerance = 0.01;
+
+    private readonly HeadlessSession _session;
+
+    public ShouldKeepThePaneProportions(HeadlessSession session)
+    {
+        _session = session;
+    }
 
     [Test]
     public async Task SavedSizes_AreAppliedAndSurviveAResize()
     {
-        var (atOpen, afterResize) = await session.Dispatch(() =>
+        var (atOpen, afterResize) = await _session.Dispatch(() =>
         {
             var builder = new MainWindowViewModelBuilder();
             builder.Settings.Current = new SettingsFile
@@ -54,7 +61,7 @@ public class ShouldKeepThePaneProportions(HeadlessSession session)
     [Test]
     public async Task NothingSaved_UsesTheDefaultProportions()
     {
-        var (details, inactive) = await session.Dispatch(() =>
+        var (details, inactive) = await _session.Dispatch(() =>
         {
             var window = Open(new MainWindowViewModelBuilder(), 1280, 800);
             var result = Shares(window);
@@ -69,7 +76,7 @@ public class ShouldKeepThePaneProportions(HeadlessSession session)
     [Test]
     public async Task DraggingTheSplitters_SavesTheNewSizes()
     {
-        var (saved, shown, saves) = await session.Dispatch(() =>
+        var (saved, shown, saves) = await _session.Dispatch(() =>
         {
             var builder = new MainWindowViewModelBuilder();
             var window = Open(builder, 1280, 800);

@@ -16,7 +16,7 @@ namespace QMM.Platform.Windows.Trash.Services;
 /// <c>[LibraryImport]</c> requires: see docs/solid-exceptions.md, "WindowsRecycleBin" (approved by Jerzy, 2026-11-29).
 /// </remarks>
 [SupportedOSPlatform("windows")]
-public sealed partial class WindowsRecycleBin(IFileSystem fileSystem) : ISystemTrash
+public sealed partial class WindowsRecycleBin : ISystemTrash
 {
     private const uint FoDelete = 0x0003;
     private const ushort FofSilent = 0x0004;
@@ -27,6 +27,14 @@ public sealed partial class WindowsRecycleBin(IFileSystem fileSystem) : ISystemT
     // Asks before deleting permanently, which SHFileOperation does when a drive's Recycle Bin is switched off.
     private const ushort FofWantNukeWarning = 0x4000;
 
+    private readonly IFileSystem _fileSystem;
+
+    public WindowsRecycleBin(IFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        _fileSystem = fileSystem;
+    }
+
     /// <inheritdoc />
     public string Name => "Recycle Bin";
 
@@ -34,7 +42,7 @@ public sealed partial class WindowsRecycleBin(IFileSystem fileSystem) : ISystemT
     public Task MoveToTrashAsync(string path, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var fullPath = fileSystem.Path.TrimEndingDirectorySeparator(fileSystem.Path.GetFullPath(path));
+        var fullPath = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(path));
         EnsureDriveHasRecycleBin(fullPath);
 
         // SHFileOperation blocks while it works, so keep it off the caller's (UI) thread.
@@ -43,13 +51,13 @@ public sealed partial class WindowsRecycleBin(IFileSystem fileSystem) : ISystemT
 
     private void EnsureDriveHasRecycleBin(string fullPath)
     {
-        var root = fileSystem.Path.GetPathRoot(fullPath);
+        var root = _fileSystem.Path.GetPathRoot(fullPath);
         if (string.IsNullOrEmpty(root) || root.StartsWith(@"\\", StringComparison.Ordinal))
         {
             throw new SystemTrashException($"{fullPath} is on a network share, which has no Recycle Bin.");
         }
 
-        var driveType = fileSystem.DriveInfo.New(root).DriveType;
+        var driveType = _fileSystem.DriveInfo.New(root).DriveType;
         if (driveType is not (DriveType.Fixed or DriveType.Removable))
         {
             // SHFileOperation would delete permanently without asking on such a drive.

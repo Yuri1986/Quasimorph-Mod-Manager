@@ -15,19 +15,33 @@ namespace QMM.Core.WorkshopBrowser.Services;
 /// higher than the bundled script's, so a stale copy never masks a fix that ships in a release. Which file is used,
 /// and why a copy is ignored, is logged once per change. Register it as a singleton: it remembers what it last logged.
 /// </summary>
-public sealed class FileWorkshopScriptSource(
-    IFileSystem fileSystem,
-    WorkshopScriptLocation location,
-    IAppDataPaths paths,
-    IWorkshopScriptVersionReader versions,
-    ILogger<FileWorkshopScriptSource> logger) : IWorkshopScriptSource
+public sealed class FileWorkshopScriptSource : IWorkshopScriptSource
 {
-    private readonly IFileSystem _fileSystem = fileSystem;
-    private readonly WorkshopScriptLocation _location = location;
-    private readonly IAppDataPaths _paths = paths;
-    private readonly IWorkshopScriptVersionReader _versions = versions;
-    private readonly ILogger<FileWorkshopScriptSource> _logger = logger;
+    private readonly IFileSystem _fileSystem;
+    private readonly WorkshopScriptLocation _location;
+    private readonly IAppDataPaths _paths;
+    private readonly IWorkshopScriptVersionReader _versions;
+    private readonly ILogger<FileWorkshopScriptSource> _logger;
     private string? _lastLogged;
+
+    public FileWorkshopScriptSource(
+        IFileSystem fileSystem,
+        WorkshopScriptLocation location,
+        IAppDataPaths paths,
+        IWorkshopScriptVersionReader versions,
+        ILogger<FileWorkshopScriptSource> logger)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(location);
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(versions);
+        ArgumentNullException.ThrowIfNull(logger);
+        _fileSystem = fileSystem;
+        _location = location;
+        _paths = paths;
+        _versions = versions;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<string?> ReadAsync(CancellationToken cancellationToken = default)

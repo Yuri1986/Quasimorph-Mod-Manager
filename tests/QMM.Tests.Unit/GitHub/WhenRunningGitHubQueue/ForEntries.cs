@@ -300,8 +300,15 @@ public class ForEntries
         await Assert.That(steps.Count(step => step.EndsWith(": 0 %", StringComparison.Ordinal))).IsEqualTo(1);
     }
 
-    private sealed class SynchronousProgress(Action<string> report) : IProgress<string>
+    private sealed class SynchronousProgress : IProgress<string>
     {
-        public void Report(string value) => report(value);
+        private readonly Action<string> _report;
+
+        public SynchronousProgress(Action<string> report)
+        {
+            _report = report;
+        }
+
+        public void Report(string value) => _report(value);
     }
 }

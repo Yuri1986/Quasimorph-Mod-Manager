@@ -14,12 +14,24 @@ namespace QMM.Platform.Linux.GameDetection.Services;
 /// Finds the game on Linux: Heroic's GOG library (native and Flatpak), then <c>~/Games/Heroic/Quasimorph</c> and
 /// <c>~/GOG Games/Quasimorph</c>. Lutris and Bottles are set up manually (spec).
 /// </summary>
-public sealed class LinuxGameLocator(
-    IFileSystem fileSystem,
-    IHeroicGogLibrary heroic,
-    ISystemEnvironment environment,
-    ILogger<LinuxGameLocator> logger) : FolderLocatorBase(fileSystem, logger), IGameLocator
+public sealed class LinuxGameLocator : FolderLocatorBase, IGameLocator
 {
+    private readonly IHeroicGogLibrary _heroic;
+    private readonly ISystemEnvironment _environment;
+
+    public LinuxGameLocator(
+        IFileSystem fileSystem,
+        IHeroicGogLibrary heroic,
+        ISystemEnvironment environment,
+        ILogger<LinuxGameLocator> logger)
+        : base(fileSystem, logger)
+    {
+        ArgumentNullException.ThrowIfNull(heroic);
+        ArgumentNullException.ThrowIfNull(environment);
+        _heroic = heroic;
+        _environment = environment;
+    }
+
     /// <inheritdoc />
     public Task<IReadOnlyList<DetectedFolder>> FindAsync(CancellationToken cancellationToken = default) =>
         CollectAsync(
@@ -30,12 +42,12 @@ public sealed class LinuxGameLocator(
             cancellationToken);
 
     private async Task<IEnumerable<DetectedFolder>> FromHeroicAsync(CancellationToken cancellationToken) =>
-        (await heroic.GetInstallPathsAsync(cancellationToken).ConfigureAwait(false))
+        (await _heroic.GetInstallPathsAsync(cancellationToken).ConfigureAwait(false))
         .Select(path => new DetectedFolder(path, DetectionSource.HeroicLibrary));
 
     private IEnumerable<DetectedFolder> FromCommonFolders()
     {
-        var home = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var home = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         return string.IsNullOrEmpty(home)
             ? []
             :

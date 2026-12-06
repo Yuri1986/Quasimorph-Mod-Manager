@@ -11,30 +11,47 @@ namespace QMM.App.Setup.Services;
 /// <see cref="IFirstRunCheck" /> on the settings file's read status and the required settings (spec "First-run
 /// wizard").
 /// </summary>
-public sealed class FirstRunCheck(
-    IOperationPreflight preflight,
-    ISettingsFileReader settingsFile,
-    IFirstRunWizardOpener wizard,
-    ILogger<FirstRunCheck> logger) : IFirstRunCheck
+public sealed class FirstRunCheck : IFirstRunCheck
 {
+    private readonly IOperationPreflight _preflight;
+    private readonly ISettingsFileReader _settingsFile;
+    private readonly IFirstRunWizardOpener _wizard;
+    private readonly ILogger<FirstRunCheck> _logger;
+
+    public FirstRunCheck(
+        IOperationPreflight preflight,
+        ISettingsFileReader settingsFile,
+        IFirstRunWizardOpener wizard,
+        ILogger<FirstRunCheck> logger)
+    {
+        ArgumentNullException.ThrowIfNull(preflight);
+        ArgumentNullException.ThrowIfNull(settingsFile);
+        ArgumentNullException.ThrowIfNull(wizard);
+        ArgumentNullException.ThrowIfNull(logger);
+        _preflight = preflight;
+        _settingsFile = settingsFile;
+        _wizard = wizard;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task RunAsync()
     {
         // Validating first makes sure the settings file has been read.
-        var invalid = preflight.CheckRequiredSettings();
-        var missingFile = settingsFile.LastResult?.Status == SettingsFileStatus.Missing;
+        var invalid = _preflight.CheckRequiredSettings();
+        var missingFile = _settingsFile.LastResult?.Status == SettingsFileStatus.Missing;
         if (!missingFile && invalid.Count == 0)
         {
             return;
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Opening the first-run wizard: {Reason}",
                 missingFile ? "no settings file" : $"invalid settings {string.Join(", ", invalid.Select(r => r.Key))}");
         }
 
-        await wizard.OpenAsync();
+        await _wizard.OpenAsync();
     }
 }

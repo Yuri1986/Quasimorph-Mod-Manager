@@ -16,8 +16,15 @@ namespace QMM.Tests.UI.WorkshopBrowser.WhenShowingBrowserWindow;
 /// and the queue panel docked on the right; without an engine, the explanation instead of the page.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldShowToolbarPageAndQueue(HeadlessSession session)
+public class ShouldShowToolbarPageAndQueue
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldShowToolbarPageAndQueue(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private static Dictionary<string, Control> ById(Window window) => window.GetVisualDescendants()
         .OfType<Control>()
         .Where(control => AutomationProperties.GetAutomationId(control) is not null)
@@ -27,7 +34,7 @@ public class ShouldShowToolbarPageAndQueue(HeadlessSession session)
     [Test]
     public async Task OnAnItemPage()
     {
-        var (buttons, address, pageShown, missingShown, queueShown) = await session.Dispatch(() =>
+        var (buttons, address, pageShown, missingShown, queueShown) = await _session.Dispatch(() =>
         {
             var builder = new WorkshopBrowserViewModelBuilder();
             var viewModel = builder.Build();
@@ -66,7 +73,7 @@ public class ShouldShowToolbarPageAndQueue(HeadlessSession session)
     [Test]
     public async Task OrExplainWhichEngineToInstall()
     {
-        var (message, addEnabled, homeEnabled, closedViewModel) = await session.Dispatch(() =>
+        var (message, addEnabled, homeEnabled, closedViewModel) = await _session.Dispatch(() =>
         {
             var builder = new WorkshopBrowserViewModelBuilder();
             builder.Engine.Status = new WebViewEngineStatus(false, null, "WebKitGtk library is not installed.");
@@ -92,7 +99,7 @@ public class ShouldShowToolbarPageAndQueue(HeadlessSession session)
     [Test]
     public async Task AndDisposeTheWebViewWhenClosed()
     {
-        var disposed = await session.Dispatch(() =>
+        var disposed = await _session.Dispatch(() =>
         {
             var builder = new WorkshopBrowserViewModelBuilder();
             var window = new WorkshopBrowserWindow { DataContext = builder.Build() };

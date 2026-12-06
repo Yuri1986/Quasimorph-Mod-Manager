@@ -17,51 +17,77 @@ namespace QMM.App.Game.Services;
 /// <summary>
 /// <see cref="IGameActions" /> on the saved settings.
 /// </summary>
-public sealed class GameActions(
-    IOperationGuard guard,
-    IGameLauncher launcher,
-    IFolderOpener folders,
-    IOptionsMonitor<QmmSettings> settings,
-    IModsFolderResolver modsFolderResolver,
-    IDialogService dialogs,
-    ILogger<GameActions> logger) : IGameActions
+public sealed class GameActions : IGameActions
 {
+    private readonly IOperationGuard _guard;
+    private readonly IGameLauncher _launcher;
+    private readonly IFolderOpener _folders;
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly IModsFolderResolver _modsFolderResolver;
+    private readonly IDialogService _dialogs;
+    private readonly ILogger<GameActions> _logger;
+
+    public GameActions(
+        IOperationGuard guard,
+        IGameLauncher launcher,
+        IFolderOpener folders,
+        IOptionsMonitor<QmmSettings> settings,
+        IModsFolderResolver modsFolderResolver,
+        IDialogService dialogs,
+        ILogger<GameActions> logger)
+    {
+        ArgumentNullException.ThrowIfNull(guard);
+        ArgumentNullException.ThrowIfNull(launcher);
+        ArgumentNullException.ThrowIfNull(folders);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(modsFolderResolver);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logger);
+        _guard = guard;
+        _launcher = launcher;
+        _folders = folders;
+        _settings = settings;
+        _modsFolderResolver = modsFolderResolver;
+        _dialogs = dialogs;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task LaunchGameAsync()
     {
-        if (await guard.EnsureAsync(Operation.Launch) != GuardDecision.Proceed)
+        if (await _guard.EnsureAsync(Operation.Launch) != GuardDecision.Proceed)
         {
             return;
         }
 
         try
         {
-            await launcher.LaunchAsync();
+            await _launcher.LaunchAsync();
         }
         catch (GameLaunchException exception)
         {
-            logger.LogError(exception, "Couldn't launch the game");
-            await dialogs.ShowErrorAsync("Can't launch the game", exception.Message, ["Close"]);
+            _logger.LogError(exception, "Couldn't launch the game");
+            await _dialogs.ShowErrorAsync("Can't launch the game", exception.Message, ["Close"]);
         }
     }
 
     /// <inheritdoc />
     public async Task OpenModsFolderAsync()
     {
-        if (await guard.EnsureAsync(Operation.OpenModsFolder) == GuardDecision.Proceed
-            && modsFolderResolver.Resolve(settings.CurrentValue) is { } folder)
+        if (await _guard.EnsureAsync(Operation.OpenModsFolder) == GuardDecision.Proceed
+            && _modsFolderResolver.Resolve(_settings.CurrentValue) is { } folder)
         {
-            await folders.OpenAsync(folder, "the mods folder");
+            await _folders.OpenAsync(folder, "the mods folder");
         }
     }
 
     /// <inheritdoc />
     public async Task OpenGameDataFolderAsync()
     {
-        if (await guard.EnsureAsync(Operation.OpenGameDataFolder) == GuardDecision.Proceed
-            && settings.CurrentValue.GameDataFolder is { } folder)
+        if (await _guard.EnsureAsync(Operation.OpenGameDataFolder) == GuardDecision.Proceed
+            && _settings.CurrentValue.GameDataFolder is { } folder)
         {
-            await folders.OpenAsync(folder, "the game data folder");
+            await _folders.OpenAsync(folder, "the game data folder");
         }
     }
 }

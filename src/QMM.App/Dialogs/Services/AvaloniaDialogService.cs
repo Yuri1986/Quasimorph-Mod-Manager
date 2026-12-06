@@ -8,9 +8,20 @@ namespace QMM.App.Dialogs.Services;
 /// <summary>
 /// <see cref="IDialogService" /> that shows each dialog's registered view in a modal <see cref="DialogWindow" />.
 /// </summary>
-public sealed class AvaloniaDialogService(IViewFactory views, IWindowOwnerProvider owners) : IDialogService
+public sealed class AvaloniaDialogService : IDialogService
 {
     private const string OkButton = "OK";
+
+    private readonly IViewFactory _views;
+    private readonly IWindowOwnerProvider _owners;
+
+    public AvaloniaDialogService(IViewFactory views, IWindowOwnerProvider owners)
+    {
+        ArgumentNullException.ThrowIfNull(views);
+        ArgumentNullException.ThrowIfNull(owners);
+        _views = views;
+        _owners = owners;
+    }
 
     /// <inheritdoc />
     public Task ShowMessageAsync(string title, string message) =>
@@ -32,14 +43,14 @@ public sealed class AvaloniaDialogService(IViewFactory views, IWindowOwnerProvid
     public async Task<TResult?> ShowDialogAsync<TResult>(DialogViewModel<TResult> viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
-        var window = new DialogWindow { Title = viewModel.Title, Content = views.Create(viewModel) };
+        var window = new DialogWindow { Title = viewModel.Title, Content = _views.Create(viewModel) };
 
         void OnCloseRequested(object? sender, EventArgs e) => window.Close();
 
         viewModel.CloseRequested += OnCloseRequested;
         try
         {
-            var owner = owners.GetOwner();
+            var owner = _owners.GetOwner();
             if (owner is { IsVisible: true })
             {
                 await window.ShowDialog(owner);

@@ -12,37 +12,54 @@ namespace QMM.Core.Installer.Services;
 /// <c>HKCU</c> (ADR 0014). Velopack applies updates to that install, but skips the entry because the install has
 /// Velopack's portable layout, so <c>DisplayVersion</c> is rewritten here at startup.
 /// </summary>
-public sealed class InstallerEntryVersionSync(
-    IInstalledCopy installedCopy,
-    ICurrentUserRegistry registry,
-    IVersionProvider version,
-    ILogger<InstallerEntryVersionSync> logger) : IInstallerEntryVersionSync
+public sealed class InstallerEntryVersionSync : IInstallerEntryVersionSync
 {
+    private readonly IInstalledCopy _installedCopy;
+    private readonly ICurrentUserRegistry _registry;
+    private readonly IVersionProvider _version;
+    private readonly ILogger<InstallerEntryVersionSync> _logger;
+
+    public InstallerEntryVersionSync(
+        IInstalledCopy installedCopy,
+        ICurrentUserRegistry registry,
+        IVersionProvider version,
+        ILogger<InstallerEntryVersionSync> logger)
+    {
+        ArgumentNullException.ThrowIfNull(installedCopy);
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(version);
+        ArgumentNullException.ThrowIfNull(logger);
+        _installedCopy = installedCopy;
+        _registry = registry;
+        _version = version;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public void Sync()
     {
-        if (installedCopy.Find() is null)
+        if (_installedCopy.Find() is null)
         {
             return;
         }
 
-        var current = version.InformationalVersion;
-        if (registry.GetString(InstalledCopy.UninstallKey, "DisplayVersion") == current)
+        var current = _version.InformationalVersion;
+        if (_registry.GetString(InstalledCopy.UninstallKey, "DisplayVersion") == current)
         {
             return;
         }
 
         try
         {
-            registry.SetString(InstalledCopy.UninstallKey, "DisplayVersion", current);
-            if (logger.IsEnabled(LogLevel.Information))
+            _registry.SetString(InstalledCopy.UninstallKey, "DisplayVersion", current);
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Updated the version in Installed apps to {Version}", current);
+                _logger.LogInformation("Updated the version in Installed apps to {Version}", current);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
         {
-            logger.LogWarning(exception, "Couldn't update the version in Installed apps to {Version}", current);
+            _logger.LogWarning(exception, "Couldn't update the version in Installed apps to {Version}", current);
         }
     }
 }

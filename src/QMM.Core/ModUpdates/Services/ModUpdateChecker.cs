@@ -16,17 +16,37 @@ namespace QMM.Core.ModUpdates.Services;
 /// <see cref="IModUpdateChecker" /> on <see cref="IWorkshopApiClient" />, <see cref="IGitHubReleaseClient" /> and
 /// <see cref="IModVersionComparer" />. A rate limit can be waited out through <see cref="IGitHubRateLimitPrompt" />.
 /// </summary>
-public sealed class ModUpdateChecker(
-    IWorkshopApiClient workshop,
-    IGitHubReleaseClient gitHub,
-    IModVersionComparer comparer,
-    IGitHubRateLimitPrompt rateLimitPrompt,
-    ILogger<ModUpdateChecker> logger) : IModUpdateChecker
+public sealed class ModUpdateChecker : IModUpdateChecker
 {
     /// <summary>
     /// The Workshop change notes page of an item; <c>{0}</c> is the Workshop ID.
     /// </summary>
     public const string WorkshopChangeNotesFormat = "https://steamcommunity.com/sharedfiles/filedetails/changelog/{0}";
+
+    private readonly IWorkshopApiClient _workshop;
+    private readonly IGitHubReleaseClient _gitHub;
+    private readonly IModVersionComparer _comparer;
+    private readonly IGitHubRateLimitPrompt _rateLimitPrompt;
+    private readonly ILogger<ModUpdateChecker> _logger;
+
+    public ModUpdateChecker(
+        IWorkshopApiClient workshop,
+        IGitHubReleaseClient gitHub,
+        IModVersionComparer comparer,
+        IGitHubRateLimitPrompt rateLimitPrompt,
+        ILogger<ModUpdateChecker> logger)
+    {
+        ArgumentNullException.ThrowIfNull(workshop);
+        ArgumentNullException.ThrowIfNull(gitHub);
+        ArgumentNullException.ThrowIfNull(comparer);
+        ArgumentNullException.ThrowIfNull(rateLimitPrompt);
+        ArgumentNullException.ThrowIfNull(logger);
+        _workshop = workshop;
+        _gitHub = gitHub;
+        _comparer = comparer;
+        _rateLimitPrompt = rateLimitPrompt;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<ModUpdateCheckResult> CheckAsync(
@@ -42,12 +62,12 @@ public sealed class ModUpdateChecker(
         await CheckGitHubAsync(mods, versions, errors, cancellationToken);
 
         var updates = mods
-            .Where(mod => versions.TryGetValue(mod.Folder, out var remote) && comparer.IsOutdated(mod, remote))
+            .Where(mod => versions.TryGetValue(mod.Folder, out var remote) && _comparer.IsOutdated(mod, remote))
             .Select(mod => new ModUpdateCandidate(mod, TitleOf(mod, titles), versions[mod.Folder]))
             .ToList();
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Checked {CheckedCount} mods for updates: {UpdateCount} outdated, {ErrorCount} sources couldn't be asked",
                 versions.Count,
                 updates.Count,
@@ -72,12 +92,12 @@ public sealed class ModUpdateChecker(
             return;
         }
 
-        var result = await workshop.GetDetailsAsync(
+        var result = await _workshop.GetDetailsAsync(
             checkable.Select(mod => ((WorkshopModSource)mod.Source).WorkshopId),
             cancellationToken);
         if (!result.IsSuccess)
         {
-            logger.LogWarning("Couldn't check Workshop mods for updates: {Error}", result.Error.Message);
+            _logger.LogWarning("Couldn't check Workshop mods for updates: {Error}", result.Error.Message);
             errors.Add(result.Error.Message);
             return;
         }
@@ -132,15 +152,15 @@ public sealed class ModUpdateChecker(
             var source = (GitHubModSource)repository.First().Source;
             var name = $"{source.Owner}/{source.Repo}";
             Task<GitHubReleaseLookup> LookUpAsync() =>
-                gitHub.GetReleaseAsync(source.Owner, source.Repo, null, source.IncludePrerelease, cancellationToken);
+                _gitHub.GetReleaseAsync(source.Owner, source.Repo, null, source.IncludePrerelease, cancellationToken);
 
             var lookup = await LookUpAsync().ConfigureAwait(false);
             while (lookup is { IsSuccess: false, Error: { Kind: GitHubApiErrorKind.RateLimited, ResetAt: { } resetAt } }
-                && await rateLimitPrompt.WaitForResetAsync(resetAt, cancellationToken).ConfigureAwait(false))
+                && await _rateLimitPrompt.WaitForResetAsync(resetAt, cancellationToken).ConfigureAwait(false))
             {
-                if (logger.IsEnabled(LogLevel.Information))
+                if (_logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("Waited for the GitHub rate limit to reset; checking {Repository} again", name);
+                    _logger.LogInformation("Waited for the GitHub rate limit to reset; checking {Repository} again", name);
                 }
 
                 lookup = await LookUpAsync().ConfigureAwait(false);
@@ -161,7 +181,7 @@ public sealed class ModUpdateChecker(
             }
             else
             {
-                logger.LogWarning("Couldn't check {Repository} for updates: {Error}", name, lookup.Error.Message);
+                _logger.LogWarning("Couldn't check {Repository} for updates: {Error}", name, lookup.Error.Message);
                 errors.Add($"{name}: {lookup.Error.Message}");
                 if (lookup.Error.Kind == GitHubApiErrorKind.RateLimited)
                 {

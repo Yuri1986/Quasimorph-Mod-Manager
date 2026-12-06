@@ -14,9 +14,16 @@ namespace QMM.Tests.UI.Dialogs.WhenSizingTheDialogWindow;
 /// Issue #78: the first-run wizard was cut to 640 pixels wide, which hid Back, Next and Finish.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public sealed class ForTheFirstRunWizard(HeadlessSession session) : IDisposable
+public sealed class ForTheFirstRunWizard : IDisposable
 {
     private readonly SettingsFormFixture _fixture = new();
+
+    private readonly HeadlessSession _session;
+
+    public ForTheFirstRunWizard(HeadlessSession session)
+    {
+        _session = session;
+    }
 
     public void Dispose() => _fixture.Dispose();
 
@@ -29,7 +36,7 @@ public sealed class ForTheFirstRunWizard(HeadlessSession session) : IDisposable
         var wizard = _fixture.CreateWizard();
         wizard.GoTo(step);
 
-        var (size, inside) = await session.Dispatch(() =>
+        var (size, inside) = await _session.Dispatch(() =>
         {
             var window = new DialogWindow { Content = new FirstRunWizardView { DataContext = wizard } };
             window.Show();
@@ -49,7 +56,7 @@ public sealed class ForTheFirstRunWizard(HeadlessSession session) : IDisposable
         var wizard = _fixture.CreateWizard();
         wizard.GoTo(WizardStep.Game);
 
-        var (size, inside) = await session.Dispatch(() =>
+        var (size, inside) = await _session.Dispatch(() =>
         {
             var window = new DialogWindow { Content = new FirstRunWizardView { DataContext = wizard } };
             window.Show();

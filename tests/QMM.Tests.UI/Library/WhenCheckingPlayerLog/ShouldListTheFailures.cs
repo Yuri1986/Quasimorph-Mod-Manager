@@ -14,12 +14,19 @@ namespace QMM.Tests.UI.Library.WhenCheckingPlayerLog;
 /// Spec "Load-failure panel": the Player.log check lists each failed mod with its reason, a hint and Show mod.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldListTheFailures(HeadlessSession session)
+public class ShouldListTheFailures
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldListTheFailures(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task WithOpenPlayerLog_AndNoShowModForAModThatIsGone()
     {
-        var (texts, ids) = await session.Dispatch(() =>
+        var (texts, ids) = await _session.Dispatch(() =>
         {
             var report = new PlayerLogReport(
                 DateTimeOffset.UtcNow,

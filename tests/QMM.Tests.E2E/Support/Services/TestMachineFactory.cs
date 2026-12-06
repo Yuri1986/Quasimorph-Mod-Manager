@@ -8,9 +8,14 @@ namespace QMM.Tests.E2E.Support.Services;
 /// Makes the <see cref="ITestMachine" /> of the operating system the scenario runs on, so a shared scenario has no
 /// per-OS code: <see cref="WindowsTestMachine" /> or <see cref="LinuxTestMachine" />.
 /// </summary>
-public sealed class TestMachineFactory(ISystemEnvironment environment)
+public sealed class TestMachineFactory
 {
-    private readonly ISystemEnvironment _environment = environment;
+    private readonly ISystemEnvironment _environment;
+
+    public TestMachineFactory(ISystemEnvironment environment)
+    {
+        _environment = environment;
+    }
 
     /// <summary>
     /// Makes the machine.
