@@ -20,8 +20,15 @@ namespace QMM.Tests.UI.Import.WhenPickingMods;
 /// Spec acceptance test 22: the selection list appears for a zip holding two mods.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldInstallTheTickedMods(HeadlessSession session)
+public class ShouldInstallTheTickedMods
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldInstallTheTickedMods(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private static T Find<T>(Visual root, string automationId)
         where T : Control =>
         root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
@@ -32,7 +39,7 @@ public class ShouldInstallTheTickedMods(HeadlessSession session)
     [Test]
     public async Task ListsBothMods_WithCheckboxes_AndReturnsTheTickedOnes()
     {
-        var (title, labels, result) = await session.Dispatch(async () =>
+        var (title, labels, result) = await _session.Dispatch(async () =>
         {
             var owner = new Window();
             owner.Show();
@@ -62,8 +69,15 @@ public class ShouldInstallTheTickedMods(HeadlessSession session)
         await Assert.That(result!.Select(root => root.UniqueModName!)).IsEquivalentTo(["ModA"]);
     }
 
-    private sealed class FixedOwner(Window owner) : IWindowOwnerProvider
+    private sealed class FixedOwner : IWindowOwnerProvider
     {
-        public Window? GetOwner() => owner;
+        private readonly Window _owner;
+
+        public FixedOwner(Window owner)
+        {
+            _owner = owner;
+        }
+
+        public Window? GetOwner() => _owner;
     }
 }

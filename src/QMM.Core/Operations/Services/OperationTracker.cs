@@ -66,10 +66,20 @@ public sealed class OperationTracker : IOperationTracker
     }
 
     // The handle Begin returns; only this class creates or ends it.
-    private sealed class RunningOperation(OperationTracker tracker, string name) : IDisposable
+    private sealed class RunningOperation : IDisposable
     {
-        public string Name { get; } = name;
+        private readonly OperationTracker _tracker;
 
-        public void Dispose() => tracker.End(this);
+        public RunningOperation(OperationTracker tracker, string name)
+        {
+            ArgumentNullException.ThrowIfNull(tracker);
+            ArgumentNullException.ThrowIfNull(name);
+            _tracker = tracker;
+            Name = name;
+        }
+
+        public string Name { get; }
+
+        public void Dispose() => _tracker.End(this);
     }
 }

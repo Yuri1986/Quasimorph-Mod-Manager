@@ -15,11 +15,7 @@ namespace QMM.App.Operations.Services;
 /// <see cref="IOperationGuard" /> that checks through <see cref="IOperationPreflight" /> and explains a refusal in an
 /// error dialog.
 /// </summary>
-public sealed class OperationGuard(
-    IOperationPreflight preflight,
-    IDialogService dialogs,
-    ISettingsWindowOpener settingsWindow,
-    ILogger<OperationGuard> logger) : IOperationGuard
+public sealed class OperationGuard : IOperationGuard
 {
     /// <summary>
     /// The error dialog's button that opens the settings.
@@ -31,10 +27,31 @@ public sealed class OperationGuard(
     /// </summary>
     public const string CloseButton = "Close";
 
+    private readonly IOperationPreflight _preflight;
+    private readonly IDialogService _dialogs;
+    private readonly ISettingsWindowOpener _settingsWindow;
+    private readonly ILogger<OperationGuard> _logger;
+
+    public OperationGuard(
+        IOperationPreflight preflight,
+        IDialogService dialogs,
+        ISettingsWindowOpener settingsWindow,
+        ILogger<OperationGuard> logger)
+    {
+        ArgumentNullException.ThrowIfNull(preflight);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(settingsWindow);
+        ArgumentNullException.ThrowIfNull(logger);
+        _preflight = preflight;
+        _dialogs = dialogs;
+        _settingsWindow = settingsWindow;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<GuardDecision> EnsureAsync(Operation operation, CancellationToken cancellationToken = default)
     {
-        var check = await preflight.CheckAsync(operation, cancellationToken);
+        var check = await _preflight.CheckAsync(operation, cancellationToken);
         if (check.CanStart)
         {
             return GuardDecision.Proceed;
@@ -44,32 +61,32 @@ public sealed class OperationGuard(
         if (check.InvalidSettings.Count > 0)
         {
             var reasons = check.InvalidSettings.Select(result => result.Reason ?? result.Key.ToString()).ToList();
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation(
+                _logger.LogInformation(
                     "Refused {Operation}: invalid settings {Reasons}",
                     operation,
                     string.Join("; ", reasons));
             }
 
-            var clicked = await dialogs.ShowErrorAsync(title, SettingsMessage(reasons), [OpenSettingsButton, CloseButton]);
+            var clicked = await _dialogs.ShowErrorAsync(title, SettingsMessage(reasons), [OpenSettingsButton, CloseButton]);
             if (clicked == OpenSettingsButton)
             {
-                await settingsWindow.OpenAsync();
+                await _settingsWindow.OpenAsync();
             }
         }
         else if (check.RunningGame is { } game)
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation(
+                _logger.LogInformation(
                     "Refused {Operation}: the game is running as {ProcessName} ({ProcessId})",
                     operation,
                     game.Name,
                     game.Id);
             }
 
-            await dialogs.ShowErrorAsync(
+            await _dialogs.ShowErrorAsync(
                 title,
                 $"Quasimorph is running ({game.Name}). Close the game and try again.",
                 [CloseButton]);

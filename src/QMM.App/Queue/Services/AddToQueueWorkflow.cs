@@ -27,17 +27,7 @@ namespace QMM.App.Queue.Services;
 /// an "Add missing only" / "Add all" choice per collection, so only items reach the resolver and the queue. GitHub
 /// repositories are resolved after the Workshop items.
 /// </summary>
-public sealed class AddToQueueWorkflow(
-    IOperationGuard guard,
-    IDialogService dialogs,
-    IModInputClassifier classifier,
-    IWorkshopCollectionExpander expander,
-    IWorkshopQueueCandidateResolver resolver,
-    IGitHubQueueCandidateResolver gitHubResolver,
-    IDownloadQueue queue,
-    ILibraryLoader library,
-    IOperationTracker tracker,
-    ILogger<AddToQueueWorkflow> logger) : IAddToQueueWorkflow
+public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
 {
     /// <summary>
     /// The title of the dialog that lists what couldn't be queued.
@@ -71,18 +61,63 @@ public sealed class AddToQueueWorkflow(
 
     private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
 
+    private readonly IOperationGuard _guard;
+    private readonly IDialogService _dialogs;
+    private readonly IModInputClassifier _classifier;
+    private readonly IWorkshopCollectionExpander _expander;
+    private readonly IWorkshopQueueCandidateResolver _resolver;
+    private readonly IGitHubQueueCandidateResolver _gitHubResolver;
+    private readonly IDownloadQueue _queue;
+    private readonly ILibraryLoader _library;
+    private readonly IOperationTracker _tracker;
+    private readonly ILogger<AddToQueueWorkflow> _logger;
+
+    public AddToQueueWorkflow(
+        IOperationGuard guard,
+        IDialogService dialogs,
+        IModInputClassifier classifier,
+        IWorkshopCollectionExpander expander,
+        IWorkshopQueueCandidateResolver resolver,
+        IGitHubQueueCandidateResolver gitHubResolver,
+        IDownloadQueue queue,
+        ILibraryLoader library,
+        IOperationTracker tracker,
+        ILogger<AddToQueueWorkflow> logger)
+    {
+        ArgumentNullException.ThrowIfNull(guard);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(classifier);
+        ArgumentNullException.ThrowIfNull(expander);
+        ArgumentNullException.ThrowIfNull(resolver);
+        ArgumentNullException.ThrowIfNull(gitHubResolver);
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(logger);
+        _guard = guard;
+        _dialogs = dialogs;
+        _classifier = classifier;
+        _expander = expander;
+        _resolver = resolver;
+        _gitHubResolver = gitHubResolver;
+        _queue = queue;
+        _library = library;
+        _tracker = tracker;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<AddToQueueResult?> AddAsync(CancellationToken cancellationToken = default)
     {
-        var dialog = new AddByIdViewModel(classifier);
-        var inputs = await dialogs.ShowDialogAsync(dialog);
+        var dialog = new AddByIdViewModel(_classifier);
+        var inputs = await _dialogs.ShowDialogAsync(dialog);
         if (inputs is null || inputs.Count == 0)
         {
             return null;
         }
 
         var operation = inputs.Any(input => input.Kind == ModInputKind.Workshop) ? Operation.AddFromWorkshop : Operation.AddFromGitHub;
-        if (await guard.EnsureAsync(operation, cancellationToken) != GuardDecision.Proceed)
+        if (await _guard.EnsureAsync(operation, cancellationToken) != GuardDecision.Proceed)
         {
             return null;
         }
@@ -111,9 +146,9 @@ public sealed class AddToQueueWorkflow(
         var addedWorkshop = new List<QueueEntry>();
         if (ids.Count > 0)
         {
-            using (tracker.Begin("Adding items to the download queue"))
+            using (_tracker.Begin("Adding items to the download queue"))
             {
-                var expansion = await expander.ExpandAsync(ids, cancellationToken);
+                var expansion = await _expander.ExpandAsync(ids, cancellationToken);
                 var itemIds = new List<ulong>(expansion.ItemIds);
                 var collectionNotices = new List<string>();
                 if (expansion.Collections.Count > 0)
@@ -141,9 +176,9 @@ public sealed class AddToQueueWorkflow(
 
                 if (itemIds.Count > 0)
                 {
-                    var candidates = await resolver.ResolveAsync(itemIds, cancellationToken);
+                    var candidates = await _resolver.ResolveAsync(itemIds, cancellationToken);
                     rejected.AddRange(candidates.Rejected);
-                    var result = await queue.AddAsync(candidates.Entries, cancellationToken);
+                    var result = await _queue.AddAsync(candidates.Entries, cancellationToken);
                     addedWorkshop.AddRange(result.Added);
                     AddNotices(result, notices);
 
@@ -164,23 +199,23 @@ public sealed class AddToQueueWorkflow(
         var repositories = inputs.Where(input => input.Kind == ModInputKind.GitHub).ToList();
         if (repositories.Count > 0)
         {
-            using (tracker.Begin($"Adding {repositories.Count} GitHub repositories to the download queue"))
+            using (_tracker.Begin($"Adding {repositories.Count} GitHub repositories to the download queue"))
             {
-                var candidates = await gitHubResolver.ResolveAsync(repositories, cancellationToken);
+                var candidates = await _gitHubResolver.ResolveAsync(repositories, cancellationToken);
                 rejected.AddRange(candidates.Rejected);
-                AddNotices(await queue.AddAsync(candidates.Entries, cancellationToken), notices);
+                AddNotices(await _queue.AddAsync(candidates.Entries, cancellationToken), notices);
             }
         }
 
         if (rejected.Count > 0)
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Not queued: {RejectedInputs}", rejected.Select(item => item.Text).ToList());
+                _logger.LogInformation("Not queued: {RejectedInputs}", rejected.Select(item => item.Text).ToList());
             }
 
             notices.Add(rejected.Count == 1 ? "1 item wasn't added." : $"{rejected.Count} items weren't added.");
-            await dialogs.ShowMessageAsync(
+            await _dialogs.ShowMessageAsync(
                 NotAddedTitle,
                 string.Join(Paragraph, rejected.Select(item => $"{item.Text}: {item.Reason}")));
         }
@@ -230,7 +265,7 @@ public sealed class AddToQueueWorkflow(
     private async Task<IReadOnlyList<ulong>?> ChooseAsync(WorkshopCollection collection, IReadOnlySet<ulong> installed)
     {
         var installedCount = collection.ItemIds.Count(installed.Contains);
-        var clicked = await dialogs.ShowDialogAsync(new MessageDialogViewModel(
+        var clicked = await _dialogs.ShowDialogAsync(new MessageDialogViewModel(
             DialogKind.Question,
             CollectionTitle,
             CollectionMessage(collection, installedCount),
@@ -241,9 +276,9 @@ public sealed class AddToQueueWorkflow(
             AddMissingButton => [.. collection.ItemIds.Where(id => !installed.Contains(id))],
             _ => null,
         };
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Collection {WorkshopId}: {Choice}, {ItemCount} of {CollectionSize} items",
                 collection.Id,
                 clicked ?? CancelButton,
@@ -258,7 +293,7 @@ public sealed class AddToQueueWorkflow(
     {
         try
         {
-            var snapshot = await library.LoadAsync(cancellationToken);
+            var snapshot = await _library.LoadAsync(cancellationToken);
             return snapshot.Mods
                 .Select(mod => mod.Source)
                 .OfType<WorkshopModSource>()
@@ -267,7 +302,7 @@ public sealed class AddToQueueWorkflow(
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't scan the mods folder to find the installed items of a collection");
+            _logger.LogWarning(exception, "Couldn't scan the mods folder to find the installed items of a collection");
             return new HashSet<ulong>();
         }
     }

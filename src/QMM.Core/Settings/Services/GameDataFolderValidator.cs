@@ -7,8 +7,13 @@ namespace QMM.Core.Settings.Services;
 /// <summary>
 /// Game data folder: holds <c>modprefs.json</c> or <c>Player.log</c>.
 /// </summary>
-public sealed class GameDataFolderValidator(IFileSystem fileSystem) : FolderSettingValidatorBase(fileSystem)
+public sealed class GameDataFolderValidator : FolderSettingValidatorBase
 {
+    public GameDataFolderValidator(IFileSystem fileSystem)
+        : base(fileSystem)
+    {
+    }
+
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.GameDataFolder;
 

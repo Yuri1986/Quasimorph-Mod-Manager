@@ -7,8 +7,15 @@ namespace QMM.Tests.E2E.Support.Services;
 /// Reads the post-release verification job's environment variables: <c>QMM_POST_RELEASE_APP</c> and
 /// <c>QMM_POST_RELEASE_VERSION</c>, both required.
 /// </summary>
-public sealed class PostReleaseSettingsReader(ISystemEnvironment environment)
+public sealed class PostReleaseSettingsReader
 {
+    private readonly ISystemEnvironment _environment;
+
+    public PostReleaseSettingsReader(ISystemEnvironment environment)
+    {
+        _environment = environment;
+    }
+
     /// <summary>
     /// Reads the settings.
     /// </summary>
@@ -22,7 +29,7 @@ public sealed class PostReleaseSettingsReader(ISystemEnvironment environment)
     }
 
     private string Required(string name) =>
-        environment.GetEnvironmentVariable(name) is { Length: > 0 } value
+        _environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value
             : throw new InvalidOperationException(
                 $"Set {name} (see the post-release verification job in .github/workflows/post-release.yml).");

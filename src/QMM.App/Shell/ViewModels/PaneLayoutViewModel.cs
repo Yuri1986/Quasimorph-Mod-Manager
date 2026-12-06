@@ -11,7 +11,7 @@ namespace QMM.App.Shell.ViewModels;
 /// and the Inactive list against the Active list. Read from and written to <c>paneLayout</c> in <c>settings.json</c>.
 /// A file that can't be read or written keeps the defaults or the dragged sizes for this run.
 /// </summary>
-public sealed class PaneLayoutViewModel(ISettingsStore settings, ILogger<PaneLayoutViewModel> logger)
+public sealed class PaneLayoutViewModel
 {
     /// <summary>
     /// The details panel's share when nothing is saved: about 340 pixels of the default 1280-pixel window.
@@ -32,6 +32,17 @@ public sealed class PaneLayoutViewModel(ISettingsStore settings, ILogger<PaneLay
     // Shares closer than this count as unchanged, so a click on a splitter doesn't write the file.
     private const double Tolerance = 0.0005;
 
+    private readonly ISettingsStore _settings;
+    private readonly ILogger<PaneLayoutViewModel> _logger;
+
+    public PaneLayoutViewModel(ISettingsStore settings, ILogger<PaneLayoutViewModel> logger)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(logger);
+        _settings = settings;
+        _logger = logger;
+    }
+
     /// <summary>
     /// The details panel's share of the details panel and the lists together.
     /// </summary>
@@ -49,13 +60,13 @@ public sealed class PaneLayoutViewModel(ISettingsStore settings, ILogger<PaneLay
     {
         try
         {
-            var layout = (await settings.LoadAsync(cancellationToken)).PaneLayout;
+            var layout = (await _settings.LoadAsync(cancellationToken)).PaneLayout;
             DetailsShare = Valid(layout?.DetailsShare) ?? DefaultDetailsShare;
             InactiveShare = Valid(layout?.InactiveShare) ?? DefaultInactiveShare;
         }
         catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't read the saved pane sizes; using the defaults");
+            _logger.LogWarning(exception, "Couldn't read the saved pane sizes; using the defaults");
         }
     }
 
@@ -81,17 +92,17 @@ public sealed class PaneLayoutViewModel(ISettingsStore settings, ILogger<PaneLay
         InactiveShare = inactive;
         try
         {
-            await settings.UpdateAsync(
+            await _settings.UpdateAsync(
                 file => file with { PaneLayout = new PaneLayout { DetailsShare = details, InactiveShare = inactive } },
                 cancellationToken);
-            if (logger.IsEnabled(LogLevel.Debug))
+            if (_logger.IsEnabled(LogLevel.Debug))
             {
-                logger.LogDebug("Saved the pane sizes: details {DetailsShare:0.000}, Inactive list {InactiveShare:0.000}", details, inactive);
+                _logger.LogDebug("Saved the pane sizes: details {DetailsShare:0.000}, Inactive list {InactiveShare:0.000}", details, inactive);
             }
         }
         catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't save the pane sizes");
+            _logger.LogWarning(exception, "Couldn't save the pane sizes");
         }
     }
 

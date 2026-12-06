@@ -28,8 +28,13 @@ public sealed class FakeFileSystem : MockFileSystem
         set => _file.MoveFault = value;
     }
 
-    private sealed class FaultInjectingFile(MockFileSystem fileSystem) : MockFile(fileSystem)
+    private sealed class FaultInjectingFile : MockFile
     {
+        public FaultInjectingFile(MockFileSystem fileSystem)
+            : base(fileSystem)
+        {
+        }
+
         public Func<string, string, Exception?>? MoveFault { get; set; }
 
         public override void Move(string sourceFileName, string destFileName) =>

@@ -12,7 +12,7 @@ namespace QMM.Tests.E2E.Support.Services;
 /// Windows flows' locators work here too (plan 130, spike of 2026-12-05). It finds elements in every application on
 /// the bus, clicks them through their AT-SPI action, and reads their text. Waits poll.
 /// </summary>
-public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
+public sealed class AtSpiDesktop : IDisposable
 {
     private const string RegistryName = "org.a11y.atspi.Registry";
     private const string RootPath = "/org/a11y/atspi/accessible/root";
@@ -42,7 +42,12 @@ public sealed class AtSpiDesktop(DBusConnection connection) : IDisposable
     private const uint KeyPressRelease = 2;
     private const uint ScreenCoordinates = 0;
 
-    private readonly DBusConnection _connection = connection;
+    private readonly DBusConnection _connection;
+
+    public AtSpiDesktop(DBusConnection connection)
+    {
+        _connection = connection;
+    }
 
     /// <summary>
     /// Limits every search to the application of this process, or searches every application when

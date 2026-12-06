@@ -12,13 +12,30 @@ namespace QMM.App.Setup.Services;
 /// Register it as a singleton (it remembers whether the wizard is open). After the wizard closes it ends the look
 /// preview, so a look that was not saved goes away, and raises <see cref="Finished" /> when it was finished.
 /// </summary>
-public sealed class FirstRunWizardOpener(
-    Func<FirstRunWizardViewModel> createViewModel,
-    IDialogService dialogs,
-    IAppearanceSync appearance,
-    ILogger<FirstRunWizardOpener> logger) : IFirstRunWizardOpener
+public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
 {
     private bool _isOpen;
+
+    private readonly Func<FirstRunWizardViewModel> _createViewModel;
+    private readonly IDialogService _dialogs;
+    private readonly IAppearanceSync _appearance;
+    private readonly ILogger<FirstRunWizardOpener> _logger;
+
+    public FirstRunWizardOpener(
+        Func<FirstRunWizardViewModel> createViewModel,
+        IDialogService dialogs,
+        IAppearanceSync appearance,
+        ILogger<FirstRunWizardOpener> logger)
+    {
+        ArgumentNullException.ThrowIfNull(createViewModel);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(appearance);
+        ArgumentNullException.ThrowIfNull(logger);
+        _createViewModel = createViewModel;
+        _dialogs = dialogs;
+        _appearance = appearance;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public event EventHandler? Finished;
@@ -35,18 +52,18 @@ public sealed class FirstRunWizardOpener(
         var finished = false;
         try
         {
-            var wizard = createViewModel();
+            var wizard = _createViewModel();
             await wizard.DetectAsync();
-            finished = await dialogs.ShowDialogAsync(wizard);
-            if (logger.IsEnabled(LogLevel.Information))
+            finished = await _dialogs.ShowDialogAsync(wizard);
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("First-run wizard closed: {Outcome}", finished ? "finished" : "skipped");
+                _logger.LogInformation("First-run wizard closed: {Outcome}", finished ? "finished" : "skipped");
             }
         }
         finally
         {
             // The look step previews without saving; show the saved look again (unchanged when it was saved).
-            appearance.EndPreview();
+            _appearance.EndPreview();
             _isOpen = false;
         }
 

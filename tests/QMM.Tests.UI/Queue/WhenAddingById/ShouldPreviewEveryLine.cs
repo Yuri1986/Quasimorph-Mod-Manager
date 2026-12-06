@@ -20,8 +20,15 @@ namespace QMM.Tests.UI.Queue.WhenAddingById;
 /// Spec "Adding mods", by link or ID: one box for several lines, each previewed as it was read.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldPreviewEveryLine(HeadlessSession session)
+public class ShouldPreviewEveryLine
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldPreviewEveryLine(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private static T Find<T>(Visual root, string automationId)
         where T : Control =>
         root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
@@ -29,7 +36,7 @@ public class ShouldPreviewEveryLine(HeadlessSession session)
     [Test]
     public async Task AndReturnTheTypedLines()
     {
-        var (title, rejections, result) = await session.Dispatch(async () =>
+        var (title, rejections, result) = await _session.Dispatch(async () =>
         {
             var owner = new Window();
             owner.Show();
@@ -64,8 +71,15 @@ public class ShouldPreviewEveryLine(HeadlessSession session)
         await Assert.That(result!.Select(input => input.Kind)).IsEquivalentTo([ModInputKind.Workshop, ModInputKind.Rejected]);
     }
 
-    private sealed class FixedOwner(Window owner) : IWindowOwnerProvider
+    private sealed class FixedOwner : IWindowOwnerProvider
     {
-        public Window? GetOwner() => owner;
+        private readonly Window _owner;
+
+        public FixedOwner(Window owner)
+        {
+            _owner = owner;
+        }
+
+        public Window? GetOwner() => _owner;
     }
 }

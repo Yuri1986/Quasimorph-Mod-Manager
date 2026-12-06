@@ -14,12 +14,29 @@ namespace QMM.App.ModUpdates.Services;
 /// <see cref="IModUpdatePrompt" /> that shows <see cref="ModUpdatesDialogViewModel" />. Change notes open in the system
 /// browser; a browser that can't be started is reported in an error dialog.
 /// </summary>
-public sealed class DialogModUpdatePrompt(
-    IDialogService dialogs,
-    IModDisplayFormatter formatter,
-    IShellLauncher shell,
-    ILogger<DialogModUpdatePrompt> logger) : IModUpdatePrompt
+public sealed class DialogModUpdatePrompt : IModUpdatePrompt
 {
+    private readonly IDialogService _dialogs;
+    private readonly IModDisplayFormatter _formatter;
+    private readonly IShellLauncher _shell;
+    private readonly ILogger<DialogModUpdatePrompt> _logger;
+
+    public DialogModUpdatePrompt(
+        IDialogService dialogs,
+        IModDisplayFormatter formatter,
+        IShellLauncher shell,
+        ILogger<DialogModUpdatePrompt> logger)
+    {
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(formatter);
+        ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(logger);
+        _dialogs = dialogs;
+        _formatter = formatter;
+        _shell = shell;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<ModUpdateCandidate>> ChooseAsync(IReadOnlyList<ModUpdateCandidate> updates)
     {
@@ -30,21 +47,21 @@ public sealed class DialogModUpdatePrompt(
         }
 
         var items = updates
-            .Select((update, index) => new ModUpdateItemViewModel(update, formatter.FormatSource(update.Mod.Source), index, OpenAsync))
+            .Select((update, index) => new ModUpdateItemViewModel(update, _formatter.FormatSource(update.Mod.Source), index, OpenAsync))
             .ToList();
-        return await dialogs.ShowDialogAsync(new ModUpdatesDialogViewModel(items)) ?? [];
+        return await _dialogs.ShowDialogAsync(new ModUpdatesDialogViewModel(items)) ?? [];
     }
 
     private async Task OpenAsync(Uri url)
     {
         try
         {
-            await shell.OpenUrlAsync(url, CancellationToken.None);
+            await _shell.OpenUrlAsync(url, CancellationToken.None);
         }
         catch (ShellLaunchException exception)
         {
-            logger.LogError(exception, "Couldn't open {Url}", url);
-            await dialogs.ShowErrorAsync("Can't open the page", exception.Message, ["Close"]);
+            _logger.LogError(exception, "Couldn't open {Url}", url);
+            await _dialogs.ShowErrorAsync("Can't open the page", exception.Message, ["Close"]);
         }
     }
 }

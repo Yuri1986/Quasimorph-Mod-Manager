@@ -5,8 +5,15 @@ namespace QMM.Tests.Common.AppData.Services;
 /// <summary>
 /// <see cref="IAppDataLocation" /> with a root chosen by the test.
 /// </summary>
-public sealed class FixedAppDataLocation(string root) : IAppDataLocation
+public sealed class FixedAppDataLocation : IAppDataLocation
 {
+    private readonly string _root;
+
+    public FixedAppDataLocation(string root)
+    {
+        _root = root;
+    }
+
     /// <inheritdoc />
-    public string GetDefaultRoot() => root;
+    public string GetDefaultRoot() => _root;
 }

@@ -11,8 +11,7 @@ namespace QMM.Tests.WebScript.Support.Services;
 /// fixture, every request to <c>steamcommunity.com</c> is answered from the fixture file and nothing else loads; without
 /// one, the real page loads (the weekly live check).
 /// </summary>
-/// <param name="browserName">The Playwright browser: <c>chromium</c> or <c>webkit</c>.</param>
-public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
+public sealed class WorkshopScriptPage : IAsyncDisposable
 {
     private const string BridgeScript = """
         window.__qmmMessages = [];
@@ -23,6 +22,15 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
     private readonly WorkshopPageStateScript _stateScript = new();
     private IPlaywright? _playwright;
     private IBrowser? _browser;
+
+    private readonly string _browserName;
+
+    /// <summary>Creates the service.</summary>
+    /// <param name="browserName">The Playwright browser: <c>chromium</c> or <c>webkit</c>.</param>
+    public WorkshopScriptPage(string browserName)
+    {
+        _browserName = browserName;
+    }
 
     /// <summary>
     /// The page; available after <see cref="LoadAsync" />.
@@ -43,7 +51,7 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
     public async Task LoadAsync(string url, string? fixture)
     {
         Skip.When(
-            browserName == "webkit" && Environment.GetEnvironmentVariable("QMM_SKIP_WEBKIT") == "1",
+            _browserName == "webkit" && Environment.GetEnvironmentVariable("QMM_SKIP_WEBKIT") == "1",
             "QMM_SKIP_WEBKIT=1: WebKit isn't installed on this machine.");
         await OpenAsync();
         if (fixture is not null)
@@ -114,8 +122,8 @@ public sealed class WorkshopScriptPage(string browserName) : IAsyncDisposable
     private async Task OpenAsync()
     {
         _playwright = await Playwright.CreateAsync();
-        var type = browserName == "webkit" ? _playwright.Webkit : _playwright.Chromium;
-        _browser = await type.LaunchAsync(new EnvironmentBrowserLaunchOptionsProvider(browserName).Create());
+        var type = _browserName == "webkit" ? _playwright.Webkit : _playwright.Chromium;
+        _browser = await type.LaunchAsync(new EnvironmentBrowserLaunchOptionsProvider(_browserName).Create());
         Page = await _browser.NewPageAsync();
         await Page.AddInitScriptAsync(BridgeScript);
     }

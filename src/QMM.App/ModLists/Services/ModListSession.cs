@@ -8,10 +8,18 @@ namespace QMM.App.ModLists.Services;
 /// <see cref="IModListSession" /> over <see cref="IModListStore" />. Holds the lists in memory, so it is a singleton.
 /// Used from the UI thread only.
 /// </summary>
-public sealed class ModListSession(IModListStore store) : IModListSession
+public sealed class ModListSession : IModListSession
 {
     private ModListsDocument _document = ModListsDocument.Empty;
     private bool _loaded;
+
+    private readonly IModListStore _store;
+
+    public ModListSession(IModListStore store)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        _store = store;
+    }
 
     /// <inheritdoc />
     public event EventHandler? Changed;
@@ -30,7 +38,7 @@ public sealed class ModListSession(IModListStore store) : IModListSession
             return;
         }
 
-        _document = await store.LoadAsync(cancellationToken);
+        _document = await _store.LoadAsync(cancellationToken);
         _loaded = true;
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -70,6 +78,6 @@ public sealed class ModListSession(IModListStore store) : IModListSession
     {
         _document = document;
         Changed?.Invoke(this, EventArgs.Empty);
-        await store.SaveAsync(document, cancellationToken);
+        await _store.SaveAsync(document, cancellationToken);
     }
 }

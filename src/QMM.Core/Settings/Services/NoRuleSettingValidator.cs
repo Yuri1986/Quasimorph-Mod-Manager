@@ -7,15 +7,23 @@ namespace QMM.Core.Settings.Services;
 /// The validator of a setting the spec gives no rule (switches, the optional launch command and
 /// GitHub token): always valid.
 /// </summary>
-/// <param name="key">The setting.</param>
-/// <param name="displayName">The name the user sees, for example "Launch command".</param>
-public sealed class NoRuleSettingValidator(SettingKey key, string displayName) : ISettingValidator
+public sealed class NoRuleSettingValidator : ISettingValidator
 {
-    /// <inheritdoc />
-    public SettingKey Key { get; } = key;
+    /// <summary>Creates the service.</summary>
+    /// <param name="key">The setting.</param>
+    /// <param name="displayName">The name the user sees, for example "Launch command".</param>
+    public NoRuleSettingValidator(SettingKey key, string displayName)
+    {
+        ArgumentNullException.ThrowIfNull(displayName);
+        Key = key;
+        DisplayName = displayName;
+    }
 
     /// <inheritdoc />
-    public string DisplayName { get; } = displayName;
+    public SettingKey Key { get; }
+
+    /// <inheritdoc />
+    public string DisplayName { get; }
 
     /// <inheritdoc />
     public SettingValidationResult Validate(QmmSettings settings) => new(Key, true, null, null);

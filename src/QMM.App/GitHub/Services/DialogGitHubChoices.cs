@@ -11,7 +11,7 @@ namespace QMM.App.GitHub.Services;
 /// <see cref="IGitHubChoices" /> with dialogs: <see cref="AssetPickerViewModel" /> for several archives, a confirmation
 /// with the "needs building" warning for the source archive, and the archive import's mod picker for a mod pack.
 /// </summary>
-public sealed class DialogGitHubChoices(IDialogService dialogs, IModRootSelector modSelector) : IGitHubChoices
+public sealed class DialogGitHubChoices : IGitHubChoices
 {
     /// <summary>
     /// The title of the source-archive question.
@@ -28,9 +28,20 @@ public sealed class DialogGitHubChoices(IDialogService dialogs, IModRootSelector
     /// </summary>
     public const string CancelButton = "Cancel";
 
+    private readonly IDialogService _dialogs;
+    private readonly IModRootSelector _modSelector;
+
+    public DialogGitHubChoices(IDialogService dialogs, IModRootSelector modSelector)
+    {
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(modSelector);
+        _dialogs = dialogs;
+        _modSelector = modSelector;
+    }
+
     /// <inheritdoc />
     public Task<GitHubReleaseAsset?> ChooseAssetAsync(string repository, GitHubRelease release, IReadOnlyList<GitHubReleaseAsset> candidates) =>
-        dialogs.ShowDialogAsync(new AssetPickerViewModel(repository, release, candidates));
+        _dialogs.ShowDialogAsync(new AssetPickerViewModel(repository, release, candidates));
 
     /// <inheritdoc />
     public Task<bool> ConfirmZipballAsync(string repository, GitHubRelease release)
@@ -40,9 +51,9 @@ public sealed class DialogGitHubChoices(IDialogService dialogs, IModRootSelector
             $"Release {release.TagName} of {repository} has no .zip, .tar.gz or .tgz file. QMM can try the repository's "
             + "source code archive instead, but most mod repositories hold source code that needs building, so this "
             + "only works when the repository contains a built mod (a modmanifest.json next to the DLLs).";
-        return dialogs.ConfirmAsync(ZipballTitle, message, ZipballButton, CancelButton);
+        return _dialogs.ConfirmAsync(ZipballTitle, message, ZipballButton, CancelButton);
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<FoundModRoot>> SelectModsAsync(ImportPackage package) => modSelector.SelectAsync(package);
+    public Task<IReadOnlyList<FoundModRoot>> SelectModsAsync(ImportPackage package) => _modSelector.SelectAsync(package);
 }

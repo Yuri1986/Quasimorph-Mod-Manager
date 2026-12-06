@@ -20,16 +20,7 @@ namespace QMM.App.Import.Services;
 /// picker and <see cref="IModInstaller" />. A mod that fails doesn't stop the others; the failures and the installer's
 /// warnings are shown together at the end. The staging folder is deleted on success, failure and cancellation.
 /// </summary>
-public sealed class ModImportWorkflow(
-    IOperationGuard guard,
-    ITrustNotice trustNotice,
-    IOperationTracker tracker,
-    IImportPreparer preparer,
-    IModRootSelector selector,
-    IModInstaller installer,
-    IStagingArea staging,
-    IDialogService dialogs,
-    ILogger<ModImportWorkflow> logger) : IModImportWorkflow
+public sealed class ModImportWorkflow : IModImportWorkflow
 {
     /// <summary>
     /// The title of the error shown when nothing could be imported.
@@ -43,11 +34,52 @@ public sealed class ModImportWorkflow(
 
     private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
 
+    private readonly IOperationGuard _guard;
+    private readonly ITrustNotice _trustNotice;
+    private readonly IOperationTracker _tracker;
+    private readonly IImportPreparer _preparer;
+    private readonly IModRootSelector _selector;
+    private readonly IModInstaller _installer;
+    private readonly IStagingArea _staging;
+    private readonly IDialogService _dialogs;
+    private readonly ILogger<ModImportWorkflow> _logger;
+
+    public ModImportWorkflow(
+        IOperationGuard guard,
+        ITrustNotice trustNotice,
+        IOperationTracker tracker,
+        IImportPreparer preparer,
+        IModRootSelector selector,
+        IModInstaller installer,
+        IStagingArea staging,
+        IDialogService dialogs,
+        ILogger<ModImportWorkflow> logger)
+    {
+        ArgumentNullException.ThrowIfNull(guard);
+        ArgumentNullException.ThrowIfNull(trustNotice);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(preparer);
+        ArgumentNullException.ThrowIfNull(selector);
+        ArgumentNullException.ThrowIfNull(installer);
+        ArgumentNullException.ThrowIfNull(staging);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logger);
+        _guard = guard;
+        _trustNotice = trustNotice;
+        _tracker = tracker;
+        _preparer = preparer;
+        _selector = selector;
+        _installer = installer;
+        _staging = staging;
+        _dialogs = dialogs;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public Task<bool> ImportArchiveAsync(string archivePath, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(archivePath);
-        return RunAsync(Path.GetFileName(archivePath), token => preparer.PrepareArchiveAsync(archivePath, token), cancellationToken);
+        return RunAsync(Path.GetFileName(archivePath), token => _preparer.PrepareArchiveAsync(archivePath, token), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -56,7 +88,7 @@ public sealed class ModImportWorkflow(
         ArgumentException.ThrowIfNullOrWhiteSpace(folderPath);
         return RunAsync(
             Path.GetFileName(Path.TrimEndingDirectorySeparator(folderPath)),
-            token => preparer.PrepareFolderAsync(folderPath, token),
+            token => _preparer.PrepareFolderAsync(folderPath, token),
             cancellationToken);
     }
 
@@ -65,14 +97,14 @@ public sealed class ModImportWorkflow(
         Func<CancellationToken, Task<ImportPackage>> prepare,
         CancellationToken cancellationToken)
     {
-        if (await guard.EnsureAsync(Operation.Install, cancellationToken) != GuardDecision.Proceed
-            || !await trustNotice.AcknowledgeAsync(cancellationToken))
+        if (await _guard.EnsureAsync(Operation.Install, cancellationToken) != GuardDecision.Proceed
+            || !await _trustNotice.AcknowledgeAsync(cancellationToken))
         {
             return false;
         }
 
         ImportPackage package;
-        using (tracker.Begin($"Importing {name}"))
+        using (_tracker.Begin($"Importing {name}"))
         {
             try
             {
@@ -80,20 +112,20 @@ public sealed class ModImportWorkflow(
             }
             catch (ModImportException exception)
             {
-                logger.LogError(exception, "Couldn't import {ImportName}", name);
-                await dialogs.ShowErrorAsync(ErrorTitle, exception.Message, ["Close"]);
+                _logger.LogError(exception, "Couldn't import {ImportName}", name);
+                await _dialogs.ShowErrorAsync(ErrorTitle, exception.Message, ["Close"]);
                 return false;
             }
         }
 
         try
         {
-            var selected = await selector.SelectAsync(package);
+            var selected = await _selector.SelectAsync(package);
             if (selected.Count == 0)
             {
-                if (logger.IsEnabled(LogLevel.Information))
+                if (_logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("Cancelled importing {ImportName}: no mod selected", name);
+                    _logger.LogInformation("Cancelled importing {ImportName}: no mod selected", name);
                 }
 
                 return false;
@@ -103,7 +135,7 @@ public sealed class ModImportWorkflow(
         }
         finally
         {
-            staging.DeleteFolder(package.StagingFolder);
+            _staging.DeleteFolder(package.StagingFolder);
         }
     }
 
@@ -118,11 +150,11 @@ public sealed class ModImportWorkflow(
         foreach (var root in selected)
         {
             var label = root.UniqueModName ?? root.RelativePath;
-            using (tracker.Begin($"Installing {label}"))
+            using (_tracker.Begin($"Installing {label}"))
             {
                 try
                 {
-                    var result = await installer.InstallAsync(new ImportedModSource(root.Path, package.Source), cancellationToken);
+                    var result = await _installer.InstallAsync(new ImportedModSource(root.Path, package.Source), cancellationToken);
                     if (result.Status == ModInstallStatus.Installed)
                     {
                         installed++;
@@ -131,7 +163,7 @@ public sealed class ModImportWorkflow(
                 }
                 catch (ModInstallException exception)
                 {
-                    logger.LogError(exception, "Couldn't install {ModRoot} from {ImportName}", label, package.Name);
+                    _logger.LogError(exception, "Couldn't install {ModRoot} from {ImportName}", label, package.Name);
                     failures.Add($"{label}: {exception.Message}");
                 }
             }
@@ -147,11 +179,11 @@ public sealed class ModImportWorkflow(
                 text += Paragraph + string.Join(Paragraph, warnings);
             }
 
-            await dialogs.ShowErrorAsync(installed == 0 ? ErrorTitle : SummaryTitle, text, ["Close"]);
+            await _dialogs.ShowErrorAsync(installed == 0 ? ErrorTitle : SummaryTitle, text, ["Close"]);
         }
         else if (warnings.Count > 0)
         {
-            await dialogs.ShowMessageAsync(SummaryTitle, string.Join(Paragraph, warnings));
+            await _dialogs.ShowMessageAsync(SummaryTitle, string.Join(Paragraph, warnings));
         }
 
         return installed > 0;

@@ -174,17 +174,28 @@ public sealed class ArchiveExtractor : IArchiveExtractor
     /// <summary>
     /// The bytes one extraction may still write.
     /// </summary>
-    private sealed class ByteBudget(ArchiveLimits limits, string archiveName)
+    private sealed class ByteBudget
     {
         private long _spent;
+
+        private readonly ArchiveLimits _limits;
+        private readonly string _archiveName;
+
+        public ByteBudget(ArchiveLimits limits, string archiveName)
+        {
+            ArgumentNullException.ThrowIfNull(limits);
+            ArgumentNullException.ThrowIfNull(archiveName);
+            _limits = limits;
+            _archiveName = archiveName;
+        }
 
         public void Spend(int bytes)
         {
             _spent += bytes;
-            if (_spent > limits.MaxTotalBytes)
+            if (_spent > _limits.MaxTotalBytes)
             {
                 throw new ArchiveExtractionException(
-                    $"{archiveName} would extract to more than {limits.MaxTotalSizeText}, so it was rejected.");
+                    $"{_archiveName} would extract to more than {_limits.MaxTotalSizeText}, so it was rejected.");
             }
         }
     }

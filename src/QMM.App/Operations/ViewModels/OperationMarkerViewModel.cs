@@ -8,13 +8,19 @@ namespace QMM.App.Operations.ViewModels;
 /// The ⚠ marker of the commands that run one operation: shown, with a tooltip naming the invalid settings, while any
 /// setting the operation needs is invalid. The commands stay enabled, so a click still explains the problem.
 /// </summary>
-/// <param name="operation">The operation.</param>
-public sealed class OperationMarkerViewModel(Operation operation) : ObservableObject
+public sealed class OperationMarkerViewModel : ObservableObject
 {
+    /// <summary>Creates the view model.</summary>
+    /// <param name="operation">The operation.</param>
+    public OperationMarkerViewModel(Operation operation)
+    {
+        Operation = operation;
+    }
+
     /// <summary>
     /// The operation.
     /// </summary>
-    public Operation Operation { get; } = operation;
+    public Operation Operation { get; }
 
     /// <summary>
     /// Whether the marker is shown.

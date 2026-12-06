@@ -9,9 +9,16 @@ using QMM.Tests.Common.Settings.Services;
 namespace QMM.Tests.UI.Settings.WhenShowingDesktopSection;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public sealed class ShouldShowTheSwitches(HeadlessSession session) : IDisposable
+public sealed class ShouldShowTheSwitches : IDisposable
 {
     private readonly SettingsFormFixture _fixture = new();
+
+    private readonly HeadlessSession _session;
+
+    public ShouldShowTheSwitches(HeadlessSession session)
+    {
+        _session = session;
+    }
 
     public void Dispose() => _fixture.Dispose();
 
@@ -25,7 +32,7 @@ public sealed class ShouldShowTheSwitches(HeadlessSession session) : IDisposable
         _fixture.Desktop.IsAvailable = true;
         var viewModel = _fixture.CreateSettingsWindow();
 
-        var (onGame, onDesktop, changes) = await session.Dispatch(() =>
+        var (onGame, onDesktop, changes) = await _session.Dispatch(() =>
         {
             var window = new Window { Content = new SettingsWindowView { DataContext = viewModel } };
             window.Show();

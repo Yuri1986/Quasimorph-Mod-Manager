@@ -12,12 +12,19 @@ using QMM.Tests.UI.Support.Services;
 namespace QMM.Tests.UI.Theme.WhenDrawingIcons;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldStrokeTheGeometry(HeadlessSession session)
+public class ShouldStrokeTheGeometry
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldStrokeTheGeometry(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task InTheInheritedForeground()
     {
-        var redPixels = await session.Dispatch(() =>
+        var redPixels = await _session.Dispatch(() =>
         {
             var icon = new LucideIcon
             {
@@ -50,7 +57,7 @@ public class ShouldStrokeTheGeometry(HeadlessSession session)
     [Test]
     public async Task EveryIconResource_IsAGeometry()
     {
-        var notGeometry = await session.Dispatch(() =>
+        var notGeometry = await _session.Dispatch(() =>
         {
             string[] names =
             [

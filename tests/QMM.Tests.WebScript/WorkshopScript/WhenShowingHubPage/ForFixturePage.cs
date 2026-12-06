@@ -10,11 +10,16 @@ namespace QMM.Tests.WebScript.WorkshopScript.WhenShowingHubPage;
 /// </summary>
 [Arguments("chromium")]
 [Arguments("webkit")]
-public class ForFixturePage(string browserName) : IAsyncDisposable
+public class ForFixturePage : IAsyncDisposable
 {
     private const string Url = "https://steamcommunity.com/app/2059170/workshop/";
 
-    private readonly WorkshopScriptPage _page = new(browserName);
+    private readonly WorkshopScriptPage _page;
+
+    public ForFixturePage(string browserName)
+    {
+        _page = new(browserName);
+    }
 
     private ILocator Badges => _page.Page.Locator(".qmm-badge");
 

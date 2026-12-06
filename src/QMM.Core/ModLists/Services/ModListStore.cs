@@ -11,22 +11,35 @@ namespace QMM.Core.ModLists.Services;
 /// <summary>
 /// <see cref="IModListStore" /> on <see cref="IJsonFileStore{T}" />.
 /// </summary>
-public sealed class ModListStore(IJsonFileStore<ModListsDocument> store, IAppDataPaths paths, ILogger<ModListStore> logger)
-    : IModListStore
+public sealed class ModListStore : IModListStore
 {
+    private readonly IJsonFileStore<ModListsDocument> _store;
+    private readonly IAppDataPaths _paths;
+    private readonly ILogger<ModListStore> _logger;
+
+    public ModListStore(IJsonFileStore<ModListsDocument> store, IAppDataPaths paths, ILogger<ModListStore> logger)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(logger);
+        _store = store;
+        _paths = paths;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<ModListsDocument> LoadAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            var document = await store.LoadAsync(paths.ModListsFile, cancellationToken);
+            var document = await _store.LoadAsync(_paths.ModListsFile, cancellationToken);
             return document is null
                 ? ModListsDocument.Empty
                 : document with { Lists = document.Lists ?? [] };
         }
         catch (JsonFileException exception)
         {
-            logger.LogWarning(exception, "Couldn't read the mod lists from {ModListsFile}", paths.ModListsFile);
+            _logger.LogWarning(exception, "Couldn't read the mod lists from {ModListsFile}", _paths.ModListsFile);
             return ModListsDocument.Empty;
         }
     }
@@ -35,6 +48,6 @@ public sealed class ModListStore(IJsonFileStore<ModListsDocument> store, IAppDat
     public Task SaveAsync(ModListsDocument document, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return store.SaveAsync(paths.ModListsFile, document, cancellationToken);
+        return _store.SaveAsync(_paths.ModListsFile, document, cancellationToken);
     }
 }

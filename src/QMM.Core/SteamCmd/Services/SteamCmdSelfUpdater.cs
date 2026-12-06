@@ -9,26 +9,36 @@ namespace QMM.Core.SteamCmd.Services;
 /// <see cref="ISteamCmdSelfUpdater" /> on <see cref="ISteamCmdProcess" />. A run that couldn't start (or hit missing
 /// libraries) isn't repeated.
 /// </summary>
-public sealed class SteamCmdSelfUpdater(ISteamCmdProcess steamCmd, ILogger<SteamCmdSelfUpdater> logger)
-    : ISteamCmdSelfUpdater
+public sealed class SteamCmdSelfUpdater : ISteamCmdSelfUpdater
 {
+    private readonly ISteamCmdProcess _steamCmd;
+    private readonly ILogger<SteamCmdSelfUpdater> _logger;
+
+    public SteamCmdSelfUpdater(ISteamCmdProcess steamCmd, ILogger<SteamCmdSelfUpdater> logger)
+    {
+        ArgumentNullException.ThrowIfNull(steamCmd);
+        ArgumentNullException.ThrowIfNull(logger);
+        _steamCmd = steamCmd;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<SteamCmdRunResult> UpdateAsync(string folder, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(folder);
 
-        var run = await steamCmd.RunAsync(folder, ["+quit"], null, cancellationToken).ConfigureAwait(false);
+        var run = await _steamCmd.RunAsync(folder, ["+quit"], null, cancellationToken).ConfigureAwait(false);
         if (run.Problem is not null || run.ExitCode == 0)
         {
             return run;
         }
 
         // steamcmd.exe ends its self-update with exit code 7 and needs a second start (seen on windows-latest).
-        logger.LogWarning("SteamCMD's first run exited with code {ExitCode}; running it once more", run.ExitCode);
-        run = await steamCmd.RunAsync(folder, ["+quit"], null, cancellationToken).ConfigureAwait(false);
+        _logger.LogWarning("SteamCMD's first run exited with code {ExitCode}; running it once more", run.ExitCode);
+        run = await _steamCmd.RunAsync(folder, ["+quit"], null, cancellationToken).ConfigureAwait(false);
         if (run.Problem is null && run.ExitCode != 0)
         {
-            logger.LogError("SteamCMD's second run exited with code {ExitCode}", run.ExitCode);
+            _logger.LogError("SteamCMD's second run exited with code {ExitCode}", run.ExitCode);
         }
 
         return run;

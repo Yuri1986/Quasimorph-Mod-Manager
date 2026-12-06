@@ -12,7 +12,7 @@ namespace QMM.Core.ModLists.Services;
 /// <summary>
 /// <see cref="IModListFiles" /> as JSON (<see cref="ModListFile" />) through <see cref="IFileSystem" />.
 /// </summary>
-public sealed partial class ModListFiles(IFileSystem fileSystem) : IModListFiles
+public sealed partial class ModListFiles : IModListFiles
 {
     // A shared list is a few kilobytes; anything far larger isn't one.
     private const long MaxFileBytes = 1024 * 1024;
@@ -23,6 +23,14 @@ public sealed partial class ModListFiles(IFileSystem fileSystem) : IModListFiles
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
+    private readonly IFileSystem _fileSystem;
+
+    public ModListFiles(IFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        _fileSystem = fileSystem;
+    }
+
     /// <inheritdoc />
     public async Task ExportAsync(string path, ModList list, CancellationToken cancellationToken = default)
     {
@@ -32,7 +40,7 @@ public sealed partial class ModListFiles(IFileSystem fileSystem) : IModListFiles
         var file = new ModListFile(ModListFile.FormatName, ModListFile.CurrentVersion, list.Name, list.Mods);
         try
         {
-            await fileSystem.File.WriteAllTextAsync(path, JsonSerializer.Serialize(file, SerializerOptions), cancellationToken);
+            await _fileSystem.File.WriteAllTextAsync(path, JsonSerializer.Serialize(file, SerializerOptions), cancellationToken);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -48,13 +56,13 @@ public sealed partial class ModListFiles(IFileSystem fileSystem) : IModListFiles
         ModListFile? file;
         try
         {
-            if (fileSystem.FileInfo.New(path).Length > MaxFileBytes)
+            if (_fileSystem.FileInfo.New(path).Length > MaxFileBytes)
             {
                 throw new ModListFileException($"{path} is too large to be a QMM mod list.");
             }
 
             file = JsonSerializer.Deserialize<ModListFile>(
-                await fileSystem.File.ReadAllTextAsync(path, cancellationToken),
+                await _fileSystem.File.ReadAllTextAsync(path, cancellationToken),
                 SerializerOptions);
         }
         catch (JsonException exception)

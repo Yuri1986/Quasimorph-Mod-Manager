@@ -17,19 +17,45 @@ namespace QMM.Core.SteamCmd.Services;
 /// without any result line still counts as downloaded when its download folder was written during the run
 /// (<see cref="ISteamCmdDownloadFolderProbe" />); otherwise it has failed.
 /// </summary>
-public sealed class SteamCmdClient(
-    ISteamCmdProcess steamCmd,
-    ISteamCmdOutputParser parser,
-    ISteamCmdDownloadFolderProbe folderProbe,
-    IClock clock,
-    IOptionsMonitor<QmmSettings> settings,
-    SteamCmdOptions options,
-    ILogger<SteamCmdClient> logger) : ISteamCmdClient
+public sealed class SteamCmdClient : ISteamCmdClient
 {
     /// <summary>
     /// The error of an item SteamCMD printed nothing for and didn't write.
     /// </summary>
     public const string NoResultReason = "SteamCMD reported no result for this item.";
+
+    private readonly ISteamCmdProcess _steamCmd;
+    private readonly ISteamCmdOutputParser _parser;
+    private readonly ISteamCmdDownloadFolderProbe _folderProbe;
+    private readonly IClock _clock;
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly SteamCmdOptions _options;
+    private readonly ILogger<SteamCmdClient> _logger;
+
+    public SteamCmdClient(
+        ISteamCmdProcess steamCmd,
+        ISteamCmdOutputParser parser,
+        ISteamCmdDownloadFolderProbe folderProbe,
+        IClock clock,
+        IOptionsMonitor<QmmSettings> settings,
+        SteamCmdOptions options,
+        ILogger<SteamCmdClient> logger)
+    {
+        ArgumentNullException.ThrowIfNull(steamCmd);
+        ArgumentNullException.ThrowIfNull(parser);
+        ArgumentNullException.ThrowIfNull(folderProbe);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(logger);
+        _steamCmd = steamCmd;
+        _parser = parser;
+        _folderProbe = folderProbe;
+        _clock = clock;
+        _settings = settings;
+        _options = options;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<SteamCmdDownloadResult> DownloadAsync(
@@ -45,7 +71,7 @@ public sealed class SteamCmdClient(
             return new SteamCmdDownloadResult([], null);
         }
 
-        var folder = settings.CurrentValue.SteamCmdFolder;
+        var folder = _settings.CurrentValue.SteamCmdFolder;
         if (string.IsNullOrWhiteSpace(folder))
         {
             var notSet = new SteamCmdProblem("SteamCMD folder: not set");
@@ -56,21 +82,21 @@ public sealed class SteamCmdClient(
         var wanted = requested.ToHashSet();
         void OnLine(string line)
         {
-            if (parser.ParseResultLine(line) is { } result && wanted.Contains(result.Id))
+            if (_parser.ParseResultLine(line) is { } result && wanted.Contains(result.Id))
             {
                 results[result.Id] = result;
             }
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Downloading {Count} Workshop item(s) with SteamCMD: {Ids}",
                 requested.Count,
                 string.Join(", ", requested));
         }
 
-        var batches = requested.Chunk(Math.Max(1, options.MaxItemsPerRun)).ToList();
+        var batches = requested.Chunk(Math.Max(1, _options.MaxItemsPerRun)).ToList();
         SteamCmdProblem? problem = null;
         var done = 0;
         foreach (var batch in batches)
@@ -97,7 +123,7 @@ public sealed class SteamCmdClient(
             .ToList();
         foreach (var item in items.Where(item => !item.IsSuccess))
         {
-            logger.LogWarning("Workshop item {Id} wasn't downloaded: {Reason}", item.Id, item.Error);
+            _logger.LogWarning("Workshop item {Id} wasn't downloaded: {Reason}", item.Id, item.Error);
         }
 
         return new SteamCmdDownloadResult(items, problem);
@@ -111,8 +137,8 @@ public sealed class SteamCmdClient(
         Action<string> onLine,
         CancellationToken cancellationToken)
     {
-        var started = clock.UtcNow;
-        var run = await steamCmd.RunAsync(folder, BuildArguments(batch), onLine, cancellationToken).ConfigureAwait(false);
+        var started = _clock.UtcNow;
+        var run = await _steamCmd.RunAsync(folder, BuildArguments(batch), onLine, cancellationToken).ConfigureAwait(false);
         AcceptWrittenFolders(folder, batch, results, started);
 
         // A fresh SteamCMD fails its first Workshop download with "Failure" ("No workshop depot defined") until it has
@@ -120,16 +146,16 @@ public sealed class SteamCmdClient(
         var retry = batch.Where(id => !results.TryGetValue(id, out var result) || !result.IsSuccess).ToList();
         if (run.Problem is null && retry.Count > 0)
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation(
+                _logger.LogInformation(
                     "Retrying {Count} Workshop item(s) once: {Ids}",
                     retry.Count,
                     string.Join(", ", retry));
             }
 
-            started = clock.UtcNow;
-            run = await steamCmd.RunAsync(folder, BuildArguments(retry), onLine, cancellationToken).ConfigureAwait(false);
+            started = _clock.UtcNow;
+            run = await _steamCmd.RunAsync(folder, BuildArguments(retry), onLine, cancellationToken).ConfigureAwait(false);
             AcceptWrittenFolders(folder, retry, results, started);
         }
 
@@ -146,9 +172,9 @@ public sealed class SteamCmdClient(
     {
         foreach (var id in ids.Where(id => !results.ContainsKey(id)))
         {
-            if (folderProbe.FindDownloadedItem(folder, id, started) is { } path)
+            if (_folderProbe.FindDownloadedItem(folder, id, started) is { } path)
             {
-                logger.LogWarning(
+                _logger.LogWarning(
                     "SteamCMD printed no result for Workshop item {Id}, but its download folder {Path} was written during the run; using it",
                     id,
                     path);
@@ -159,7 +185,7 @@ public sealed class SteamCmdClient(
 
     private List<string> BuildArguments(IEnumerable<ulong> ids)
     {
-        var appId = options.AppId.ToString(CultureInfo.InvariantCulture);
+        var appId = _options.AppId.ToString(CultureInfo.InvariantCulture);
         var arguments = new List<string> { "+login", "anonymous" };
         foreach (var id in ids)
         {

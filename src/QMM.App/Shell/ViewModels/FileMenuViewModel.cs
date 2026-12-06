@@ -11,21 +11,33 @@ namespace QMM.App.Shell.ViewModels;
 /// <summary>
 /// The File menu's commands. The first-run wizard is reopened from the Settings window, not from this menu.
 /// </summary>
-public sealed partial class FileMenuViewModel(
-    IApplicationLifetimeService lifetime,
-    ISettingsWindowOpener settingsWindow,
-    IQmmRemovalWorkflow removal)
+public sealed partial class FileMenuViewModel
 {
+    private readonly IApplicationLifetimeService _lifetime;
+
+    public FileMenuViewModel(
+        IApplicationLifetimeService lifetime,
+        ISettingsWindowOpener settingsWindow,
+        IQmmRemovalWorkflow removal)
+    {
+        ArgumentNullException.ThrowIfNull(lifetime);
+        ArgumentNullException.ThrowIfNull(settingsWindow);
+        ArgumentNullException.ThrowIfNull(removal);
+        _lifetime = lifetime;
+        OpenSettingsCommand = new AsyncRelayCommand(settingsWindow.OpenAsync);
+        RemoveQmmCommand = new AsyncRelayCommand(removal.RunAsync);
+    }
+
     /// <summary>
     /// File → Settings.
     /// </summary>
-    public ICommand OpenSettingsCommand { get; } = new AsyncRelayCommand(settingsWindow.OpenAsync);
+    public ICommand OpenSettingsCommand { get; }
 
     /// <summary>
     /// More → "Remove QMM from this computer…".
     /// </summary>
-    public ICommand RemoveQmmCommand { get; } = new AsyncRelayCommand(removal.RunAsync);
+    public ICommand RemoveQmmCommand { get; }
 
     [RelayCommand]
-    private void Exit() => lifetime.Shutdown();
+    private void Exit() => _lifetime.Shutdown();
 }

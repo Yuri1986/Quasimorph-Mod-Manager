@@ -9,15 +9,22 @@ namespace QMM.Tests.E2E.Support.Services;
 /// hands out. Needs a session bus (<c>DBUS_SESSION_BUS_ADDRESS</c>, for example from <c>dbus-run-session</c>) and a
 /// running <c>at-spi-bus-launcher</c>.
 /// </summary>
-public sealed class AtSpiConnector(ISystemEnvironment environment)
+public sealed class AtSpiConnector
 {
+    private readonly ISystemEnvironment _environment;
+
+    public AtSpiConnector(ISystemEnvironment environment)
+    {
+        _environment = environment;
+    }
+
     /// <summary>
     /// Connects to the accessibility bus.
     /// </summary>
     /// <exception cref="InvalidOperationException">When there is no session bus.</exception>
     public async Task<AtSpiDesktop> ConnectAsync()
     {
-        var sessionAddress = environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS") is { Length: > 0 } address
+        var sessionAddress = _environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS") is { Length: > 0 } address
             ? address
             : throw new InvalidOperationException("No D-Bus session bus. Run the tests under dbus-run-session.");
         string accessibilityAddress;

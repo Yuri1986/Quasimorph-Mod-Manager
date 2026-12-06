@@ -16,24 +16,41 @@ namespace QMM.Core.WorkshopRequirements.Services;
 /// English with a browser User-Agent, parsed by <see cref="IWorkshopRequiredItemsPageParser" />. Approach from SoftKnight
 /// Workshop Manager's <c>RequirementsService</c> (Apache-2.0); no code copied, and a rate-limit page counts as unknown.
 /// </summary>
-public sealed class WorkshopRequiredItemsClient(
-    IHttpClientFactory httpClientFactory,
-    IWorkshopRequiredItemsPageParser parser,
-    WorkshopRequirementsOptions options,
-    ILogger<WorkshopRequiredItemsClient> logger) : IWorkshopRequiredItemsClient
+public sealed class WorkshopRequiredItemsClient : IWorkshopRequiredItemsClient
 {
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IWorkshopRequiredItemsPageParser _parser;
+    private readonly WorkshopRequirementsOptions _options;
+    private readonly ILogger<WorkshopRequiredItemsClient> _logger;
+
+    public WorkshopRequiredItemsClient(
+        IHttpClientFactory httpClientFactory,
+        IWorkshopRequiredItemsPageParser parser,
+        WorkshopRequirementsOptions options,
+        ILogger<WorkshopRequiredItemsClient> logger)
+    {
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(parser);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(logger);
+        _httpClientFactory = httpClientFactory;
+        _parser = parser;
+        _options = options;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<WorkshopRequiredItemsLookup> GetAsync(ulong id, CancellationToken cancellationToken = default)
     {
-        var uri = new Uri(string.Format(CultureInfo.InvariantCulture, options.DetailPageFormat, id));
+        var uri = new Uri(string.Format(CultureInfo.InvariantCulture, _options.DetailPageFormat, id));
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(options.Timeout);
+        timeout.CancelAfter(_options.Timeout);
         try
         {
-            using var client = httpClientFactory.CreateClient(HttpClientNames.Default);
+            using var client = _httpClientFactory.CreateClient(HttpClientNames.Default);
             client.Timeout = Timeout.InfiniteTimeSpan;
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.UserAgent.ParseAdd(options.BrowserUserAgent);
+            request.Headers.UserAgent.ParseAdd(_options.BrowserUserAgent);
             request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue("en-US"));
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
             // Steam picks the page language from this cookie before Accept-Language; the parser relies on English only
@@ -55,10 +72,10 @@ public sealed class WorkshopRequiredItemsClient(
             }
 
             var html = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
-            var lookup = parser.Parse(id, html);
-            if (logger.IsEnabled(LogLevel.Debug))
+            var lookup = _parser.Parse(id, html);
+            if (_logger.IsEnabled(LogLevel.Debug))
             {
-                logger.LogDebug(
+                _logger.LogDebug(
                     "Workshop item {WorkshopId}: required items {Status}, {Count} found",
                     id,
                     lookup.Status,
@@ -77,7 +94,7 @@ public sealed class WorkshopRequiredItemsClient(
         }
         catch (RegexMatchTimeoutException exception)
         {
-            logger.LogWarning(exception, "Workshop item {WorkshopId}: reading its required items took too long", id);
+            _logger.LogWarning(exception, "Workshop item {WorkshopId}: reading its required items took too long", id);
             return WorkshopRequiredItemsLookup.Unknown(id, "Steam's page took too long to read.");
         }
     }

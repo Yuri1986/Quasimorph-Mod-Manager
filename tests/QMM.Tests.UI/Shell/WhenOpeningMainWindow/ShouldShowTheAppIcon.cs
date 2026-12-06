@@ -5,12 +5,19 @@ using QMM.Tests.Common.Shell.Services;
 namespace QMM.Tests.UI.Shell.WhenOpeningMainWindow;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldShowTheAppIcon(HeadlessSession session)
+public class ShouldShowTheAppIcon
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldShowTheAppIcon(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task AsTheWindowIcon()
     {
-        var hasIcon = await session.Dispatch(() =>
+        var hasIcon = await _session.Dispatch(() =>
         {
             var window = new MainWindow { DataContext = new MainWindowViewModelBuilder().Build() };
             var result = window.Icon is not null;

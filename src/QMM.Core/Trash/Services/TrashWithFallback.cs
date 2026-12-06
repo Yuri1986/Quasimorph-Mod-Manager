@@ -10,23 +10,37 @@ namespace QMM.Core.Trash.Services;
 /// <see cref="ITrash" /> that tries each registered <see cref="ISystemTrash" /> in order, then the
 /// <see cref="ITrashFallback" />.
 /// </summary>
-public sealed class TrashWithFallback(
-    IEnumerable<ISystemTrash> systemTrashes,
-    ITrashFallback fallback,
-    IFileSystem fileSystem) : ITrash
+public sealed class TrashWithFallback : ITrash
 {
+    private readonly IEnumerable<ISystemTrash> _systemTrashes;
+    private readonly ITrashFallback _fallback;
+    private readonly IFileSystem _fileSystem;
+
+    public TrashWithFallback(
+        IEnumerable<ISystemTrash> systemTrashes,
+        ITrashFallback fallback,
+        IFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(systemTrashes);
+        ArgumentNullException.ThrowIfNull(fallback);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        _systemTrashes = systemTrashes;
+        _fallback = fallback;
+        _fileSystem = fileSystem;
+    }
+
     /// <inheritdoc />
     public async Task<TrashResult> MoveToTrashAsync(string path, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var fullPath = fileSystem.Path.GetFullPath(path);
+        var fullPath = _fileSystem.Path.GetFullPath(path);
         if (!Exists(fullPath))
         {
             throw new FileNotFoundException($"There is nothing to trash at {fullPath}.", fullPath);
         }
 
         var failures = new List<string>();
-        foreach (var systemTrash in systemTrashes)
+        foreach (var systemTrash in _systemTrashes)
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
@@ -49,7 +63,7 @@ public sealed class TrashWithFallback(
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            var newPath = fallback.MoveToFallback(fullPath);
+            var newPath = _fallback.MoveToFallback(fullPath);
             return new TrashResult(TrashDestination.FallbackFolder, newPath, failures);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -61,5 +75,5 @@ public sealed class TrashWithFallback(
         }
     }
 
-    private bool Exists(string path) => fileSystem.Directory.Exists(path) || fileSystem.File.Exists(path);
+    private bool Exists(string path) => _fileSystem.Directory.Exists(path) || _fileSystem.File.Exists(path);
 }

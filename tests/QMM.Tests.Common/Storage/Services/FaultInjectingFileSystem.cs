@@ -27,8 +27,13 @@ public sealed class FaultInjectingFileSystem : FileSystem
         set => _directory.MoveFault = value;
     }
 
-    private sealed class FaultInjectingDirectory(IFileSystem fileSystem) : DirectoryWrapper(fileSystem)
+    private sealed class FaultInjectingDirectory : DirectoryWrapper
     {
+        public FaultInjectingDirectory(IFileSystem fileSystem)
+            : base(fileSystem)
+        {
+        }
+
         public Func<string, string, Exception?>? MoveFault { get; set; }
 
         public override void Move(string sourceDirName, string destDirName)

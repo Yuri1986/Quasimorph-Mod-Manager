@@ -15,12 +15,24 @@ namespace QMM.Platform.Linux.GameDetection.Services;
 /// <c>drive_c/users/*/AppData/LocalLow/Magnum Scriptum LTD/Quasimorph</c> (Proton keeps the Wine prefix in
 /// <c>pfx/</c>), then Unity's native default <c>$XDG_CONFIG_HOME/unity3d/Magnum Scriptum LTD/Quasimorph</c>.
 /// </summary>
-public sealed class LinuxGameDataLocator(
-    IFileSystem fileSystem,
-    IHeroicGogLibrary heroic,
-    ISystemEnvironment environment,
-    ILogger<LinuxGameDataLocator> logger) : FolderLocatorBase(fileSystem, logger), IGameDataLocator
+public sealed class LinuxGameDataLocator : FolderLocatorBase, IGameDataLocator
 {
+    private readonly IHeroicGogLibrary _heroic;
+    private readonly ISystemEnvironment _environment;
+
+    public LinuxGameDataLocator(
+        IFileSystem fileSystem,
+        IHeroicGogLibrary heroic,
+        ISystemEnvironment environment,
+        ILogger<LinuxGameDataLocator> logger)
+        : base(fileSystem, logger)
+    {
+        ArgumentNullException.ThrowIfNull(heroic);
+        ArgumentNullException.ThrowIfNull(environment);
+        _heroic = heroic;
+        _environment = environment;
+    }
+
     /// <inheritdoc />
     public Task<IReadOnlyList<DetectedFolder>> FindAsync(CancellationToken cancellationToken = default) =>
         CollectAsync(
@@ -32,7 +44,7 @@ public sealed class LinuxGameDataLocator(
 
     private async Task<IEnumerable<DetectedFolder>> FromHeroicPrefixesAsync(CancellationToken cancellationToken)
     {
-        var prefixes = await heroic.GetWinePrefixesAsync(cancellationToken).ConfigureAwait(false);
+        var prefixes = await _heroic.GetWinePrefixesAsync(cancellationToken).ConfigureAwait(false);
         return prefixes
             .SelectMany(prefix => new[] { prefix, FileSystem.Path.Combine(prefix, "pfx") })
             .Select(prefix => FileSystem.Path.Combine(prefix, "drive_c", "users"))
@@ -45,10 +57,10 @@ public sealed class LinuxGameDataLocator(
 
     private IEnumerable<DetectedFolder> FromUnityDefault()
     {
-        var configHome = environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        var configHome = _environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
         if (string.IsNullOrEmpty(configHome) || !FileSystem.Path.IsPathFullyQualified(configHome))
         {
-            var home = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var home = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (string.IsNullOrEmpty(home))
             {
                 return [];

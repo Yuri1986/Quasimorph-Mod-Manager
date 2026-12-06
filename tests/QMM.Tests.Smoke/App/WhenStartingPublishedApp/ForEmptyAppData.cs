@@ -3,15 +3,22 @@ using QMM.Tests.Smoke.Support.Services;
 namespace QMM.Tests.Smoke.App.WhenStartingPublishedApp;
 
 [ClassDataSource<PublishedApp>(Shared = SharedType.PerAssembly)]
-public class ForEmptyAppData(PublishedApp app)
+public class ForEmptyAppData
 {
+    private readonly PublishedApp _app;
+
+    public ForEmptyAppData(PublishedApp app)
+    {
+        _app = app;
+    }
+
     [Test]
     public async Task ShowsTheMainWindow_AndExitsCleanly()
     {
         var appData = Directory.CreateTempSubdirectory("qmm-smoke-appdata-");
         try
         {
-            var result = await app.RunAsync(
+            var result = await _app.RunAsync(
                 ["--app-data", appData.FullName, "--exit-after-startup"],
                 TimeSpan.FromMinutes(2));
 

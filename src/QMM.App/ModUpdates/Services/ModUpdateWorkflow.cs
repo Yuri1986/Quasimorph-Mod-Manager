@@ -23,20 +23,7 @@ namespace QMM.App.ModUpdates.Services;
 /// download strip (<see cref="IUpdateStrip" />). Register it as a singleton: it remembers whether a
 /// command is running and which startup note it showed.
 /// </summary>
-public sealed class ModUpdateWorkflow(
-    IOperationGuard guard,
-    IOperationPreflight preflight,
-    IOperationTracker tracker,
-    ILibraryLoader loader,
-    IModUpdateChecker checker,
-    IModUpdateStatusCache statusCache,
-    IModUpdater updater,
-    IUpdateStrip strip,
-    IModUpdatePrompt prompt,
-    IDialogService dialogs,
-    IStatusNotes notes,
-    ILibraryRefreshRequests libraryRefresh,
-    ILogger<ModUpdateWorkflow> logger) : IModUpdateWorkflow
+public sealed class ModUpdateWorkflow : IModUpdateWorkflow
 {
     /// <summary>
     /// The title of the error shown when a check from the menu fails.
@@ -73,14 +60,71 @@ public sealed class ModUpdateWorkflow(
     private bool _running;
     private string? _startupNote;
 
+    private readonly IOperationGuard _guard;
+    private readonly IOperationPreflight _preflight;
+    private readonly IOperationTracker _tracker;
+    private readonly ILibraryLoader _loader;
+    private readonly IModUpdateChecker _checker;
+    private readonly IModUpdateStatusCache _statusCache;
+    private readonly IModUpdater _updater;
+    private readonly IUpdateStrip _strip;
+    private readonly IModUpdatePrompt _prompt;
+    private readonly IDialogService _dialogs;
+    private readonly IStatusNotes _notes;
+    private readonly ILibraryRefreshRequests _libraryRefresh;
+    private readonly ILogger<ModUpdateWorkflow> _logger;
+
+    public ModUpdateWorkflow(
+        IOperationGuard guard,
+        IOperationPreflight preflight,
+        IOperationTracker tracker,
+        ILibraryLoader loader,
+        IModUpdateChecker checker,
+        IModUpdateStatusCache statusCache,
+        IModUpdater updater,
+        IUpdateStrip strip,
+        IModUpdatePrompt prompt,
+        IDialogService dialogs,
+        IStatusNotes notes,
+        ILibraryRefreshRequests libraryRefresh,
+        ILogger<ModUpdateWorkflow> logger)
+    {
+        ArgumentNullException.ThrowIfNull(guard);
+        ArgumentNullException.ThrowIfNull(preflight);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(loader);
+        ArgumentNullException.ThrowIfNull(checker);
+        ArgumentNullException.ThrowIfNull(statusCache);
+        ArgumentNullException.ThrowIfNull(updater);
+        ArgumentNullException.ThrowIfNull(strip);
+        ArgumentNullException.ThrowIfNull(prompt);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(notes);
+        ArgumentNullException.ThrowIfNull(libraryRefresh);
+        ArgumentNullException.ThrowIfNull(logger);
+        _guard = guard;
+        _preflight = preflight;
+        _tracker = tracker;
+        _loader = loader;
+        _checker = checker;
+        _statusCache = statusCache;
+        _updater = updater;
+        _strip = strip;
+        _prompt = prompt;
+        _dialogs = dialogs;
+        _notes = notes;
+        _libraryRefresh = libraryRefresh;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public Task CheckOnStartupAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default) =>
         RunExclusiveAsync(async () =>
         {
-            var check = await preflight.CheckAsync(Operation.CheckForModUpdates, cancellationToken);
+            var check = await _preflight.CheckAsync(Operation.CheckForModUpdates, cancellationToken);
             if (!check.CanStart)
             {
-                logger.LogInformation("Skipped the startup mod update check: its settings are invalid");
+                _logger.LogInformation("Skipped the startup mod update check: its settings are invalid");
                 return;
             }
 
@@ -95,7 +139,7 @@ public sealed class ModUpdateWorkflow(
     public Task CheckAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default) =>
         RunExclusiveAsync(async () =>
         {
-            if (await guard.EnsureAsync(Operation.CheckForModUpdates, cancellationToken) != GuardDecision.Proceed)
+            if (await _guard.EnsureAsync(Operation.CheckForModUpdates, cancellationToken) != GuardDecision.Proceed)
             {
                 return;
             }
@@ -112,7 +156,7 @@ public sealed class ModUpdateWorkflow(
             }
             else if (result.Errors.Count == 0)
             {
-                await dialogs.ShowMessageAsync(UpToDateTitle, UpToDateMessage);
+                await _dialogs.ShowMessageAsync(UpToDateTitle, UpToDateMessage);
             }
         });
 
@@ -121,7 +165,7 @@ public sealed class ModUpdateWorkflow(
         RunExclusiveAsync(async () =>
         {
             // The Update operation needs everything the check needs, and the game closed.
-            if (await guard.EnsureAsync(Operation.Update, cancellationToken) != GuardDecision.Proceed)
+            if (await _guard.EnsureAsync(Operation.Update, cancellationToken) != GuardDecision.Proceed)
             {
                 return;
             }
@@ -138,7 +182,7 @@ public sealed class ModUpdateWorkflow(
             }
             else if (result.Errors.Count == 0)
             {
-                await dialogs.ShowMessageAsync(UpToDateTitle, UpToDateMessage);
+                await _dialogs.ShowMessageAsync(UpToDateTitle, UpToDateMessage);
             }
         });
 
@@ -160,7 +204,7 @@ public sealed class ModUpdateWorkflow(
     public Task SyncAllUnknownAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default) =>
         RunExclusiveAsync(async () =>
         {
-            if (await guard.EnsureAsync(Operation.SyncUnknown, cancellationToken) != GuardDecision.Proceed)
+            if (await _guard.EnsureAsync(Operation.SyncUnknown, cancellationToken) != GuardDecision.Proceed)
             {
                 return;
             }
@@ -168,12 +212,12 @@ public sealed class ModUpdateWorkflow(
             LibrarySnapshot snapshot;
             try
             {
-                snapshot = await loader.LoadAsync(cancellationToken);
+                snapshot = await _loader.LoadAsync(cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger.LogError(exception, "Couldn't scan the mods folder before syncing");
-                await dialogs.ShowErrorAsync(SyncTitle, exception.Message, ["Close"]);
+                _logger.LogError(exception, "Couldn't scan the mods folder before syncing");
+                await _dialogs.ShowErrorAsync(SyncTitle, exception.Message, ["Close"]);
                 return;
             }
 
@@ -182,14 +226,14 @@ public sealed class ModUpdateWorkflow(
                 .ToList();
             if (unknown.Count == 0)
             {
-                await dialogs.ShowMessageAsync(SyncTitle, "No mod has an unknown baseline.");
+                await _dialogs.ShowMessageAsync(SyncTitle, "No mod has an unknown baseline.");
                 return;
             }
 
             var message = string.Create(
                 CultureInfo.CurrentCulture,
                 $"{unknown.Count} Workshop mods have an unknown baseline. Sync downloads each from the Workshop again and reinstalls it into its folder (keeping your config files), so QMM knows which version is installed.");
-            if (await dialogs.ConfirmAsync(SyncTitle, message, "Sync", "Cancel"))
+            if (await _dialogs.ConfirmAsync(SyncTitle, message, "Sync", "Cancel"))
             {
                 await RunUpdateAsync(unknown, "Syncing mods", progress, cancellationToken);
             }
@@ -200,7 +244,7 @@ public sealed class ModUpdateWorkflow(
     {
         if (_running)
         {
-            logger.LogInformation("A mod update command is already running; the new one was ignored");
+            _logger.LogInformation("A mod update command is already running; the new one was ignored");
             return;
         }
 
@@ -221,16 +265,16 @@ public sealed class ModUpdateWorkflow(
         ModUpdateCheckResult result;
         try
         {
-            using (tracker.Begin("Checking for mod updates"))
+            using (_tracker.Begin("Checking for mod updates"))
             {
                 progress?.Report("Checking for mod updates");
-                var snapshot = await loader.LoadAsync(cancellationToken);
-                result = await checker.CheckAsync(snapshot.Mods, cancellationToken);
+                var snapshot = await _loader.LoadAsync(cancellationToken);
+                result = await _checker.CheckAsync(snapshot.Mods, cancellationToken);
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogError(exception, "Couldn't check for mod updates");
+            _logger.LogError(exception, "Couldn't check for mod updates");
             await ReportCheckErrorsAsync(loud, [exception.Message]);
             return null;
         }
@@ -239,14 +283,14 @@ public sealed class ModUpdateWorkflow(
             progress?.Report(string.Empty);
         }
 
-        statusCache.Apply(result);
+        _statusCache.Apply(result);
         if (result.Errors.Count > 0)
         {
             await ReportCheckErrorsAsync(loud, result.Errors);
         }
         else if (_startupNote is not null)
         {
-            notes.Remove(_startupNote);
+            _notes.Remove(_startupNote);
             _startupNote = null;
         }
 
@@ -258,18 +302,18 @@ public sealed class ModUpdateWorkflow(
     {
         if (loud)
         {
-            await dialogs.ShowErrorAsync(CheckFailedTitle, string.Join(Paragraph, errors), ["Close"]);
+            await _dialogs.ShowErrorAsync(CheckFailedTitle, string.Join(Paragraph, errors), ["Close"]);
             return;
         }
 
         if (_startupNote is not null)
         {
-            notes.Remove(_startupNote);
+            _notes.Remove(_startupNote);
         }
 
         _startupNote = StartupNotePrefix + errors[0]
             + (errors.Count > 1 ? string.Create(CultureInfo.CurrentCulture, $" (and {errors.Count - 1} more)") : string.Empty);
-        notes.Add(_startupNote);
+        _notes.Add(_startupNote);
     }
 
     private async Task PromptAndUpdateAsync(
@@ -277,7 +321,7 @@ public sealed class ModUpdateWorkflow(
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        var chosen = await prompt.ChooseAsync(updates);
+        var chosen = await _prompt.ChooseAsync(updates);
         if (chosen.Count > 0)
         {
             await GuardedUpdateAsync(Operation.Update, [.. chosen.Select(update => update.Mod)], "Updating mods", progress, cancellationToken);
@@ -291,7 +335,7 @@ public sealed class ModUpdateWorkflow(
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        if (mods.Count > 0 && await guard.EnsureAsync(operation, cancellationToken) == GuardDecision.Proceed)
+        if (mods.Count > 0 && await _guard.EnsureAsync(operation, cancellationToken) == GuardDecision.Proceed)
         {
             await RunUpdateAsync(mods, activity, progress, cancellationToken);
         }
@@ -306,20 +350,20 @@ public sealed class ModUpdateWorkflow(
         ModUpdateResult result;
         try
         {
-            using (tracker.Begin(activity))
+            using (_tracker.Begin(activity))
             {
-                result = await updater.UpdateAsync(mods, progress, strip, cancellationToken);
+                result = await _updater.UpdateAsync(mods, progress, _strip, cancellationToken);
             }
         }
         finally
         {
             progress?.Report(string.Empty);
-            strip.Clear();
+            _strip.Clear();
         }
 
         if (result.Updated.Count > 0)
         {
-            libraryRefresh.Request();
+            _libraryRefresh.Request();
         }
 
         await ReportUpdateAsync(result);
@@ -340,11 +384,11 @@ public sealed class ModUpdateWorkflow(
                 text += Paragraph + string.Join(Paragraph, result.Warnings);
             }
 
-            await dialogs.ShowErrorAsync(result.Updated.Count == 0 ? "Mod update failed" : UpdateSummaryTitle, text, ["Close"]);
+            await _dialogs.ShowErrorAsync(result.Updated.Count == 0 ? "Mod update failed" : UpdateSummaryTitle, text, ["Close"]);
         }
         else if (result.Warnings.Count > 0)
         {
-            await dialogs.ShowMessageAsync(UpdateSummaryTitle, string.Join(Paragraph, result.Warnings));
+            await _dialogs.ShowMessageAsync(UpdateSummaryTitle, string.Join(Paragraph, result.Warnings));
         }
     }
 }

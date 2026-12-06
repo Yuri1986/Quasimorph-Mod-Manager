@@ -8,12 +8,20 @@ namespace QMM.App.Dialogs.Services;
 /// <summary>
 /// <see cref="IFilePickerService" /> over the owner window's <see cref="IStorageProvider" />.
 /// </summary>
-public sealed class AvaloniaFilePickerService(IWindowOwnerProvider owners) : IFilePickerService
+public sealed class AvaloniaFilePickerService : IFilePickerService
 {
+    private readonly IWindowOwnerProvider _owners;
+
+    public AvaloniaFilePickerService(IWindowOwnerProvider owners)
+    {
+        ArgumentNullException.ThrowIfNull(owners);
+        _owners = owners;
+    }
+
     /// <inheritdoc />
     public async Task<string?> PickFolderAsync(string title, string? startFolder = null)
     {
-        if (owners.GetOwner()?.StorageProvider is not { CanPickFolder: true } provider)
+        if (_owners.GetOwner()?.StorageProvider is not { CanPickFolder: true } provider)
         {
             return null;
         }
@@ -32,7 +40,7 @@ public sealed class AvaloniaFilePickerService(IWindowOwnerProvider owners) : IFi
     public async Task<string?> PickFileAsync(string title, IReadOnlyList<FilePickerFilter> filters)
     {
         ArgumentNullException.ThrowIfNull(filters);
-        if (owners.GetOwner()?.StorageProvider is not { CanOpen: true } provider)
+        if (_owners.GetOwner()?.StorageProvider is not { CanOpen: true } provider)
         {
             return null;
         }
@@ -54,7 +62,7 @@ public sealed class AvaloniaFilePickerService(IWindowOwnerProvider owners) : IFi
     public async Task<string?> SaveFileAsync(string title, string suggestedName, IReadOnlyList<FilePickerFilter> filters)
     {
         ArgumentNullException.ThrowIfNull(filters);
-        if (owners.GetOwner()?.StorageProvider is not { CanSave: true } provider)
+        if (_owners.GetOwner()?.StorageProvider is not { CanSave: true } provider)
         {
             return null;
         }

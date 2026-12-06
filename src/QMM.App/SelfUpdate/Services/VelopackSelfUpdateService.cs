@@ -18,41 +18,58 @@ namespace QMM.App.SelfUpdate.Services;
 /// The package carries no release notes (they are written when the GitHub release is created, after packing), so the
 /// offer takes them from the GitHub release of its tag; without them the prompt says there are none.
 /// </summary>
-public sealed class VelopackSelfUpdateService(
-    IVelopackUpdateManager manager,
-    IGitHubReleaseClient releases,
-    IVersionProvider version,
-    ILogger<VelopackSelfUpdateService> logger) : ISelfUpdateService
+public sealed class VelopackSelfUpdateService : ISelfUpdateService
 {
+    private readonly IVelopackUpdateManager _manager;
+    private readonly IGitHubReleaseClient _releases;
+    private readonly IVersionProvider _version;
+    private readonly ILogger<VelopackSelfUpdateService> _logger;
+
+    public VelopackSelfUpdateService(
+        IVelopackUpdateManager manager,
+        IGitHubReleaseClient releases,
+        IVersionProvider version,
+        ILogger<VelopackSelfUpdateService> logger)
+    {
+        ArgumentNullException.ThrowIfNull(manager);
+        ArgumentNullException.ThrowIfNull(releases);
+        ArgumentNullException.ThrowIfNull(version);
+        ArgumentNullException.ThrowIfNull(logger);
+        _manager = manager;
+        _releases = releases;
+        _version = version;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<SelfUpdateCheckResult> CheckAsync(QmmUpdateChannel channel, CancellationToken cancellationToken = default)
     {
-        var current = version.InformationalVersion;
+        var current = _version.InformationalVersion;
         UpdateInfo? update;
         try
         {
-            update = await manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken);
+            update = await _manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogWarning(exception, "Couldn't check for QMM updates");
+            _logger.LogWarning(exception, "Couldn't check for QMM updates");
             return SelfUpdateCheckResult.Failed(current, Describe(exception));
         }
 
         if (update is null || update.IsDowngrade)
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("QMM {Version} is up to date", current);
+                _logger.LogInformation("QMM {Version} is up to date", current);
             }
 
             return SelfUpdateCheckResult.UpToDate(current);
         }
 
         var newVersion = update.TargetFullRelease.Version.ToString();
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("QMM {NewVersion} is available (running {Version}, Velopack install)", newVersion, current);
+            _logger.LogInformation("QMM {NewVersion} is available (running {Version}, Velopack install)", newVersion, current);
         }
 
         var notes = update.TargetFullRelease.NotesMarkdown;
@@ -80,24 +97,24 @@ public sealed class VelopackSelfUpdateService(
 
         // Ask again rather than keep the check's answer: the dialog may have been open for a while, and the feed's
         // answer carries the download addresses.
-        var update = await manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken);
+        var update = await _manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken);
         if (update is null || update.IsDowngrade)
         {
             throw new InvalidOperationException($"QMM {offer.NewVersion} is no longer offered by the release feed.");
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Downloading QMM {NewVersion}", update.TargetFullRelease.Version);
+            _logger.LogInformation("Downloading QMM {NewVersion}", update.TargetFullRelease.Version);
         }
 
-        await manager.DownloadUpdatesAsync(update, channel, percent => progress?.Report(percent), cancellationToken);
+        await _manager.DownloadUpdatesAsync(update, channel, percent => progress?.Report(percent), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        manager.ApplyOnExitAndRestart(update.TargetFullRelease);
-        if (logger.IsEnabled(LogLevel.Information))
+        _manager.ApplyOnExitAndRestart(update.TargetFullRelease);
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("QMM {NewVersion} is downloaded; it is applied when QMM exits", update.TargetFullRelease.Version);
+            _logger.LogInformation("QMM {NewVersion} is downloaded; it is applied when QMM exits", update.TargetFullRelease.Version);
         }
 
         return SelfUpdateOutcome.Restarting;
@@ -107,7 +124,7 @@ public sealed class VelopackSelfUpdateService(
     private async Task<string?> ReadGitHubNotesAsync(string newVersion, CancellationToken cancellationToken)
     {
         var slash = ProductInfo.UpdateRepository.IndexOf('/', StringComparison.Ordinal);
-        var lookup = await releases.GetReleaseAsync(
+        var lookup = await _releases.GetReleaseAsync(
             ProductInfo.UpdateRepository[..slash],
             ProductInfo.UpdateRepository[(slash + 1)..],
             "v" + newVersion,
@@ -118,9 +135,9 @@ public sealed class VelopackSelfUpdateService(
             return lookup.Release.Body;
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Couldn't read the release notes of QMM {NewVersion}: {Error}", newVersion, lookup.Error.Message);
+            _logger.LogInformation("Couldn't read the release notes of QMM {NewVersion}: {Error}", newVersion, lookup.Error.Message);
         }
 
         return null;

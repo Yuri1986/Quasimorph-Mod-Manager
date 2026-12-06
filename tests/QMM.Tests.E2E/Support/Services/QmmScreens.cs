@@ -5,13 +5,18 @@ namespace QMM.Tests.E2E.Support.Services;
 /// <summary>
 /// Steps several shared scenarios take on QMM's screens, written once over <see cref="IQmmDriver" />.
 /// </summary>
-public sealed class QmmScreens(IQmmDriver qmm)
+public sealed class QmmScreens
 {
-    private readonly IQmmDriver _qmm = qmm;
+    private readonly IQmmDriver _qmm;
 
     private const int MaxDialogButtons = 4;
 
     private static readonly TimeSpan LibraryTimeout = TimeSpan.FromSeconds(60);
+
+    public QmmScreens(IQmmDriver qmm)
+    {
+        _qmm = qmm;
+    }
 
     /// <summary>
     /// Waits until the Active list's header counts <paramref name="activeCount" /> mods, so the startup scan is done and

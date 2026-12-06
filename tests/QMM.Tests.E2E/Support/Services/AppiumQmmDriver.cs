@@ -11,7 +11,7 @@ namespace QMM.Tests.E2E.Support.Services;
 /// Buttons are pressed through UI Automation's Invoke pattern and text is set and read through its Value pattern,
 /// because mouse clicks and the keyboard focus were unreliable on the CI runner.
 /// </summary>
-public sealed class AppiumQmmDriver(QmmSession session, string appDataFolder) : IQmmDriver
+public sealed class AppiumQmmDriver : IQmmDriver
 {
     // The common file dialog's file name box and its Open button (Win32 control IDs, the same in every Windows version).
     private const string FileNameBox = "1148";
@@ -23,9 +23,15 @@ public sealed class AppiumQmmDriver(QmmSession session, string appDataFolder) : 
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
 
-    private readonly QmmSession _session = session;
+    private readonly QmmSession _session;
 
-    public string AppDataFolder { get; } = appDataFolder;
+    public AppiumQmmDriver(QmmSession session, string appDataFolder)
+    {
+        _session = session;
+        AppDataFolder = appDataFolder;
+    }
+
+    public string AppDataFolder { get; }
 
     public async Task WaitForAsync(string automationId, TimeSpan? timeout = null) =>
         await _session.FindAsync(automationId, timeout);

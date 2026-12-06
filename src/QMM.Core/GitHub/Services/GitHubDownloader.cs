@@ -16,14 +16,37 @@ namespace QMM.Core.GitHub.Services;
 /// <see cref="IGitHubDownloader" /> on the named HTTP client, which follows redirects. A partly written file is
 /// deleted when the download fails.
 /// </summary>
-public sealed class GitHubDownloader(
-    IHttpClientFactory httpClientFactory,
-    IFileSystem fileSystem,
-    IGitHubTokenStore token,
-    GitHubApiOptions options,
-    ArchiveLimits limits,
-    ILogger<GitHubDownloader> logger) : IGitHubDownloader
+public sealed class GitHubDownloader : IGitHubDownloader
 {
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IFileSystem _fileSystem;
+    private readonly IGitHubTokenStore _token;
+    private readonly GitHubApiOptions _options;
+    private readonly ArchiveLimits _limits;
+    private readonly ILogger<GitHubDownloader> _logger;
+
+    public GitHubDownloader(
+        IHttpClientFactory httpClientFactory,
+        IFileSystem fileSystem,
+        IGitHubTokenStore token,
+        GitHubApiOptions options,
+        ArchiveLimits limits,
+        ILogger<GitHubDownloader> logger)
+    {
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(token);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(limits);
+        ArgumentNullException.ThrowIfNull(logger);
+        _httpClientFactory = httpClientFactory;
+        _fileSystem = fileSystem;
+        _token = token;
+        _options = options;
+        _limits = limits;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task DownloadAsync(
         Uri url,
@@ -33,7 +56,7 @@ public sealed class GitHubDownloader(
     {
         ArgumentNullException.ThrowIfNull(url);
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        var name = fileSystem.Path.GetFileName(filePath);
+        var name = _fileSystem.Path.GetFileName(filePath);
         try
         {
             await DownloadCoreAsync(url, filePath, name, progress, cancellationToken);
@@ -57,20 +80,20 @@ public sealed class GitHubDownloader(
         IProgress<GitHubDownloadProgress>? progress,
         CancellationToken cancellationToken)
     {
-        using var client = httpClientFactory.CreateClient(HttpClientNames.Default);
+        using var client = _httpClientFactory.CreateClient(HttpClientNames.Default);
         // A large download may take long; the user cancels it rather than a fixed timeout.
         client.Timeout = Timeout.InfiniteTimeSpan;
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
         // Only the API host gets the token (the source archive comes from there); the redirect target never does.
-        if (string.Equals(url.Host, options.BaseAddress.Host, StringComparison.OrdinalIgnoreCase) && token.Get() is { } secret)
+        if (string.Equals(url.Host, _options.BaseAddress.Host, StringComparison.OrdinalIgnoreCase) && _token.Get() is { } secret)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Downloading {DownloadUrl}", url);
+            _logger.LogInformation("Downloading {DownloadUrl}", url);
         }
 
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
@@ -82,13 +105,13 @@ public sealed class GitHubDownloader(
         }
 
         var total = response.Content.Headers.ContentLength;
-        if (total > limits.MaxTotalBytes)
+        if (total > _limits.MaxTotalBytes)
         {
-            throw new GitHubDownloadException($"{name} is larger than {limits.MaxTotalSizeText}, so it wasn't downloaded.");
+            throw new GitHubDownloadException($"{name} is larger than {_limits.MaxTotalSizeText}, so it wasn't downloaded.");
         }
 
         await using var input = await response.Content.ReadAsStreamAsync(cancellationToken);
-        await using var output = fileSystem.File.Create(filePath);
+        await using var output = _fileSystem.File.Create(filePath);
         var buffer = new byte[81920];
         long received = 0;
         int read;
@@ -96,9 +119,9 @@ public sealed class GitHubDownloader(
         while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
         {
             received += read;
-            if (received > limits.MaxTotalBytes)
+            if (received > _limits.MaxTotalBytes)
             {
-                throw new GitHubDownloadException($"{name} is larger than {limits.MaxTotalSizeText}, so it wasn't downloaded.");
+                throw new GitHubDownloadException($"{name} is larger than {_limits.MaxTotalSizeText}, so it wasn't downloaded.");
             }
 
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
@@ -110,14 +133,14 @@ public sealed class GitHubDownloader(
     {
         try
         {
-            if (fileSystem.File.Exists(filePath))
+            if (_fileSystem.File.Exists(filePath))
             {
-                fileSystem.File.Delete(filePath);
+                _fileSystem.File.Delete(filePath);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't delete the partial download {DownloadFile}", filePath);
+            _logger.LogWarning(exception, "Couldn't delete the partial download {DownloadFile}", filePath);
         }
     }
 }

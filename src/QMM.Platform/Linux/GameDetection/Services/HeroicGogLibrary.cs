@@ -19,10 +19,7 @@ namespace QMM.Platform.Linux.GameDetection.Services;
 /// the app name. They are not yet checked on a real machine, so parsing stays lenient: a bare array and a root-level
 /// <c>winePrefix</c> are accepted too.
 /// </remarks>
-public sealed class HeroicGogLibrary(
-    IFileSystem fileSystem,
-    ISystemEnvironment environment,
-    ILogger<HeroicGogLibrary> logger) : IHeroicGogLibrary
+public sealed class HeroicGogLibrary : IHeroicGogLibrary
 {
     private const string FlatpakId = "com.heroicgameslauncher.hgl";
 
@@ -32,13 +29,30 @@ public sealed class HeroicGogLibrary(
         CommentHandling = JsonCommentHandling.Skip,
     };
 
+    private readonly IFileSystem _fileSystem;
+    private readonly ISystemEnvironment _environment;
+    private readonly ILogger<HeroicGogLibrary> _logger;
+
+    public HeroicGogLibrary(
+        IFileSystem fileSystem,
+        ISystemEnvironment environment,
+        ILogger<HeroicGogLibrary> logger)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(logger);
+        _fileSystem = fileSystem;
+        _environment = environment;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<string>> GetInstallPathsAsync(CancellationToken cancellationToken = default)
     {
         var paths = new List<string>();
         foreach (var root in GetConfigRoots())
         {
-            var file = fileSystem.Path.Combine(root, "gog_store", "installed.json");
+            var file = _fileSystem.Path.Combine(root, "gog_store", "installed.json");
             using var document = await TryLoadAsync(file, cancellationToken).ConfigureAwait(false);
             if (document is not null)
             {
@@ -55,7 +69,7 @@ public sealed class HeroicGogLibrary(
         var prefixes = new List<string>();
         foreach (var root in GetConfigRoots())
         {
-            var file = fileSystem.Path.Combine(root, "GamesConfig", $"{QuasimorphGame.GogProductId}.json");
+            var file = _fileSystem.Path.Combine(root, "GamesConfig", $"{QuasimorphGame.GogProductId}.json");
             using var document = await TryLoadAsync(file, cancellationToken).ConfigureAwait(false);
             if (document is not null && ReadWinePrefix(document.RootElement) is { } prefix)
             {
@@ -109,14 +123,14 @@ public sealed class HeroicGogLibrary(
 
     private async Task<JsonDocument?> TryLoadAsync(string file, CancellationToken cancellationToken)
     {
-        if (!fileSystem.File.Exists(file))
+        if (!_fileSystem.File.Exists(file))
         {
             return null;
         }
 
         try
         {
-            var stream = fileSystem.File.OpenRead(file);
+            var stream = _fileSystem.File.OpenRead(file);
             await using (stream.ConfigureAwait(false))
             {
                 return await JsonDocument.ParseAsync(stream, JsonOptions, cancellationToken).ConfigureAwait(false);
@@ -124,32 +138,32 @@ public sealed class HeroicGogLibrary(
         }
         catch (JsonException exception)
         {
-            logger.LogWarning(exception, "Ignoring malformed Heroic file {File}", file);
+            _logger.LogWarning(exception, "Ignoring malformed Heroic file {File}", file);
             return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Ignoring unreadable Heroic file {File}", file);
+            _logger.LogWarning(exception, "Ignoring unreadable Heroic file {File}", file);
             return null;
         }
     }
 
     private IEnumerable<string> GetConfigRoots()
     {
-        var configHome = environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        var home = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (!string.IsNullOrEmpty(configHome) && fileSystem.Path.IsPathFullyQualified(configHome))
+        var configHome = _environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        var home = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrEmpty(configHome) && _fileSystem.Path.IsPathFullyQualified(configHome))
         {
-            yield return fileSystem.Path.Combine(configHome, "heroic");
+            yield return _fileSystem.Path.Combine(configHome, "heroic");
         }
         else if (!string.IsNullOrEmpty(home))
         {
-            yield return fileSystem.Path.Combine(home, ".config", "heroic");
+            yield return _fileSystem.Path.Combine(home, ".config", "heroic");
         }
 
         if (!string.IsNullOrEmpty(home))
         {
-            yield return fileSystem.Path.Combine(home, ".var", "app", FlatpakId, "config", "heroic");
+            yield return _fileSystem.Path.Combine(home, ".var", "app", FlatpakId, "config", "heroic");
         }
     }
 }

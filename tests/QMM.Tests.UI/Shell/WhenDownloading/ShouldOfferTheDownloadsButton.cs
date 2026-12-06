@@ -16,12 +16,19 @@ namespace QMM.Tests.UI.Shell.WhenDownloading;
 /// the download strip.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldOfferTheDownloadsButton(HeadlessSession session)
+public class ShouldOfferTheDownloadsButton
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldOfferTheDownloadsButton(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task ThatHidesAndShowsTheStrip()
     {
-        var (buttonBefore, buttonDuring, stripAfterClick, buttonAfter) = await session.Dispatch(async () =>
+        var (buttonBefore, buttonDuring, stripAfterClick, buttonAfter) = await _session.Dispatch(async () =>
         {
             var builder = new MainWindowViewModelBuilder();
             var viewModel = builder.Build();

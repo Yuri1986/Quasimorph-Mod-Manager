@@ -11,11 +11,16 @@ namespace QMM.Tests.WebScript.WorkshopScript.WhenShowingDetailPage;
 /// </summary>
 [Arguments("chromium")]
 [Arguments("webkit")]
-public class ForFixturePage(string browserName) : IAsyncDisposable
+public class ForFixturePage : IAsyncDisposable
 {
     private const string Url = "https://steamcommunity.com/sharedfiles/filedetails/?id=3842888790";
 
-    private readonly WorkshopScriptPage _page = new(browserName);
+    private readonly WorkshopScriptPage _page;
+
+    public ForFixturePage(string browserName)
+    {
+        _page = new(browserName);
+    }
 
     private ILocator Banner => _page.Page.Locator("#qmm-banner");
 

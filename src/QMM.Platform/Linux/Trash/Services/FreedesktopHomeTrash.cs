@@ -14,10 +14,23 @@ namespace QMM.Platform.Linux.Trash.Services;
 /// <c>$XDG_DATA_HOME/Trash</c> (default <c>~/.local/share/Trash</c>). Items on another file system fail, because the
 /// home trash only takes items it can rename into place.
 /// </summary>
-public sealed class FreedesktopHomeTrash(IFileSystem fileSystem, ISystemEnvironment environment, IClock clock)
-    : ISystemTrash
+public sealed class FreedesktopHomeTrash : ISystemTrash
 {
     private const string InfoExtension = ".trashinfo";
+
+    private readonly IFileSystem _fileSystem;
+    private readonly ISystemEnvironment _environment;
+    private readonly IClock _clock;
+
+    public FreedesktopHomeTrash(IFileSystem fileSystem, ISystemEnvironment environment, IClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(clock);
+        _fileSystem = fileSystem;
+        _environment = environment;
+        _clock = clock;
+    }
 
     /// <inheritdoc />
     public string Name => "freedesktop trash";
@@ -28,30 +41,30 @@ public sealed class FreedesktopHomeTrash(IFileSystem fileSystem, ISystemEnvironm
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var source = fileSystem.Path.TrimEndingDirectorySeparator(fileSystem.Path.GetFullPath(path));
-        var trash = fileSystem.Path.Combine(GetDataHome(), "Trash");
-        var filesFolder = fileSystem.Path.Combine(trash, "files");
-        var infoFolder = fileSystem.Path.Combine(trash, "info");
+        var source = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(path));
+        var trash = _fileSystem.Path.Combine(GetDataHome(), "Trash");
+        var filesFolder = _fileSystem.Path.Combine(trash, "files");
+        var infoFolder = _fileSystem.Path.Combine(trash, "info");
         try
         {
-            fileSystem.Directory.CreateDirectory(filesFolder);
-            fileSystem.Directory.CreateDirectory(infoFolder);
-            var (name, infoFile) = ReserveName(infoFolder, filesFolder, fileSystem.Path.GetFileName(source), source);
+            _fileSystem.Directory.CreateDirectory(filesFolder);
+            _fileSystem.Directory.CreateDirectory(infoFolder);
+            var (name, infoFile) = ReserveName(infoFolder, filesFolder, _fileSystem.Path.GetFileName(source), source);
             try
             {
-                var target = fileSystem.Path.Combine(filesFolder, name);
-                if (fileSystem.Directory.Exists(source))
+                var target = _fileSystem.Path.Combine(filesFolder, name);
+                if (_fileSystem.Directory.Exists(source))
                 {
-                    fileSystem.Directory.Move(source, target);
+                    _fileSystem.Directory.Move(source, target);
                 }
                 else
                 {
-                    fileSystem.File.Move(source, target);
+                    _fileSystem.File.Move(source, target);
                 }
             }
             catch
             {
-                fileSystem.File.Delete(infoFile);
+                _fileSystem.File.Delete(infoFile);
                 throw;
             }
         }
@@ -79,21 +92,21 @@ public sealed class FreedesktopHomeTrash(IFileSystem fileSystem, ISystemEnvironm
             var name = attempt == 1
                 ? originalName
                 : string.Create(CultureInfo.InvariantCulture, $"{originalName}.{attempt}");
-            var infoFile = fileSystem.Path.Combine(infoFolder, name + InfoExtension);
-            var filesEntry = fileSystem.Path.Combine(filesFolder, name);
-            if (fileSystem.File.Exists(infoFile) || fileSystem.Directory.Exists(filesEntry)
-                || fileSystem.File.Exists(filesEntry))
+            var infoFile = _fileSystem.Path.Combine(infoFolder, name + InfoExtension);
+            var filesEntry = _fileSystem.Path.Combine(filesFolder, name);
+            if (_fileSystem.File.Exists(infoFile) || _fileSystem.Directory.Exists(filesEntry)
+                || _fileSystem.File.Exists(filesEntry))
             {
                 continue;
             }
 
             try
             {
-                using var stream = fileSystem.FileStream.New(infoFile, FileMode.CreateNew, FileAccess.Write);
+                using var stream = _fileSystem.FileStream.New(infoFile, FileMode.CreateNew, FileAccess.Write);
                 stream.Write(content);
                 return (name, infoFile);
             }
-            catch (IOException) when (fileSystem.File.Exists(infoFile))
+            catch (IOException) when (_fileSystem.File.Exists(infoFile))
             {
                 // Another program took the name in the meantime: try the next one.
             }
@@ -103,7 +116,7 @@ public sealed class FreedesktopHomeTrash(IFileSystem fileSystem, ISystemEnvironm
     private string CreateInfo(string source)
     {
         // The specification asks for local time, without a time zone.
-        var deletionDate = clock.UtcNow.ToLocalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+        var deletionDate = _clock.UtcNow.ToLocalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
         return $"[Trash Info]\nPath={EncodePath(source)}\nDeletionDate={deletionDate}\n";
     }
 
@@ -113,15 +126,15 @@ public sealed class FreedesktopHomeTrash(IFileSystem fileSystem, ISystemEnvironm
     private string GetDataHome()
     {
         // As the XDG Base Directory spec requires, a relative XDG_DATA_HOME is ignored.
-        var dataHome = environment.GetEnvironmentVariable("XDG_DATA_HOME");
-        if (!string.IsNullOrEmpty(dataHome) && fileSystem.Path.IsPathRooted(dataHome))
+        var dataHome = _environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        if (!string.IsNullOrEmpty(dataHome) && _fileSystem.Path.IsPathRooted(dataHome))
         {
             return dataHome;
         }
 
-        var home = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var home = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         return string.IsNullOrEmpty(home)
             ? throw new SystemTrashException("The home folder is unknown.")
-            : fileSystem.Path.Combine(home, ".local", "share");
+            : _fileSystem.Path.Combine(home, ".local", "share");
     }
 }

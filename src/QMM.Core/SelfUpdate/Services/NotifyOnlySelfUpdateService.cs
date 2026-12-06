@@ -18,28 +18,51 @@ namespace QMM.Core.SelfUpdate.Services;
 /// "Update now" opens the release page. No eligible release yet counts as up to date. It never touches a file. Without
 /// a stored GitHub token the request is anonymous.
 /// </summary>
-public sealed class NotifyOnlySelfUpdateService(
-    IGitHubReleaseClient releases,
-    IVersionProvider version,
-    ISemanticVersionComparer comparer,
-    IUpdateChannelPolicy channels,
-    IShellLauncher shell,
-    ILogger<NotifyOnlySelfUpdateService> logger) : ISelfUpdateService
+public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
 {
     // GitHub's maximum page: release candidates and developer builds pile up until the next stable release (ADR 0013).
     private const int ReleasesPageSize = 100;
 
+    private readonly IGitHubReleaseClient _releases;
+    private readonly IVersionProvider _version;
+    private readonly ISemanticVersionComparer _comparer;
+    private readonly IUpdateChannelPolicy _channels;
+    private readonly IShellLauncher _shell;
+    private readonly ILogger<NotifyOnlySelfUpdateService> _logger;
+
+    public NotifyOnlySelfUpdateService(
+        IGitHubReleaseClient releases,
+        IVersionProvider version,
+        ISemanticVersionComparer comparer,
+        IUpdateChannelPolicy channels,
+        IShellLauncher shell,
+        ILogger<NotifyOnlySelfUpdateService> logger)
+    {
+        ArgumentNullException.ThrowIfNull(releases);
+        ArgumentNullException.ThrowIfNull(version);
+        ArgumentNullException.ThrowIfNull(comparer);
+        ArgumentNullException.ThrowIfNull(channels);
+        ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(logger);
+        _releases = releases;
+        _version = version;
+        _comparer = comparer;
+        _channels = channels;
+        _shell = shell;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<SelfUpdateCheckResult> CheckAsync(QmmUpdateChannel channel, CancellationToken cancellationToken = default)
     {
-        var current = version.InformationalVersion;
+        var current = _version.InformationalVersion;
         var lookup = await FindNewestAsync(channel, cancellationToken);
         if (lookup.Error is { Kind: GitHubApiErrorKind.NotFound })
         {
             // No published release yet (or, with pre-releases off, only pre-releases): nothing to offer.
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("QMM {Version} is up to date: no eligible release is published", current);
+                _logger.LogInformation("QMM {Version} is up to date: no eligible release is published", current);
             }
 
             return SelfUpdateCheckResult.UpToDate(current);
@@ -47,14 +70,14 @@ public sealed class NotifyOnlySelfUpdateService(
 
         if (!lookup.IsSuccess)
         {
-            logger.LogWarning("Couldn't check for QMM updates: {Error}", lookup.Error.Message);
+            _logger.LogWarning("Couldn't check for QMM updates: {Error}", lookup.Error.Message);
             return SelfUpdateCheckResult.Failed(current, lookup.Error.Message);
         }
 
         var release = lookup.Release;
-        if (!comparer.TryCompare(release.TagName, current, out var compared))
+        if (!_comparer.TryCompare(release.TagName, current, out var compared))
         {
-            logger.LogWarning(
+            _logger.LogWarning(
                 "Couldn't compare QMM's newest release {Tag} with the running version {Version}",
                 release.TagName,
                 current);
@@ -65,18 +88,18 @@ public sealed class NotifyOnlySelfUpdateService(
 
         if (compared <= 0)
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("QMM {Version} is up to date (newest release {Tag})", current, release.TagName);
+                _logger.LogInformation("QMM {Version} is up to date (newest release {Tag})", current, release.TagName);
             }
 
             return SelfUpdateCheckResult.UpToDate(current);
         }
 
         var newVersion = release.TagName.TrimStart('v', 'V');
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("QMM {NewVersion} is available (running {Version}, manual copy)", newVersion, current);
+            _logger.LogInformation("QMM {NewVersion} is available (running {Version}, manual copy)", newVersion, current);
         }
 
         var page = release.HtmlUrl ?? new Uri($"https://github.com/{ProductInfo.UpdateRepository}/releases/tag/{Uri.EscapeDataString(release.TagName)}");
@@ -96,10 +119,10 @@ public sealed class NotifyOnlySelfUpdateService(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(offer);
-        await shell.OpenUrlAsync(offer.ReleasePage, cancellationToken);
-        if (logger.IsEnabled(LogLevel.Information))
+        await _shell.OpenUrlAsync(offer.ReleasePage, cancellationToken);
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Opened the release page of QMM {NewVersion}: {Page}", offer.NewVersion, offer.ReleasePage);
+            _logger.LogInformation("Opened the release page of QMM {NewVersion}: {Page}", offer.NewVersion, offer.ReleasePage);
         }
 
         return SelfUpdateOutcome.ReleasePageOpened;
@@ -113,19 +136,19 @@ public sealed class NotifyOnlySelfUpdateService(
         var (owner, repository) = SplitRepository();
         if (channel == QmmUpdateChannel.Stable)
         {
-            return await releases.GetReleaseAsync(owner, repository, tag: null, includePrerelease: false, cancellationToken);
+            return await _releases.GetReleaseAsync(owner, repository, tag: null, includePrerelease: false, cancellationToken);
         }
 
-        var list = await releases.ListReleasesAsync(owner, repository, ReleasesPageSize, cancellationToken);
+        var list = await _releases.ListReleasesAsync(owner, repository, ReleasesPageSize, cancellationToken);
         if (!list.IsSuccess)
         {
             return GitHubReleaseLookup.Failed(list.Error);
         }
 
         GitHubRelease? newest = null;
-        foreach (var release in list.Releases.Where(release => channels.Offers(channel, release.TagName)))
+        foreach (var release in list.Releases.Where(release => _channels.Offers(channel, release.TagName)))
         {
-            if (newest is null || (comparer.TryCompare(release.TagName, newest.TagName, out var compared) && compared > 0))
+            if (newest is null || (_comparer.TryCompare(release.TagName, newest.TagName, out var compared) && compared > 0))
             {
                 newest = release;
             }

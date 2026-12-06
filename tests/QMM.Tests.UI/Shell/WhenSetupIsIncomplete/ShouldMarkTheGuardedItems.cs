@@ -15,12 +15,19 @@ namespace QMM.Tests.UI.Shell.WhenSetupIsIncomplete;
 /// Spec "Setup banner and guarded items": an Add mod item whose settings are invalid shows ⚠ and names them.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldMarkTheGuardedItems(HeadlessSession session)
+public class ShouldMarkTheGuardedItems
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldMarkTheGuardedItems(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private sealed record ItemState(bool WarningVisible, string? ToolTip);
 
     private Task<Dictionary<string, ItemState>> ReadAddModMenu(Action<MainWindowViewModelBuilder> arrange) =>
-        session.Dispatch(() =>
+        _session.Dispatch(() =>
         {
             var builder = new MainWindowViewModelBuilder();
             arrange(builder);

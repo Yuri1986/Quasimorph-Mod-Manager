@@ -13,11 +13,20 @@ namespace QMM.Platform.Windows.GameDetection.Services;
 /// Finds the game data folder on Windows: <c>%USERPROFILE%\AppData\LocalLow\Magnum Scriptum LTD\Quasimorph</c>
 /// (verified on a GOG install).
 /// </summary>
-public sealed class WindowsGameDataLocator(
-    IFileSystem fileSystem,
-    ISystemEnvironment environment,
-    ILogger<WindowsGameDataLocator> logger) : FolderLocatorBase(fileSystem, logger), IGameDataLocator
+public sealed class WindowsGameDataLocator : FolderLocatorBase, IGameDataLocator
 {
+    private readonly ISystemEnvironment _environment;
+
+    public WindowsGameDataLocator(
+        IFileSystem fileSystem,
+        ISystemEnvironment environment,
+        ILogger<WindowsGameDataLocator> logger)
+        : base(fileSystem, logger)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+        _environment = environment;
+    }
+
     /// <inheritdoc />
     protected override StringComparer PathComparer => StringComparer.OrdinalIgnoreCase;
 
@@ -27,7 +36,7 @@ public sealed class WindowsGameDataLocator(
 
     private IEnumerable<DetectedFolder> FromLocalLow()
     {
-        var profile = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var profile = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         return string.IsNullOrEmpty(profile)
             ? []
             :

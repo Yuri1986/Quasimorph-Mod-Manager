@@ -11,11 +11,18 @@ namespace QMM.Tests.Smoke.Support.Services;
 /// Locates the published QMM executable: <c>QMM_SMOKE_APP</c> when set (release builds), otherwise a
 /// self-contained single-file publish for the current RID into a temporary folder.
 /// </summary>
-public sealed class PublishedApp(IProcessRunner processRunner) : IAsyncInitializer, IDisposable
+public sealed class PublishedApp : IAsyncInitializer, IDisposable
 {
     private static readonly TimeSpan PublishTimeout = TimeSpan.FromMinutes(10);
 
     private DirectoryInfo? _publishFolder;
+
+    private readonly IProcessRunner _processRunner;
+
+    public PublishedApp(IProcessRunner processRunner)
+    {
+        _processRunner = processRunner;
+    }
 
     /// <summary>
     /// Creates the fixture with the real process runner. TUnit's <c>ClassDataSource</c> needs this constructor.
@@ -34,7 +41,7 @@ public sealed class PublishedApp(IProcessRunner processRunner) : IAsyncInitializ
     /// Runs the published app with <paramref name="arguments" />.
     /// </summary>
     public Task<ProcessResult> RunAsync(IEnumerable<string> arguments, TimeSpan timeout) =>
-        processRunner.RunAsync(ExecutablePath, arguments, timeout);
+        _processRunner.RunAsync(ExecutablePath, arguments, timeout);
 
     /// <inheritdoc />
     public void Dispose()
@@ -61,7 +68,7 @@ public sealed class PublishedApp(IProcessRunner processRunner) : IAsyncInitializ
         var project = Path.Combine(repositoryRoot, "src", "QMM.App", "QMM.App.csproj");
         var dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host ? host : "dotnet";
 
-        var result = await processRunner.RunAsync(
+        var result = await _processRunner.RunAsync(
             dotnet,
             [
                 "publish", project, "-c", "Release", "-r", RuntimeInformation.RuntimeIdentifier,

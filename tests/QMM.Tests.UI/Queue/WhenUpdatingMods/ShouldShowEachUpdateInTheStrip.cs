@@ -16,8 +16,15 @@ namespace QMM.Tests.UI.Queue.WhenUpdatingMods;
 /// queue and hides again when the updates are done.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldShowEachUpdateInTheStrip(HeadlessSession session)
+public class ShouldShowEachUpdateInTheStrip
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldShowEachUpdateInTheStrip(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private static string Texts(Control control) => string.Join(
         " | ",
         control.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible)
@@ -26,7 +33,7 @@ public class ShouldShowEachUpdateInTheStrip(HeadlessSession session)
     [Test]
     public async Task AndHideItWhenDone()
     {
-        var (stripBefore, tiles, queuePartShown, stripAfter) = await session.Dispatch(async () =>
+        var (stripBefore, tiles, queuePartShown, stripAfter) = await _session.Dispatch(async () =>
         {
             var builder = new MainWindowViewModelBuilder();
             var viewModel = builder.Build();

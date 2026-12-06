@@ -140,8 +140,15 @@ public class ForWorkshopItems : QueueRunnerTestBase
         await Assert.That(steps.Count).IsEqualTo(3);
     }
 
-    private sealed class SynchronousProgress(List<string> steps) : IProgress<string>
+    private sealed class SynchronousProgress : IProgress<string>
     {
-        public void Report(string value) => steps.Add(value);
+        private readonly List<string> _steps;
+
+        public SynchronousProgress(List<string> steps)
+        {
+            _steps = steps;
+        }
+
+        public void Report(string value) => _steps.Add(value);
     }
 }

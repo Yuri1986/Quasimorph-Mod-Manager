@@ -7,8 +7,15 @@ namespace QMM.Tests.E2E.Support.Services;
 /// Reads the package life-cycle job's environment variables: <c>QMM_PACKAGE_APP</c>, <c>QMM_PACKAGE_FEED</c>,
 /// <c>QMM_PACKAGE_NEW_VERSION</c> and <c>QMM_PACKAGE_APP_DATA</c>, all required.
 /// </summary>
-public sealed class PackageTestSettingsReader(ISystemEnvironment environment)
+public sealed class PackageTestSettingsReader
 {
+    private readonly ISystemEnvironment _environment;
+
+    public PackageTestSettingsReader(ISystemEnvironment environment)
+    {
+        _environment = environment;
+    }
+
     /// <summary>
     /// Reads the settings.
     /// </summary>
@@ -27,7 +34,7 @@ public sealed class PackageTestSettingsReader(ISystemEnvironment environment)
     }
 
     private string Required(string name) =>
-        environment.GetEnvironmentVariable(name) is { Length: > 0 } value
+        _environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value
             : throw new InvalidOperationException(
                 $"Set {name} (see the package life-cycle job in .github/workflows/packages.yml).");

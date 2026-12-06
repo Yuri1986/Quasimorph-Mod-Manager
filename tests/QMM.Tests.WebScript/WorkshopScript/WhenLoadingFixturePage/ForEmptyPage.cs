@@ -4,8 +4,13 @@ using TUnit.Playwright;
 
 namespace QMM.Tests.WebScript.WorkshopScript.WhenLoadingFixturePage;
 
-public class ForEmptyPage() : PageTest(new EnvironmentBrowserLaunchOptionsProvider().Create())
+public class ForEmptyPage : PageTest
 {
+    public ForEmptyPage()
+        : base(new EnvironmentBrowserLaunchOptionsProvider().Create())
+    {
+    }
+
     [Test]
     public async Task ChromiumLoadsIt()
     {

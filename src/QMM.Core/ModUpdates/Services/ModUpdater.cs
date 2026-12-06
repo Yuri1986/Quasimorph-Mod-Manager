@@ -18,16 +18,33 @@ namespace QMM.Core.ModUpdates.Services;
 /// <see cref="IModUpdater" /> on <see cref="IWorkshopApiClient" /> and <see cref="IWorkshopItemsInstaller" /> for
 /// Workshop mods, and <see cref="IGitHubReleaseInstaller" /> for GitHub mods.
 /// </summary>
-public sealed class ModUpdater(
-    IWorkshopApiClient api,
-    IWorkshopItemsInstaller workshopInstaller,
-    IGitHubReleaseInstaller gitHubInstaller,
-    ILogger<ModUpdater> logger) : IModUpdater
+public sealed class ModUpdater : IModUpdater
 {
     /// <summary>
     /// The error of a Workshop item Steam no longer has.
     /// </summary>
     public const string RemovedReason = "It was removed from the Workshop.";
+
+    private readonly IWorkshopApiClient _api;
+    private readonly IWorkshopItemsInstaller _workshopInstaller;
+    private readonly IGitHubReleaseInstaller _gitHubInstaller;
+    private readonly ILogger<ModUpdater> _logger;
+
+    public ModUpdater(
+        IWorkshopApiClient api,
+        IWorkshopItemsInstaller workshopInstaller,
+        IGitHubReleaseInstaller gitHubInstaller,
+        ILogger<ModUpdater> logger)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(workshopInstaller);
+        ArgumentNullException.ThrowIfNull(gitHubInstaller);
+        ArgumentNullException.ThrowIfNull(logger);
+        _api = api;
+        _workshopInstaller = workshopInstaller;
+        _gitHubInstaller = gitHubInstaller;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<ModUpdateResult> UpdateAsync(
@@ -89,10 +106,10 @@ public sealed class ModUpdater(
 
         progress?.Report(string.Create(CultureInfo.InvariantCulture, $"Reading details of {workshopMods.Count} Workshop items"));
         var ids = workshopMods.Select(mod => ((WorkshopModSource)mod.Source).WorkshopId).ToList();
-        var details = await api.GetDetailsAsync(ids, cancellationToken);
+        var details = await _api.GetDetailsAsync(ids, cancellationToken);
         if (!details.IsSuccess)
         {
-            logger.LogWarning("Couldn't read Workshop details before updating: {Error}", details.Error.Message);
+            _logger.LogWarning("Couldn't read Workshop details before updating: {Error}", details.Error.Message);
             foreach (var mod in workshopMods)
             {
                 Fail(run, WorkshopKey(mod), TitleOf(mod), false, $"Couldn't read its details from Steam ({details.Error.Message}).");
@@ -130,7 +147,7 @@ public sealed class ModUpdater(
         // means the download is over, so the items still open are being installed.
         var open = requests.ToDictionary(request => request.Id);
         var downloaded = false;
-        await foreach (var outcome in workshopInstaller.InstallAsync(requests, progress, cancellationToken))
+        await foreach (var outcome in _workshopInstaller.InstallAsync(requests, progress, cancellationToken))
         {
             open.Remove(outcome.Id);
             if (!downloaded)
@@ -158,7 +175,7 @@ public sealed class ModUpdater(
             var key = GitHubKey(repository.Key);
             var title = TitleOf(repository);
             run.Report(key, title, isGitHub: true, ModUpdateItemStage.Downloading);
-            var outcome = await gitHubInstaller.InstallAsync(source, progress, cancellationToken);
+            var outcome = await _gitHubInstaller.InstallAsync(source, progress, cancellationToken);
             Record(run, key, title, true, outcome.Status, outcome.Error, outcome.Warnings);
         }
     }
@@ -178,9 +195,9 @@ public sealed class ModUpdater(
             case InstallOutcomeStatus.Installed:
                 run.Updated.Add(title);
                 run.Report(key, title, isGitHub, ModUpdateItemStage.Updated);
-                if (logger.IsEnabled(LogLevel.Information))
+                if (_logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("Updated {Mod}", title);
+                    _logger.LogInformation("Updated {Mod}", title);
                 }
 
                 break;
@@ -196,7 +213,7 @@ public sealed class ModUpdater(
 
     private void Fail(RunState run, string key, string title, bool isGitHub, string error)
     {
-        logger.LogWarning("Couldn't update {Mod}: {Error}", title, error);
+        _logger.LogWarning("Couldn't update {Mod}: {Error}", title, error);
         run.Failures.Add(new ModUpdateFailure(title, error));
         run.Report(key, title, isGitHub, ModUpdateItemStage.Failed, error);
     }
@@ -204,10 +221,17 @@ public sealed class ModUpdater(
     /// <summary>
     /// What one run has done so far.
     /// </summary>
-    private sealed class RunState(IProgress<ModUpdateItemProgress>? items)
+    private sealed class RunState
     {
+        private readonly IProgress<ModUpdateItemProgress>? _items;
+
+        public RunState(IProgress<ModUpdateItemProgress>? items)
+        {
+            _items = items;
+        }
+
         public void Report(string key, string title, bool isGitHub, ModUpdateItemStage stage, string? error = null) =>
-            items?.Report(new ModUpdateItemProgress(key, title, isGitHub, stage, error));
+            _items?.Report(new ModUpdateItemProgress(key, title, isGitHub, stage, error));
 
         public List<string> Updated { get; } = [];
 

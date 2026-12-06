@@ -17,12 +17,19 @@ namespace QMM.Tests.UI.ModLists.WhenOpeningModListMenu;
 /// loads it and closes the menu.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldListTheSavedLists(HeadlessSession session)
+public class ShouldListTheSavedLists
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldListTheSavedLists(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task AndLoadTheClickedOne()
     {
-        var (name, items, menuOpenAfter, current) = await session.Dispatch(async () =>
+        var (name, items, menuOpenAfter, current) = await _session.Dispatch(async () =>
         {
             var builder = new MainWindowViewModelBuilder();
             builder.ModLists.Document = new ModListsDocument(

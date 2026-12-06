@@ -12,33 +12,50 @@ namespace QMM.Core.SteamCmd.Services;
 /// <see cref="ISteamCmdSelfUpdater" /> must end with exit code 0. Problems that a fresh download fixes carry the
 /// "Download SteamCMD" hint; missing libraries keep the OS's hint.
 /// </summary>
-public sealed class SteamCmdHealthChecker(
-    IFileSystem fileSystem,
-    ISteamCmdPlatform platform,
-    ISteamCmdSelfUpdater selfUpdater,
-    ILogger<SteamCmdHealthChecker> logger) : ISteamCmdHealthChecker
+public sealed class SteamCmdHealthChecker : ISteamCmdHealthChecker
 {
     /// <summary>
     /// The hint for a SteamCMD that a fresh download repairs.
     /// </summary>
     public const string ReinstallHint = "Use \"Download SteamCMD\" to install it again.";
 
+    private readonly IFileSystem _fileSystem;
+    private readonly ISteamCmdPlatform _platform;
+    private readonly ISteamCmdSelfUpdater _selfUpdater;
+    private readonly ILogger<SteamCmdHealthChecker> _logger;
+
+    public SteamCmdHealthChecker(
+        IFileSystem fileSystem,
+        ISteamCmdPlatform platform,
+        ISteamCmdSelfUpdater selfUpdater,
+        ILogger<SteamCmdHealthChecker> logger)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(platform);
+        ArgumentNullException.ThrowIfNull(selfUpdater);
+        ArgumentNullException.ThrowIfNull(logger);
+        _fileSystem = fileSystem;
+        _platform = platform;
+        _selfUpdater = selfUpdater;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<SteamCmdCheckResult> CheckAsync(string folder, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(folder);
 
-        if (!fileSystem.Path.IsPathFullyQualified(folder))
+        if (!_fileSystem.Path.IsPathFullyQualified(folder))
         {
             return Failed($"SteamCMD folder: {folder} isn't an absolute path", null);
         }
 
-        if (!fileSystem.File.Exists(fileSystem.Path.Combine(folder, platform.ExecutableName)))
+        if (!_fileSystem.File.Exists(_fileSystem.Path.Combine(folder, _platform.ExecutableName)))
         {
-            return Failed($"{folder} doesn't contain {platform.ExecutableName}.", ReinstallHint);
+            return Failed($"{folder} doesn't contain {_platform.ExecutableName}.", ReinstallHint);
         }
 
-        var run = await selfUpdater.UpdateAsync(folder, cancellationToken).ConfigureAwait(false);
+        var run = await _selfUpdater.UpdateAsync(folder, cancellationToken).ConfigureAwait(false);
         if (run.Problem is { } problem)
         {
             return new SteamCmdCheckResult(problem.Hint is null ? problem with { Hint = ReinstallHint } : problem);
@@ -49,9 +66,9 @@ public sealed class SteamCmdHealthChecker(
             return Failed($"SteamCMD exited with code {run.ExitCode}. Its output is in the log.", ReinstallHint);
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("SteamCMD in {Folder} works", folder);
+            _logger.LogInformation("SteamCMD in {Folder} works", folder);
         }
 
         return new SteamCmdCheckResult(null);

@@ -24,7 +24,7 @@ namespace QMM.Tests.UI.SelfUpdate.WhenShowingTheUpdatePrompt;
 /// disabled while another operation runs.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldShowTheOffer(HeadlessSession session)
+public class ShouldShowTheOffer
 {
     private static readonly SelfUpdateOffer Offer = new(
         "0.1.0",
@@ -33,6 +33,13 @@ public class ShouldShowTheOffer(HeadlessSession session)
         new Uri("https://github.com/Yuri1986/Quasimorph-Mod-Manager/releases/tag/v0.1.1"),
         UpdatesInPlace: false);
 
+    private readonly HeadlessSession _session;
+
+    public ShouldShowTheOffer(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private static T Find<T>(Visual root, string automationId)
         where T : Control =>
         root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
@@ -40,7 +47,7 @@ public class ShouldShowTheOffer(HeadlessSession session)
     [Test]
     public async Task WithVersionsNotesAndButtons_AndLaterCloses()
     {
-        var seen = await session.Dispatch(async () =>
+        var seen = await _session.Dispatch(async () =>
         {
             var owner = new Window();
             owner.Show();
@@ -92,8 +99,15 @@ public class ShouldShowTheOffer(HeadlessSession session)
         bool CancelShown,
         SelfUpdateOutcome? Outcome);
 
-    private sealed class FixedOwner(Window owner) : IWindowOwnerProvider
+    private sealed class FixedOwner : IWindowOwnerProvider
     {
-        public Window? GetOwner() => owner;
+        private readonly Window _owner;
+
+        public FixedOwner(Window owner)
+        {
+            _owner = owner;
+        }
+
+        public Window? GetOwner() => _owner;
     }
 }

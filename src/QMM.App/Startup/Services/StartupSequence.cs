@@ -18,40 +18,69 @@ namespace QMM.App.Startup.Services;
 /// First of all, the version in the installer's entry is brought up to date (<see cref="IInstallerEntryVersionSync" />)
 /// and QMM's own desktop entries are pointed at the running copy (<see cref="IDesktopIntegration" />).
 /// </summary>
-public sealed class StartupSequence(
-    IInstallerEntryVersionSync installerEntry,
-    IDesktopIntegration desktopIntegration,
-    IFirstRunCheck firstRun,
-    IUpdatedToNotice updatedTo,
-    IStartupSelfUpdateCheck selfUpdate,
-    ModUpdatesViewModel modUpdates,
-    IOptionsMonitor<QmmSettings> settings,
-    ILogger<StartupSequence> logger) : IStartupSequence
+public sealed class StartupSequence : IStartupSequence
 {
+    private readonly IInstallerEntryVersionSync _installerEntry;
+    private readonly IDesktopIntegration _desktopIntegration;
+    private readonly IFirstRunCheck _firstRun;
+    private readonly IUpdatedToNotice _updatedTo;
+    private readonly IStartupSelfUpdateCheck _selfUpdate;
+    private readonly ModUpdatesViewModel _modUpdates;
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly ILogger<StartupSequence> _logger;
+
+    public StartupSequence(
+        IInstallerEntryVersionSync installerEntry,
+        IDesktopIntegration desktopIntegration,
+        IFirstRunCheck firstRun,
+        IUpdatedToNotice updatedTo,
+        IStartupSelfUpdateCheck selfUpdate,
+        ModUpdatesViewModel modUpdates,
+        IOptionsMonitor<QmmSettings> settings,
+        ILogger<StartupSequence> logger)
+    {
+        ArgumentNullException.ThrowIfNull(installerEntry);
+        ArgumentNullException.ThrowIfNull(desktopIntegration);
+        ArgumentNullException.ThrowIfNull(firstRun);
+        ArgumentNullException.ThrowIfNull(updatedTo);
+        ArgumentNullException.ThrowIfNull(selfUpdate);
+        ArgumentNullException.ThrowIfNull(modUpdates);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(logger);
+        _installerEntry = installerEntry;
+        _desktopIntegration = desktopIntegration;
+        _firstRun = firstRun;
+        _updatedTo = updatedTo;
+        _selfUpdate = selfUpdate;
+        _modUpdates = modUpdates;
+        _settings = settings;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
-        installerEntry.Sync();
-        await desktopIntegration.RefreshAsync(cancellationToken);
-        await firstRun.RunAsync();
-        await updatedTo.ShowAsync();
+        _installerEntry.Sync();
+        await _desktopIntegration.RefreshAsync(cancellationToken);
+        await _firstRun.RunAsync();
+        await _updatedTo.ShowAsync();
 
-        if (!settings.CurrentValue.CheckQmmUpdatesOnStartup)
+        if (!_settings.CurrentValue.CheckQmmUpdatesOnStartup)
         {
-            logger.LogInformation("Skipped the startup QMM update check: turned off in Settings");
+            _logger.LogInformation("Skipped the startup QMM update check: turned off in Settings");
         }
-        else if (await selfUpdate.RunAsync(cancellationToken))
+        else if (await _selfUpdate.RunAsync(cancellationToken))
         {
-            logger.LogInformation("QMM is restarting to update; the mod update check runs after the restart");
+            _logger.LogInformation("QMM is restarting to update; the mod update check runs after the restart");
             return;
         }
 
-        if (!settings.CurrentValue.CheckModUpdatesOnStartup)
+        if (!_settings.CurrentValue.CheckModUpdatesOnStartup)
         {
-            logger.LogInformation("Skipped the startup mod update check: turned off in Settings");
+            _logger.LogInformation("Skipped the startup mod update check: turned off in Settings");
             return;
         }
 
-        await modUpdates.CheckOnStartupAsync(cancellationToken);
+        await _modUpdates.CheckOnStartupAsync(cancellationToken);
     }
 }

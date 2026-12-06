@@ -10,19 +10,33 @@ namespace QMM.App.Shell.Services;
 /// <summary>
 /// <see cref="IPageOpener" /> through the shell launcher.
 /// </summary>
-public sealed class PageOpener(IShellLauncher shell, IDialogService dialogs, ILogger<PageOpener> logger) : IPageOpener
+public sealed class PageOpener : IPageOpener
 {
+    private readonly IShellLauncher _shell;
+    private readonly IDialogService _dialogs;
+    private readonly ILogger<PageOpener> _logger;
+
+    public PageOpener(IShellLauncher shell, IDialogService dialogs, ILogger<PageOpener> logger)
+    {
+        ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logger);
+        _shell = shell;
+        _dialogs = dialogs;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task OpenAsync(Uri page, string description)
     {
         try
         {
-            await shell.OpenUrlAsync(page, CancellationToken.None);
+            await _shell.OpenUrlAsync(page, CancellationToken.None);
         }
         catch (Exception exception) when (exception is ShellLaunchException or ArgumentException)
         {
-            logger.LogWarning(exception, "Couldn't open {Page}", page);
-            await dialogs.ShowErrorAsync($"Can't open {description}", exception.Message, ["Close"]);
+            _logger.LogWarning(exception, "Couldn't open {Page}", page);
+            await _dialogs.ShowErrorAsync($"Can't open {description}", exception.Message, ["Close"]);
         }
     }
 }

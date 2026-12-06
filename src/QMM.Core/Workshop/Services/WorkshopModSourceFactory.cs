@@ -17,23 +17,37 @@ namespace QMM.Core.Workshop.Services;
 /// 60 text elements), or <c>"&lt;id&gt;"</c> when the title is empty, the API call failed, or the "Mod folder naming"
 /// setting asks for the ID only.
 /// </summary>
-public sealed class WorkshopModSourceFactory(
-    IFileSystem fileSystem,
-    IFolderNameSanitizer sanitizer,
-    IOptionsMonitor<QmmSettings> settings) : IWorkshopModSourceFactory
+public sealed class WorkshopModSourceFactory : IWorkshopModSourceFactory
 {
+    private readonly IFileSystem _fileSystem;
+    private readonly IFolderNameSanitizer _sanitizer;
+    private readonly IOptionsMonitor<QmmSettings> _settings;
+
+    public WorkshopModSourceFactory(
+        IFileSystem fileSystem,
+        IFolderNameSanitizer sanitizer,
+        IOptionsMonitor<QmmSettings> settings)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(sanitizer);
+        ArgumentNullException.ThrowIfNull(settings);
+        _fileSystem = fileSystem;
+        _sanitizer = sanitizer;
+        _settings = settings;
+    }
+
     /// <inheritdoc />
     public IModSource Create(ulong id, string downloadFolder, WorkshopItemDetails? details)
     {
-        var current = settings.CurrentValue;
+        var current = _settings.CurrentValue;
         var title = details?.Title?.Trim() ?? string.Empty;
         var idText = id.ToString(CultureInfo.InvariantCulture);
-        var cleanTitle = sanitizer.TruncateTitle(sanitizer.Sanitize(title));
+        var cleanTitle = _sanitizer.TruncateTitle(_sanitizer.Sanitize(title));
         var folder = current.ModFolderNaming == ModFolderNaming.IdOnly || cleanTitle.Length == 0
             ? idText
             : $"{idText} {cleanTitle}";
         return new WorkshopItemSource(
-            fileSystem,
+            _fileSystem,
             id,
             downloadFolder,
             title,

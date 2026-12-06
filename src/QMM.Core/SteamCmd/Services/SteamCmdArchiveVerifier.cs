@@ -15,8 +15,16 @@ namespace QMM.Core.SteamCmd.Services;
 /// Valve publishes no checksum for the archive and replaces it with each SteamCMD release, so there is no hash to
 /// compare against; the HTTPS download from Valve's server is what vouches for its origin.
 /// </summary>
-public sealed class SteamCmdArchiveVerifier(IFileSystem fileSystem) : ISteamCmdArchiveVerifier
+public sealed class SteamCmdArchiveVerifier : ISteamCmdArchiveVerifier
 {
+    private readonly IFileSystem _fileSystem;
+
+    public SteamCmdArchiveVerifier(IFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        _fileSystem = fileSystem;
+    }
+
     /// <inheritdoc />
     public async Task VerifyAsync(string archivePath, string executableName, CancellationToken cancellationToken)
     {
@@ -32,7 +40,7 @@ public sealed class SteamCmdArchiveVerifier(IFileSystem fileSystem) : ISteamCmdA
                 || archivePath.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase)
                     ? await ReadTarGzAsync(archivePath, executableName, cancellationToken).ConfigureAwait(false)
                     : throw new SteamCmdArchiveException(
-                    $"{fileSystem.Path.GetFileName(archivePath)} isn't a .zip or .tar.gz archive.");
+                    $"{_fileSystem.Path.GetFileName(archivePath)} isn't a .zip or .tar.gz archive.");
         }
         catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException)
         {
@@ -48,7 +56,7 @@ public sealed class SteamCmdArchiveVerifier(IFileSystem fileSystem) : ISteamCmdA
     private async Task<bool> ReadZipAsync(string archivePath, string executableName, CancellationToken cancellationToken)
     {
         var found = false;
-        var stream = fileSystem.File.OpenRead(archivePath);
+        var stream = _fileSystem.File.OpenRead(archivePath);
         await using (stream.ConfigureAwait(false))
         {
             using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
@@ -81,7 +89,7 @@ public sealed class SteamCmdArchiveVerifier(IFileSystem fileSystem) : ISteamCmdA
     private async Task<bool> ReadTarGzAsync(string archivePath, string executableName, CancellationToken cancellationToken)
     {
         var found = false;
-        var stream = fileSystem.File.OpenRead(archivePath);
+        var stream = _fileSystem.File.OpenRead(archivePath);
         await using (stream.ConfigureAwait(false))
         {
             var gzip = new GZipStream(stream, CompressionMode.Decompress);

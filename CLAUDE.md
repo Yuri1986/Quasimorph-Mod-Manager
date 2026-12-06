@@ -64,7 +64,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 ├─ CLAUDE.md                        short: engineering rules + pointer to docs/spec.md
 ├─ QMM.slnx  QMM.slnx.DotSettings
 ├─ Directory.Build.props  Directory.Packages.props  global.json
-├─ .editorconfig                    `dotnet new editorconfig`, unchanged
+├─ .editorconfig                    `dotnet new editorconfig`, with one approved change (see Code style)
 ├─ .gitignore  .gitattributes       gitattributes: `* text=auto eol=lf`, `*.ps1 eol=crlf`
 └─ README.md  LICENSE
 ```
@@ -112,9 +112,10 @@ Code, tests, scripts, docs and committed configuration must work on any machine 
 
 ## Code style: default .editorconfig, strictly enforced
 
-The `.editorconfig` stays exactly as `dotnet new editorconfig` creates it, and CI fails on every rule in it down to `suggestion` level.
+The `.editorconfig` stays as `dotnet new editorconfig` creates it, with one approved change, and CI fails on every rule in it down to `suggestion` level.
 
-- Generate it with **`dotnet new editorconfig`** and commit it **unchanged**. Don't edit its rules or severities without Jerzy's approval.
+- Generate it with **`dotnet new editorconfig`** and commit it unchanged apart from the approved change below. Don't edit its rules or severities without Jerzy's approval.
+- **The one approved change** (Jerzy, 2026-12-06): `csharp_style_prefer_primary_constructors = false:suggestion`, because the code uses no primary constructors (see "No primary constructors" below). Without it `dotnet format` folds explicit constructors back into primary ones.
 - The defaults set most style rules to `suggestion` or `silent`, which on their own would never fail a build. "Strictly enforced" therefore means:
   - `Directory.Build.props`: `EnforceCodeStyleInBuild=true`, `TreatWarningsAsErrors=true`, `AnalysisLevel=latest`, `Nullable=enable`, `GenerateDocumentationFile=true` (IDE0005, unused usings, needs it). Suppress CS1591 (missing XML docs) unless Jerzy wants docs everywhere.
   - CI runs **`dotnet format --verify-no-changes --severity info`**, which fails the build on every `.editorconfig` rule down to `suggestion` level, without changing the file.
@@ -125,7 +126,7 @@ The `.editorconfig` stays exactly as `dotnet new editorconfig` creates it, and C
 Every `.cs` file goes through `dotnet format`, and CI rejects any file that would still change. Only free and open-source tools are used, so JetBrains' ReSharper command-line tools (free, but proprietary) are not part of the toolchain (Jerzy, 2026-11-29; see `docs/decisions/0004-cleanup-with-dotnet-format.md`).
 
 - **After creating or changing any `.cs` file, run:** `dotnet format QMM.slnx --severity info --include <changed files>`. The `.claude` hook does this automatically.
-- `dotnet format` reads `.editorconfig`, which stays unchanged. Rider also reads `.editorconfig`; if Rider's own cleanup ever disagrees with `dotnet format`, settle it in `QMM.slnx.DotSettings`, never in `.editorconfig`, and tell Jerzy which setting was added. `dotnet format` is the arbiter.
+- `dotnet format` reads `.editorconfig`, which stays as described under "Code style". Rider also reads `.editorconfig`; if Rider's own cleanup ever disagrees with `dotnet format`, settle it in `QMM.slnx.DotSettings`, never in `.editorconfig`, and tell Jerzy which setting was added. `dotnet format` is the arbiter.
 - **CI check:** run `dotnet format QMM.slnx --severity info` on the whole solution, then `git diff --exit-code`. Any diff fails the build.
 - Provide `scripts/cleanup.ps1` and `scripts/cleanup.sh` that run it, plus an optional git pre-commit hook installer.
 
@@ -151,11 +152,13 @@ Where code runs before the container exists (argument parsing in `Program`), use
 **Service lifetimes** (Jerzy, 2026-11-29). Choose by what the class holds:
 
 - **Transient:** classes with no shared state and nothing to dispose (`SystemClock`, `JsonFileStore<T>`, view models, wrappers around static OS APIs). This is the default.
-- **Singleton:** classes that hold shared state (settings, caches, values computed once such as the version or `<AppData>` paths, queues) or a disposable resource (anything `IDisposable` / `IAsyncDisposable`, clients, streams, watchers, timers). A disposable is never transient, because disposing it per resolve is costly and a transient disposable resolved from the root is only disposed when the app exits.
+- **Singleton:** only classes that keep state (settings, caches, values computed once such as the version or `<AppData>` paths, queues), hold a disposable resource (anything `IDisposable` / `IAsyncDisposable`, clients, streams, watchers, timers), or are inefficient to create and destroy over and over (Jerzy, 2026-12-06). Everything else is transient. A disposable is never transient, because disposing it per resolve is costly and a transient disposable resolved from the root is only disposed when the app exits.
 - Objects created outside the container are registered as instances (`services.AddSingleton(instance)`, for example the parsed startup options or Avalonia's application lifetime); the container doesn't dispose them.
 - HTTP goes through `IHttpClientFactory` (a singleton that pools handlers). A singleton API client takes the factory and calls `CreateClient` per request instead of keeping one `HttpClient`, so handler rotation (DNS changes) keeps working.
 - Scoped isn't used (the desktop app has no scopes).
 - `CompositionRootTests` fails when a QMM type that implements `IDisposable` or `IAsyncDisposable` is registered as transient.
+
+**No primary constructors** (Jerzy, 2026-12-06). Classes and structs declare an explicit constructor that null-checks each injected reference dependency (`ArgumentNullException.ThrowIfNull`) and assigns `private readonly` fields. Test code needs no null checks. Positional records are fine.
 
 **One type per file** (Jerzy, 2026-11-29). Each class, record, struct, interface and enum lives in its own file named after it. The only exception is a private nested type used solely by its containing class (and only ever going to be).
 

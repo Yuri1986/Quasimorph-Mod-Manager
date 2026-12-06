@@ -13,12 +13,29 @@ namespace QMM.App.WorkshopBrowser.Services;
 /// <see cref="IRequiredItemsCheck" /> on <see cref="IWorkshopRequiredItemsResolver" /> and
 /// <see cref="IRequiredItemsOffer" />. Only the added items' own required items are offered, not theirs in turn.
 /// </summary>
-public sealed class RequiredItemsCheck(
-    IWorkshopRequiredItemsResolver resolver,
-    IRequiredItemsOffer offer,
-    IOperationTracker tracker,
-    ILogger<RequiredItemsCheck> logger) : IRequiredItemsCheck
+public sealed class RequiredItemsCheck : IRequiredItemsCheck
 {
+    private readonly IWorkshopRequiredItemsResolver _resolver;
+    private readonly IRequiredItemsOffer _offer;
+    private readonly IOperationTracker _tracker;
+    private readonly ILogger<RequiredItemsCheck> _logger;
+
+    public RequiredItemsCheck(
+        IWorkshopRequiredItemsResolver resolver,
+        IRequiredItemsOffer offer,
+        IOperationTracker tracker,
+        ILogger<RequiredItemsCheck> logger)
+    {
+        ArgumentNullException.ThrowIfNull(resolver);
+        ArgumentNullException.ThrowIfNull(offer);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(logger);
+        _resolver = resolver;
+        _offer = offer;
+        _tracker = tracker;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<string?> CheckAsync(
         IReadOnlyList<QueueEntry> added,
@@ -50,9 +67,9 @@ public sealed class RequiredItemsCheck(
         var unknown = 0;
         if (toFetch.Count > 0)
         {
-            using (tracker.Begin(toFetch.Count == 1 ? "Checking required items" : $"Checking required items of {toFetch.Count} mods"))
+            using (_tracker.Begin(toFetch.Count == 1 ? "Checking required items" : $"Checking required items of {toFetch.Count} mods"))
             {
-                foreach (var lookup in await resolver.ResolveAsync(toFetch, cancellationToken))
+                foreach (var lookup in await _resolver.ResolveAsync(toFetch, cancellationToken))
                 {
                     if (lookup.Status == WorkshopRequiredItemsStatus.Found)
                     {
@@ -79,16 +96,16 @@ public sealed class RequiredItemsCheck(
 
         var notices = new List<string>();
         if (required.Count > 0
-            && await offer.OfferAsync([.. needing.Select(entry => entry.DisplayTitle)], required, cancellationToken) is { Length: > 0 } queued)
+            && await _offer.OfferAsync([.. needing.Select(entry => entry.DisplayTitle)], required, cancellationToken) is { Length: > 0 } queued)
         {
             notices.Add(queued);
         }
 
         if (unknown > 0)
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("The required items of {UnknownCount} added Workshop items are unknown", unknown);
+                _logger.LogInformation("The required items of {UnknownCount} added Workshop items are unknown", unknown);
             }
 
             notices.Add(unknown == 1

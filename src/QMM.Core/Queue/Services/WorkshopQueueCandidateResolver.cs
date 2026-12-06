@@ -14,10 +14,7 @@ namespace QMM.Core.Queue.Services;
 /// <summary>
 /// <see cref="IWorkshopQueueCandidateResolver" /> on <see cref="IWorkshopApiClient" />.
 /// </summary>
-public sealed class WorkshopQueueCandidateResolver(
-    IWorkshopApiClient api,
-    IClock clock,
-    ILogger<WorkshopQueueCandidateResolver> logger) : IWorkshopQueueCandidateResolver
+public sealed class WorkshopQueueCandidateResolver : IWorkshopQueueCandidateResolver
 {
     /// <summary>
     /// The reason given for an item Steam doesn't return.
@@ -29,6 +26,23 @@ public sealed class WorkshopQueueCandidateResolver(
     /// </summary>
     public const string WrongAppReason = "isn't a Quasimorph item";
 
+    private readonly IWorkshopApiClient _api;
+    private readonly IClock _clock;
+    private readonly ILogger<WorkshopQueueCandidateResolver> _logger;
+
+    public WorkshopQueueCandidateResolver(
+        IWorkshopApiClient api,
+        IClock clock,
+        ILogger<WorkshopQueueCandidateResolver> logger)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(logger);
+        _api = api;
+        _clock = clock;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public async Task<WorkshopQueueCandidates> ResolveAsync(IReadOnlyList<ulong> ids, CancellationToken cancellationToken = default)
     {
@@ -39,11 +53,11 @@ public sealed class WorkshopQueueCandidateResolver(
             return new WorkshopQueueCandidates([], [], null);
         }
 
-        var now = clock.UtcNow;
-        var result = await api.GetDetailsAsync(distinct, cancellationToken);
+        var now = _clock.UtcNow;
+        var result = await _api.GetDetailsAsync(distinct, cancellationToken);
         if (!result.IsSuccess)
         {
-            logger.LogWarning("Couldn't read Workshop details for {WorkshopIds}: {Error}", distinct, result.Error.Message);
+            _logger.LogWarning("Couldn't read Workshop details for {WorkshopIds}: {Error}", distinct, result.Error.Message);
             return new WorkshopQueueCandidates(
                 [.. distinct.Select(id => new QueueEntry(new WorkshopModSource(id), string.Empty, null, now))],
                 [],

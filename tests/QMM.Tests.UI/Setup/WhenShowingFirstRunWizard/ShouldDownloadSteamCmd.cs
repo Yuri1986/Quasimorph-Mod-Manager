@@ -10,9 +10,16 @@ using QMM.Tests.Common.Settings.Services;
 namespace QMM.Tests.UI.Setup.WhenShowingFirstRunWizard;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public sealed class ShouldDownloadSteamCmd(HeadlessSession session) : IDisposable
+public sealed class ShouldDownloadSteamCmd : IDisposable
 {
     private readonly SettingsFormFixture _fixture = new();
+
+    private readonly HeadlessSession _session;
+
+    public ShouldDownloadSteamCmd(HeadlessSession session)
+    {
+        _session = session;
+    }
 
     public void Dispose() => _fixture.Dispose();
 
@@ -26,7 +33,7 @@ public sealed class ShouldDownloadSteamCmd(HeadlessSession session) : IDisposabl
         var wizard = _fixture.CreateWizard();
         wizard.GoTo(WizardStep.SteamCmd);
 
-        var result = await session.Dispatch(() =>
+        var result = await _session.Dispatch(() =>
         {
             var window = new Window { Content = new FirstRunWizardView { DataContext = wizard } };
             window.Show();

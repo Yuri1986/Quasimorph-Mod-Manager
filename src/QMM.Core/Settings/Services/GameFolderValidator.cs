@@ -8,9 +8,14 @@ namespace QMM.Core.Settings.Services;
 /// Game folder: holds <c>Quasimorph_Data</c> plus <c>Quasimorph.exe</c> (the GOG Windows build, also under Wine) or
 /// <c>Quasimorph.x86_64</c> (a native Linux build).
 /// </summary>
-public sealed class GameFolderValidator(IFileSystem fileSystem) : FolderSettingValidatorBase(fileSystem)
+public sealed class GameFolderValidator : FolderSettingValidatorBase
 {
     private static readonly string[] Executables = ["Quasimorph.exe", "Quasimorph.x86_64"];
+
+    public GameFolderValidator(IFileSystem fileSystem)
+        : base(fileSystem)
+    {
+    }
 
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.GameFolder;

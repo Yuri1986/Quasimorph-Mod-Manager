@@ -8,11 +8,19 @@ namespace QMM.App.Settings.ViewModels;
 /// <summary>
 /// A setting edited as text (a name list, a command, a URL, a number).
 /// </summary>
-public partial class TextSettingViewModel(SettingKey key, string displayName, TextSettingAccessor accessor)
-    : SettingEditorViewModel(key, displayName)
+public partial class TextSettingViewModel : SettingEditorViewModel
 {
     private string _initial = string.Empty;
     private string _text = string.Empty;
+
+    private readonly TextSettingAccessor _accessor;
+
+    public TextSettingViewModel(SettingKey key, string displayName, TextSettingAccessor accessor)
+        : base(key, displayName)
+    {
+        ArgumentNullException.ThrowIfNull(accessor);
+        _accessor = accessor;
+    }
 
     /// <summary>
     /// The text in the box.
@@ -43,15 +51,15 @@ public partial class TextSettingViewModel(SettingKey key, string displayName, Te
     public override void Load(QmmSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        _initial = accessor.Read(settings);
+        _initial = _accessor.Read(settings);
         SetProperty(ref _text, _initial, nameof(Text));
     }
 
     /// <inheritdoc />
-    public override string? ApplyTo(QmmSettings draft) => accessor.Apply(draft, Text);
+    public override string? ApplyTo(QmmSettings draft) => _accessor.Apply(draft, Text);
 
     /// <inheritdoc />
-    public override SettingsFile WriteTo(SettingsFile file) => accessor.Write(file, Text);
+    public override SettingsFile WriteTo(SettingsFile file) => _accessor.Write(file, Text);
 
     /// <summary>
     /// Called when the text changes, before <see cref="SettingEditorViewModel.ValueChanged" /> is raised.

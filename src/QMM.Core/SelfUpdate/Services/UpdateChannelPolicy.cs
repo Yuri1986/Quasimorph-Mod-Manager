@@ -7,8 +7,16 @@ namespace QMM.Core.SelfUpdate.Services;
 /// <summary>
 /// <see cref="IUpdateChannelPolicy" /> on the first identifier of a version's pre-release label.
 /// </summary>
-public sealed class UpdateChannelPolicy(ISemanticVersionComparer versions) : IUpdateChannelPolicy
+public sealed class UpdateChannelPolicy : IUpdateChannelPolicy
 {
+    private readonly ISemanticVersionComparer _versions;
+
+    public UpdateChannelPolicy(ISemanticVersionComparer versions)
+    {
+        ArgumentNullException.ThrowIfNull(versions);
+        _versions = versions;
+    }
+
     /// <inheritdoc />
     public QmmUpdateChannel Resolve(QmmUpdateChannel setting, string runningVersion)
     {
@@ -32,12 +40,12 @@ public sealed class UpdateChannelPolicy(ISemanticVersionComparer versions) : IUp
 
     private ReleaseKind KindOf(string version)
     {
-        if (!versions.TryCompare(version, version, out _))
+        if (!_versions.TryCompare(version, version, out _))
         {
             return ReleaseKind.NotAVersion;
         }
 
-        if (!versions.IsPreRelease(version))
+        if (!_versions.IsPreRelease(version))
         {
             return ReleaseKind.Stable;
         }

@@ -8,17 +8,24 @@ namespace QMM.App.ModUpdates.ViewModels;
 /// One mod being updated, as a tile of the download strip: "Update waiting", "Downloading update", "Installing", or the
 /// error of a failed update.
 /// </summary>
-public sealed partial class UpdateTileViewModel(string key, bool isGitHub) : ObservableObject
+public sealed partial class UpdateTileViewModel : ObservableObject
 {
+    public UpdateTileViewModel(string key, bool isGitHub)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        Key = key;
+        IsGitHub = isGitHub;
+    }
+
     /// <summary>
     /// The item's key within the run.
     /// </summary>
-    public string Key { get; } = key;
+    public string Key { get; }
 
     /// <summary>
     /// Whether the item is a GitHub repository.
     /// </summary>
-    public bool IsGitHub { get; } = isGitHub;
+    public bool IsGitHub { get; }
 
     /// <summary>
     /// The automation ID of the tile.

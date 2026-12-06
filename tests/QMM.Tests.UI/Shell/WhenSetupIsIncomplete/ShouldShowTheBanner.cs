@@ -9,8 +9,15 @@ using QMM.Tests.Common.Shell.Services;
 namespace QMM.Tests.UI.Shell.WhenSetupIsIncomplete;
 
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldShowTheBanner(HeadlessSession session)
+public class ShouldShowTheBanner
 {
+    private readonly HeadlessSession _session;
+
+    public ShouldShowTheBanner(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     private static T Find<T>(Window window, string automationId)
         where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
@@ -18,7 +25,7 @@ public class ShouldShowTheBanner(HeadlessSession session)
     [Test]
     public async Task WithTheInvalidSettings()
     {
-        var (visibleBefore, visibleAfter, text) = await session.Dispatch(() =>
+        var (visibleBefore, visibleAfter, text) = await _session.Dispatch(() =>
         {
             var viewModel = new MainWindowViewModelBuilder().Build();
             var window = new MainWindow { DataContext = viewModel };

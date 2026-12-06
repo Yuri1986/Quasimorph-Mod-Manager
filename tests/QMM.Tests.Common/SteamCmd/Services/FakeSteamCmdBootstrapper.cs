@@ -10,9 +10,16 @@ namespace QMM.Tests.Common.SteamCmd.Services;
 /// "installs" (writes an empty <c>steamcmd.sh</c> into the folder on the given file system) or fails with
 /// <see cref="Problem" />. With <see cref="Gate" /> set, it waits for the gate (or cancellation) before finishing.
 /// </summary>
-public sealed class FakeSteamCmdBootstrapper(IFileSystem fileSystem) : ISteamCmdBootstrapper
+public sealed class FakeSteamCmdBootstrapper : ISteamCmdBootstrapper
 {
     private readonly List<string> _folders = [];
+
+    private readonly IFileSystem _fileSystem;
+
+    public FakeSteamCmdBootstrapper(IFileSystem fileSystem)
+    {
+        _fileSystem = fileSystem;
+    }
 
     /// <summary>
     /// The folders asked for, in order.
@@ -56,8 +63,8 @@ public sealed class FakeSteamCmdBootstrapper(IFileSystem fileSystem) : ISteamCmd
             return new SteamCmdBootstrapResult(Problem);
         }
 
-        fileSystem.Directory.CreateDirectory(folder);
-        await fileSystem.File.WriteAllTextAsync(fileSystem.Path.Combine(folder, "steamcmd.sh"), string.Empty, cancellationToken);
+        _fileSystem.Directory.CreateDirectory(folder);
+        await _fileSystem.File.WriteAllTextAsync(_fileSystem.Path.Combine(folder, "steamcmd.sh"), string.Empty, cancellationToken);
         return new SteamCmdBootstrapResult(null);
     }
 }

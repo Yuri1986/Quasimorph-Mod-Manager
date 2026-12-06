@@ -15,15 +15,22 @@ namespace QMM.Tests.UI.Library.WhenShowingLibrary;
 /// and the details panel shows the selected mod.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
-public class ShouldListEveryMod(HeadlessSession session)
+public class ShouldListEveryMod
 {
     private const string Backpack = "3348894966 Double Backpack Size";
     private static readonly string[] DetailFields = ["Title", "UniqueModName", "Source", "State", "Version", "Folder", "Needs"];
 
+    private readonly HeadlessSession _session;
+
+    public ShouldListEveryMod(HeadlessSession session)
+    {
+        _session = session;
+    }
+
     [Test]
     public async Task InTheInactiveAndActiveLists()
     {
-        var (inactive, active, summary) = await session.Dispatch(async () =>
+        var (inactive, active, summary) = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             var result = (
@@ -42,7 +49,7 @@ public class ShouldListEveryMod(HeadlessSession session)
     [Test]
     public async Task WithTheSelectedModInTheDetailsPanel()
     {
-        var details = await session.Dispatch(async () =>
+        var details = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
             var centre = library.CentreOf(library.Find<ListBoxItem>($"Library.Mod.{Backpack}"));
@@ -63,7 +70,7 @@ public class ShouldListEveryMod(HeadlessSession session)
     [Test]
     public async Task OrSayThatThereAreNone()
     {
-        var (inactiveEmpty, activeEmpty, noDetails) = await session.Dispatch(() =>
+        var (inactiveEmpty, activeEmpty, noDetails) = await _session.Dispatch(() =>
         {
             var window = new MainWindow { DataContext = new MainWindowViewModelBuilder().Build() };
             window.Show();

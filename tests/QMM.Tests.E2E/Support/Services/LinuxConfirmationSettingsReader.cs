@@ -7,8 +7,15 @@ namespace QMM.Tests.E2E.Support.Services;
 /// Reads the Linux confirmation job's environment variables: <c>QMM_E2E_APP</c>, <c>QMM_LINUX_WINE_PREFIX</c> and
 /// <c>QMM_LINUX_FAKE_GAME</c> (all required), and <c>QMM_LINUX_WINE</c> (default <c>wine</c>).
 /// </summary>
-public sealed class LinuxConfirmationSettingsReader(ISystemEnvironment environment)
+public sealed class LinuxConfirmationSettingsReader
 {
+    private readonly ISystemEnvironment _environment;
+
+    public LinuxConfirmationSettingsReader(ISystemEnvironment environment)
+    {
+        _environment = environment;
+    }
+
     /// <summary>
     /// Reads the settings.
     /// </summary>
@@ -24,12 +31,12 @@ public sealed class LinuxConfirmationSettingsReader(ISystemEnvironment environme
                 $"QMM_E2E_APP ({app}), QMM_LINUX_WINE_PREFIX ({prefix}, needs drive_c) or QMM_LINUX_FAKE_GAME ({game}) doesn't exist.");
         }
 
-        var wine = environment.GetEnvironmentVariable("QMM_LINUX_WINE") is { Length: > 0 } configured ? configured : "wine";
+        var wine = _environment.GetEnvironmentVariable("QMM_LINUX_WINE") is { Length: > 0 } configured ? configured : "wine";
         return new LinuxConfirmationSettings(Path.GetFullPath(app), Path.GetFullPath(prefix), Path.GetFullPath(game), wine);
     }
 
     private string Required(string name) =>
-        environment.GetEnvironmentVariable(name) is { Length: > 0 } value
+        _environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value
             : throw new InvalidOperationException(
                 $"Set {name} (see the Linux job in .github/workflows/e2e.yml).");

@@ -8,17 +8,24 @@ namespace QMM.App.Setup.ViewModels;
 /// One entry of the wizard's step list: its number, or ✓ once it is passed and complete, or ! when it was passed with
 /// something missing.
 /// </summary>
-public sealed partial class WizardStepViewModel(WizardStep step, string label) : ObservableObject
+public sealed partial class WizardStepViewModel : ObservableObject
 {
+    public WizardStepViewModel(WizardStep step, string label)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        Step = step;
+        Label = label;
+    }
+
     /// <summary>
     /// The step.
     /// </summary>
-    public WizardStep Step { get; } = step;
+    public WizardStep Step { get; }
 
     /// <summary>
     /// The name shown.
     /// </summary>
-    public string Label { get; } = label;
+    public string Label { get; }
 
     /// <summary>
     /// The automation ID of the entry.

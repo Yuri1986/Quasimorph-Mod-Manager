@@ -13,14 +13,34 @@ namespace QMM.Core.SteamCmd.Services;
 /// <c>Content-Length</c> header, and fails when fewer or more bytes arrive than it announced; a partly written file is
 /// deleted when the download fails or is cancelled.
 /// </summary>
-public sealed class SteamCmdArchiveDownloader(
-    IHttpClientFactory httpClientFactory,
-    IFileSystem fileSystem,
-    ISteamCmdPlatform platform,
-    SteamCmdOptions options,
-    ILogger<SteamCmdArchiveDownloader> logger) : ISteamCmdArchiveDownloader
+public sealed class SteamCmdArchiveDownloader : ISteamCmdArchiveDownloader
 {
     private const int BufferSize = 81920;
+
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IFileSystem _fileSystem;
+    private readonly ISteamCmdPlatform _platform;
+    private readonly SteamCmdOptions _options;
+    private readonly ILogger<SteamCmdArchiveDownloader> _logger;
+
+    public SteamCmdArchiveDownloader(
+        IHttpClientFactory httpClientFactory,
+        IFileSystem fileSystem,
+        ISteamCmdPlatform platform,
+        SteamCmdOptions options,
+        ILogger<SteamCmdArchiveDownloader> logger)
+    {
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(platform);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(logger);
+        _httpClientFactory = httpClientFactory;
+        _fileSystem = fileSystem;
+        _platform = platform;
+        _options = options;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task DownloadAsync(
@@ -30,17 +50,17 @@ public sealed class SteamCmdArchiveDownloader(
     {
         ArgumentNullException.ThrowIfNull(destinationFile);
 
-        var uri = platform.ArchiveUri;
-        if (logger.IsEnabled(LogLevel.Information))
+        var uri = _platform.ArchiveUri;
+        if (_logger.IsEnabled(LogLevel.Information))
         {
-            logger.LogInformation("Downloading SteamCMD from {Uri}", uri);
+            _logger.LogInformation("Downloading SteamCMD from {Uri}", uri);
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(options.ArchiveDownloadTimeout);
+        timeout.CancelAfter(_options.ArchiveDownloadTimeout);
         try
         {
-            using var client = httpClientFactory.CreateClient(HttpClientNames.Default);
+            using var client = _httpClientFactory.CreateClient(HttpClientNames.Default);
             client.Timeout = Timeout.InfiniteTimeSpan;
             using var response = await client
                 .GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
@@ -52,7 +72,7 @@ public sealed class SteamCmdArchiveDownloader(
             var source = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
             await using (source.ConfigureAwait(false))
             {
-                var target = fileSystem.File.Create(destinationFile);
+                var target = _fileSystem.File.Create(destinationFile);
                 await using (target.ConfigureAwait(false))
                 {
                     var buffer = new byte[BufferSize];
@@ -77,7 +97,7 @@ public sealed class SteamCmdArchiveDownloader(
         {
             DeletePartialFile(destinationFile);
             throw new HttpRequestException(
-                $"the download didn't finish within {options.ArchiveDownloadTimeout.TotalMinutes:0.#} minutes");
+                $"the download didn't finish within {_options.ArchiveDownloadTimeout.TotalMinutes:0.#} minutes");
         }
         catch
         {
@@ -90,11 +110,11 @@ public sealed class SteamCmdArchiveDownloader(
     {
         try
         {
-            fileSystem.File.Delete(path);
+            _fileSystem.File.Delete(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            logger.LogWarning(exception, "Couldn't delete the partial download {Path}", path);
+            _logger.LogWarning(exception, "Couldn't delete the partial download {Path}", path);
         }
     }
 }

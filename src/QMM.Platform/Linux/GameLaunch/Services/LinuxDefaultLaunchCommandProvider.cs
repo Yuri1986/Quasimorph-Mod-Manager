@@ -9,12 +9,20 @@ namespace QMM.Platform.Linux.GameLaunch.Services;
 /// Runs a native Linux build (<c>Quasimorph.x86_64</c>) if the game folder has one. A Windows build needs Wine or a
 /// launcher, so it needs the Launch command setting.
 /// </summary>
-public sealed class LinuxDefaultLaunchCommandProvider(IFileSystem fileSystem) : IDefaultLaunchCommandProvider
+public sealed class LinuxDefaultLaunchCommandProvider : IDefaultLaunchCommandProvider
 {
+    private readonly IFileSystem _fileSystem;
+
+    public LinuxDefaultLaunchCommandProvider(IFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        _fileSystem = fileSystem;
+    }
+
     /// <inheritdoc />
     public ProcessRequest? Create(string gameFolder)
     {
-        var executable = fileSystem.Path.Combine(gameFolder, "Quasimorph.x86_64");
-        return fileSystem.File.Exists(executable) ? new ProcessRequest(executable, [], gameFolder) : null;
+        var executable = _fileSystem.Path.Combine(gameFolder, "Quasimorph.x86_64");
+        return _fileSystem.File.Exists(executable) ? new ProcessRequest(executable, [], gameFolder) : null;
     }
 }

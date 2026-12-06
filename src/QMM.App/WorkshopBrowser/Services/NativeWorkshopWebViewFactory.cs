@@ -14,27 +14,44 @@ namespace QMM.App.WorkshopBrowser.Services;
 /// <see cref="IAppDataPaths.WebViewFolder" />, creating the folder first. With the test-only
 /// <see cref="StartupOptions.WebViewDebugPort" /> it opens WebView2's DevTools port.
 /// </summary>
-public sealed class NativeWorkshopWebViewFactory(
-    IAppDataPaths paths,
-    IFileSystem fileSystem,
-    StartupOptions options,
-    ILogger<NativeWorkshopWebViewFactory> logger) : IWorkshopWebViewFactory
+public sealed class NativeWorkshopWebViewFactory : IWorkshopWebViewFactory
 {
+    private readonly IAppDataPaths _paths;
+    private readonly IFileSystem _fileSystem;
+    private readonly StartupOptions _options;
+    private readonly ILogger<NativeWorkshopWebViewFactory> _logger;
+
+    public NativeWorkshopWebViewFactory(
+        IAppDataPaths paths,
+        IFileSystem fileSystem,
+        StartupOptions options,
+        ILogger<NativeWorkshopWebViewFactory> logger)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(logger);
+        _paths = paths;
+        _fileSystem = fileSystem;
+        _options = options;
+        _logger = logger;
+    }
+
     /// <inheritdoc />
     public IWorkshopWebView Create()
     {
-        fileSystem.Directory.CreateDirectory(paths.WebViewFolder);
-        return new NativeWorkshopWebView(paths.WebViewFolder, DebugArguments());
+        _fileSystem.Directory.CreateDirectory(_paths.WebViewFolder);
+        return new NativeWorkshopWebView(_paths.WebViewFolder, DebugArguments());
     }
 
     private string? DebugArguments()
     {
-        if (options.WebViewDebugPort is not { } port)
+        if (_options.WebViewDebugPort is not { } port)
         {
             return null;
         }
 
-        logger.LogWarning("The Workshop browser serves the DevTools Protocol on port {Port} (--webview-debug-port)", port);
+        _logger.LogWarning("The Workshop browser serves the DevTools Protocol on port {Port} (--webview-debug-port)", port);
         return string.Create(CultureInfo.InvariantCulture, $"--remote-debugging-port={port}");
     }
 }

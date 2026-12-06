@@ -9,12 +9,18 @@ namespace QMM.App.Shell.ViewModels;
 /// <summary>
 /// One row of the log pane.
 /// </summary>
-public sealed class LogEntryViewModel(LogFeedEntry entry)
+public sealed class LogEntryViewModel
 {
+    public LogEntryViewModel(LogFeedEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        Entry = entry;
+    }
+
     /// <summary>
     /// The entry shown.
     /// </summary>
-    public LogFeedEntry Entry { get; } = entry;
+    public LogFeedEntry Entry { get; }
 
     /// <summary>
     /// The local time of day it was written.

@@ -12,21 +12,11 @@ namespace QMM.App.SelfUpdate.Services;
 /// Velopack's GitHub source, choosing the releases an update channel offers (ADR 0013). Velopack's own
 /// <see cref="GithubSource" /> reads only the ten newest releases and, with pre-releases, every one of their feeds, so
 /// a run of developer builds would push the newest release candidate or stable release out of sight. This source reads
-/// one page of 100 releases (drafts left out), keeps those whose tag <paramref name="offers" /> accepts, and hands
+/// one page of 100 releases (drafts left out), keeps those whose tag the channel offers, and hands
 /// Velopack only the <see cref="Candidates" /> highest by SemVer, whose feeds it then reads as usual. Downloads work as
 /// in <see cref="GithubSource" />. Created per request by <see cref="VelopackUpdateSourceFactory" />.
 /// </summary>
-/// <param name="repoUrl">The repository's address, <c>https://github.com/owner/name</c>.</param>
-/// <param name="accessToken">The stored GitHub token, or <see langword="null" /> for anonymous requests.</param>
-/// <param name="offers">Whether the channel offers a release with the given tag.</param>
-/// <param name="versions">Orders the tags.</param>
-/// <param name="downloader">Velopack's HTTP client; <see langword="null" /> for its default.</param>
-public sealed class ChannelGithubSource(
-    string repoUrl,
-    string? accessToken,
-    Func<string, bool> offers,
-    ISemanticVersionComparer versions,
-    IFileDownloader? downloader = null) : GithubSource(repoUrl, accessToken, prerelease: true, downloader)
+public sealed class ChannelGithubSource : GithubSource
 {
     /// <summary>
     /// How many releases are listed in one request: GitHub's maximum page size.
@@ -38,6 +28,29 @@ public sealed class ChannelGithubSource(
     /// </summary>
     public const int Candidates = 3;
 
+    private readonly Func<string, bool> _offers;
+    private readonly ISemanticVersionComparer _versions;
+
+    /// <summary>Creates the service.</summary>
+    /// <param name="repoUrl">The repository's address, <c>https://github.com/owner/name</c>.</param>
+    /// <param name="accessToken">The stored GitHub token, or <see langword="null" /> for anonymous requests.</param>
+    /// <param name="offers">Whether the channel offers a release with the given tag.</param>
+    /// <param name="versions">Orders the tags.</param>
+    /// <param name="downloader">Velopack's HTTP client; <see langword="null" /> for its default.</param>
+    public ChannelGithubSource(
+        string repoUrl,
+        string? accessToken,
+        Func<string, bool> offers,
+        ISemanticVersionComparer versions,
+        IFileDownloader? downloader = null)
+        : base(repoUrl, accessToken, prerelease: true, downloader)
+    {
+        ArgumentNullException.ThrowIfNull(offers);
+        ArgumentNullException.ThrowIfNull(versions);
+        _offers = offers;
+        _versions = versions;
+    }
+
     /// <inheritdoc />
     protected override async Task<GithubRelease[]> GetReleases(bool includePrereleases)
     {
@@ -47,8 +60,8 @@ public sealed class ChannelGithubSource(
         var json = await Downloader.DownloadString(uri.ToString(), GetRequestHeaders("application/vnd.github.v3+json"));
         var listed = JsonSerializer.Deserialize<List<ListedRelease>>(json) ?? [];
         var offered = listed.Where(release => !release.Draft && release.PublishedAt is not null
-            && release.TagName is { } tag && offers(tag)).ToList();
-        offered.Sort((left, right) => versions.TryCompare(right.TagName!, left.TagName!, out var result) ? result : 0);
+            && release.TagName is { } tag && _offers(tag)).ToList();
+        offered.Sort((left, right) => _versions.TryCompare(right.TagName!, left.TagName!, out var result) ? result : 0);
         return [.. offered.Take(Candidates).Select(release => new GithubRelease
         {
             Name = release.Name,

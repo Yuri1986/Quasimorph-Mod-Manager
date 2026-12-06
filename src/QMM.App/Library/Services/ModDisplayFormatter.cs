@@ -10,8 +10,16 @@ namespace QMM.App.Library.Services;
 /// <summary>
 /// <see cref="IModDisplayFormatter" /> with the library's English texts.
 /// </summary>
-public sealed class ModDisplayFormatter(IModSourceDetector sourceDetector) : IModDisplayFormatter
+public sealed class ModDisplayFormatter : IModDisplayFormatter
 {
+    private readonly IModSourceDetector _sourceDetector;
+
+    public ModDisplayFormatter(IModSourceDetector sourceDetector)
+    {
+        ArgumentNullException.ThrowIfNull(sourceDetector);
+        _sourceDetector = sourceDetector;
+    }
+
     /// <inheritdoc />
     public string FormatTitle(InstalledMod mod)
     {
@@ -22,7 +30,7 @@ public sealed class ModDisplayFormatter(IModSourceDetector sourceDetector) : IMo
             return mod.State.Title;
         }
 
-        if (sourceDetector.GetWorkshopIdFromFolderName(mod.Folder) is { } id)
+        if (_sourceDetector.GetWorkshopIdFromFolderName(mod.Folder) is { } id)
         {
             var rest = mod.Folder[id.ToString(CultureInfo.InvariantCulture).Length..].Trim();
             if (rest.Length > 0)
