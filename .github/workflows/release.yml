@@ -12,7 +12,7 @@ name: Release
 # 5. Pruning (scripts/ci/prune-releases.sh, ADR 0013): a stable release deletes the releases and tags of every release
 #    candidate and developer build below it. A release candidate deletes nothing: the history stays until then.
 # Only stable versions (1.2.3) and release candidates (1.2.3-rc.1) are released here; developer builds (-dev.N) are
-# published by dev-build.yml after every merge to main, and any other suffix is refused.
+# published by the nightly run (nightly.yml), and any other suffix is refused.
 # Two ways to start it (docs/releasing.md):
 # - Actions -> Release -> Run workflow on main, with the version (for example 1.0.0-rc.2). Nothing is tagged until
 #   every check has passed: the release step then creates the tag v<version> on the commit that was tested. A tag
@@ -65,7 +65,7 @@ jobs:
           fi
           kind=$(scripts/ci/versions.sh kind "$version" || true)
           if [ "$kind" != stable ] && [ "$kind" != rc ]; then
-            echo "::error::'$version' is neither X.Y.Z nor X.Y.Z-rc.N; developer builds (-dev.N) come from dev-build.yml"
+            echo "::error::'$version' is neither X.Y.Z nor X.Y.Z-rc.N; developer builds (-dev.N) come from nightly.yml"
             exit 1
           fi
           tag="v$version"

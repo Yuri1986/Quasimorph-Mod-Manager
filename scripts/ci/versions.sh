@@ -2,7 +2,7 @@
 # QMM's release versions (ADR 0013, docs/releasing.md). Three kinds of release, each a tag v<version>:
 #   stable             vX.Y.Z           manual (Actions -> Release)
 #   release candidate  vX.Y.Z-rc.N      manual (Actions -> Release)
-#   developer build    vX.Y.Z-dev.N     automatic after every merge to main (dev-build.yml)
+#   developer build    vX.Y.Z-dev.N     automatic, by the nightly run when main changed and passed (nightly.yml)
 #
 #   scripts/ci/versions.sh kind <version>
 #       Prints stable, rc or dev; exits 1 for anything else (another suffix, not a version). A leading v is allowed.

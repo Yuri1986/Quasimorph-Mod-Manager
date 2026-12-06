@@ -1,16 +1,24 @@
 name: Nightly
 
-# Group 2 of the CI groups (plan 131, ADR 0011): every night, the newest published release of any kind (stable, release
-# candidate or developer build, ADR 0013; scripts/ci/latest-release.sh) goes through the full suite (full-suite.yml)
-# on its tagged commit and through post-release verification (post-release.yml) of its downloaded files, on Windows
-# and Linux, so what the pull request checks leave out (Live, E2E, Docker image, packages) is caught within a day.
-# Every merge to main publishes a developer build, so this is main's newest code unless that build failed (which
-# opens its own issue). With no release at all it tests main.
+# Group 2 of the CI groups (plan 131, ADR 0011), which also publishes the developer builds (ADR 0013, amended
+# 2026-12-06: one build per night instead of one per merge, since only the newest is useful). Every night:
+# 1. If main changed since its newest release of any kind (scripts/ci/latest-release.sh), the full suite
+#    (full-suite.yml: build, Live, E2E, Docker image) runs on main's commit, with the real assets of the next developer
+#    version (packages.yml: install, start, self-update to a local higher build, uninstall, distro containers).
+#    X.Y.Z is the version the next release is meant to have, N counts up per X.Y.Z (scripts/ci/versions.sh next-dev).
+# 2. Only when all of that is green, the developer build is published: a GitHub pre-release v<X.Y.Z>-dev.<N> on the
+#    tested commit. A red night publishes nothing, so the Developer channel never offers a build that failed a test.
+# 3. Post-release verification (post-release.yml) of the downloaded files; the previous developer build's installed
+#    copy is offered this one by the real GitHub.
+# So the newest published release is always what the nightly tests checked. When main is already released (a
+# developer build of an earlier night, or a release candidate or stable release made on main's commit, which
+# release.yml tested in full), a scheduled run skips, unless the last scheduled run was red: then it tries again.
+# A manual run (Actions -> Nightly -> Run workflow, force) always tests, and publishes a developer build when main
+# isn't released yet; that is also how to get a developer build before tonight.
+# Older developer builds stay published until the next stable release prunes them (release.yml).
 # - Started every night by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
 #   docs/releasing.md). GitHub's own cron is not used: here its runs started 1 to 23 hours late or not at all.
 #   Scheduled runs are named "Nightly (scheduled)", which is how later runs find them in the history.
-# - A scheduled run skips when no release was published since the last green scheduled run started (Actions history
-#   stays readable). A red run is never skipped: the next night tries again even without a new release.
 # - A failed scheduled run opens the issue "Nightly run failed" or comments on the open one; the next green run closes
 #   it. So red nights can't pile up unseen.
 run-name: ${{ inputs.scheduled && 'Nightly (scheduled)' || 'Nightly' }}
@@ -19,11 +27,11 @@ on:
   workflow_dispatch:
     inputs:
       scheduled:
-        description: A scheduled run (set by the external scheduler); skips when nothing new was released and reports to the issue.
+        description: A scheduled run (set by the external scheduler); skips when main is already released and reports to the issue.
         type: boolean
         default: false
       force:
-        description: Run even when nothing was released since the last green run (ignored for scheduled runs).
+        description: Run even when main is already released (ignored for scheduled runs).
         type: boolean
         default: true
 
@@ -36,43 +44,68 @@ permissions:
 
 jobs:
   changed:
-    name: Newest release, and new since the last green run?
+    name: Main released yet, and the next developer version
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
     outputs:
       run: ${{ steps.check.outputs.run }}
+      publish: ${{ steps.check.outputs.publish }}
+      version: ${{ steps.check.outputs.version }}
       tag: ${{ steps.check.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: scripts/ci
 
-      - name: Find the newest release and the last green scheduled run
+      - name: Compare main with the newest release
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
           SCHEDULED: ${{ inputs.scheduled }}
           FORCE: ${{ inputs.force }}
+          QMM_NEXT_VERSION: ${{ vars.QMM_NEXT_VERSION }}
         run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::The nightly run tests and publishes main, not $GITHUB_REF_NAME; use the full suite for a branch"
+            exit 1
+          fi
           latest=$(scripts/ci/latest-release.sh)
           read -r tag published <<< "$latest" || true
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Newest release: ${tag:-none, testing main} ${published:-}"
-          if [ "$SCHEDULED" != "true" ] && [ "$FORCE" = "true" ]; then
-            echo "Forced run."; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          released=""
+          if [ -n "$tag" ]; then
+            released=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
           fi
-          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=workflow_dispatch&status=success&branch=main&per_page=100" \
-            --jq '[.workflow_runs[] | select(.display_title == "Nightly (scheduled)")][0] // empty | "\(.run_started_at) \(.html_url)"')
-          # ISO 8601 UTC times compare as text.
-          if [ -n "$last" ] && [ -n "$tag" ] && [[ ! "$published" > "${last%% *}" ]]; then
-            echo "::notice::$tag was already tested by the last green run (${last#* }); nothing to do."
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "Not tested yet (last green run: ${last:-none})."
-            echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "Main: $GITHUB_SHA; newest release: ${tag:-none} ${published:-} (${released:-no commit})"
+
+          if [ "$released" = "$GITHUB_SHA" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            if [ "$SCHEDULED" != "true" ] && [ "$FORCE" = "true" ]; then
+              echo "Forced run: testing $tag again."; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=workflow_dispatch&status=completed&branch=main&per_page=100" \
+              --jq '[.workflow_runs[] | select(.display_title == "Nightly (scheduled)")][0] // empty | "\(.conclusion) \(.html_url)"')
+            if [ "${last%% *}" = "success" ]; then
+              echo "::notice::Main is already released as $tag and the last scheduled run was green (${last#* }); nothing to do."
+              echo "run=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "Main is released as $tag, but the last scheduled run was ${last:-missing}; testing it again."
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
           fi
+
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | sub("^refs/tags/"; "")')
+          version=$(printf '%s\n' "$tags" | scripts/ci/versions.sh next-dev "$QMM_NEXT_VERSION")
+          echo "Main has changes since ${tag:-the start}: testing it as developer build $version."
+          {
+            echo "run=true"
+            echo "publish=true"
+            echo "version=$version"
+            echo "tag=v$version"
+          } >> "$GITHUB_OUTPUT"
 
   full-suite:
     name: Full suite
@@ -81,13 +114,56 @@ jobs:
     uses: ./.github/workflows/full-suite.yml
     with:
       live: true
-      packages: true
-      ref: ${{ needs.changed.outputs.tag }}
+      # A developer build gets its real assets package-tested below; a dry run as well would only repeat it.
+      packages: ${{ needs.changed.outputs.publish != 'true' }}
 
+  packages:
+    name: Packages
+    needs: changed
+    if: needs.changed.outputs.publish == 'true'
+    uses: ./.github/workflows/packages.yml
+    with:
+      version: ${{ needs.changed.outputs.version }}
+
+  release:
+    name: Publish the developer build
+    needs: [changed, full-suite, packages]
+    if: needs.changed.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.changed.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: asset-*
+          path: dist
+          merge-multiple: true
+
+      - name: SHA256SUMS.txt
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Verify asset names and checksums
+        run: scripts/verify-release-assets.sh dist "$VERSION"
+
+      - name: Create the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "QMM $VERSION (developer build)" --generate-notes --prerelease
+
+  # The new developer build, or the release main already is (a forced run, or a retry after a red night).
   post-release:
     name: Post-release verification
-    needs: changed
-    if: needs.changed.outputs.run == 'true' && needs.changed.outputs.tag != ''
+    needs: [changed, release]
+    if: >-
+      always() && needs.changed.outputs.run == 'true' && needs.changed.outputs.tag != '' &&
+      (needs.release.result == 'success' || needs.changed.outputs.publish != 'true')
     permissions:
       contents: read
       issues: write
@@ -98,7 +174,7 @@ jobs:
   # Scheduled runs only: a manual run reports to whoever started it.
   report:
     name: Tracking issue
-    needs: [changed, full-suite, post-release]
+    needs: [changed, full-suite, packages, release, post-release]
     if: always() && inputs.scheduled && needs.changed.outputs.run == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -108,8 +184,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      RESULT: ${{ needs.full-suite.result }}
-      VERIFIED: ${{ needs.post-release.result }}
+      FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+      PUBLISH: ${{ needs.changed.outputs.publish }}
       TAG: ${{ needs.changed.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
@@ -118,16 +194,26 @@ jobs:
 
       - name: Open, update or close "Nightly run failed"
         run: |
-          if [ "$RESULT" = "success" ] && [ "$VERIFIED" != "failure" ]; then
+          if [ "$FAILED" != "true" ]; then
             scripts/ci/report-issue.sh success "Nightly run failed" ""
             exit 0
           fi
           failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "- \(.name)"')
-          body="The nightly run failed on ${TAG:-main ($GITHUB_SHA)}: $RUN_URL
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled") | "- \(.name)"')
+          published="The newest release is unchanged."
+          if [ "$PUBLISH" = "true" ]; then
+            if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > /dev/null 2>&1; then
+              published="The developer build $TAG was published; only its verification failed."
+            else
+              published="No developer build was published for main; the previous release stays the newest."
+            fi
+          fi
+          body="The nightly run failed on main ($GITHUB_SHA, ${TAG:-no release}): $RUN_URL
+
+          $published
 
           Failed jobs:
-          ${failed:-"- (none reported; the run was $RESULT)"}
+          ${failed:-"- (none reported)"}
 
           Jobs that carry the Steam category fail together when Steam is down; check the other jobs first. This issue closes itself after the next green nightly run."
           scripts/ci/report-issue.sh failure "Nightly run failed" "$body"

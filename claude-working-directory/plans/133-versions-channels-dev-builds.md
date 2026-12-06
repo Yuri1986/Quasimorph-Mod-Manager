@@ -28,3 +28,16 @@ ADR 0013, process in `docs/releasing.md`.
 1. Jerzy: tag ruleset excludes `v*-*` (`docs/releasing.md`, History and clean-up).
 2. With Jerzy's OK: delete the old releases and tags (`v1.0.0-rc.1`, `v1.0.0-rc.2`); the merge itself publishes the first
    developer build.
+
+## Amendment (2026-12-06, after PR 68): developer builds from the nightly run
+
+Jerzy: "I want Developer Build to be result of Nightly run, not Merge to main. Otherwise there would be too many
+builds, but useful only most recent one."
+
+- `dev-build.yml` is removed; `build.yml` runs on pushes to `main` again.
+- `nightly.yml`: when `main`'s commit isn't the newest release's, compute the next developer version, run the full
+  suite (packages dry run off) and `packages.yml` with that version (update + distros on), and publish the pre-release
+  only when both are green; then post-release verification. Otherwise (main already released) a scheduled run skips
+  unless the last scheduled run was red; a forced manual run re-tests the release, packages dry run on.
+- Order chosen: test first, publish second, so the Developer channel never sees a build that failed a test.
+- The "Developer build failed" issue is gone; "Nightly run failed" says whether a build was published.
