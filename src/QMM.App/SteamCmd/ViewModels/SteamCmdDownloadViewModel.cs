@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.App.Dialogs.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.App.Threading.Services;
 using QMM.Core.AppData.Abstractions;
@@ -15,7 +16,8 @@ namespace QMM.App.SteamCmd.ViewModels;
 /// "Download SteamCMD" and "Check SteamCMD" in the first-run wizard and the Settings window. Download installs (or
 /// reinstalls over) SteamCMD in the folder in the form's SteamCMD box, or the default <c>&lt;AppData&gt;/steamcmd</c>
 /// when the box is empty; Check starts the SteamCMD already there to prove it runs. Both show progress, can be
-/// cancelled and give the problem in words when they fail.
+/// cancelled and give the problem in words when they fail. When the form closes while one runs, it is cancelled and
+/// the user is told (<see cref="StopForClosedWindow" />).
 /// </summary>
 public sealed partial class SteamCmdDownloadViewModel : ObservableObject
 {
@@ -23,6 +25,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
     private readonly ISteamCmdHealthChecker _healthChecker;
     private readonly IAppDataPaths _paths;
     private readonly IUiDispatcher _dispatcher;
+    private readonly IDialogService _dialogs;
     private readonly ILogger<SteamCmdDownloadViewModel> _logger;
     private readonly AsyncRelayCommand _downloadCommand;
     private readonly AsyncRelayCommand _checkCommand;
@@ -30,6 +33,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
     private Func<string> _folderSource = () => string.Empty;
     private CancellationTokenSource? _cancellation;
     private int _run;
+    private bool _windowClosed;
 
     /// <summary>
     /// Creates the view model; the form calls <see cref="Attach" /> to give it the SteamCMD box.
@@ -39,18 +43,21 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
         ISteamCmdHealthChecker healthChecker,
         IAppDataPaths paths,
         IUiDispatcher dispatcher,
+        IDialogService dialogs,
         ILogger<SteamCmdDownloadViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(bootstrapper);
         ArgumentNullException.ThrowIfNull(healthChecker);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(logger);
 
         _bootstrapper = bootstrapper;
         _healthChecker = healthChecker;
         _paths = paths;
         _dispatcher = dispatcher;
+        _dialogs = dialogs;
         _logger = logger;
         _downloadCommand = new AsyncRelayCommand(DownloadAsync, () => !IsRunning);
         _checkCommand = new AsyncRelayCommand(CheckAsync, () => !IsRunning);
@@ -142,80 +149,102 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
         _folderSource = folderSource;
     }
 
-    private async Task DownloadAsync()
+    /// <summary>
+    /// Called by the form's opener when the Settings window or the wizard has closed: cancels a running download or
+    /// check, as Cancel does, and then tells the user that it was stopped. Does nothing visible when nothing runs.
+    /// </summary>
+    public void StopForClosedWindow()
     {
-        var folder = CurrentFolder();
-        var run = ++_run;
-        using var cancellation = new CancellationTokenSource();
-        _cancellation = cancellation;
-        IsRunning = true;
-        HasFailed = false;
-        Show(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Downloading, null));
-        try
-        {
-            var result = await _bootstrapper.BootstrapAsync(
-                folder,
-                new DispatchedProgress<SteamCmdBootstrapProgress>(_dispatcher, value =>
-                {
-                    // Reports from an earlier or finished run are dropped.
-                    if (_run == run && IsRunning)
-                    {
-                        Show(value);
-                    }
-                }),
-                cancellation.Token);
-            if (result.Problem is { } problem)
-            {
-                HasFailed = true;
-                Status = problem.FullText;
-            }
-            else
-            {
-                Status = $"SteamCMD is ready in {folder}.";
-                Installed?.Invoke(this, folder);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogInformation("SteamCMD download cancelled");
-            Status = "Download cancelled.";
-        }
-        finally
-        {
-            _cancellation = null;
-            IsRunning = false;
-            IsProgressIndeterminate = false;
-            ProgressPercent = 0;
-        }
+        _windowClosed = true;
+        _cancellation?.Cancel();
     }
 
-    private async Task CheckAsync()
+    private Task DownloadAsync()
     {
         var folder = CurrentFolder();
-        ++_run;
+        return RunAsync(
+            "download",
+            "Download cancelled.",
+            () => Show(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Downloading, null)),
+            async (run, cancellationToken) =>
+            {
+                var result = await _bootstrapper.BootstrapAsync(
+                    folder,
+                    new DispatchedProgress<SteamCmdBootstrapProgress>(_dispatcher, value =>
+                    {
+                        // Reports from an earlier or finished run are dropped.
+                        if (_run == run && IsRunning)
+                        {
+                            Show(value);
+                        }
+                    }),
+                    cancellationToken);
+                return result.Problem;
+            },
+            () =>
+            {
+                Status = $"SteamCMD is ready in {folder}.";
+
+                // A closed form isn't changed any more.
+                if (!_windowClosed)
+                {
+                    Installed?.Invoke(this, folder);
+                }
+            });
+    }
+
+    private Task CheckAsync()
+    {
+        var folder = CurrentFolder();
+        return RunAsync(
+            "check",
+            "Check cancelled.",
+            () =>
+            {
+                IsProgressIndeterminate = true;
+                Status = "Starting SteamCMD; it may update itself first, which can take a few minutes...";
+            },
+            async (_, cancellationToken) => (await _healthChecker.CheckAsync(folder, cancellationToken)).Problem,
+            () => Status = $"SteamCMD in {folder} works.");
+    }
+
+    // The scaffolding of Download and Check: one run at a time, cancellable, its problem or success shown at the end.
+    // A run stopped because the form closed is followed by a message saying so.
+    private async Task RunAsync(
+        string operation,
+        string cancelledText,
+        Action showStart,
+        Func<int, CancellationToken, Task<SteamCmdProblem?>> work,
+        Action succeeded)
+    {
+        var run = ++_run;
+        var stoppedByClose = false;
         using var cancellation = new CancellationTokenSource();
         _cancellation = cancellation;
         IsRunning = true;
         HasFailed = false;
-        IsProgressIndeterminate = true;
-        Status = "Starting SteamCMD; it may update itself first, which can take a few minutes...";
+        showStart();
         try
         {
-            var result = await _healthChecker.CheckAsync(folder, cancellation.Token);
-            if (result.Problem is { } problem)
+            if (await work(run, cancellation.Token) is { } problem)
             {
                 HasFailed = true;
                 Status = problem.FullText;
             }
             else
             {
-                Status = $"SteamCMD in {folder} works.";
+                succeeded();
             }
         }
         catch (OperationCanceledException)
         {
-            _logger.LogInformation("SteamCMD check cancelled");
-            Status = "Check cancelled.";
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("SteamCMD {SteamCmdOperation} cancelled", operation);
+            }
+
+            Status = cancelledText;
+            stoppedByClose = _windowClosed;
         }
         finally
         {
@@ -223,6 +252,13 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
             IsRunning = false;
             IsProgressIndeterminate = false;
             ProgressPercent = 0;
+        }
+
+        if (stoppedByClose)
+        {
+            await _dialogs.ShowMessageAsync(
+                $"SteamCMD {operation} stopped",
+                $"The SteamCMD {operation} was stopped because the window was closed. Start it again from Settings.");
         }
     }
 

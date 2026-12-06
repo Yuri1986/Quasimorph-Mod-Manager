@@ -18,6 +18,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     private readonly ILogger _logger;
     private readonly QmmSettings _baseline;
     private readonly Dictionary<SettingKey, SettingEditorViewModel> _byKey;
+    private SteamCmdDownloadViewModel? _steamCmdDownload;
 
     /// <summary>
     /// Starts every editor from the effective settings. A derived class calls <see cref="Revalidate" /> as the last
@@ -128,6 +129,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     {
         ArgumentNullException.ThrowIfNull(download);
 
+        _steamCmdDownload = download;
         var folder = (TextSettingViewModel)Editor(SettingKey.SteamCmdFolder);
         download.Attach(() => folder.Text);
         download.Installed += (_, path) =>
@@ -140,6 +142,12 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
             Revalidate();
         };
     }
+
+    /// <summary>
+    /// Called by the opener once the window has closed: stops a SteamCMD download or check that is still running
+    /// (the user is told).
+    /// </summary>
+    public void OnWindowClosed() => _steamCmdDownload?.StopForClosedWindow();
 
     /// <summary>
     /// Called after every validation, for derived state such as whether "Finish" is enabled.

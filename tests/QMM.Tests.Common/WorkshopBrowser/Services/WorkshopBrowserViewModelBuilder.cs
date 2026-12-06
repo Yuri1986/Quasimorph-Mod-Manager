@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.App.WorkshopBrowser.Services;
@@ -77,6 +78,11 @@ public sealed class WorkshopBrowserViewModelBuilder
     public ScriptedWorkshopRequiredItemsResolver Requirements { get; } = new();
 
     /// <summary>
+    /// The view model's logger.
+    /// </summary>
+    public ILogger<WorkshopBrowserViewModel> Logger { get; set; } = NullLogger<WorkshopBrowserViewModel>.Instance;
+
+    /// <summary>
     /// Builds the view model.
     /// </summary>
     public WorkshopBrowserViewModel Build() =>
@@ -104,5 +110,5 @@ public sealed class WorkshopBrowserViewModelBuilder
                 new OperationTracker(),
                 NullLogger<RequiredItemsCheck>.Instance),
             Queue,
-            NullLogger<WorkshopBrowserViewModel>.Instance);
+            Logger);
 }

@@ -10,6 +10,7 @@ using QMM.App.Dialogs.Services;
 using QMM.App.Dialogs.Views;
 using QMM.App.Queue.ViewModels;
 using QMM.App.Queue.Views;
+using QMM.App.Threading.Services;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Tests.Common.Headless.Services;
@@ -41,7 +42,7 @@ public class ShouldPreviewEveryLine
             var owner = new Window();
             owner.Show();
             var views = new ViewFactory([new ViewRegistration(typeof(AddByIdViewModel), () => new AddByIdView())]);
-            var service = new AvaloniaDialogService(views, new FixedOwner(owner));
+            var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
 
             var adding = service.ShowDialogAsync(new AddByIdViewModel(new ModInputClassifier()));
             Dispatcher.UIThread.RunJobs();

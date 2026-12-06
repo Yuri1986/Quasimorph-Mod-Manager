@@ -5,12 +5,8 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 
 using QMM.App.DependencyInjection;
-using QMM.App.Installation.Abstractions;
-using QMM.App.Library.ViewModels;
 using QMM.App.Logging.Abstractions;
-using QMM.App.ModLists.ViewModels;
 using QMM.App.Operations.Abstractions;
-using QMM.App.Queue.ViewModels;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Views;
@@ -49,26 +45,20 @@ public partial class App : Application
             services.GetRequiredService<IAppearanceSync>().Start();
             services.GetRequiredService<IStartupStatusNotes>().Publish();
             services.GetRequiredService<ISetupStatusMonitor>().Start();
-            _ = Task.Run(() => services.GetRequiredService<IStartupInstallCleanup>().RunAsync());
             var window = services.GetRequiredService<MainWindow>();
             desktop.MainWindow = window;
-            var library = services.GetRequiredService<LibraryViewModel>();
-            window.Opened += async (_, _) => await library.LoadOnStartupAsync();
+
+            // One handler runs every startup step in a fixed order; the coordinator logs a failing step and goes on,
+            // so these handlers never throw.
+            var startup = services.GetRequiredService<IStartupCoordinator>();
+            window.Opened += async (_, _) => await startup.RunAsync();
             // The startup scan is skipped while the settings are invalid; a finished wizard has just made them valid.
-            services.GetRequiredService<IFirstRunWizardOpener>().Finished += async (_, _) => await library.LoadOnStartupAsync();
-            var modLists = services.GetRequiredService<ModListMenuViewModel>();
-            window.Opened += async (_, _) => await modLists.LoadAsync();
-            var queue = services.GetRequiredService<DownloadQueueViewModel>();
-            window.Opened += async (_, _) => await queue.LoadAsync();
+            services.GetRequiredService<IFirstRunWizardOpener>().Finished += async (_, _) => await startup.RunAfterFirstRunWizardAsync();
             desktop.Exit += (_, _) => services.Dispose();
 
             if (_options.ExitAfterStartup)
             {
                 services.GetRequiredService<ExitAfterStartupBehavior>().Attach(window);
-            }
-            else
-            {
-                window.Opened += async (_, _) => await services.GetRequiredService<IStartupSequence>().RunAsync();
             }
         }
 

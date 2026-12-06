@@ -1,5 +1,9 @@
+using NSubstitute;
+
 using QMM.App.Dialogs.Models;
+using QMM.App.ModLists.Abstractions;
 using QMM.App.ModLists.ViewModels;
+using QMM.Core.ModLists.Models;
 
 namespace QMM.Tests.Unit.ModLists.WhenUsingModListMenu;
 
@@ -81,5 +85,57 @@ public class ForSaving : ModListMenuTestBase
         await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
         await Assert.That(dialog.Message).IsEqualTo("disk full");
         await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task SaveAs_WritesTheListsFileOnce()
+    {
+        var menu = await Menu(List("Default", SavedActive));
+        await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
+        Builder.Dialogs.Answer("With hunger");
+
+        await menu.SaveAsCommand.ExecuteAsync(null);
+
+        await Assert.That(Builder.ModLists.SaveCount).IsEqualTo(1);
+        await Assert.That(Builder.ModLists.Document.Current).IsEqualTo("With hunger");
+        await Assert.That(StoredNames("With hunger")).IsEquivalentTo([.. SavedActive, "ShowHunger"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task Save_WhenWritingTheListThrowsAtOnce_ShowsAnErrorInsteadOfCrashing()
+    {
+        var session = Substitute.For<IModListSession>();
+        session.Lists.Returns([]);
+        session.Current.Returns((string?)null);
+        session.PutAsync(Arg.Any<ModList>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new IOException("disk full"));
+        Library = await RefreshedLibrary(Fixture.ExistingInstall());
+        Builder.BuildModLists(Library, session);
+
+        await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
+        await Library.SaveCommand.ExecuteAsync(null);
+
+        var dialog = Builder.Dialogs.Shown[^1];
+        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
+        await Assert.That(dialog.Title).IsEqualTo("Can't save the mod lists");
+        await Assert.That(dialog.Message).IsEqualTo("disk full");
+    }
+
+    [Test]
+    public async Task Save_WhenWritingTheListFailsUnexpectedly_DoesNotEndTheApp()
+    {
+        var session = Substitute.For<IModListSession>();
+        session.Lists.Returns([]);
+        session.Current.Returns((string?)null);
+        session.PutAsync(Arg.Any<ModList>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new InvalidOperationException("unexpected"));
+        Library = await RefreshedLibrary(Fixture.ExistingInstall());
+        Builder.BuildModLists(Library, session);
+
+        await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
+        await Library.SaveCommand.ExecuteAsync(null);
+
+        // Before the fix the exception left the async event handler and ended the process.
+        await Assert.That(Library.HasChanges).IsFalse();
     }
 }

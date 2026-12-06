@@ -50,9 +50,10 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
 
         _isOpen = true;
         var finished = false;
+        FirstRunWizardViewModel? wizard = null;
         try
         {
-            var wizard = _createViewModel();
+            wizard = _createViewModel();
             await wizard.DetectAsync();
             finished = await _dialogs.ShowDialogAsync(wizard);
             if (_logger.IsEnabled(LogLevel.Information))
@@ -62,6 +63,8 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
         }
         finally
         {
+            wizard?.OnWindowClosed();
+
             // The look step previews without saving; show the saved look again (unchanged when it was saved).
             _appearance.EndPreview();
             _isOpen = false;

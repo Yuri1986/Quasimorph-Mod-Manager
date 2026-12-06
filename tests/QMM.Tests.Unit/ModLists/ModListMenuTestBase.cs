@@ -13,7 +13,7 @@ public abstract class ModListMenuTestBase : LibraryViewModelTestBase
 {
     protected static readonly string[] SavedActive = ["DoubleBackpackSize", "Crynano_ModConfigMenu", "blvcknwh1te_QM_MCM_IngameMenu"];
 
-    protected LibraryViewModel Library { get; private set; } = null!;
+    protected LibraryViewModel Library { get; set; } = null!;
 
     protected async Task<ModListMenuViewModel> Menu(params ModList[] lists)
     {

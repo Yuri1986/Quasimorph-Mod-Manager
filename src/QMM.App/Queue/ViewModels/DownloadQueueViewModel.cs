@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -61,6 +62,18 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         UpdateStripViewModel updates,
         IRequiredItemsCheck requiredItems)
     {
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(addWorkflow);
+        ArgumentNullException.ThrowIfNull(downloadWorkflow);
+        ArgumentNullException.ThrowIfNull(statuses);
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(browser);
+        ArgumentNullException.ThrowIfNull(notes);
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(updates);
+        ArgumentNullException.ThrowIfNull(requiredItems);
         _queue = queue;
         _addWorkflow = addWorkflow;
         _downloadWorkflow = downloadWorkflow;
@@ -72,14 +85,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         _shell = shell;
         _dialogs = dialogs;
         Updates = updates;
-        updates.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(UpdateStripViewModel.HasTiles))
-            {
-                OnPropertyChanged(nameof(IsShown));
-                OnDownloadingChanged();
-            }
-        };
+        updates.PropertyChanged += OnUpdatesChanged;
         _requiredItems = requiredItems;
 
         ToggleStripCommand = new RelayCommand(() => IsStripHidden = !IsStripHidden);
@@ -234,6 +240,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     {
         _queue.Changed -= OnQueueChanged;
         _library.Mods.CollectionChanged -= OnLibraryChanged;
+        Updates.PropertyChanged -= OnUpdatesChanged;
     }
 
     private async Task AddByIdAsync()
@@ -330,6 +337,15 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     }
 
     private void OnQueueChanged(object? sender, EventArgs e) => ScheduleRebuild();
+
+    private void OnUpdatesChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(UpdateStripViewModel.HasTiles))
+        {
+            OnPropertyChanged(nameof(IsShown));
+            OnDownloadingChanged();
+        }
+    }
 
     private void OnLibraryChanged(object? sender, NotifyCollectionChangedEventArgs e) => ScheduleRebuild();
 

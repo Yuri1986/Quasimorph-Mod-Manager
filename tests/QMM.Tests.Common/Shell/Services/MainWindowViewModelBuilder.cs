@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
+using QMM.App.ModLists.Abstractions;
 using QMM.App.ModLists.Services;
 using QMM.App.ModLists.ViewModels;
 using QMM.App.ModUpdates.ViewModels;
@@ -237,8 +238,8 @@ public sealed class MainWindowViewModelBuilder
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
     /// <see cref="Build" />.
     /// </summary>
-    public ModListMenuViewModel BuildModLists(LibraryViewModel library) => new(
-        new ModListSession(ModLists),
+    public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null) => new(
+        session ?? new ModListSession(ModLists),
         new ModListComposer(),
         new ModListFiles(FileSystem),
         library,
