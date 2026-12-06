@@ -13,4 +13,18 @@ public sealed class ImmediateUiDispatcher : IUiDispatcher
         ArgumentNullException.ThrowIfNull(action);
         action();
     }
+
+    /// <inheritdoc />
+    public Task<T> InvokeAsync<T>(Func<Task<T>> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        return action();
+    }
+
+    /// <inheritdoc />
+    public Task InvokeAsync(Func<Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        return action();
+    }
 }

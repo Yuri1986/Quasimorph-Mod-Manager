@@ -10,6 +10,7 @@ using QMM.App.Dialogs.Services;
 using QMM.App.Dialogs.Views;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.ModUpdates.Views;
+using QMM.App.Threading.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Models;
 using QMM.Tests.Common.Headless.Services;
@@ -52,7 +53,7 @@ public class ShouldUpdateTheTickedMods
             var owner = new Window();
             owner.Show();
             var views = new ViewFactory([new ViewRegistration(typeof(ModUpdatesDialogViewModel), () => new ModUpdatesDialogView())]);
-            var service = new AvaloniaDialogService(views, new FixedOwner(owner));
+            var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
 
             var choosing = service.ShowDialogAsync(new ModUpdatesDialogViewModel([Item(1000001, 0), Item(1000002, 1)]));
             Dispatcher.UIThread.RunJobs();

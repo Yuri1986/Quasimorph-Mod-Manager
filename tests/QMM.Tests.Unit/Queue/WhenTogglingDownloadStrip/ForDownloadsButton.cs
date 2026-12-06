@@ -53,4 +53,18 @@ public class ForDownloadsButton
 
         await Assert.That(queue.IsStripHidden).IsFalse();
     }
+
+    [Test]
+    public async Task ADisposedPanel_NoLongerFollowsTheStrip()
+    {
+        var queue = _builder.Build().Queue;
+        await queue.LoadAsync();
+        var changes = new List<string?>();
+        queue.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        queue.Dispose();
+        StartUpdate();
+
+        await Assert.That(changes).IsEmpty();
+    }
 }

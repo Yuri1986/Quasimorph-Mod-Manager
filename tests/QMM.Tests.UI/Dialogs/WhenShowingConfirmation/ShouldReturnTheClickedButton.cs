@@ -9,6 +9,7 @@ using QMM.App.Dialogs.Models;
 using QMM.App.Dialogs.Services;
 using QMM.App.Dialogs.ViewModels;
 using QMM.App.Dialogs.Views;
+using QMM.App.Threading.Services;
 using QMM.Tests.Common.Headless.Services;
 
 namespace QMM.Tests.UI.Dialogs.WhenShowingConfirmation;
@@ -33,7 +34,7 @@ public class ShouldReturnTheClickedButton
             var owner = new Window();
             owner.Show();
             var views = new ViewFactory([new ViewRegistration(typeof(MessageDialogViewModel), () => new MessageDialogView())]);
-            var service = new AvaloniaDialogService(views, new FixedOwner(owner));
+            var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
 
             var confirmation = service.ConfirmAsync("Remove mod", "Remove SampleMod?", "Remove", "Cancel");
             Dispatcher.UIThread.RunJobs();

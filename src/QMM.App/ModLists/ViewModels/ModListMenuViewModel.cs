@@ -46,6 +46,9 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     private readonly IAddToQueueWorkflow _queue;
     private readonly ILogger<ModListMenuViewModel> _logger;
 
+    // The list "Save as" has just written, while it saves the load order (see OnLoadOrderSaved).
+    private ModList? _savingAs;
+
     public ModListMenuViewModel(
         IModListSession session,
         IModListComposer composer,
@@ -157,9 +160,31 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CurrentName));
     }
 
-    // Save wrote modprefs.json: the current list follows it.
-    private async void OnLoadOrderSaved(object? sender, EventArgs e) =>
-        await PersistAsync(_session.PutAsync(Compose(CurrentName), makeCurrent: true));
+    // Save wrote modprefs.json: the current list follows it. During "Save as" the list was just written with the
+    // same content, so it isn't written twice.
+    // An event handler can't pass an exception on, so one that PersistAsync doesn't handle is logged here.
+    private async void OnLoadOrderSaved(object? sender, EventArgs e)
+    {
+        try
+        {
+            await PersistAsync(() =>
+            {
+                var list = Compose(CurrentName);
+                return _savingAs is { } saved && IsSameList(saved, list)
+                    ? Task.CompletedTask
+                    : _session.PutAsync(list, makeCurrent: true);
+            });
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Couldn't update the current mod list after saving the load order");
+        }
+    }
+
+    private bool IsSameList(ModList saved, ModList list) =>
+        string.Equals(saved.Name, list.Name, StringComparison.Ordinal)
+        && string.Equals(_session.Current, list.Name, StringComparison.Ordinal)
+        && saved.Mods.SequenceEqual(list.Mods);
 
     private ModList Compose(string name) => _composer.Compose(name, _library.ActiveNames, _library.InstalledMods);
 
@@ -170,7 +195,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
             return;
         }
 
-        await PersistAsync(_session.SetCurrentAsync(list.Name));
+        await PersistAsync(() => _session.SetCurrentAsync(list.Name));
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Loaded the mod list {ModList}", list.Name);
@@ -237,9 +262,20 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (await PersistAsync(_session.PutAsync(Compose(name), makeCurrent: true)))
+        var list = Compose(name);
+        if (!await PersistAsync(() => _session.PutAsync(list, makeCurrent: true)))
+        {
+            return;
+        }
+
+        _savingAs = list;
+        try
         {
             await _library.SaveChangesAsync();
+        }
+        finally
+        {
+            _savingAs = null;
         }
     }
 
@@ -263,7 +299,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         }
 
         list = list with { Name = _composer.UniqueName(list.Name, _session.Lists) };
-        if (await PersistAsync(_session.PutAsync(list, makeCurrent: false)))
+        if (await PersistAsync(() => _session.PutAsync(list, makeCurrent: false)))
         {
             await LoadByNameAsync(list.Name);
         }
@@ -297,11 +333,11 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     }
 
     // Saves the lists file; the change itself already applies. Returns whether the file was written.
-    private async Task<bool> PersistAsync(Task save)
+    private async Task<bool> PersistAsync(Func<Task> save)
     {
         try
         {
-            await save;
+            await save();
             return true;
         }
         catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)

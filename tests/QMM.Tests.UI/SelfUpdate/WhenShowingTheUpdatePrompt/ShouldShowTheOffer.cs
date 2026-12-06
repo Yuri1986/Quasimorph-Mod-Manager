@@ -12,6 +12,7 @@ using QMM.App.Dialogs.Services;
 using QMM.App.Dialogs.Views;
 using QMM.App.SelfUpdate.ViewModels;
 using QMM.App.SelfUpdate.Views;
+using QMM.App.Threading.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Tests.Common.Headless.Services;
@@ -52,7 +53,7 @@ public class ShouldShowTheOffer
             var owner = new Window();
             owner.Show();
             var views = new ViewFactory([new ViewRegistration(typeof(SelfUpdateDialogViewModel), () => new SelfUpdateDialogView())]);
-            var service = new AvaloniaDialogService(views, new FixedOwner(owner));
+            var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
             var tracker = new OperationTracker();
             using var install = tracker.Begin("Installing 3 mods");
             using var prompt = new SelfUpdateDialogViewModel(

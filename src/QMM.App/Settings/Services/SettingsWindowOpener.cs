@@ -45,12 +45,21 @@ public sealed class SettingsWindowOpener : ISettingsWindowOpener
 
         _isOpen = true;
         SettingsWindowResult result;
+        SettingsWindowViewModel? viewModel = null;
         try
         {
-            result = await _dialogs.ShowDialogAsync(_createViewModel());
+            viewModel = _createViewModel();
+            result = await _dialogs.ShowDialogAsync(viewModel);
         }
         finally
         {
+            // A SteamCMD download or check still running in the closed window is stopped, and the user is told,
+            // before anything else happens (the wizard opening next, for example).
+            if (viewModel is not null)
+            {
+                await viewModel.OnWindowClosedAsync();
+            }
+
             _isOpen = false;
         }
 

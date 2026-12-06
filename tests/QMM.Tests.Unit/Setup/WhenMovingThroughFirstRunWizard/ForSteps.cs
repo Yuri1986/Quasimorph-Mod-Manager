@@ -5,6 +5,7 @@ using QMM.App.Setup.Services;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Settings.Models;
 using QMM.Tests.Common.Settings.Services;
+using QMM.Tests.Common.Setup.Services;
 
 namespace QMM.Tests.Unit.Setup.WhenMovingThroughFirstRunWizard;
 
@@ -118,6 +119,7 @@ public sealed class ForSteps : IDisposable
             _fixture.CreateWizard,
             _fixture.Dialogs,
             _fixture.Appearance,
+            new RecordingWizardFollowUp(),
             NullLogger<FirstRunWizardOpener>.Instance);
 
         await opener.OpenAsync();

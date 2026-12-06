@@ -46,7 +46,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly IRequiredItemsCheck _requiredItems;
     private readonly IDownloadQueue _queue;
     private readonly ILogger<WorkshopBrowserViewModel> _logger;
-    private readonly Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> _required = [];
+    // The required items of the pages seen since the window opened; Close forgets them.
+    private Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> _required = [];
     private Uri? _pending;
 
     // The Add that runs now and every Add waiting behind it, so a second badge clicked while the first is still
@@ -252,6 +253,9 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     /// </summary>
     public void Close()
     {
+        // A new dictionary rather than Clear: an Add that came in before the close captured the old one and keeps using
+        // it (AddItemAsync), while the next window's pages fill the new one.
+        _required = [];
         if (WebView is not { } webView)
         {
             return;
@@ -305,7 +309,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
                 WebView?.Navigate(uri);
                 break;
             case NavigationDecision.OpenExternally:
-                _ = OpenExternallyAsync(uri);
+                Observe(OpenExternallyAsync(uri), "open a page in the system browser");
                 break;
             default:
                 Notice = $"QMM doesn't open {uri.Scheme}: addresses.";
@@ -349,19 +353,25 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
 
         _waitingAdds++;
         IsBusy = true;
-        var run = RunAfterAsync(_adds, id, url);
+        // Captured now: an Add still waiting or running when the window closes keeps the pages' lists it came with.
+        var run = RunAfterAsync(_adds, id, url, _required);
 
         // The chain only orders the Adds: a failed one is the caller's to see, and the next one still runs.
-        _adds = run.ContinueWith(static _ => { }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        _adds = run;
         return run;
     }
 
-    private async Task RunAfterAsync(Task previous, ulong id, Uri? url)
+    private async Task RunAfterAsync(
+        Task previous,
+        ulong id,
+        Uri? url,
+        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required)
     {
         try
         {
-            await previous;
-            await AddOneItemAsync(id, url);
+            // Only waits for the previous Add: its failure was the previous caller's to see.
+            await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            await AddOneItemAsync(id, url, required);
         }
         finally
         {
@@ -370,7 +380,10 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         }
     }
 
-    private async Task AddOneItemAsync(ulong id, Uri? url)
+    private async Task AddOneItemAsync(
+        ulong id,
+        Uri? url,
+        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required)
     {
         if (await _guard.EnsureAsync(Operation.AddFromWorkshop) != GuardDecision.Proceed)
         {
@@ -385,8 +398,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         // item that was already queued is still offered its page's list.
         IReadOnlyList<QueueEntry> check = result.AddedWorkshopEntries.Count > 0
             ? result.AddedWorkshopEntries
-            : _required.ContainsKey(id) ? [.. _queue.Entries.Where(entry => entry.WorkshopId == id)] : [];
-        if (await _requiredItems.CheckAsync(check, _required) is { Length: > 0 } added)
+            : required.ContainsKey(id) ? [.. _queue.Entries.Where(entry => entry.WorkshopId == id)] : [];
+        if (await _requiredItems.CheckAsync(check, required) is { Length: > 0 } added)
         {
             notice = string.IsNullOrEmpty(notice) ? added : $"{notice} {added}";
         }
@@ -405,6 +418,19 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
 
         await _queue.RemoveAsync(keys);
         Notice = string.Create(CultureInfo.InvariantCulture, $"Removed Workshop item {id} from the queue.");
+    }
+
+    // Page events can't await their work; this awaits it, so a failure is logged here instead of going unobserved.
+    private async void Observe(Task task, string action)
+    {
+        try
+        {
+            await task;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The Workshop browser couldn't {Action}", action);
+        }
     }
 
     private async Task OpenExternallyAsync(Uri uri)
@@ -464,7 +490,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         e.Cancel = true;
         if (decision == NavigationDecision.OpenExternally)
         {
-            _ = OpenExternallyAsync(e.Uri);
+            Observe(OpenExternallyAsync(e.Uri), "open a page in the system browser");
         }
         else
         {
@@ -495,8 +521,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
 
         if (e.IsSuccess && sender is IWorkshopWebView webView)
         {
-            _ = WatchUrlAsync(webView);
-            _ = _pageScript.RunAsync();
+            Observe(WatchUrlAsync(webView), "watch the page address");
+            Observe(_pageScript.RunAsync(), "run the Workshop page script");
         }
     }
 
@@ -506,13 +532,13 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         {
             case { Type: WorkshopPageMessage.UrlChangedType, Url: { } url } when _policy.Decide(url) == NavigationDecision.Load:
                 SetCurrent(url);
-                _ = _pageScript.RunAsync();
+                Observe(_pageScript.RunAsync(), "run the Workshop page script");
                 break;
             case { Type: WorkshopPageMessage.AddType, Id: { } id } message:
-                _ = AddItemAsync(id, message.Url is { } page && _policy.Decide(page) == NavigationDecision.Load ? page : null);
+                Observe(AddItemAsync(id, message.Url is { } page && _policy.Decide(page) == NavigationDecision.Load ? page : null), "add a Workshop item to the queue");
                 break;
             case { Type: WorkshopPageMessage.RemoveType, Id: { } id }:
-                _ = RemoveItemAsync(id);
+                Observe(RemoveItemAsync(id), "remove a Workshop item from the queue");
                 break;
             case { Type: WorkshopPageMessage.RequiredItemsType, Id: { } id, RequiredItems: { } required }:
                 _required[id] = required;

@@ -10,6 +10,7 @@ using QMM.App.Dialogs.Services;
 using QMM.App.Dialogs.Views;
 using QMM.App.Import.ViewModels;
 using QMM.App.Import.Views;
+using QMM.App.Threading.Services;
 using QMM.Core.Import.Models;
 using QMM.Core.Library.Models;
 using QMM.Tests.Common.Headless.Services;
@@ -44,7 +45,7 @@ public class ShouldInstallTheTickedMods
             var owner = new Window();
             owner.Show();
             var views = new ViewFactory([new ViewRegistration(typeof(ModRootPickerViewModel), () => new ModRootPickerView())]);
-            var service = new AvaloniaDialogService(views, new FixedOwner(owner));
+            var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
 
             var picking = service.ShowDialogAsync(new ModRootPickerViewModel("Pack.zip", [Root("ModA"), Root("ModB")]));
             Dispatcher.UIThread.RunJobs();

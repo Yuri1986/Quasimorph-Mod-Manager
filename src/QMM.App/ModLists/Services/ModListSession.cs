@@ -6,10 +6,12 @@ namespace QMM.App.ModLists.Services;
 
 /// <summary>
 /// <see cref="IModListSession" /> over <see cref="IModListStore" />. Holds the lists in memory, so it is a singleton.
-/// Used from the UI thread only.
+/// Used from the UI thread only. Writes to the file run one at a time, in the order they were made, so a write that
+/// nobody awaited can't overlap the next one; it is disposable for that lock.
 /// </summary>
-public sealed class ModListSession : IModListSession
+public sealed class ModListSession : IModListSession, IDisposable
 {
+    private readonly SemaphoreSlim _writeLock = new(1, 1);
     private ModListsDocument _document = ModListsDocument.Empty;
     private bool _loaded;
 
@@ -78,6 +80,17 @@ public sealed class ModListSession : IModListSession
     {
         _document = document;
         Changed?.Invoke(this, EventArgs.Empty);
-        await _store.SaveAsync(document, cancellationToken);
+        await _writeLock.WaitAsync(cancellationToken);
+        try
+        {
+            await _store.SaveAsync(document, cancellationToken);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
     }
+
+    /// <inheritdoc />
+    public void Dispose() => _writeLock.Dispose();
 }

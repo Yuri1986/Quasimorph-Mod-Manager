@@ -2,11 +2,13 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.Dialogs.ViewModels;
 using QMM.App.Dialogs.Views;
+using QMM.App.Threading.Abstractions;
 
 namespace QMM.App.Dialogs.Services;
 
 /// <summary>
 /// <see cref="IDialogService" /> that shows each dialog's registered view in a modal <see cref="DialogWindow" />.
+/// Every entry point runs on the UI thread through <see cref="IUiDispatcher" />, so Core code can ask from any thread.
 /// </summary>
 public sealed class AvaloniaDialogService : IDialogService
 {
@@ -14,35 +16,44 @@ public sealed class AvaloniaDialogService : IDialogService
 
     private readonly IViewFactory _views;
     private readonly IWindowOwnerProvider _owners;
+    private readonly IUiDispatcher _dispatcher;
 
-    public AvaloniaDialogService(IViewFactory views, IWindowOwnerProvider owners)
+    public AvaloniaDialogService(IViewFactory views, IWindowOwnerProvider owners, IUiDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(views);
         ArgumentNullException.ThrowIfNull(owners);
+        ArgumentNullException.ThrowIfNull(dispatcher);
         _views = views;
         _owners = owners;
+        _dispatcher = dispatcher;
     }
 
     /// <inheritdoc />
     public Task ShowMessageAsync(string title, string message) =>
-        ShowDialogAsync(new MessageDialogViewModel(DialogKind.Information, title, message, [OkButton]));
+        _dispatcher.InvokeAsync(() => ShowOnUiThreadAsync(new MessageDialogViewModel(DialogKind.Information, title, message, [OkButton])));
 
     /// <inheritdoc />
     public Task<string?> ShowErrorAsync(string title, string message, IReadOnlyList<string> buttons) =>
-        ShowDialogAsync(new MessageDialogViewModel(DialogKind.Error, title, message, buttons));
+        _dispatcher.InvokeAsync(() => ShowOnUiThreadAsync(new MessageDialogViewModel(DialogKind.Error, title, message, buttons)));
 
     /// <inheritdoc />
-    public async Task<bool> ConfirmAsync(string title, string message, string confirmButton, string cancelButton)
-    {
-        var dialog = new MessageDialogViewModel(DialogKind.Question, title, message, [confirmButton, cancelButton]);
-        var clicked = await ShowDialogAsync(dialog);
-        return clicked == confirmButton;
-    }
+    public Task<bool> ConfirmAsync(string title, string message, string confirmButton, string cancelButton) =>
+        _dispatcher.InvokeAsync(async () =>
+        {
+            var dialog = new MessageDialogViewModel(DialogKind.Question, title, message, [confirmButton, cancelButton]);
+            var clicked = await ShowOnUiThreadAsync(dialog);
+            return clicked == confirmButton;
+        });
 
     /// <inheritdoc />
-    public async Task<TResult?> ShowDialogAsync<TResult>(DialogViewModel<TResult> viewModel)
+    public Task<TResult?> ShowDialogAsync<TResult>(DialogViewModel<TResult> viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
+        return _dispatcher.InvokeAsync(() => ShowOnUiThreadAsync(viewModel));
+    }
+
+    private async Task<TResult?> ShowOnUiThreadAsync<TResult>(DialogViewModel<TResult> viewModel)
+    {
         var window = new DialogWindow { Title = viewModel.Title, Content = _views.Create(viewModel) };
 
         void OnCloseRequested(object? sender, EventArgs e) => window.Close();

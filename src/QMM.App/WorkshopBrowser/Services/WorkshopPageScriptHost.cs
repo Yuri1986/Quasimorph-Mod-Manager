@@ -124,9 +124,22 @@ public sealed class WorkshopPageScriptHost : IWorkshopPageScriptHost, IDisposabl
             _pushPending = false;
             if (_webView is { } webView)
             {
-                _ = PushStateAsync(webView);
+                Observe(PushStateAsync(webView), "send the queue and the installed mods to the page");
             }
         });
+    }
+
+    // The state push after a change can't be awaited by the event; this awaits it and logs a failure.
+    private async void Observe(Task task, string action)
+    {
+        try
+        {
+            await task;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Couldn't {Action}", action);
+        }
     }
 
     private async Task PushStateAsync(IWorkshopWebView webView)

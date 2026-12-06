@@ -6,13 +6,9 @@ namespace QMM.App.Setup.Abstractions;
 public interface IFirstRunWizardOpener
 {
     /// <summary>
-    /// Runs the detectors, shows the wizard and completes when it closes.
+    /// Runs the detectors, shows the wizard and completes when it has closed and what follows it has finished: a
+    /// SteamCMD download stopped by the close has been reported, and after Finish the
+    /// <see cref="IFirstRunWizardFollowUp" /> (the library scan) has run.
     /// </summary>
     Task OpenAsync();
-
-    /// <summary>
-    /// Raised after the wizard closed through Finish, which saved its settings, so the library can scan the mods
-    /// folder that the startup scan skipped while the settings were invalid (acceptance test 1).
-    /// </summary>
-    event EventHandler? Finished;
 }
