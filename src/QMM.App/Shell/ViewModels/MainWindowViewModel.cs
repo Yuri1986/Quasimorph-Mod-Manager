@@ -7,7 +7,7 @@ namespace QMM.App.Shell.ViewModels;
 
 /// <summary>
 /// View model for the main window: the top bar's menus, the setup banner, the status bar, the log drawer, the
-/// library with the details panel, the download strip and the drop target for archives.
+/// library with the details panel and its pane sizes, the download strip and the drop target for archives.
 /// </summary>
 public sealed class MainWindowViewModel(
     FileMenuViewModel fileMenu,
@@ -20,7 +20,8 @@ public sealed class MainWindowViewModel(
     LibraryViewModel library,
     ModImportViewModel import,
     DownloadQueueViewModel queue,
-    ModListMenuViewModel modLists)
+    ModListMenuViewModel modLists,
+    PaneLayoutViewModel panes)
 {
     /// <summary>
     /// The window title.
@@ -81,4 +82,9 @@ public sealed class MainWindowViewModel(
     /// The top bar's Mod list ▾.
     /// </summary>
     public ModListMenuViewModel ModLists { get; } = modLists;
+
+    /// <summary>
+    /// The proportions of the details panel and the two lists, which the splitters change.
+    /// </summary>
+    public PaneLayoutViewModel Panes { get; } = panes;
 }
