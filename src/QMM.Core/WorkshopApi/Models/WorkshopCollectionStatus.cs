@@ -16,7 +16,7 @@ public enum WorkshopCollectionStatus
     NotACollection,
 
     /// <summary>
-    /// Steam returned no details; see <see cref="WorkshopCollectionLookup.SteamResult" />.
+    /// Steam returned no details (its per-item <c>result</c> isn't 1, or the ID is missing from the answer).
     /// </summary>
     Unavailable,
 }

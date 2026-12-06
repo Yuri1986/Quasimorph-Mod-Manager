@@ -18,12 +18,6 @@ public sealed class InstallerEntryVersionSync(
     IVersionProvider version,
     ILogger<InstallerEntryVersionSync> logger) : IInstallerEntryVersionSync
 {
-    /// <summary>
-    /// Inno Setup's uninstall key: the installer's AppId followed by <c>_is1</c>. Keep the AppId in step with
-    /// <c>scripts/installer/windows/QMM.iss</c>.
-    /// </summary>
-    public const string UninstallKey = InstalledCopy.UninstallKey;
-
     /// <inheritdoc />
     public void Sync()
     {
@@ -33,14 +27,14 @@ public sealed class InstallerEntryVersionSync(
         }
 
         var current = version.InformationalVersion;
-        if (registry.GetString(UninstallKey, "DisplayVersion") == current)
+        if (registry.GetString(InstalledCopy.UninstallKey, "DisplayVersion") == current)
         {
             return;
         }
 
         try
         {
-            registry.SetString(UninstallKey, "DisplayVersion", current);
+            registry.SetString(InstalledCopy.UninstallKey, "DisplayVersion", current);
             if (logger.IsEnabled(LogLevel.Information))
             {
                 logger.LogInformation("Updated the version in Installed apps to {Version}", current);

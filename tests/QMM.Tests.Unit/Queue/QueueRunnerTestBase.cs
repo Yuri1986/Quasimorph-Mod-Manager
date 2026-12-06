@@ -37,7 +37,7 @@ public abstract class QueueRunnerTestBase : InstallTestBase
                 : new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
                     [.. call.Arg<IEnumerable<ulong>>().Distinct().Select(id => _details.TryGetValue(id, out var lookup)
                         ? lookup
-                        : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, 9, null, null))]));
+                        : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, null, null))]));
         SteamCmd.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(call =>
             new SteamCmdDownloadResult(
                 [.. call.Arg<IEnumerable<ulong>>().Select(id => FileSystem.Directory.Exists(DownloadPath(id))
@@ -82,8 +82,7 @@ public abstract class QueueRunnerTestBase : InstallTestBase
         _details[id] = new WorkshopItemLookup(
             id,
             WorkshopItemStatus.Ok,
-            1,
-            new WorkshopItemDetails(id, title, Updated, 100, 2059170, null),
+            new WorkshopItemDetails(id, title, Updated),
             2059170);
         Pipeline.WriteMod(DownloadPath(id), uniqueModName, files, dependencies);
     }

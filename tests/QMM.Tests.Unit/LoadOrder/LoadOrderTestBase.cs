@@ -13,7 +13,7 @@ public abstract class LoadOrderTestBase : InstallTestBase
 {
     protected LoadOrderTestBase()
     {
-        Service = new LoadOrderService(Pipeline.ModPrefs, new LoadOrderEditor(), new LoadOrderSorter(), Logger);
+        Service = new LoadOrderService(Pipeline.ModPrefs, new LoadOrderEditor(), Logger);
     }
 
     protected FakeLogger<LoadOrderService> Logger { get; } = new();

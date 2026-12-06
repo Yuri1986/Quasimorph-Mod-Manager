@@ -625,10 +625,10 @@ QMM writes one log file per start into the log folder, starts a new file when th
 
 ## Steam Web API (no key required)
 
-- **Details:** `POST https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/` with form data `itemcount=N&publishedfileids[0]=..&publishedfileids[1]=..`. Use `result` (1 = OK), `title`, `time_updated`, `file_size`, `consumer_app_id` (reject anything that isn't 2059170) and `preview_url`.
+- **Details:** `POST https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/` with form data `itemcount=N&publishedfileids[0]=..&publishedfileids[1]=..`. Use `result` (1 = OK), `title`, `time_updated`, `consumer_app_id` (reject anything that isn't 2059170), `banned` and `ban_reason`.
 - **Collections:** `POST https://api.steampowered.com/ISteamRemoteStorage/GetCollectionDetails/v1/` with `collectioncount=1&publishedfileids[0]=<id>`. The children are in `children[].publishedfileid`.
 - **Collections:** child entries with `filetype` 2 are nested collections; they're reported separately and not expanded automatically. An ID that Steam knows but that has no children is "not a collection".
-- Batch at most 100 IDs per call, after dropping duplicate IDs. Steam sends 64-bit numbers (`publishedfileid`, `file_size`) as strings; accept strings and numbers.
+- Batch at most 100 IDs per call, after dropping duplicate IDs. Steam sends 64-bit numbers (such as `publishedfileid`) as strings; accept strings and numbers.
 - **Timeout and retry:** each attempt has a 30-second timeout. Network errors, timeouts, HTTP 5xx and 429 are retried once after 1 second. Other HTTP errors and unreadable answers are not retried. If any batch still fails, the whole call fails.
 - **Errors are results, not exceptions:** a failed call returns a typed error (network, timeout, HTTP status, invalid response) that the UI shows instead of crashing. Each item gets its own status: OK, unavailable (Steam's per-item `result` isn't 1, or the item is missing from the answer), wrong app, or banned (`result` is 1 but `banned` is 1, with the optional `ban_reason`; a deleted item answers `result: 9` instead). Banned items are never downloaded: adding refuses them, and the download run re-checks and fails them with the ban as the reason. Only the user's own cancellation throws.
 

@@ -15,13 +15,8 @@ public interface IStagedLoadOrder
     event EventHandler? Changed;
 
     /// <summary>
-    /// The load order in <c>modprefs.json</c> at the last scan or save, or <see langword="null" /> when it isn't known
+    /// The staged load order; <see langword="null" /> exactly when the load order in <c>modprefs.json</c> isn't known
     /// (the game data folder isn't set).
-    /// </summary>
-    ModLoadOrder? Saved { get; }
-
-    /// <summary>
-    /// The staged load order; <see langword="null" /> exactly when <see cref="Saved" /> is.
     /// </summary>
     ModLoadOrder? Staged { get; }
 

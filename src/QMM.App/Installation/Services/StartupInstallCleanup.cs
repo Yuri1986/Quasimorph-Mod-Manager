@@ -35,10 +35,6 @@ public sealed class StartupInstallCleanup(
 
             await cleaner.CleanAsync(modsFolder, cancellationToken);
         }
-        catch (OperationCanceledException)
-        {
-            // The app is closing.
-        }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             logger.LogWarning(exception, "Couldn't clean up install leftovers at startup");

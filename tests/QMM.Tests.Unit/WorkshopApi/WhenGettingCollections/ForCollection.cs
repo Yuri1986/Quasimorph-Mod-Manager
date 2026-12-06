@@ -2,7 +2,7 @@ using QMM.Core.WorkshopApi.Models;
 
 using TUnit.Assertions.Enums;
 
-namespace QMM.Tests.Unit.WorkshopApi.WhenGettingCollectionChildren;
+namespace QMM.Tests.Unit.WorkshopApi.WhenGettingCollections;
 
 public class ForCollection : WorkshopApiTestBase
 {
@@ -18,7 +18,7 @@ public class ForCollection : WorkshopApiTestBase
     {
         var client = Client(_ => Json(Answer));
 
-        await client.GetCollectionChildrenAsync(100);
+        await client.GetCollectionsAsync([100]);
 
         await Assert.That(Handler.Requests.Single().RequestUri)
             .IsEqualTo(new Uri("https://steam.test/ISteamRemoteStorage/GetCollectionDetails/v1/"));
@@ -31,10 +31,10 @@ public class ForCollection : WorkshopApiTestBase
     {
         var client = Client(_ => Json(Answer));
 
-        var result = await client.GetCollectionChildrenAsync(100);
+        var result = await client.GetCollectionsAsync([100]);
 
-        await Assert.That(result.Value!.Status).IsEqualTo(WorkshopCollectionStatus.Ok);
-        await Assert.That(result.Value.ItemIds).IsEquivalentTo([11UL, 12UL], CollectionOrdering.Matching);
-        await Assert.That(result.Value.CollectionIds).IsEquivalentTo([200UL], CollectionOrdering.Matching);
+        await Assert.That(result.Value!.Single().Status).IsEqualTo(WorkshopCollectionStatus.Ok);
+        await Assert.That(result.Value!.Single().ItemIds).IsEquivalentTo([11UL, 12UL], CollectionOrdering.Matching);
+        await Assert.That(result.Value!.Single().CollectionIds).IsEquivalentTo([200UL], CollectionOrdering.Matching);
     }
 }

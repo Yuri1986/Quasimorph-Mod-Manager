@@ -19,7 +19,6 @@ public class ShouldResolveImport : ContainerTestBase
         await Assert.That(services.GetRequiredService<IArchiveExtractor>()).IsNotNull();
         await Assert.That(services.GetRequiredService<ArchiveLimits>()).IsEqualTo(ArchiveLimits.Default);
         await Assert.That(services.GetRequiredService<IImportPreparer>()).IsNotNull();
-        await Assert.That(services.GetRequiredService<IImportModSourceFactory>()).IsNotNull();
         await Assert.That(services.GetRequiredService<IModImportWorkflow>()).IsTypeOf<ModImportWorkflow>();
         await Assert.That(services.GetRequiredService<ITrustNotice>()).IsTypeOf<SettingsTrustNotice>();
         await Assert.That(services.GetRequiredService<ModImportViewModel>())

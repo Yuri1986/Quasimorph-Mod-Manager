@@ -5,8 +5,8 @@ using QMM.Core.SteamCmd.Abstractions;
 namespace QMM.Platform.Linux.SteamCmd.Services;
 
 /// <summary>
-/// <see cref="IExecutableFileMarker" /> on Linux: adds the execute bit wherever the file is readable, like
-/// <c>chmod +x</c>.
+/// <see cref="IExecutableFileMarker" /> on Linux: adds the owner's execute bit, and the group's and others' wherever
+/// they can read the file, like <c>chmod +x</c>.
 /// </summary>
 [UnsupportedOSPlatform("windows")]
 public sealed class LinuxExecutableFileMarker : IExecutableFileMarker
@@ -17,11 +17,6 @@ public sealed class LinuxExecutableFileMarker : IExecutableFileMarker
         ArgumentNullException.ThrowIfNull(path);
 
         var mode = File.GetUnixFileMode(path);
-        if ((mode & UnixFileMode.UserRead) != 0)
-        {
-            mode |= UnixFileMode.UserExecute;
-        }
-
         if ((mode & UnixFileMode.GroupRead) != 0)
         {
             mode |= UnixFileMode.GroupExecute;

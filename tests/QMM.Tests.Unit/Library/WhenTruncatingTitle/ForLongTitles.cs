@@ -9,12 +9,6 @@ public class ForLongTitles
     private readonly FolderNameSanitizer _sanitizer = new();
 
     [Test]
-    public async Task TheLimitIsSixty()
-    {
-        await Assert.That(_sanitizer.MaxTitleLength).IsEqualTo(60);
-    }
-
-    [Test]
     public async Task AShortTitle_IsUnchanged()
     {
         var title = new string('a', 60);

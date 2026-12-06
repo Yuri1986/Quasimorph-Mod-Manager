@@ -11,7 +11,7 @@ namespace QMM.Tests.Unit.Installer;
 
 public abstract class InstallerEntryTestBase
 {
-    protected const string Key = InstallerEntryVersionSync.UninstallKey;
+    protected const string Key = InstalledCopy.UninstallKey;
     protected const string RunningVersion = "1.2.3-dev.4";
 
     protected static readonly string InstallFolder = Path.Combine(Path.GetTempPath(), "qmm-unit", "Quasimorph Mod Manager");

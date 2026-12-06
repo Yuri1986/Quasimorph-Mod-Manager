@@ -54,8 +54,6 @@ public sealed class ImportFixture
 
     public ImportPreparer Preparer { get; }
 
-    public ImportModSourceFactory SourceFactory { get; } = new();
-
     /// <summary>
     /// Writes <paramref name="bytes" /> to <c>&lt;root&gt;/downloads/&lt;fileName&gt;</c> and returns its path.
     /// </summary>

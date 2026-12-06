@@ -25,9 +25,9 @@ public class ForSteamAnswers
     public async Task Collections_AreSplitFromItems_WithTheirChildren_AndOrderIsKept()
     {
         Answer(
-            new(1, WorkshopCollectionStatus.NotACollection, 1, [], []),
-            new(100, WorkshopCollectionStatus.Ok, 1, [11, 12], [200]),
-            new(2, WorkshopCollectionStatus.NotACollection, 1, [], []));
+            new(1, WorkshopCollectionStatus.NotACollection, [], []),
+            new(100, WorkshopCollectionStatus.Ok, [11, 12], [200]),
+            new(2, WorkshopCollectionStatus.NotACollection, [], []));
 
         var expansion = await _expander.ExpandAsync([1, 100, 2]);
 
@@ -42,7 +42,7 @@ public class ForSteamAnswers
     [Test]
     public async Task AnIdSteamDoesntKnow_StaysAnItem_SoTheDetailsCheckGivesTheReason()
     {
-        Answer(new WorkshopCollectionLookup(5, WorkshopCollectionStatus.Unavailable, 9, [], []));
+        Answer(new WorkshopCollectionLookup(5, WorkshopCollectionStatus.Unavailable, [], []));
 
         var expansion = await _expander.ExpandAsync([5]);
 
@@ -53,7 +53,7 @@ public class ForSteamAnswers
     [Test]
     public async Task DuplicateIds_AreAskedOnce()
     {
-        Answer(new WorkshopCollectionLookup(1, WorkshopCollectionStatus.NotACollection, 1, [], []));
+        Answer(new WorkshopCollectionLookup(1, WorkshopCollectionStatus.NotACollection, [], []));
 
         await _expander.ExpandAsync([1, 1]);
 

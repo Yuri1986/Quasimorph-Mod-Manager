@@ -17,11 +17,9 @@ public sealed partial class ModListViewModel : ObservableObject
     private IReadOnlyList<ModRowViewModel> _all = [];
     private bool _refilling;
 
-    /// <param name="automationPrefix">"Library.Inactive" or "Library.Active".</param>
     /// <param name="emptyText">What the list says when it has no rows at all.</param>
-    public ModListViewModel(string automationPrefix, string emptyText)
+    public ModListViewModel(string emptyText)
     {
-        AutomationPrefix = automationPrefix;
         EmptyText = emptyText;
         ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty);
         SelectedRows.CollectionChanged += OnSelectedRowsChanged;
@@ -31,11 +29,6 @@ public sealed partial class ModListViewModel : ObservableObject
     /// Raised when the user changes the selection (not when a refill restores it).
     /// </summary>
     public event EventHandler? SelectionChanged;
-
-    /// <summary>
-    /// The list's AutomationId prefix: "Library.Inactive" or "Library.Active".
-    /// </summary>
-    public string AutomationPrefix { get; }
 
     /// <summary>
     /// The rows that match the search, in list order.
@@ -174,10 +167,8 @@ public sealed partial class ModListViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Tells the view that the selected rows' statuses may have changed.
-    /// </summary>
-    public void NotifySelection()
+    // Tells the view that the selected rows' statuses may have changed.
+    private void NotifySelection()
     {
         OnPropertyChanged(nameof(HasMultiSelection));
         OnPropertyChanged(nameof(SelectionText));

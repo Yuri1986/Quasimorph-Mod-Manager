@@ -28,7 +28,6 @@ public abstract class ImportWorkflowTestBase : InstallTestBase
             new OperationTracker(),
             Import.Preparer,
             new DialogModRootSelector(Dialogs),
-            Import.SourceFactory,
             Pipeline.Installer,
             Import.Staging,
             Dialogs,

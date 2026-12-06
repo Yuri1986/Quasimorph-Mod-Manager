@@ -25,9 +25,7 @@ public class ForKnownMod
         var lookup = result.Value!.Single();
         await Assert.That(lookup.Status).IsEqualTo(WorkshopItemStatus.Ok);
         await Assert.That(lookup.Details!.Title).IsNotEmpty();
-        await Assert.That(lookup.Details.ConsumerAppId).IsEqualTo(WorkshopApiOptions.QuasimorphAppId);
         await Assert.That(lookup.Details.TimeUpdated).IsGreaterThan(new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero));
-        await Assert.That(lookup.Details.FileSize).IsGreaterThan(0);
     }
 
     [Test]
@@ -35,10 +33,10 @@ public class ForKnownMod
     {
         using var services = BuildServices();
 
-        var result = await services.GetRequiredService<IWorkshopApiClient>().GetCollectionChildrenAsync(DoubleBackpackSize);
+        var result = await services.GetRequiredService<IWorkshopApiClient>().GetCollectionsAsync([DoubleBackpackSize]);
 
         await Assert.That(result.Error).IsNull();
-        await Assert.That(result.Value!.Status).IsNotEqualTo(WorkshopCollectionStatus.Ok);
+        await Assert.That(result.Value!.Single().Status).IsNotEqualTo(WorkshopCollectionStatus.Ok);
     }
 
     private static ServiceProvider BuildServices()

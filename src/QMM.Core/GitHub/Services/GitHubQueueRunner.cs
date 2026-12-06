@@ -18,11 +18,6 @@ public sealed class GitHubQueueRunner(
     IGitHubReleaseInstaller releaseInstaller,
     ILogger<GitHubQueueRunner> logger) : IGitHubQueueRunner
 {
-    /// <summary>
-    /// The error of a source archive without <c>modmanifest.json</c> (spec "From GitHub", Pick the asset).
-    /// </summary>
-    public const string NeedsBuildingReason = GitHubReleaseInstaller.NeedsBuildingReason;
-
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {

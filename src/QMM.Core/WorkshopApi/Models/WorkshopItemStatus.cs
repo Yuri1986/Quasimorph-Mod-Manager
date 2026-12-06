@@ -11,7 +11,8 @@ public enum WorkshopItemStatus
     Ok,
 
     /// <summary>
-    /// Steam returned no details (removed, private or a wrong ID); see <see cref="WorkshopItemLookup.SteamResult" />.
+    /// Steam returned no details (removed, private or a wrong ID): its per-item <c>result</c> isn't 1, or the ID is
+    /// missing from the answer.
     /// </summary>
     Unavailable,
 

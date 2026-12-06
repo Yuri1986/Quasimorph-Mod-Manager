@@ -82,11 +82,6 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     public GitHubTokenViewModel GitHubToken { get; }
 
     /// <summary>
-    /// "Set" or "Not set".
-    /// </summary>
-    public string GitHubTokenStatus => GitHubToken.Status;
-
-    /// <summary>
     /// The Desktop section's application-menu and desktop-shortcut switches (Linux only).
     /// </summary>
     public DesktopIntegrationViewModel DesktopIntegration { get; }

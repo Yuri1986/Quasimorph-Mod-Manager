@@ -40,8 +40,8 @@ public sealed class SetupStatusMonitor(
         }
     }
 
-    /// <inheritdoc />
-    public void Refresh()
+    // Computes the banner and markers now, on the UI thread.
+    private void Refresh()
     {
         var invalid = preflight.CheckRequiredSettings();
         banner.Update([.. invalid.Select(result => validation.GetDisplayName(result.Key))]);

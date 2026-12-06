@@ -37,7 +37,6 @@ public static class ImportServiceCollectionExtensions
         services.AddTransient<IStagingArea, StagingArea>();
         services.AddTransient<IModRootFinder, ModRootFinder>();
         services.AddTransient<IImportPreparer, ImportPreparer>();
-        services.AddTransient<IImportModSourceFactory, ImportModSourceFactory>();
         return services;
     }
 }

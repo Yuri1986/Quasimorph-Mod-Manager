@@ -21,7 +21,7 @@ public class ForSpecAcceptance : OnDiskInstallTestBase
         {
             foreach (var root in package.Roots)
             {
-                await Pipeline.Installer.InstallAsync(Import.SourceFactory.Create(package, root));
+                await Pipeline.Installer.InstallAsync(new Core.Import.Models.ImportedModSource(root.Path, package.Source));
             }
         }
         finally
