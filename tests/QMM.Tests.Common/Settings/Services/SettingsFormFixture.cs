@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using QMM.App;
+using QMM.App.DependencyInjection;
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Game.Abstractions;
 using QMM.App.GitHub.ViewModels;
@@ -17,8 +17,8 @@ using QMM.App.SteamCmd.ViewModels;
 using QMM.App.Theme.Abstractions;
 using QMM.App.Theme.Services;
 using QMM.App.Threading.Abstractions;
-using QMM.Core;
 using QMM.Core.AppData.Abstractions;
+using QMM.Core.DependencyInjection;
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Host.Abstractions;

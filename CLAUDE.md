@@ -82,7 +82,9 @@ Namespaces always match folders (the default `.editorconfig` rule `dotnet_style_
 - `Services/`: service classes (implementations).
 - `Exceptions/`: exception types.
 
-Project-wide files stay at the project root: the `AddQmmXxx()` registration extensions, constants such as `ProductInfo`, and in QMM.App the entry point, `App.axaml` and the composition root.
+A project root holds only the `.csproj`, IDE files, manifests and settings or package files (`app.manifest`, `.json`, `.xml`), plus these code files: `ProductInfo` in QMM.Core, and `Program.cs` and `App.axaml(.cs)` in QMM.App (Jerzy, 2026-12-06). Every other code file belongs in a folder.
+
+- **DI registrations** (`XxxServiceCollectionExtensions` with the `AddQmmXxx()` methods) go in a `DependencyInjection/` folder: `QMM.Core/DependencyInjection/`, `QMM.App/DependencyInjection/` (also `CompositionRoot`), and `QMM.Platform/Shared/DependencyInjection/`, because registration code runs unchanged on every OS. One folder, not per concern, because one registration often covers several concerns.
 
 - **QMM.Core** declares every interface, including those implemented per OS, because Core can't reference Platform.
 - **QMM.Platform** is split by OS first: `Windows/`, `Linux/`, and `Shared/` for code that runs unchanged on every OS. Inside each, the concern structure repeats as needed, for example `Linux/AppData/Services/LinuxAppDataLocation.cs`.

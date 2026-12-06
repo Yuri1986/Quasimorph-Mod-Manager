@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using NSubstitute;
 
-using QMM.Core;
 using QMM.Core.AppData.Abstractions;
+using QMM.Core.DependencyInjection;
 using QMM.Core.Host.Abstractions;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.Time.Abstractions;

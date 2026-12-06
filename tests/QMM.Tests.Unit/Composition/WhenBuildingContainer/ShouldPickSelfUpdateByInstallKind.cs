@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using NSubstitute;
 
-using QMM.App;
+using QMM.App.DependencyInjection;
 using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.SelfUpdate.Services;
 using QMM.App.Startup.Abstractions;

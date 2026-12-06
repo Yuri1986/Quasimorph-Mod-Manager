@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-using QMM.Core;
+using QMM.Core.DependencyInjection;
 using QMM.Core.Http.Models;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Tests.Integration.Support.Services;
