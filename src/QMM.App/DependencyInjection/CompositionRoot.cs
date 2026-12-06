@@ -62,6 +62,7 @@ public static class CompositionRoot
         services.AddQmmModUpdates();
         services.AddQmmSelfUpdate();
         services.AddQmmPlatformInstaller();
+        services.AddQmmPlatformDesktopIntegration();
         services.AddQmmWorkshopBrowser();
         services.AddQmmPlatformWorkshopBrowser();
         services.AddQmmOperations();
@@ -82,6 +83,7 @@ public static class CompositionRoot
         services.AddQmmAppModUpdates();
         services.AddQmmAppSelfUpdate();
         services.AddQmmAppInstaller();
+        services.AddQmmAppDesktopIntegration();
         services.AddQmmAppWorkshopBrowser();
         services.AddQmmAppModLists();
         services.AddQmmAppTheme();

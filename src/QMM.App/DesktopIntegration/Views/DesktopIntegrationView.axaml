@@ -1,0 +1,16 @@
+<!-- The application-menu and desktop-shortcut switches (Linux), shared by the first-run wizard and Settings. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.DesktopIntegration.ViewModels"
+             x:Class="QMM.App.DesktopIntegration.Views.DesktopIntegrationView"
+             x:DataType="vm:DesktopIntegrationViewModel"
+             IsVisible="{Binding IsAvailable}">
+    <StackPanel Spacing="6">
+        <CheckBox Content="Add QMM to the application menu" IsChecked="{Binding MenuEntry}"
+                  AutomationProperties.AutomationId="Desktop.MenuEntry" />
+        <CheckBox Content="Add a desktop shortcut" IsChecked="{Binding DesktopShortcut}"
+                  AutomationProperties.AutomationId="Desktop.DesktopShortcut" />
+        <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Qmm.MutedBrush}"
+                   Text="They start this copy of QMM. If you move the AppImage, QMM updates them the next time it starts." />
+    </StackPanel>
+</UserControl>

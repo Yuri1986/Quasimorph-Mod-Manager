@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.App.DesktopIntegration.ViewModels;
 using QMM.App.Settings.Services;
 using QMM.App.Settings.ViewModels;
 using QMM.App.Setup.Models;
@@ -16,8 +17,8 @@ namespace QMM.App.Setup.ViewModels;
 /// <summary>
 /// The first-run wizard, in five steps: Welcome, Find your game (game, mods and game data folders with ✓/⚠/✗, pickers,
 /// "Detect again" and "Create folder"), Get SteamCMD, Pick a look (theme and accent, previewed at once) and Ready (a
-/// summary with Fix links). "Finish" needs the first three folders valid; both "Finish" and "Skip for now" save every
-/// valid value. Its result is <see langword="true" /> after "Finish".
+/// summary with Fix links and, on Linux, the application-menu and desktop-shortcut switches). "Finish" needs the first
+/// three folders valid; both "Finish" and "Skip for now" save every valid value and apply the switches. Its result is <see langword="true" /> after "Finish".
 /// </summary>
 public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
 {
@@ -32,6 +33,7 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     public FirstRunWizardViewModel(
         SettingsFormServices services,
         SteamCmdDownloadViewModel steamCmdDownload,
+        DesktopIntegrationViewModel desktopIntegration,
         IAppearanceSync appearance,
         ILogger<FirstRunWizardViewModel> logger)
         : base(
@@ -41,6 +43,9 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     {
         ArgumentNullException.ThrowIfNull(steamCmdDownload);
         ArgumentNullException.ThrowIfNull(appearance);
+        ArgumentNullException.ThrowIfNull(desktopIntegration);
+        DesktopIntegration = desktopIntegration;
+        DesktopIntegration.ProposeDefaults();
         _appearance = appearance;
         SteamCmdDownload = steamCmdDownload;
         AttachSteamCmdDownload(steamCmdDownload);
@@ -133,6 +138,11 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     /// "Download SteamCMD" into the SteamCMD folder.
     /// </summary>
     public SteamCmdDownloadViewModel SteamCmdDownload { get; }
+
+    /// <summary>
+    /// The Ready step's application-menu and desktop-shortcut switches (Linux only).
+    /// </summary>
+    public DesktopIntegrationViewModel DesktopIntegration { get; }
 
     /// <summary>
     /// Whether the game, mods and game data folders are valid, so "Finish" is enabled.
@@ -301,6 +311,8 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     {
         if (await SaveAsync(editor => editor.IsValid))
         {
+            // A failed switch has been reported; the settings are saved, so the wizard still closes.
+            await DesktopIntegration.ApplyAsync();
             Close(finished);
         }
     }

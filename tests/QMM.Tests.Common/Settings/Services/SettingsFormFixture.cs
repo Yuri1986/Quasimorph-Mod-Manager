@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.App.DependencyInjection;
+using QMM.App.DesktopIntegration.ViewModels;
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Game.Abstractions;
 using QMM.App.GitHub.ViewModels;
@@ -19,12 +20,14 @@ using QMM.App.Theme.Services;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.DependencyInjection;
+using QMM.Core.DesktopIntegration.Abstractions;
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Host.Abstractions;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.Time.Abstractions;
 using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.DesktopIntegration.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
 using QMM.Tests.Common.GameDetection.Services;
@@ -194,6 +197,11 @@ public sealed class SettingsFormFixture : IDisposable
     /// </summary>
     public FakeGitHubTokenStore GitHubToken { get; } = new();
 
+    /// <summary>
+    /// The desktop entries behind the wizard's and the Settings window's desktop integration switches.
+    /// </summary>
+    public FakeDesktopIntegration Desktop { get; } = new();
+
     /// <inheritdoc />
     public void Dispose() => _services?.Dispose();
 
@@ -227,6 +235,8 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddSingleton<ISteamCmdHealthChecker>(SteamCmdCheck);
         services.AddSingleton<IUiDispatcher>(new ImmediateUiDispatcher());
         services.AddTransient<SteamCmdDownloadViewModel>();
+        services.AddSingleton<IDesktopIntegration>(Desktop);
+        services.AddTransient<DesktopIntegrationViewModel>();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
 }

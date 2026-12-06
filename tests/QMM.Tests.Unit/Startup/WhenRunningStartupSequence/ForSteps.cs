@@ -7,6 +7,7 @@ using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Services;
+using QMM.Core.DesktopIntegration.Abstractions;
 using QMM.Core.Installer.Abstractions;
 using QMM.Tests.Common.ModUpdates.Services;
 using QMM.Tests.Common.Settings.Services;
@@ -18,6 +19,7 @@ public class ForSteps
 {
     private readonly List<string> _steps = [];
     private readonly IInstallerEntryVersionSync _installerEntry = Substitute.For<IInstallerEntryVersionSync>();
+    private readonly IDesktopIntegration _desktopIntegration = Substitute.For<IDesktopIntegration>();
     private readonly IFirstRunCheck _firstRun = Substitute.For<IFirstRunCheck>();
     private readonly IUpdatedToNotice _updatedTo = Substitute.For<IUpdatedToNotice>();
     private readonly IStartupSelfUpdateCheck _selfUpdate = Substitute.For<IStartupSelfUpdateCheck>();
@@ -30,6 +32,11 @@ public class ForSteps
         _settings.CurrentValue.CheckQmmUpdatesOnStartup = true;
         _settings.CurrentValue.CheckModUpdatesOnStartup = true;
         _installerEntry.When(entry => entry.Sync()).Do(_ => _steps.Add("installer-entry"));
+        _desktopIntegration.RefreshAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _steps.Add("desktop-entries");
+            return Task.CompletedTask;
+        });
         _firstRun.RunAsync().Returns(_ =>
         {
             _steps.Add("settings");
@@ -47,6 +54,7 @@ public class ForSteps
         });
         _sequence = new StartupSequence(
             _installerEntry,
+            _desktopIntegration,
             _firstRun,
             _updatedTo,
             _selfUpdate,
@@ -60,7 +68,7 @@ public class ForSteps
     {
         await _sequence.RunAsync();
 
-        await Assert.That(_steps).IsEquivalentTo(["installer-entry", "settings", "updated-to", "self-update"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(_steps).IsEquivalentTo(["installer-entry", "desktop-entries", "settings", "updated-to", "self-update"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(_workflow.Calls).IsEquivalentTo(["CheckOnStartup"]);
     }
 
@@ -72,7 +80,7 @@ public class ForSteps
 
         await _sequence.RunAsync();
 
-        await Assert.That(_steps).IsEquivalentTo(["installer-entry", "settings", "updated-to"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(_steps).IsEquivalentTo(["installer-entry", "desktop-entries", "settings", "updated-to"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(_workflow.Calls).IsEmpty();
     }
 

@@ -6,6 +6,7 @@
              xmlns:views="using:QMM.App.Settings.Views"
              xmlns:steamcmd="using:QMM.App.SteamCmd.Views"
              xmlns:theme="using:QMM.App.Theme.Views"
+             xmlns:desktop="using:QMM.App.DesktopIntegration.Views"
              x:Class="QMM.App.Settings.Views.SettingsWindowView"
              x:DataType="vm:SettingsWindowViewModel"
              Width="980" Height="660"
@@ -116,6 +117,9 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
+                <Panel IsVisible="{Binding ShowsDesktopExtras}">
+                    <desktop:DesktopIntegrationView DataContext="{Binding DesktopIntegration}" />
+                </Panel>
                 <Panel IsVisible="{Binding ShowsDownloadExtras}">
                     <steamcmd:SteamCmdDownloadView DataContext="{Binding SteamCmdDownload}" />
                 </Panel>
