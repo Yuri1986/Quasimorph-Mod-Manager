@@ -1,0 +1,61 @@
+using System.Net.Http.Headers;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using QMM.Core.AppData.Abstractions;
+using QMM.Core.AppData.Models;
+using QMM.Core.AppData.Services;
+using QMM.Core.Http.Abstractions;
+using QMM.Core.Http.Models;
+using QMM.Core.Http.Services;
+using QMM.Core.Storage.Abstractions;
+using QMM.Core.Storage.Services;
+using QMM.Core.Time.Abstractions;
+using QMM.Core.Time.Services;
+using QMM.Core.Versioning.Abstractions;
+using QMM.Core.Versioning.Services;
+
+namespace QMM.Core.DependencyInjection;
+
+/// <summary>
+/// Registers QMM.Core's infrastructure services (F01).
+/// </summary>
+public static class CoreServiceCollectionExtensions
+{
+    /// <summary>
+    /// Adds the clock, the time provider, version, user agent, named HTTP client and the JSON file store.
+    /// </summary>
+    public static IServiceCollection AddQmmCore(this IServiceCollection services)
+    {
+        services.AddTransient<IClock, SystemClock>();
+        // Timers and delays (countdowns); the system instance is shared and needs no disposing.
+        services.AddSingleton(TimeProvider.System);
+        // Singletons: both compute a value once (shared state).
+        services.AddSingleton<IVersionProvider, AssemblyVersionProvider>();
+        services.AddSingleton<IUserAgent, UserAgent>();
+        services.AddTransient(typeof(IJsonFileStore<>), typeof(JsonFileStore<>));
+        services.AddHttpClient(HttpClientNames.Default)
+            .ConfigureHttpClient((provider, client) => AddUserAgent(client.DefaultRequestHeaders.UserAgent, provider));
+        return services;
+    }
+
+    /// <summary>
+    /// Adds <see cref="IAppDataPaths" />, rooted at <paramref name="rootOverride" /> (<c>--app-data</c>) when set.
+    /// Needs an <see cref="IAppDataLocation" /> from QMM.Platform.
+    /// </summary>
+    public static IServiceCollection AddQmmAppData(this IServiceCollection services, string? rootOverride)
+    {
+        services.AddSingleton(new AppDataOptions(rootOverride));
+        // Singleton: the root is resolved once and shared, like settings.
+        services.AddSingleton<IAppDataPaths, AppDataPaths>();
+        return services;
+    }
+
+    private static void AddUserAgent(HttpHeaderValueCollection<ProductInfoHeaderValue> header, IServiceProvider provider)
+    {
+        foreach (var value in provider.GetRequiredService<IUserAgent>().Values)
+        {
+            header.Add(value);
+        }
+    }
+}

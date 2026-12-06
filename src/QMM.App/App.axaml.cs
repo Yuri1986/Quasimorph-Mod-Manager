@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using QMM.App.DependencyInjection;
 using QMM.App.Installation.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.Logging.Abstractions;

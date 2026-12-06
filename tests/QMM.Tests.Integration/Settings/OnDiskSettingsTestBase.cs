@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 
-using QMM.Core;
-using QMM.Platform;
+using QMM.Core.DependencyInjection;
+using QMM.Platform.Shared.DependencyInjection;
 
 namespace QMM.Tests.Integration.Settings;
 

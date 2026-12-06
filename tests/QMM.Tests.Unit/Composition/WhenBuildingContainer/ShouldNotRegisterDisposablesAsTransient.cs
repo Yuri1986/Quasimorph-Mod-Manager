@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-using QMM.App;
+using QMM.App.DependencyInjection;
 using QMM.App.Startup.Models;
 
 namespace QMM.Tests.Unit.Composition.WhenBuildingContainer;

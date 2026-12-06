@@ -6,10 +6,10 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-using QMM.Core;
+using QMM.Core.DependencyInjection;
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Abstractions;
-using QMM.Platform;
+using QMM.Platform.Shared.DependencyInjection;
 using QMM.Tests.Common.Http.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.SteamCmd.Services;

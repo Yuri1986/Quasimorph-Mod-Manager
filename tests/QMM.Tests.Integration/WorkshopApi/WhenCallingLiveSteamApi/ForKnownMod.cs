@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-using QMM.Core;
+using QMM.Core.DependencyInjection;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Core.WorkshopApi.Models;
 
