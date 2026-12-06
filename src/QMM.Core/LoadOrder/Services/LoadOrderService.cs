@@ -11,14 +11,22 @@ namespace QMM.Core.LoadOrder.Services;
 /// <see cref="ILoadOrderService" />: each edit runs inside <see cref="IModPrefsStore.UpdateAsync" />, and the order it
 /// produced is returned.
 /// </summary>
-/// <remarks>
-/// Creates the service.
-/// </remarks>
-public sealed class LoadOrderService(IModPrefsStore modPrefs, ILoadOrderEditor editor, ILogger<LoadOrderService> logger) : ILoadOrderService
+public sealed class LoadOrderService : ILoadOrderService
 {
-    private readonly IModPrefsStore _modPrefs = modPrefs;
-    private readonly ILoadOrderEditor _editor = editor;
-    private readonly ILogger<LoadOrderService> _logger = logger;
+    private readonly IModPrefsStore _modPrefs;
+    private readonly ILoadOrderEditor _editor;
+    private readonly ILogger<LoadOrderService> _logger;
+
+    /// <summary>Creates the service.</summary>
+    public LoadOrderService(IModPrefsStore modPrefs, ILoadOrderEditor editor, ILogger<LoadOrderService> logger)
+    {
+        ArgumentNullException.ThrowIfNull(modPrefs);
+        ArgumentNullException.ThrowIfNull(editor);
+        ArgumentNullException.ThrowIfNull(logger);
+        _modPrefs = modPrefs;
+        _editor = editor;
+        _logger = logger;
+    }
 
     /// <inheritdoc />
     public async Task<CleanUpResult> CleanUpAsync(IReadOnlyList<InstalledMod> mods, CancellationToken cancellationToken = default)
