@@ -5,11 +5,12 @@ name: Full suite
 # image (linux-docker.yml) and a release dry run with the package life cycle (packages.yml).
 # - Group 6, on demand: Actions → Full suite → Run workflow, on any branch, so a risky pull request gets E2E before it
 #   merges.
-# - Every pull request that changes more than docs (ADR 0015): E2E on Windows and Linux; when it touches packaging, the
-#   installer, release scripts, self-update, platform code, the Docker image or the package versions
-#   (scripts/ci/pr-test-scope.sh), also the release dry run with its package tests and the Docker image. Never the
-#   Live tests, so a Steam or GitHub outage can't fail a pull request, and never the build group, which build.yml
-#   already runs. None of these is a required check, so a pull request that needs them stays a draft until they pass.
+# - Every pull request (ADR 0015): E2E on Windows and Linux unless it changes only docs; when it touches packaging, the
+#   installer, release scripts, self-update, platform code, the Docker image or the package versions, also the release
+#   dry run with its package tests and the Docker image (scripts/ci/pr-test-scope.sh decides both). Never the Live
+#   tests, so a Steam or GitHub outage can't fail a pull request, and never the build group, which build.yml already
+#   runs. The job "full-suite" sums it up and is a required check of the main ruleset, so it must report on every pull
+#   request: no path filters here, the Scope job skips what a pull request doesn't need instead.
 # - Called by nightly.yml (group 2, on the newest published release's tag, ADR 0013) and release.yml (group 3, on the
 #   tag commit).
 on:
@@ -23,16 +24,7 @@ on:
         description: Run the release dry run with its package tests.
         type: boolean
         default: true
-  # Docs-only pull requests run the build group alone (build.yml). Keep this list in step with ADR 0015.
   pull_request:
-    paths-ignore:
-      - "**.md"
-      - .claude/**
-      - .github/ISSUE_TEMPLATE/**
-      - .lycheeignore
-      - LICENSE
-      - claude-working-directory/**
-      - docs/**
   workflow_call:
     inputs:
       live:
@@ -60,11 +52,12 @@ env:
   DOTNET_NOLOGO: "1"
 
 jobs:
-  # What a pull request needs beyond E2E (ADR 0015); every other run takes everything its inputs ask for.
+  # What a pull request needs (ADR 0015); every other run takes everything its inputs ask for.
   scope:
     name: Scope
     runs-on: ubuntu-latest
     outputs:
+      e2e: ${{ steps.scope.outputs.e2e }}
       packages: ${{ steps.scope.outputs.packages }}
     steps:
       - uses: actions/checkout@v7
@@ -73,13 +66,13 @@ jobs:
           # The pull request's merge commit and its first parent, the base branch.
           fetch-depth: 2
           sparse-checkout: scripts/ci
-      - name: Packaging, platform or Docker changes
+      - name: Docs only, or packaging, platform or Docker changes
         id: scope
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             git diff --name-only HEAD^1 HEAD | tee /dev/stderr | scripts/ci/pr-test-scope.sh >> "$GITHUB_OUTPUT"
           else
-            echo "packages=true" >> "$GITHUB_OUTPUT"
+            printf 'e2e=true\npackages=true\n' >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
 
@@ -115,6 +108,8 @@ jobs:
 
   e2e:
     name: E2E
+    needs: scope
+    if: needs.scope.outputs.e2e == 'true'
     uses: ./.github/workflows/e2e.yml
     with:
       ref: ${{ inputs.ref }}
@@ -135,3 +130,21 @@ jobs:
     uses: ./.github/workflows/packages.yml
     with:
       ref: ${{ inputs.ref }}
+
+  # The required check (ADR 0015). Passes when every job above passed or was skipped as not needed; fails when one
+  # failed or was cancelled. Keep its name: the main ruleset requires "full-suite".
+  summary:
+    name: full-suite
+    needs: [scope, build, live, e2e, linux-docker, packages]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every needed job passed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if echo "$RESULTS" | grep -Eq '"(failure|cancelled)"'; then
+            echo "::error::A full-suite job failed or was cancelled."
+            exit 1
+          fi
