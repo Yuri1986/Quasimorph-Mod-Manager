@@ -46,7 +46,6 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
     private readonly List<LogEntryViewModel> _all;
     private readonly ObservableCollection<LogEntryViewModel> _shown = [];
 
-    // How many of _all are warnings or errors, kept up to date as entries come and go.
 
     public LogPaneViewModel(
         ILogFeed feed,

@@ -41,14 +41,22 @@ public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredI
         var start = open.Index + open.Length;
         var position = start;
 
-        // A tag of another name is skipped one character at a time, so a same-name tag that starts inside it (in
-        // broken markup) is still found, as a search for the name alone would find it.
-        while (AnyTag().Match(html, position) is { Success: true } tag)
+        // The search finds tag names only and the closing '>' is looked for by hand, so the scan stays linear on a
+        // page full of unclosed tags of another name.
+        while (TagStart().Match(html, position) is { Success: true } tag)
         {
+            var afterName = tag.Index + tag.Length;
             if (!string.Equals(tag.Groups["name"].Value, name, StringComparison.OrdinalIgnoreCase))
             {
-                position = tag.Index + 1;
+                position = afterName;
                 continue;
+            }
+
+            var end = html.IndexOf('>', afterName);
+            if (end < 0)
+            {
+                // No later tag can close either.
+                break;
             }
 
             depth += tag.Groups["close"].Success ? -1 : 1;
@@ -57,7 +65,7 @@ public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredI
                 return html[start..tag.Index];
             }
 
-            position = tag.Index + tag.Length;
+            position = end + 1;
         }
 
         return html[start..];
@@ -99,10 +107,10 @@ public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredI
     private static partial Regex DetailPageMarker();
 
     [GeneratedRegex(
-        @"<(?<close>/)?(?<name>[a-z][a-z0-9]*)\b[^>]*>",
+        @"<(?<close>/)?(?<name>[a-z][a-z0-9]*)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         1000)]
-    private static partial Regex AnyTag();
+    private static partial Regex TagStart();
 
     [GeneratedRegex("<[^>]*>", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Tags();
