@@ -599,8 +599,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     // bitmap that arrives after the selection moved on is disposed.
     private void ShowThumbnail(ModRowViewModel? row)
     {
-        _thumbnailLoad?.Cancel();
+        // Cleared first: a cancelled load checks this field to see that it is no longer the current one.
+        var previousLoad = _thumbnailLoad;
         _thumbnailLoad = null;
+        previousLoad?.Cancel();
         var path = row?.Mod.ThumbnailPath;
         if (path is null || row!.Folder != _thumbnailFolder)
         {
@@ -638,6 +640,15 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         catch (OperationCanceledException)
         {
             // The selection moved on before the image was decoded.
+        }
+        catch (Exception exception)
+        {
+            // The loader reports unreadable files itself; anything else must not leave a blank box.
+            _logger.LogWarning(exception, "Couldn't show the preview image {ThumbnailPath}", path);
+            if (load == _thumbnailLoad)
+            {
+                HasSelectedThumbnail = false;
+            }
         }
         finally
         {
@@ -1021,7 +1032,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             {
                 IsScanning = false;
 
-                // Only when a follow-up scan was cancelled: its newer requesters don't wait forever.
+                // Only when a follow-up scan threw: its newer requesters don't wait forever.
                 _pendingScan?.TrySetResult();
                 _pendingScan = null;
             }
