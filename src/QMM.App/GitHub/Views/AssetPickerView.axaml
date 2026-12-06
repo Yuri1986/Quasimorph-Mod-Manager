@@ -4,7 +4,7 @@
              xmlns:models="using:QMM.Core.GitHub.Models"
              x:Class="QMM.App.GitHub.Views.AssetPickerView"
              x:DataType="vm:AssetPickerViewModel"
-             MinWidth="460" MaxHeight="520">
+             MinWidth="460" MaxWidth="640" MaxHeight="520">
     <DockPanel Margin="20" LastChildFill="True">
         <TextBlock DockPanel.Dock="Top" Margin="0,0,0,12" TextWrapping="Wrap"
                    Text="{Binding Message}"

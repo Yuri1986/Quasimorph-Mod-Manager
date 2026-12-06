@@ -1,9 +1,12 @@
+<!-- Hosts a dialog's view. The window takes the size the view asks for (each view sets its own Width, or MaxWidth for
+     message-like dialogs), so Settings and the first-run wizard open at their designed size on Windows and Linux alike.
+     The window can't be resized; it only shrinks, once it opens, when the screen's working area is smaller (issues
+     #77, #78). -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="QMM.App.Dialogs.Views.DialogWindow"
         SizeToContent="WidthAndHeight"
         MinWidth="360"
-        MaxWidth="640"
         CanResize="False"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
