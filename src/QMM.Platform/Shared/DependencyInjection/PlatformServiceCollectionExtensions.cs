@@ -6,6 +6,7 @@ using QMM.Core.AppData.Abstractions;
 using QMM.Core.Host.Abstractions;
 using QMM.Core.Processes.Abstractions;
 using QMM.Platform.Linux.AppData.Services;
+using QMM.Platform.Linux.Host.Services;
 using QMM.Platform.Shared.Host.Services;
 using QMM.Platform.Shared.Processes.Services;
 using QMM.Platform.Windows.AppData.Services;
@@ -18,7 +19,8 @@ namespace QMM.Platform.Shared.DependencyInjection;
 public static class PlatformServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the real file system, environment, process runner and starter, and the OS's default app-data location.
+    /// Adds the real file system, environment, process runner and starter, the OS's default app-data location, and on
+    /// Linux the XDG base directories. All are transient: they hold no state and nothing to dispose.
     /// </summary>
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatform(this IServiceCollection services)
@@ -34,6 +36,7 @@ public static class PlatformServiceCollectionExtensions
         }
         else if (OperatingSystem.IsLinux())
         {
+            services.AddTransient<IXdgDirectories, XdgDirectories>();
             services.AddTransient<IAppDataLocation, LinuxAppDataLocation>();
         }
         else

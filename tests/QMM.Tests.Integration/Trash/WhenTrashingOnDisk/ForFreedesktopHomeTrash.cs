@@ -1,4 +1,5 @@
 using QMM.Core.Trash.Models;
+using QMM.Platform.Linux.Host.Services;
 using QMM.Platform.Linux.Trash.Services;
 using QMM.Tests.Common.Host.Services;
 using QMM.Tests.Common.Time.Services;
@@ -15,7 +16,7 @@ public class ForFreedesktopHomeTrash : OnDiskTrashTestBase
         var environment = new FakeSystemEnvironment().WithVariable("XDG_DATA_HOME", dataHome);
         var folder = CreateModFolder("Mod");
 
-        var result = await Trash(new FreedesktopHomeTrash(FileSystem, environment, new FakeClock()))
+        var result = await Trash(new FreedesktopHomeTrash(FileSystem, new XdgDirectories(environment), new FakeClock()))
             .MoveToTrashAsync(folder, CancellationToken.None);
 
         await Assert.That(result.Destination).IsEqualTo(TrashDestination.SystemTrash);

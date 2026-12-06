@@ -24,7 +24,6 @@ public sealed class WindowsQmmRemoval : IQmmRemoval
     private readonly IFileSystem _fileSystem;
     private readonly ApplicationFolder _applicationFolder;
     private readonly IAppDataPaths _paths;
-    private readonly IAppDataLocation _location;
     private readonly ILogger<WindowsQmmRemoval> _logger;
 
     public WindowsQmmRemoval(
@@ -33,7 +32,6 @@ public sealed class WindowsQmmRemoval : IQmmRemoval
         IFileSystem fileSystem,
         ApplicationFolder applicationFolder,
         IAppDataPaths paths,
-        IAppDataLocation location,
         ILogger<WindowsQmmRemoval> logger)
     {
         ArgumentNullException.ThrowIfNull(installedCopy);
@@ -41,14 +39,12 @@ public sealed class WindowsQmmRemoval : IQmmRemoval
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(applicationFolder);
         ArgumentNullException.ThrowIfNull(paths);
-        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _installedCopy = installedCopy;
         _processes = processes;
         _fileSystem = fileSystem;
         _applicationFolder = applicationFolder;
         _paths = paths;
-        _location = location;
         _logger = logger;
     }
 
@@ -96,14 +92,5 @@ public sealed class WindowsQmmRemoval : IQmmRemoval
         return parent is not null && _fileSystem.File.Exists(Path.Combine(parent, "Update.exe")) ? parent : executableFolder;
     }
 
-    private string? DefaultDataFolder()
-    {
-        var defaultRoot = _location.GetDefaultRoot();
-        return string.Equals(
-            Path.TrimEndingDirectorySeparator(Path.GetFullPath(_paths.Root)),
-            Path.TrimEndingDirectorySeparator(Path.GetFullPath(defaultRoot)),
-            StringComparison.OrdinalIgnoreCase)
-            ? defaultRoot
-            : null;
-    }
+    private string? DefaultDataFolder() => _paths.IsDefaultRoot ? _paths.Root : null;
 }

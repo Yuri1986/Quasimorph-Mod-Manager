@@ -3,6 +3,7 @@ using System.IO.Abstractions;
 using System.Text;
 
 using QMM.Core.Host.Abstractions;
+using QMM.Core.Host.Exceptions;
 using QMM.Core.Time.Abstractions;
 using QMM.Core.Trash.Abstractions;
 using QMM.Core.Trash.Exceptions;
@@ -19,16 +20,16 @@ public sealed class FreedesktopHomeTrash : ISystemTrash
     private const string InfoExtension = ".trashinfo";
 
     private readonly IFileSystem _fileSystem;
-    private readonly ISystemEnvironment _environment;
+    private readonly IXdgDirectories _xdg;
     private readonly IClock _clock;
 
-    public FreedesktopHomeTrash(IFileSystem fileSystem, ISystemEnvironment environment, IClock clock)
+    public FreedesktopHomeTrash(IFileSystem fileSystem, IXdgDirectories xdg, IClock clock)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(xdg);
         ArgumentNullException.ThrowIfNull(clock);
         _fileSystem = fileSystem;
-        _environment = environment;
+        _xdg = xdg;
         _clock = clock;
     }
 
@@ -129,16 +130,13 @@ public sealed class FreedesktopHomeTrash : ISystemTrash
 
     private string GetDataHome()
     {
-        // As the XDG Base Directory spec requires, a relative XDG_DATA_HOME is ignored.
-        var dataHome = _environment.GetEnvironmentVariable("XDG_DATA_HOME");
-        if (!string.IsNullOrEmpty(dataHome) && _fileSystem.Path.IsPathRooted(dataHome))
+        try
         {
-            return dataHome;
+            return _xdg.DataHome;
         }
-
-        var home = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return string.IsNullOrEmpty(home)
-            ? throw new SystemTrashException("The home folder is unknown.")
-            : _fileSystem.Path.Combine(home, ".local", "share");
+        catch (HomeFolderNotFoundException exception)
+        {
+            throw new SystemTrashException(exception.Message, exception);
+        }
     }
 }

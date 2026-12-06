@@ -9,6 +9,7 @@ using QMM.Core.DesktopIntegration.Abstractions;
 using QMM.Core.DesktopIntegration.Models;
 using QMM.Core.DesktopIntegration.Services;
 using QMM.Platform.Linux.DesktopIntegration.Services;
+using QMM.Platform.Linux.Host.Services;
 using QMM.Tests.Common.Host.Services;
 using QMM.Tests.Common.Processes.Services;
 
@@ -167,6 +168,7 @@ public sealed class ForLinuxHome : IDisposable
         return new LinuxDesktopIntegration(
             new FileSystem(),
             _environment,
+            new XdgDirectories(_environment),
             _processes,
             icon,
             new ApplicationExecutable(executable),

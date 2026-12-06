@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Secrets.Abstractions;
+using QMM.Platform.Shared.Secrets.Services;
 
 namespace QMM.Platform.Windows.Secrets.Services;
 
@@ -15,78 +16,31 @@ namespace QMM.Platform.Windows.Secrets.Services;
 /// <c>&lt;AppData&gt;/secrets/&lt;name&gt;.dpapi</c>, so only the same Windows account can read it.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class WindowsSecretStore : ISecretStore
+public sealed class WindowsSecretStore : FileSecretStoreBase
 {
     // Ties the encrypted blobs to QMM, so another program using DPAPI for the same user can't mistake them for its own.
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("QMM secret store v1");
 
-    private readonly IFileSystem _fileSystem;
-    private readonly IAppDataPaths _paths;
-    private readonly ILogger<WindowsSecretStore> _logger;
-
     public WindowsSecretStore(IFileSystem fileSystem, IAppDataPaths paths, ILogger<WindowsSecretStore> logger)
+        : base(fileSystem, paths, logger)
     {
-        ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(paths);
-        ArgumentNullException.ThrowIfNull(logger);
-        _fileSystem = fileSystem;
-        _paths = paths;
-        _logger = logger;
     }
 
     /// <inheritdoc />
-    public string? Get(string name)
-    {
-        var file = FilePath(name);
-        try
-        {
-            if (!_fileSystem.File.Exists(file))
-            {
-                return null;
-            }
+    protected override string FileExtension => ".dpapi";
 
-            var plain = ProtectedData.Unprotect(_fileSystem.File.ReadAllBytes(file), Entropy, DataProtectionScope.CurrentUser);
-            return Encoding.UTF8.GetString(plain);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicException)
-        {
-            _logger.LogWarning(exception, "Couldn't read the stored secret {SecretName}", name);
-            return null;
-        }
+    /// <inheritdoc />
+    protected override string ReadValue(string file)
+    {
+        var plain = ProtectedData.Unprotect(FileSystem.File.ReadAllBytes(file), Entropy, DataProtectionScope.CurrentUser);
+        return Encoding.UTF8.GetString(plain);
     }
 
     /// <inheritdoc />
-    public void Set(string name, string value)
-    {
-        ArgumentNullException.ThrowIfNull(value);
-        var file = FilePath(name);
-        _fileSystem.Directory.CreateDirectory(_fileSystem.Path.GetDirectoryName(file)!);
-        var temp = file + ".tmp";
-        _fileSystem.File.WriteAllBytes(temp, ProtectedData.Protect(Encoding.UTF8.GetBytes(value), Entropy, DataProtectionScope.CurrentUser));
-        _fileSystem.File.Move(temp, file, overwrite: true);
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Stored the secret {SecretName}", name);
-        }
-    }
+    protected override void WriteNewFile(string file, string value) =>
+        FileSystem.File.WriteAllBytes(file, ProtectedData.Protect(Encoding.UTF8.GetBytes(value), Entropy, DataProtectionScope.CurrentUser));
 
     /// <inheritdoc />
-    public void Delete(string name)
-    {
-        var file = FilePath(name);
-        if (_fileSystem.File.Exists(file))
-        {
-            _fileSystem.File.Delete(file);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Deleted the secret {SecretName}", name);
-            }
-        }
-    }
-
-    private string FilePath(string name)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return _fileSystem.Path.Combine(_paths.Root, "secrets", name + ".dpapi");
-    }
+    protected override bool IsReadFailure(Exception exception) =>
+        base.IsReadFailure(exception) || exception is CryptographicException;
 }

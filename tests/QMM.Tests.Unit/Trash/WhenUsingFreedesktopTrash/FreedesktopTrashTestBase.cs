@@ -1,3 +1,4 @@
+using QMM.Platform.Linux.Host.Services;
 using QMM.Platform.Linux.Trash.Services;
 using QMM.Tests.Common.Host.Services;
 
@@ -18,7 +19,7 @@ public abstract class FreedesktopTrashTestBase : TrashTestBase
 
     protected FakeSystemEnvironment Environment { get; }
 
-    protected FreedesktopHomeTrash Trash => new(FileSystem, Environment, Clock);
+    protected FreedesktopHomeTrash Trash => new(FileSystem, new XdgDirectories(Environment), Clock);
 
     protected string TrashFiles(string name) => FileSystem.Path.Combine(DataHome, "Trash", "files", name);
 

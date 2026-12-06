@@ -16,7 +16,7 @@ public sealed class ForFailures : BootstrapTestBase
         var result = await BootstrapAsync();
 
         await Assert.That(result.IsSuccess).IsFalse();
-        await Assert.That(result.Problem!.Hint).IsEqualTo(FakeSteamCmdPlatform.Hint);
+        await Assert.That(result.Problem!.Hint).IsEqualTo(Hint);
     }
 
     [Test]

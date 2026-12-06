@@ -30,5 +30,5 @@ public class ForCommonFolders : HeroicTestBase
     }
 
     private LinuxGameLocator CreateLocator() =>
-        new(FileSystem, CreateHeroic(), Environment, Logger<LinuxGameLocator>());
+        new(FileSystem, CreateHeroic(), Xdg, Logger<LinuxGameLocator>());
 }

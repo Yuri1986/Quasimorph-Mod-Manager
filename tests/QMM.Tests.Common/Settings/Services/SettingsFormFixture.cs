@@ -25,6 +25,7 @@ using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Host.Abstractions;
 using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Models;
 using QMM.Core.Time.Abstractions;
 using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.DesktopIntegration.Services;
@@ -221,7 +222,7 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddSingleton<IClock>(new FakeClock());
         services.AddSingleton<ISystemEnvironment>(new FakeSystemEnvironment());
         services.AddSingleton<IAppDataLocation>(new FixedAppDataLocation(AppData));
-        services.AddSingleton<ISteamCmdPlatform>(new FakeSteamCmdPlatform());
+        services.AddSingleton(new SteamCmdPlatform("steamcmd.sh", new Uri("https://steamcmd.invalid/steamcmd_test.tar.gz"), "Install the 32-bit libraries."));
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddSingleton<IGameLocator>(GameLocator);
         services.AddSingleton<IGameDataLocator>(GameDataLocator);

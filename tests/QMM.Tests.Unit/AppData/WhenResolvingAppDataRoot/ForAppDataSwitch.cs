@@ -1,6 +1,6 @@
-using QMM.Core.AppData.Abstractions;
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
+using QMM.Tests.Common.AppData.Services;
 
 namespace QMM.Tests.Unit.AppData.WhenResolvingAppDataRoot;
 
@@ -8,7 +8,7 @@ public class ForAppDataSwitch
 {
     private static readonly string DefaultRoot = Path.Combine(Path.GetTempPath(), "qmm-unit", "default-root");
 
-    private static readonly FakeAppDataLocation Location = new(DefaultRoot);
+    private static readonly FixedAppDataLocation Location = new(DefaultRoot);
 
     [Test]
     public async Task NoSwitch_UsesThePlatformDefault()
@@ -58,17 +58,5 @@ public class ForAppDataSwitch
 
         await Assert.That(Path.IsPathFullyQualified(paths.Root)).IsTrue();
         await Assert.That(paths.Root).IsEqualTo(Path.GetFullPath(Path.Combine("portable", "data")));
-    }
-
-    private sealed class FakeAppDataLocation : IAppDataLocation
-    {
-        private readonly string _root;
-
-        public FakeAppDataLocation(string root)
-        {
-            _root = root;
-        }
-
-        public string GetDefaultRoot() => _root;
     }
 }

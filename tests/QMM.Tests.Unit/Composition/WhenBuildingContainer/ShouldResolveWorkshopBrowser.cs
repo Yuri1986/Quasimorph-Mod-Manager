@@ -22,7 +22,7 @@ public class ShouldResolveWorkshopBrowser : ContainerTestBase
         await Assert.That(services.GetRequiredService<IWorkshopPageClassifier>()).IsNotNull();
         await Assert.That(services.GetRequiredService<IWorkshopNavigationPolicy>()).IsNotNull();
         await Assert.That(services.GetRequiredService<IWorkshopPageMessageParser>()).IsNotNull();
-        await Assert.That(services.GetRequiredService<IWebViewEnginePlatform>().MissingEngineHint).IsNotEmpty();
+        await Assert.That(services.GetRequiredService<WebViewEnginePlatform>().MissingEngineHint).IsNotEmpty();
         await Assert.That(services.GetRequiredService<IWorkshopWebViewFactory>()).IsTypeOf<NativeWorkshopWebViewFactory>();
         await Assert.That(services.GetRequiredService<IWebViewEngineProbe>()).IsTypeOf<NativeWebViewEngineProbe>();
         await Assert.That(services.GetRequiredService<IWorkshopBrowserOpener>()).IsTypeOf<WorkshopBrowserOpener>();

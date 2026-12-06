@@ -17,7 +17,7 @@ namespace QMM.Core.SteamCmd.Services;
 public sealed class SteamCmdBootstrapper : ISteamCmdBootstrapper
 {
     private readonly IFileSystem _fileSystem;
-    private readonly ISteamCmdPlatform _platform;
+    private readonly SteamCmdPlatform _platform;
     private readonly ISteamCmdArchiveDownloader _downloader;
     private readonly ISteamCmdArchiveExtractor _extractor;
     private readonly ISteamCmdArchiveVerifier _verifier;
@@ -27,7 +27,7 @@ public sealed class SteamCmdBootstrapper : ISteamCmdBootstrapper
 
     public SteamCmdBootstrapper(
         IFileSystem fileSystem,
-        ISteamCmdPlatform platform,
+        SteamCmdPlatform platform,
         ISteamCmdArchiveDownloader downloader,
         ISteamCmdArchiveExtractor extractor,
         ISteamCmdArchiveVerifier verifier,

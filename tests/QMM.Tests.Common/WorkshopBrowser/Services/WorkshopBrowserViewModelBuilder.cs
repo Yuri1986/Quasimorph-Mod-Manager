@@ -6,6 +6,7 @@ using QMM.App.WorkshopBrowser.Services;
 using QMM.App.WorkshopBrowser.ViewModels;
 using QMM.Core.Operations.Services;
 using QMM.Core.Workshop.Services;
+using QMM.Core.WorkshopBrowser.Models;
 using QMM.Core.WorkshopBrowser.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Operations.Services;
@@ -24,6 +25,11 @@ namespace QMM.Tests.Common.WorkshopBrowser.Services;
 /// </summary>
 public sealed class WorkshopBrowserViewModelBuilder
 {
+    /// <summary>
+    /// The missing-engine hint every built view model shows.
+    /// </summary>
+    public const string EngineHint = "Install the fake engine.";
+
     /// <summary>
     /// The web views the browser creates.
     /// </summary>
@@ -91,7 +97,7 @@ public sealed class WorkshopBrowserViewModelBuilder
         new(
             WebViews,
             Engine,
-            new FixedWebViewEnginePlatform(),
+            new WebViewEnginePlatform(EngineHint),
             new WorkshopPageClassifier(new WorkshopUrls()),
             new WorkshopNavigationPolicy(new WorkshopUrls()),
             new WorkshopPageMessageParser(new WorkshopUrls()),

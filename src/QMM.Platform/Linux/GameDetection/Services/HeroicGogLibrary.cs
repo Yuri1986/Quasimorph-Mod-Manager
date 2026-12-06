@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Host.Abstractions;
+using QMM.Core.Host.Exceptions;
 
 namespace QMM.Platform.Linux.GameDetection.Services;
 
@@ -30,19 +31,19 @@ public sealed class HeroicGogLibrary : IHeroicGogLibrary
     };
 
     private readonly IFileSystem _fileSystem;
-    private readonly ISystemEnvironment _environment;
+    private readonly IXdgDirectories _xdg;
     private readonly ILogger<HeroicGogLibrary> _logger;
 
     public HeroicGogLibrary(
         IFileSystem fileSystem,
-        ISystemEnvironment environment,
+        IXdgDirectories xdg,
         ILogger<HeroicGogLibrary> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(xdg);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
-        _environment = environment;
+        _xdg = xdg;
         _logger = logger;
     }
 
@@ -148,22 +149,20 @@ public sealed class HeroicGogLibrary : IHeroicGogLibrary
         }
     }
 
-    private IEnumerable<string> GetConfigRoots()
+    // Without a home folder only an absolute XDG_CONFIG_HOME is left to look in.
+    private List<string> GetConfigRoots()
     {
-        var configHome = _environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        var home = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (!string.IsNullOrEmpty(configHome) && _fileSystem.Path.IsPathFullyQualified(configHome))
+        var roots = new List<string>();
+        try
         {
-            yield return _fileSystem.Path.Combine(configHome, "heroic");
+            roots.Add(_fileSystem.Path.Combine(_xdg.ConfigHome, "heroic"));
+            roots.Add(_fileSystem.Path.Combine(_xdg.Home, ".var", "app", FlatpakId, "config", "heroic"));
         }
-        else if (!string.IsNullOrEmpty(home))
+        catch (HomeFolderNotFoundException)
         {
-            yield return _fileSystem.Path.Combine(home, ".config", "heroic");
+            // Keep what was found.
         }
 
-        if (!string.IsNullOrEmpty(home))
-        {
-            yield return _fileSystem.Path.Combine(home, ".var", "app", FlatpakId, "config", "heroic");
-        }
+        return roots;
     }
 }

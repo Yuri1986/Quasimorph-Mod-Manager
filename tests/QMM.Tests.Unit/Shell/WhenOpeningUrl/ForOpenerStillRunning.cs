@@ -3,7 +3,6 @@ using Microsoft.Extensions.Time.Testing;
 using QMM.Core.Processes.Services;
 using QMM.Core.Shell.Models;
 using QMM.Core.Shell.Services;
-using QMM.Platform.Linux.Shell.Services;
 using QMM.Tests.Common.Processes.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -19,7 +18,7 @@ public class ForOpenerStillRunning
     {
         var opener = _starter.EnqueueRunning();
         var launcher = new ShellLauncher(
-            new LinuxShellOpenCommandFactory(), new EarlyExitWatcher(_starter, _time), new FakeFileSystem(), ShellLauncherOptions.Default);
+            new ShellOpener("xdg-open", ExitCodeIsReliable: true), new EarlyExitWatcher(_starter, _time), new FakeFileSystem(), ShellLauncherOptions.Default);
 
         var open = launcher.OpenUrlAsync(new Uri("https://example.com/"), CancellationToken.None);
         await Assert.That(open.IsCompleted).IsFalse();
@@ -36,7 +35,7 @@ public class ForOpenerStillRunning
     {
         var opener = _starter.EnqueueRunning();
         var launcher = new ShellLauncher(
-            new LinuxShellOpenCommandFactory(), new EarlyExitWatcher(_starter, _time), new FakeFileSystem(), ShellLauncherOptions.Default);
+            new ShellOpener("xdg-open", ExitCodeIsReliable: true), new EarlyExitWatcher(_starter, _time), new FakeFileSystem(), ShellLauncherOptions.Default);
 
         var open = launcher.OpenUrlAsync(new Uri("https://example.com/"), CancellationToken.None);
         opener.Exit(0);

@@ -3,8 +3,6 @@ using Microsoft.Extensions.Time.Testing;
 using QMM.Core.Processes.Services;
 using QMM.Core.Shell.Models;
 using QMM.Core.Shell.Services;
-using QMM.Platform.Linux.Shell.Services;
-using QMM.Platform.Windows.Shell.Services;
 using QMM.Tests.Common.Processes.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -30,8 +28,8 @@ public abstract class ShellLauncherTestBase
     protected FakeTimeProvider Time { get; } = new();
 
     protected ShellLauncher Linux =>
-        new(new LinuxShellOpenCommandFactory(), new EarlyExitWatcher(Starter, Time), FileSystem, ShellLauncherOptions.Default);
+        new(new ShellOpener("xdg-open", ExitCodeIsReliable: true), new EarlyExitWatcher(Starter, Time), FileSystem, ShellLauncherOptions.Default);
 
     protected ShellLauncher Windows =>
-        new(new WindowsShellOpenCommandFactory(), new EarlyExitWatcher(Starter, Time), FileSystem, ShellLauncherOptions.Default);
+        new(new ShellOpener("explorer", ExitCodeIsReliable: false), new EarlyExitWatcher(Starter, Time), FileSystem, ShellLauncherOptions.Default);
 }

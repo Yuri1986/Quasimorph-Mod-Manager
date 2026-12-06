@@ -1,5 +1,6 @@
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Host.Abstractions;
+using QMM.Core.Host.Exceptions;
 
 namespace QMM.Platform.Linux.AppData.Services;
 
@@ -12,27 +13,29 @@ public sealed class LinuxAppDataLocation : IAppDataLocation
 {
     private const string FolderName = "quasimorph-mod-manager";
 
-    private readonly ISystemEnvironment _environment;
+    private readonly IXdgDirectories _xdg;
 
-    public LinuxAppDataLocation(ISystemEnvironment environment)
+    public LinuxAppDataLocation(IXdgDirectories xdg)
     {
-        ArgumentNullException.ThrowIfNull(environment);
-        _environment = environment;
+        ArgumentNullException.ThrowIfNull(xdg);
+        _xdg = xdg;
     }
+
+    /// <inheritdoc />
+    public StringComparison PathComparison => StringComparison.Ordinal;
 
     /// <inheritdoc />
     public string GetDefaultRoot()
     {
-        var dataHome = _environment.GetEnvironmentVariable("XDG_DATA_HOME");
-        if (!string.IsNullOrEmpty(dataHome) && Path.IsPathFullyQualified(dataHome))
+        try
         {
-            return Path.Combine(dataHome, FolderName);
+            return Path.Combine(_xdg.DataHome, FolderName);
         }
-
-        var home = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return string.IsNullOrEmpty(home)
-            ? throw new InvalidOperationException(
-                "Neither XDG_DATA_HOME nor the home folder is set. Start QMM with --app-data <folder>.")
-            : Path.Combine(home, ".local", "share", FolderName);
+        catch (HomeFolderNotFoundException exception)
+        {
+            throw new InvalidOperationException(
+                "Neither XDG_DATA_HOME nor the home folder is set. Start QMM with --app-data <folder>.",
+                exception);
+        }
     }
 }

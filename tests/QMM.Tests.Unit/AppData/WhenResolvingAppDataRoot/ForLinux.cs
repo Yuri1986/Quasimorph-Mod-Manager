@@ -1,4 +1,5 @@
 using QMM.Platform.Linux.AppData.Services;
+using QMM.Platform.Linux.Host.Services;
 using QMM.Tests.Common.Host.Services;
 
 namespace QMM.Tests.Unit.AppData.WhenResolvingAppDataRoot;
@@ -16,7 +17,7 @@ public class ForLinux
             .WithVariable("XDG_DATA_HOME", dataHome)
             .WithFolder(Environment.SpecialFolder.UserProfile, Home);
 
-        var root = new LinuxAppDataLocation(environment).GetDefaultRoot();
+        var root = new LinuxAppDataLocation(new XdgDirectories(environment)).GetDefaultRoot();
 
         await Assert.That(root).IsEqualTo(Path.Combine(dataHome, "quasimorph-mod-manager"));
     }
@@ -33,7 +34,7 @@ public class ForLinux
             environment.WithVariable("XDG_DATA_HOME", dataHome);
         }
 
-        var root = new LinuxAppDataLocation(environment).GetDefaultRoot();
+        var root = new LinuxAppDataLocation(new XdgDirectories(environment)).GetDefaultRoot();
 
         await Assert.That(root).IsEqualTo(Path.Combine(Home, ".local", "share", "quasimorph-mod-manager"));
     }
@@ -41,7 +42,7 @@ public class ForLinux
     [Test]
     public async Task WithoutXdgDataHomeOrHome_Throws()
     {
-        var location = new LinuxAppDataLocation(new FakeSystemEnvironment());
+        var location = new LinuxAppDataLocation(new XdgDirectories(new FakeSystemEnvironment()));
 
         await Assert.That(location.GetDefaultRoot).Throws<InvalidOperationException>();
     }

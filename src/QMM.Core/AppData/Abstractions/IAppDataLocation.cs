@@ -10,4 +10,9 @@ public interface IAppDataLocation
     /// </summary>
     /// <exception cref="InvalidOperationException">The OS doesn't report the folder it is derived from.</exception>
     string GetDefaultRoot();
+
+    /// <summary>
+    /// How this OS compares folder paths: case-insensitive on Windows, ordinal on Linux.
+    /// </summary>
+    StringComparison PathComparison { get; }
 }

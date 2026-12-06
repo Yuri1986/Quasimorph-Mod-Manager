@@ -22,7 +22,7 @@ public sealed class SteamCmdArchiveDownloader : ISteamCmdArchiveDownloader
     private readonly IHttpRequestTimeout _requests;
     private readonly ILimitedStreamCopier _copier;
     private readonly IFileSystem _fileSystem;
-    private readonly ISteamCmdPlatform _platform;
+    private readonly SteamCmdPlatform _platform;
     private readonly SteamCmdOptions _options;
     private readonly ILogger<SteamCmdArchiveDownloader> _logger;
 
@@ -30,7 +30,7 @@ public sealed class SteamCmdArchiveDownloader : ISteamCmdArchiveDownloader
         IHttpRequestTimeout requests,
         ILimitedStreamCopier copier,
         IFileSystem fileSystem,
-        ISteamCmdPlatform platform,
+        SteamCmdPlatform platform,
         SteamCmdOptions options,
         ILogger<SteamCmdArchiveDownloader> logger)
     {

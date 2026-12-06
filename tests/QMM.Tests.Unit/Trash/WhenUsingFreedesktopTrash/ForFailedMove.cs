@@ -16,4 +16,17 @@ public class ForFailedMove : FreedesktopTrashTestBase
         await Assert.That(FileSystem.File.Exists(file)).IsTrue();
         await Assert.That(FileSystem.File.Exists(TrashInfo("notes.txt"))).IsFalse();
     }
+
+    [Test]
+    public async Task WithoutXdgDataHomeOrHomeFolder_ThrowsSystemTrash_AndLeavesTheItem()
+    {
+        Environment.WithVariable("XDG_DATA_HOME", "relative/data");
+        var folder = CreateModFolder("Mod");
+
+        var exception = await Assert.That(() => Trash.MoveToTrashAsync(folder, CancellationToken.None))
+            .Throws<SystemTrashException>();
+
+        await Assert.That(exception!.Message).IsEqualTo("The home folder is unknown.");
+        await Assert.That(FileSystem.Directory.Exists(folder)).IsTrue();
+    }
 }

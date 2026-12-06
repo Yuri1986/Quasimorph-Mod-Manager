@@ -68,5 +68,5 @@ public class ForHeroicWinePrefix : HeroicTestBase
     }
 
     private LinuxGameDataLocator CreateLocator() =>
-        new(FileSystem, CreateHeroic(), Environment, Logger<LinuxGameDataLocator>());
+        new(FileSystem, CreateHeroic(), Xdg, Logger<LinuxGameDataLocator>());
 }

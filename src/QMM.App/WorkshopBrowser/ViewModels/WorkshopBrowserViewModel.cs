@@ -34,7 +34,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
 {
     private readonly IWorkshopWebViewFactory _webViews;
     private readonly IWebViewEngineProbe _engineProbe;
-    private readonly IWebViewEnginePlatform _enginePlatform;
+    private readonly WebViewEnginePlatform _enginePlatform;
     private readonly IWorkshopPageClassifier _classifier;
     private readonly IWorkshopNavigationPolicy _policy;
     private readonly IWorkshopPageMessageParser _messages;
@@ -59,7 +59,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     public WorkshopBrowserViewModel(
         IWorkshopWebViewFactory webViews,
         IWebViewEngineProbe engineProbe,
-        IWebViewEnginePlatform enginePlatform,
+        WebViewEnginePlatform enginePlatform,
         IWorkshopPageClassifier classifier,
         IWorkshopNavigationPolicy policy,
         IWorkshopPageMessageParser messages,

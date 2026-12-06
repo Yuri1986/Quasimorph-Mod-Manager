@@ -6,7 +6,7 @@ public sealed class ForMissingLibraryOutputOnAnotherOs : SteamCmdTestBase
 {
     public ForMissingLibraryOutputOnAnotherOs()
     {
-        Platform = new FakeSteamCmdPlatform { MissingLibraryHint = null };
+        Platform = Platform with { MissingLibraryHint = null };
     }
 
     [Test]
