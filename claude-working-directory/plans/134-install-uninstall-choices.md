@@ -1,0 +1,40 @@
+# 134 — Install and uninstall choices (issues #71–#74)
+
+Decided by Jerzy on 2026-12-06 in the project thread "Design Windows install and uninstall choices" (proposal:
+"QMM install and uninstall choices (#71–#74)"). ADR 0014.
+
+## Findings
+
+Velopack 1.2.161's `Setup.exe` has no pages (folder only through `--installto`), shortcuts are fixed by
+`vpk pack --shortcuts`, its uninstall hook may show no UI (30 s, can't cancel), and its MSI offers only per-user or
+Program Files. A `.portable` marker keeps Velopack updating a folder while it skips the uninstall entry and shortcuts.
+
+## Decisions (Jerzy)
+
+1. Inno Setup wizard over Velopack's portable layout (not: keep Setup.exe with choices in QMM; not WiX/NSIS).
+2. Data separate from the app: `%LOCALAPPDATA%\QuasimorphModManager`, app in `%LOCALAPPDATA%\Programs\Quasimorph Mod Manager`.
+3. Start menu shortcut on, desktop off by default.
+4. No migration: Jerzy removes the dev.1/dev.2 installs and data himself.
+5. Linux data folder `~/.local/share/quasimorph-mod-manager`.
+
+## PR 1 (this change): Windows installer and data folder
+
+- `scripts/installer/windows/QMM.iss`; `packages.yml` compiles it over the portable zip and replaces Velopack's
+  `Setup.exe` under the same asset name; `full-suite.yml` runs on changes to `scripts/installer/**`.
+- QMM: `WindowsAppDataLocation` / `LinuxAppDataLocation` renamed folders; `InstallerEntryVersionSync` (Core) over
+  `ICurrentUserRegistry` (Windows) rewrites the entry's `DisplayVersion` as the first startup step; Linux no-op.
+- Tests: unit (sync cases, startup order, folder names), integration (real HKCU, Windows), package tests in
+  `packages.yml` and `post-release.yml` through `scripts/package-tests/windows-installer.ps1`.
+- Docs: spec (Platform specifics, QMM self-update, new "Installing and uninstalling", Release pipeline), ADR 0014,
+  ADR 0007 status, `docs/releasing.md`, README "Install".
+- Rebased after the icon (#75, PR #79) and dialog-sizing (#77/#78) PRs.
+
+## PR 2: Linux desktop integration and Remove QMM
+
+- First-run wizard step "Desktop integration" and the same switches in Settings: application-menu entry
+  (`~/.local/share/applications/quasimorph-mod-manager.desktop` + icon under `~/.local/share/icons/hicolor/`) and a
+  desktop shortcut (XDG desktop folder, executable and trusted for GNOME). `Exec=` refreshed at startup from
+  `$APPIMAGE` when the file moved.
+- More → "Remove QMM from this computer…": Linux removes the entries, asks about the data (default keep), offers to
+  delete the AppImage or tar.gz folder, exits; Windows starts the installer's uninstaller.
+- AT-SPI confirmation flow for both.

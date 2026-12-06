@@ -18,7 +18,7 @@ public class ForLinux
 
         var root = new LinuxAppDataLocation(environment).GetDefaultRoot();
 
-        await Assert.That(root).IsEqualTo(Path.Combine(dataHome, "qmm"));
+        await Assert.That(root).IsEqualTo(Path.Combine(dataHome, "quasimorph-mod-manager"));
     }
 
     [Test]
@@ -35,7 +35,7 @@ public class ForLinux
 
         var root = new LinuxAppDataLocation(environment).GetDefaultRoot();
 
-        await Assert.That(root).IsEqualTo(Path.Combine(Home, ".local", "share", "qmm"));
+        await Assert.That(root).IsEqualTo(Path.Combine(Home, ".local", "share", "quasimorph-mod-manager"));
     }
 
     [Test]

@@ -82,7 +82,7 @@ failed"; the next green run closes it. For a developer build before the night: A
 3. **Dry run (optional):** run the full suite by hand (Actions → Full suite → Run workflow, on `main`); last night's
    run did the same on `main` as it was then (and published it as a developer build). It builds, packs, smoke-tests and verifies every asset with
    version `0.0.1-dryrun.<n>` and creates no release. Its package tests (`packages.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
-   now", and uninstall it (keeping `%LocalAppData%\QMM`); on Linux they start the AppImage with and without FUSE,
+   now", and uninstall it (keeping `%LOCALAPPDATA%\QuasimorphModManager`, then once more deleting it); on Linux they start the AppImage with and without FUSE,
    self-update it the same way, and start the tar.gz. Download the artifacts if you want to try the installers.
 4. **Release (Jerzy):** Actions → Release → Run workflow, branch `main`, version `1.0.0-rc.1` (without the `v`). No
    git commands are needed. The run checks that the version is `X.Y.Z` or `X.Y.Z-rc.N` and its tag is unused, runs the full suite on
@@ -99,8 +99,8 @@ failed"; the next green run closes it. For a developer build before the night: A
 6. **Check the release page:** marked "Pre-release", 8 files plus `SHA256SUMS.txt` (and GitHub's source archives),
    notes readable.
 7. **Smoke by hand:** CI already installed, started and uninstalled every package of this tag (steps 4 and 5). By
-   hand, only look at what CI can't see: Windows SmartScreen's prompt on the downloaded `Setup.exe`, the Start menu entry and
-   icon on a real desktop, the AppImage on a real Linux desktop (Wayland, HiDPI), and Help → About shows
+   hand, only look at what CI can't see: Windows SmartScreen's prompt on the downloaded `Setup.exe`, the installer's pages (folder, shortcuts), the Start menu
+   entry and icon on a real desktop, the uninstall's question about QMM's data, the AppImage on a real Linux desktop (Wayland, HiDPI), and Help → About shows
    `1.0.0-rc.1`.
 8. **Self-update test (spec acceptance test 19) on RCs** instead of burning `v1.0.0` / `v1.0.1`. The package tests
    prove the mechanics with a local feed and post-release verification proves the real feed offers the update; this

@@ -5,6 +5,7 @@ using QMM.App.ModUpdates.ViewModels;
 using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Startup.Abstractions;
+using QMM.Core.Installer.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.App.Startup.Services;
@@ -13,8 +14,10 @@ namespace QMM.App.Startup.Services;
 /// <see cref="IStartupSequence" /> on <see cref="IFirstRunCheck" />, <see cref="IStartupSelfUpdateCheck" /> and
 /// <see cref="ModUpdatesViewModel" /> (whose step shows in the status bar). The settings are read after the wizard,
 /// so switches changed there count. Right after a self-update restart, "Updated to &lt;version&gt;" comes before step 2.
+/// First of all, the version in the installer's entry is brought up to date (<see cref="IInstallerEntryVersionSync" />).
 /// </summary>
 public sealed class StartupSequence(
+    IInstallerEntryVersionSync installerEntry,
     IFirstRunCheck firstRun,
     IUpdatedToNotice updatedTo,
     IStartupSelfUpdateCheck selfUpdate,
@@ -25,6 +28,7 @@ public sealed class StartupSequence(
     /// <inheritdoc />
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
+        installerEntry.Sync();
         await firstRun.RunAsync();
         await updatedTo.ShowAsync();
 

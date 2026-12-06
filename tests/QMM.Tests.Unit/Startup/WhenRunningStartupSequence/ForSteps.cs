@@ -7,6 +7,7 @@ using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Services;
+using QMM.Core.Installer.Abstractions;
 using QMM.Tests.Common.ModUpdates.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Threading.Services;
@@ -16,6 +17,7 @@ namespace QMM.Tests.Unit.Startup.WhenRunningStartupSequence;
 public class ForSteps
 {
     private readonly List<string> _steps = [];
+    private readonly IInstallerEntryVersionSync _installerEntry = Substitute.For<IInstallerEntryVersionSync>();
     private readonly IFirstRunCheck _firstRun = Substitute.For<IFirstRunCheck>();
     private readonly IUpdatedToNotice _updatedTo = Substitute.For<IUpdatedToNotice>();
     private readonly IStartupSelfUpdateCheck _selfUpdate = Substitute.For<IStartupSelfUpdateCheck>();
@@ -27,6 +29,7 @@ public class ForSteps
     {
         _settings.CurrentValue.CheckQmmUpdatesOnStartup = true;
         _settings.CurrentValue.CheckModUpdatesOnStartup = true;
+        _installerEntry.When(entry => entry.Sync()).Do(_ => _steps.Add("installer-entry"));
         _firstRun.RunAsync().Returns(_ =>
         {
             _steps.Add("settings");
@@ -43,6 +46,7 @@ public class ForSteps
             return false;
         });
         _sequence = new StartupSequence(
+            _installerEntry,
             _firstRun,
             _updatedTo,
             _selfUpdate,
@@ -52,11 +56,11 @@ public class ForSteps
     }
 
     [Test]
-    public async Task TheSettingsCheck_ThenTheSelfUpdate_ThenTheModCheck()
+    public async Task TheInstallerEntry_ThenTheSettingsCheck_ThenTheSelfUpdate_ThenTheModCheck()
     {
         await _sequence.RunAsync();
 
-        await Assert.That(_steps).IsEquivalentTo(["settings", "updated-to", "self-update"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(_steps).IsEquivalentTo(["installer-entry", "settings", "updated-to", "self-update"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(_workflow.Calls).IsEquivalentTo(["CheckOnStartup"]);
     }
 
@@ -68,7 +72,7 @@ public class ForSteps
 
         await _sequence.RunAsync();
 
-        await Assert.That(_steps).IsEquivalentTo(["settings", "updated-to"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(_steps).IsEquivalentTo(["installer-entry", "settings", "updated-to"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(_workflow.Calls).IsEmpty();
     }
 

@@ -14,6 +14,20 @@ Valve's software under Valve's terms; QMM never redistributes it.
 The planned behaviour is specified in [docs/spec.md](docs/spec.md); the engineering rules are in
 [CLAUDE.md](CLAUDE.md).
 
+## Install
+
+- **Windows:** download `QuasimorphModManager-win-x64-Setup.exe` from the
+  [releases](https://github.com/Yuri1986/Quasimorph-Mod-Manager/releases). The installer isn't code-signed, so
+  SmartScreen may warn once (see below). It installs for your user only (no administrator rights), lets you
+  pick the folder (default `%LOCALAPPDATA%\Programs\Quasimorph Mod Manager`) and the Start menu and desktop
+  shortcuts. Uninstall it from Installed apps; it asks whether to delete QMM's data
+  (`%LOCALAPPDATA%\QuasimorphModManager`) too. The portable zip runs from any folder without installing.
+- **Linux:** download `QuasimorphModManager-linux-x64.AppImage`, keep it where you like (for example `~/Applications`),
+  make it executable and start it. QMM's data is in `~/.local/share/quasimorph-mod-manager`. The tar.gz is the same
+  app without self-update.
+
+Both update themselves when a new release is out (More → Check for QMM updates).
+
 ## Windows: "Windows protected your PC"
 
 QMM's Windows installer and app aren't code-signed, because a signing certificate costs money every year. The first
