@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -30,13 +31,20 @@ public abstract class ProcessTestBase
                 using var process = Process.GetProcessById(id);
                 process.Kill();
             }
-            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or Win32Exception)
             {
-                // Already gone.
+                // Already gone, or not ours to stop.
             }
         }
 
-        Directory.Delete(Folder, recursive: true);
+        try
+        {
+            Directory.Delete(Folder, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A child that is still exiting can hold a file open on Windows; the temp folder is left to the OS.
+        }
     }
 
     /// <summary>

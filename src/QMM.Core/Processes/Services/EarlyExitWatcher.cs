@@ -11,6 +11,7 @@ public sealed class EarlyExitWatcher : IEarlyExitWatcher
     private readonly IProcessStarter _starter;
     private readonly TimeProvider _time;
 
+    /// <summary>Creates the watcher.</summary>
     public EarlyExitWatcher(IProcessStarter starter, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(starter);
@@ -30,8 +31,11 @@ public sealed class EarlyExitWatcher : IEarlyExitWatcher
         {
             return await process.WaitForExitAsync(linked.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
+            // The caller's cancellation is reported with the caller's token.
+            cancellationToken.ThrowIfCancellationRequested();
+
             // Still running after the wait: it started.
             return null;
         }
