@@ -25,7 +25,7 @@ public class ShouldShowTheTopBar(HeadlessSession session)
     private static readonly string[] ExpectedMoreItems =
     [
         "More.UpdateAll", "More.SyncAllUnknown", "More.CleanUpModList", "More.OpenModsFolder",
-        "More.OpenGameDataFolder", "More.OpenLogFolder", "More.CheckForQmmUpdates", "More.About", "More.Exit",
+        "More.OpenGameDataFolder", "More.OpenLogFolder", "More.CheckForQmmUpdates", "More.About", "More.RemoveQmm", "More.Exit",
     ];
 
     private sealed record ItemState(string AutomationId, bool HasCommand, bool IsStub, bool IsEnabled);
