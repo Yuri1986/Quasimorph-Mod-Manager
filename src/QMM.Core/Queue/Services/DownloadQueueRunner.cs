@@ -44,7 +44,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
-        await _queue.LoadAsync(cancellationToken);
+        await _queue.LoadAsync(cancellationToken).ConfigureAwait(false);
         var entries = _queue.Entries.Where(entry => entry.WorkshopId is not null).ToList();
         if (entries.Count == 0)
         {
@@ -58,7 +58,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
 
         // Step 6 needs time_updated from the same answer as the check, so the details are read again now.
         progress?.Report($"Reading details of {entries.Count} Workshop items");
-        var details = await GetDetailsAsync(entries, warnings, cancellationToken);
+        var details = await GetDetailsAsync(entries, warnings, cancellationToken).ConfigureAwait(false);
         var toDownload = new List<QueueEntry>();
         foreach (var entry in entries)
         {
@@ -71,7 +71,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
                     WorkshopItemStatus.Banned => $"It {lookup.BannedDescription}.",
                     _ => $"It {WorkshopQueueCandidateResolver.UnavailableReason}.",
                 };
-                await FailAsync(entry, entry.DisplayTitle, reason, failures);
+                await FailAsync(entry, entry.DisplayTitle, reason, failures).ConfigureAwait(false);
             }
             else
             {
@@ -86,22 +86,22 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
                 details?.GetValueOrDefault(entry.WorkshopId!.Value)?.Details))
             .ToList();
         var byId = toDownload.ToDictionary(entry => entry.WorkshopId!.Value);
-        await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken))
+        await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
         {
             var entry = byId[outcome.Id];
             switch (outcome.Status)
             {
                 case InstallOutcomeStatus.Installed:
-                    await _queue.RemoveAsync([entry.Key], CancellationToken.None);
+                    await _queue.RemoveAsync([entry.Key], CancellationToken.None).ConfigureAwait(false);
                     installed.Add(outcome.Title);
                     warnings.AddRange(outcome.Warnings);
                     break;
                 case InstallOutcomeStatus.Cancelled:
-                    await _queue.MarkQueuedAsync(entry.Key, CancellationToken.None);
+                    await _queue.MarkQueuedAsync(entry.Key, CancellationToken.None).ConfigureAwait(false);
                     cancelled.Add(outcome.Title);
                     break;
                 default:
-                    await FailAsync(entry, outcome.Title, outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason, failures);
+                    await FailAsync(entry, outcome.Title, outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason, failures).ConfigureAwait(false);
                     break;
             }
         }
@@ -114,7 +114,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         List<string> warnings,
         CancellationToken cancellationToken)
     {
-        var result = await _api.GetDetailsAsync(entries.Select(entry => entry.WorkshopId!.Value), cancellationToken);
+        var result = await _api.GetDetailsAsync(entries.Select(entry => entry.WorkshopId!.Value), cancellationToken).ConfigureAwait(false);
         if (result.IsSuccess)
         {
             return result.Value.ToDictionary(lookup => lookup.Id);
@@ -130,6 +130,6 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
     {
         _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
         failures.Add(new QueueItemFailure(title, error));
-        await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None);
+        await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
     }
 }

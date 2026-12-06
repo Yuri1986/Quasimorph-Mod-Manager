@@ -17,4 +17,11 @@ public interface ISettingsFileReader
     /// Reads the file. Never throws for a missing, corrupt, too new or unreadable file; the status says which.
     /// </summary>
     SettingsFileReadResult Read();
+
+    /// <summary>
+    /// Makes the next <see cref="Read" /> return <paramref name="saved" /> as the loaded content without reading the
+    /// file. The settings store calls it right after it wrote <paramref name="saved" />, so the configuration reload
+    /// that follows a save needs no file access.
+    /// </summary>
+    void UseSaved(SettingsFile saved);
 }

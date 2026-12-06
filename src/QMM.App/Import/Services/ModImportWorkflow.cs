@@ -138,7 +138,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         }
         finally
         {
-            _staging.DeleteFolder(package.StagingFolder);
+            await _staging.DeleteFolderAsync(package.StagingFolder);
         }
     }
 

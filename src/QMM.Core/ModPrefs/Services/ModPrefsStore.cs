@@ -69,10 +69,10 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
             return null;
         }
 
-        await _lock.WaitAsync(cancellationToken);
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var (_, order) = await ReadAsync(path, cancellationToken);
+            var (_, order) = await ReadAsync(path, cancellationToken).ConfigureAwait(false);
             return order;
         }
         finally
@@ -90,10 +90,10 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
             return false;
         }
 
-        await _lock.WaitAsync(cancellationToken);
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var (document, current) = await ReadAsync(path, cancellationToken);
+            var (document, current) = await ReadAsync(path, cancellationToken).ConfigureAwait(false);
             var changed = change(current);
             if (current.Order.SequenceEqual(changed.Order, StringComparer.Ordinal)
                 && current.Disabled.SequenceEqual(changed.Disabled, StringComparer.Ordinal)
@@ -109,7 +109,7 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
                 Backup(path);
             }
 
-            await WriteAtomicallyAsync(path, document, cancellationToken);
+            await WriteAtomicallyAsync(path, document, cancellationToken).ConfigureAwait(false);
             if (_logger.IsEnabled(LogLevel.Debug))
             {
                 _logger.LogDebug(
@@ -148,7 +148,7 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
         JsonNode? node;
         try
         {
-            var text = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken);
+            var text = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
             node = JsonNode.Parse(
                 text,
                 documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
@@ -220,9 +220,10 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
         var temporaryPath = $"{path}.qmm-tmp-{Guid.NewGuid():N}";
         try
         {
-            await using (var stream = _fileSystem.FileStream.New(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            var stream = _fileSystem.FileStream.New(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await using (stream.ConfigureAwait(false))
             {
-                await stream.WriteAsync(bytes, cancellationToken);
+                await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
                 stream.Flush(flushToDisk: true);
             }
 

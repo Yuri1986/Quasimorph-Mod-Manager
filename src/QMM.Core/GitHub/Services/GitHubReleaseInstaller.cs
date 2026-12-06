@@ -87,7 +87,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             source.Repo,
             source.Pinned ? source.Tag : null,
             source.IncludePrerelease,
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
         if (!lookup.IsSuccess)
         {
             return GitHubInstallOutcome.Failed(lookup.Error.Message);
@@ -107,9 +107,9 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         try
         {
             var file = _fileSystem.Path.Combine(downloadFolder, target.FileName);
-            await _downloader.DownloadAsync(target.Url, file, new DownloadProgress(progress, $"{name} {release.TagName}"), cancellationToken);
+            await _downloader.DownloadAsync(target.Url, file, new DownloadProgress(progress, $"{name} {release.TagName}"), cancellationToken).ConfigureAwait(false);
             progress?.Report($"Extracting {target.FileName}");
-            package = await _preparer.PrepareArchiveAsync(file, cancellationToken);
+            package = await _preparer.PrepareArchiveAsync(file, cancellationToken).ConfigureAwait(false);
         }
         catch (GitHubDownloadException exception)
         {
@@ -124,7 +124,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         }
         finally
         {
-            _staging.DeleteFolder(downloadFolder);
+            await _staging.DeleteFolderAsync(downloadFolder).ConfigureAwait(false);
         }
 
         try
@@ -135,11 +135,11 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
                 Tag = release.TagName,
                 PublishedAt = release.PublishedAt,
             };
-            return await InstallModsAsync(name, recorded, package, progress, cancellationToken);
+            return await InstallModsAsync(name, recorded, package, progress, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
-            _staging.DeleteFolder(package.StagingFolder);
+            await _staging.DeleteFolderAsync(package.StagingFolder).ConfigureAwait(false);
         }
     }
 
@@ -150,7 +150,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        var selected = await _choices.SelectModsAsync(package);
+        var selected = await _choices.SelectModsAsync(package).ConfigureAwait(false);
         if (selected.Count == 0)
         {
             return GitHubInstallOutcome.Cancelled(recorded.Tag);
@@ -167,7 +167,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             {
                 var result = await _installer.InstallAsync(
                     new GitHubReleaseModSource(root.Path, recorded, package.Roots.Count == 1),
-                    cancellationToken);
+                    cancellationToken).ConfigureAwait(false);
                 if (result.Status == ModInstallStatus.Installed)
                 {
                     installed.Add(label);

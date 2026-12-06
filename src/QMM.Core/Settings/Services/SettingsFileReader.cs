@@ -15,6 +15,7 @@ public sealed class SettingsFileReader : ISettingsFileReader
     private readonly IJsonFileStore<SettingsFile> _store;
     private readonly IAppDataPaths _paths;
     private volatile SettingsFileReadResult? _lastResult;
+    private SettingsFile? _saved;
 
     public SettingsFileReader(IJsonFileStore<SettingsFile> store, IAppDataPaths paths)
     {
@@ -30,17 +31,27 @@ public sealed class SettingsFileReader : ISettingsFileReader
     /// <inheritdoc />
     public SettingsFileReadResult Read()
     {
-        var result = ReadFile();
+        var result = Interlocked.Exchange(ref _saved, null) is { } saved
+            ? new SettingsFileReadResult(saved, SettingsFileStatus.Loaded, null)
+            : ReadFile();
         _lastResult = result;
         return result;
+    }
+
+    /// <inheritdoc />
+    public void UseSaved(SettingsFile saved)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        Volatile.Write(ref _saved, saved);
     }
 
     private SettingsFileReadResult ReadFile()
     {
         try
         {
-            // Configuration providers load synchronously. Running the load on the thread pool keeps its awaits off a
-            // UI synchronization context, so blocking here can't deadlock.
+            // Configuration providers load synchronously; this blocking read happens when the configuration is built
+            // at startup (a reload after a save uses the saved content instead). Running the load on the thread pool
+            // keeps its awaits off a UI synchronization context, so blocking here can't deadlock.
             var path = _paths.SettingsFile;
             var content = Task.Run(() => _store.LoadAsync(path)).GetAwaiter().GetResult();
             return content is null

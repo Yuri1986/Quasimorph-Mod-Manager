@@ -73,13 +73,13 @@ public sealed class ModRemover : IModRemover
             throw new DirectoryNotFoundException($"The mods folder {modsFolder} doesn't exist.");
         }
 
-        var mods = await _scanner.ScanAsync(modsFolder, cancellationToken);
+        var mods = await _scanner.ScanAsync(modsFolder, cancellationToken).ConfigureAwait(false);
         var mod = mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, StringComparison.Ordinal))
             ?? mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, StringComparison.OrdinalIgnoreCase))
             ?? throw new DirectoryNotFoundException($"{folder} isn't in the mods folder {modsFolder}.");
 
         cancellationToken.ThrowIfCancellationRequested();
-        var trash = await _trash.MoveToTrashAsync(mod.FolderPath, cancellationToken);
+        var trash = await _trash.MoveToTrashAsync(mod.FolderPath, cancellationToken).ConfigureAwait(false);
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Removed {ModFolder}: sent it to {TrashDestination}", mod.Folder, trash.Destination);
@@ -88,7 +88,7 @@ public sealed class ModRemover : IModRemover
         var warnings = new List<string>();
         try
         {
-            await _stateStore.RemoveAsync(mod.Folder, CancellationToken.None);
+            await _stateStore.RemoveAsync(mod.Folder, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonFileException)
         {
@@ -110,7 +110,7 @@ public sealed class ModRemover : IModRemover
                         Order = [.. prefs.Order.Where(entry => !string.Equals(entry, name, StringComparison.Ordinal))],
                         Disabled = [.. prefs.Disabled.Where(entry => !string.Equals(entry, name, StringComparison.Ordinal))],
                     },
-                    CancellationToken.None);
+                    CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
             {

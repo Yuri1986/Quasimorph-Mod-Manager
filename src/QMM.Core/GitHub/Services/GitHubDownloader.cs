@@ -59,7 +59,7 @@ public sealed class GitHubDownloader : IGitHubDownloader
         var name = _fileSystem.Path.GetFileName(filePath);
         try
         {
-            await DownloadCoreAsync(url, filePath, name, progress, cancellationToken);
+            await DownloadCoreAsync(url, filePath, name, progress, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
@@ -96,7 +96,7 @@ public sealed class GitHubDownloader : IGitHubDownloader
             _logger.LogInformation("Downloading {DownloadUrl}", url);
         }
 
-        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             throw new GitHubDownloadException(string.Create(
@@ -110,13 +110,15 @@ public sealed class GitHubDownloader : IGitHubDownloader
             throw new GitHubDownloadException($"{name} is larger than {_limits.MaxTotalSizeText}, so it wasn't downloaded.");
         }
 
-        await using var input = await response.Content.ReadAsStreamAsync(cancellationToken);
-        await using var output = _fileSystem.File.Create(filePath);
+        var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        await using var inputScope = input.ConfigureAwait(false);
+        var output = _fileSystem.File.Create(filePath);
+        await using var outputScope = output.ConfigureAwait(false);
         var buffer = new byte[81920];
         long received = 0;
         int read;
         progress?.Report(new GitHubDownloadProgress(0, total));
-        while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
+        while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
         {
             received += read;
             if (received > _limits.MaxTotalBytes)
@@ -124,7 +126,7 @@ public sealed class GitHubDownloader : IGitHubDownloader
                 throw new GitHubDownloadException($"{name} is larger than {_limits.MaxTotalSizeText}, so it wasn't downloaded.");
             }
 
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             progress?.Report(new GitHubDownloadProgress(received, total));
         }
     }

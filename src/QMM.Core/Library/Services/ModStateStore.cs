@@ -34,10 +34,10 @@ public sealed class ModStateStore : IModStateStore, IDisposable
     /// <inheritdoc />
     public async Task<IReadOnlyDictionary<string, ModStateEntry>> LoadAsync(CancellationToken cancellationToken = default)
     {
-        await _lock.WaitAsync(cancellationToken);
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await ReadAsync(cancellationToken);
+            return await ReadAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -51,7 +51,7 @@ public sealed class ModStateStore : IModStateStore, IDisposable
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentException.ThrowIfNullOrWhiteSpace(entry.Folder, nameof(entry));
 
-        await UpdateAsync(entries => entries[entry.Folder] = entry, cancellationToken);
+        await UpdateAsync(entries => entries[entry.Folder] = entry, cancellationToken).ConfigureAwait(false);
         if (_logger.IsEnabled(LogLevel.Debug))
         {
             _logger.LogDebug("Recorded state for {ModFolder}", entry.Folder);
@@ -63,7 +63,7 @@ public sealed class ModStateStore : IModStateStore, IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
 
-        await UpdateAsync(entries => entries.Remove(folder), cancellationToken);
+        await UpdateAsync(entries => entries.Remove(folder), cancellationToken).ConfigureAwait(false);
         if (_logger.IsEnabled(LogLevel.Debug))
         {
             _logger.LogDebug("Removed state for {ModFolder}", folder);
@@ -75,12 +75,12 @@ public sealed class ModStateStore : IModStateStore, IDisposable
 
     private async Task UpdateAsync(Action<Dictionary<string, ModStateEntry>> change, CancellationToken cancellationToken)
     {
-        await _lock.WaitAsync(cancellationToken);
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var entries = await ReadAsync(cancellationToken);
+            var entries = await ReadAsync(cancellationToken).ConfigureAwait(false);
             change(entries);
-            await _store.SaveAsync(_paths.StateFile, new ModStateDocument(entries), cancellationToken);
+            await _store.SaveAsync(_paths.StateFile, new ModStateDocument(entries), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -94,7 +94,7 @@ public sealed class ModStateStore : IModStateStore, IDisposable
         ModStateDocument? document;
         try
         {
-            document = await _store.LoadAsync(_paths.StateFile, cancellationToken);
+            document = await _store.LoadAsync(_paths.StateFile, cancellationToken).ConfigureAwait(false);
         }
         catch (JsonFileCorruptException exception)
         {

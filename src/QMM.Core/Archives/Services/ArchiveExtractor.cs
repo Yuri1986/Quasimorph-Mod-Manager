@@ -52,11 +52,11 @@ public sealed class ArchiveExtractor : IArchiveExtractor
         {
             if (IsZip(archivePath))
             {
-                await ExtractZipAsync(archivePath, destinationFolder, name, budget, cancellationToken);
+                await ExtractZipAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                await ExtractTarGzAsync(archivePath, destinationFolder, name, budget, cancellationToken);
+                await ExtractTarGzAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
             }
         }
         catch (InvalidDataException exception)
@@ -77,7 +77,8 @@ public sealed class ArchiveExtractor : IArchiveExtractor
     private async Task ExtractZipAsync(
         string archivePath, string destination, string name, ByteBudget budget, CancellationToken cancellationToken)
     {
-        await using var stream = _fileSystem.File.OpenRead(archivePath);
+        var stream = _fileSystem.File.OpenRead(archivePath);
+        await using var streamScope = stream.ConfigureAwait(false);
         using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
         if (zip.Entries.Count > _limits.MaxEntries)
         {
@@ -106,20 +107,24 @@ public sealed class ArchiveExtractor : IArchiveExtractor
                 continue;
             }
 
-            await using var input = entry.Open();
-            await WriteFileAsync(input, path, root, entry.FullName, budget, cancellationToken);
+            var input = entry.Open();
+            await using var inputScope = input.ConfigureAwait(false);
+            await WriteFileAsync(input, path, root, entry.FullName, budget, cancellationToken).ConfigureAwait(false);
         }
     }
 
     private async Task ExtractTarGzAsync(
         string archivePath, string destination, string name, ByteBudget budget, CancellationToken cancellationToken)
     {
-        await using var stream = _fileSystem.File.OpenRead(archivePath);
-        await using var gzip = new GZipStream(stream, CompressionMode.Decompress);
-        await using var reader = new TarReader(gzip);
+        var stream = _fileSystem.File.OpenRead(archivePath);
+        await using var streamScope = stream.ConfigureAwait(false);
+        var gzip = new GZipStream(stream, CompressionMode.Decompress);
+        await using var gzipScope = gzip.ConfigureAwait(false);
+        var reader = new TarReader(gzip);
+        await using var readerScope = reader.ConfigureAwait(false);
         var root = _pathResolver.Resolve(destination, ".");
         var count = 0;
-        while (await reader.GetNextEntryAsync(copyData: false, cancellationToken) is { } entry)
+        while (await reader.GetNextEntryAsync(copyData: false, cancellationToken).ConfigureAwait(false) is { } entry)
         {
             if (++count > _limits.MaxEntries)
             {
@@ -133,7 +138,7 @@ public sealed class ArchiveExtractor : IArchiveExtractor
                     break;
                 case TarEntryType.RegularFile or TarEntryType.V7RegularFile or TarEntryType.ContiguousFile:
                     var path = _pathResolver.Resolve(destination, entry.Name);
-                    await WriteFileAsync(entry.DataStream ?? Stream.Null, path, root, entry.Name, budget, cancellationToken);
+                    await WriteFileAsync(entry.DataStream ?? Stream.Null, path, root, entry.Name, budget, cancellationToken).ConfigureAwait(false);
                     break;
                 case TarEntryType.SymbolicLink or TarEntryType.HardLink:
                     throw Link(entry.Name);
@@ -155,13 +160,14 @@ public sealed class ArchiveExtractor : IArchiveExtractor
         }
 
         _fileSystem.Directory.CreateDirectory(_fileSystem.Path.GetDirectoryName(path)!);
-        await using var output = _fileSystem.File.Create(path);
+        var output = _fileSystem.File.Create(path);
+        await using var outputScope = output.ConfigureAwait(false);
         var buffer = new byte[81920];
         int read;
-        while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
+        while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
         {
             budget.Spend(read);
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
         }
     }
 

@@ -94,7 +94,7 @@ public sealed class ModInstaller : IModInstaller
         }
 
         // Step 2: the mod root and its manifest.
-        var root = await _rootLocator.LocateAsync(source.SourceFolder, cancellationToken);
+        var root = await _rootLocator.LocateAsync(source.SourceFolder, cancellationToken).ConfigureAwait(false);
         var manifest = root.Manifest;
         var title = string.IsNullOrWhiteSpace(source.Title) ? manifest.UniqueModName : source.Title;
 
@@ -102,14 +102,14 @@ public sealed class ModInstaller : IModInstaller
         IReadOnlyDictionary<string, ModStateEntry> state;
         try
         {
-            state = await _stateStore.LoadAsync(cancellationToken);
+            state = await _stateStore.LoadAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (JsonFileVersionTooNewException exception)
         {
             throw new ModInstallException(exception.Message, exception);
         }
 
-        var mods = await _scanner.ScanAsync(modsFolder, cancellationToken);
+        var mods = await _scanner.ScanAsync(modsFolder, cancellationToken).ConfigureAwait(false);
         var target = _targetSelector.Select(source, manifest, mods, state);
 
         // Step 4: the duplicate check.
@@ -130,7 +130,7 @@ public sealed class ModInstaller : IModInstaller
                     source.Source.IsUpdatable
                         ? []
                         : [.. otherMods.Where(mod => mod.Source.IsUpdatable).Select(mod => mod.Folder)]),
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
             if (resolution == DuplicateResolution.Cancel)
             {
                 if (_logger.IsEnabled(LogLevel.Information))
@@ -151,7 +151,7 @@ public sealed class ModInstaller : IModInstaller
         IReadOnlyList<string> restored;
         try
         {
-            restored = await _swapper.SwapAsync(root.Path, targetPath, cancellationToken);
+            restored = await _swapper.SwapAsync(root.Path, targetPath, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -163,13 +163,13 @@ public sealed class ModInstaller : IModInstaller
         // Step 6: state.
         var recorded = await RecordStateAsync(
             new ModStateEntry(target.Folder, title, manifest.UniqueModName, source.Source, source.TimeUpdated, _clock.UtcNow),
-            warnings);
+            warnings).ConfigureAwait(false);
         var replaced = resolution == DuplicateResolution.Replace
-            ? await TrashReplacedAsync(modsFolder, others, warnings)
+            ? await TrashReplacedAsync(modsFolder, others, warnings).ConfigureAwait(false)
             : [];
 
         // Step 7: the load order.
-        var addedToOrder = await AppendToOrderAsync(manifest.UniqueModName, title, warnings);
+        var addedToOrder = await AppendToOrderAsync(manifest.UniqueModName, title, warnings).ConfigureAwait(false);
 
         // Step 8: dependencies.
         var provided = mods
@@ -187,7 +187,7 @@ public sealed class ModInstaller : IModInstaller
         // Step 9: the source's clean-up, only once the state is recorded.
         if (recorded)
         {
-            await CleanUpSourceAsync(source);
+            await CleanUpSourceAsync(source).ConfigureAwait(false);
         }
 
         if (_logger.IsEnabled(LogLevel.Information))
@@ -220,7 +220,7 @@ public sealed class ModInstaller : IModInstaller
     {
         try
         {
-            await _stateStore.SetAsync(entry, CancellationToken.None);
+            await _stateStore.SetAsync(entry, CancellationToken.None).ConfigureAwait(false);
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonFileException)
@@ -238,8 +238,8 @@ public sealed class ModInstaller : IModInstaller
         {
             try
             {
-                await _trash.MoveToTrashAsync(_fileSystem.Path.Combine(modsFolder, folder), CancellationToken.None);
-                await _stateStore.RemoveAsync(folder, CancellationToken.None);
+                await _trash.MoveToTrashAsync(_fileSystem.Path.Combine(modsFolder, folder), CancellationToken.None).ConfigureAwait(false);
+                await _stateStore.RemoveAsync(folder, CancellationToken.None).ConfigureAwait(false);
                 replaced.Add(folder);
                 if (_logger.IsEnabled(LogLevel.Information))
                 {
@@ -265,7 +265,7 @@ public sealed class ModInstaller : IModInstaller
                 prefs => prefs.Order.Contains(uniqueModName, StringComparer.Ordinal)
                     ? prefs
                     : prefs with { Order = [.. prefs.Order, uniqueModName] },
-                CancellationToken.None);
+                CancellationToken.None).ConfigureAwait(false);
             if (!written)
             {
                 warnings.Add(
@@ -286,7 +286,7 @@ public sealed class ModInstaller : IModInstaller
     {
         try
         {
-            await source.CleanUpAsync(CancellationToken.None);
+            await source.CleanUpAsync(CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

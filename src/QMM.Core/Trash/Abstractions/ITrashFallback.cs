@@ -7,10 +7,12 @@ public interface ITrashFallback
 {
     /// <summary>
     /// Moves the existing folder or file at the absolute <paramref name="path" /> into a new
-    /// <c>&lt;AppData&gt;/trash/&lt;timestamp&gt;</c> folder.
+    /// <c>&lt;AppData&gt;/trash/&lt;timestamp&gt;</c> folder, off the caller's thread. Across volumes the item is
+    /// copied in full before the original is deleted; a cancelled copy is removed again and leaves the original whole.
     /// </summary>
     /// <returns>The item's new absolute path.</returns>
     /// <exception cref="IOException">The item couldn't be moved.</exception>
     /// <exception cref="UnauthorizedAccessException">Access to the item or the trash folder was denied.</exception>
-    string MoveToFallback(string path);
+    /// <exception cref="OperationCanceledException">Cancelled before the original was deleted.</exception>
+    Task<string> MoveToFallbackAsync(string path, CancellationToken cancellationToken);
 }

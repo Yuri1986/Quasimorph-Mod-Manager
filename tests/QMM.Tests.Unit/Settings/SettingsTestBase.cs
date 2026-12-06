@@ -41,6 +41,11 @@ public abstract class SettingsTestBase
     protected string SettingsFile { get; }
 
     /// <summary>
+    /// Changes the registrations after the base's own, before <see cref="BuildServices" /> builds the container.
+    /// </summary>
+    protected Action<IServiceCollection>? ConfigureServices { get; set; }
+
+    /// <summary>
     /// Returns <paramref name="parts" /> joined under <see cref="Root" />.
     /// </summary>
     protected string PathUnderRoot(params string[] parts) => FileSystem.Path.Combine([Root, .. parts]);
@@ -91,6 +96,7 @@ public abstract class SettingsTestBase
         services.AddSingleton<ISystemEnvironment>(Environment);
         services.AddSingleton(location);
         services.AddSingleton(steamCmd);
+        ConfigureServices?.Invoke(services);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
 }

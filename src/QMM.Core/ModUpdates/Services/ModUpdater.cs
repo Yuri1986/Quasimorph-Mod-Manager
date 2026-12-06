@@ -77,8 +77,8 @@ public sealed class ModUpdater : IModUpdater
             run.Report(GitHubKey(repository.Key), TitleOf(repository), isGitHub: true, ModUpdateItemStage.Waiting);
         }
 
-        await UpdateWorkshopAsync(workshopMods, run, progress, cancellationToken);
-        await UpdateGitHubAsync(repositories, run, progress, cancellationToken);
+        await UpdateWorkshopAsync(workshopMods, run, progress, cancellationToken).ConfigureAwait(false);
+        await UpdateGitHubAsync(repositories, run, progress, cancellationToken).ConfigureAwait(false);
         return new ModUpdateResult(run.Updated, run.Failures, run.Cancelled, run.Warnings);
     }
 
@@ -106,7 +106,7 @@ public sealed class ModUpdater : IModUpdater
 
         progress?.Report(string.Create(CultureInfo.InvariantCulture, $"Reading details of {workshopMods.Count} Workshop items"));
         var ids = workshopMods.Select(mod => ((WorkshopModSource)mod.Source).WorkshopId).ToList();
-        var details = await _api.GetDetailsAsync(ids, cancellationToken);
+        var details = await _api.GetDetailsAsync(ids, cancellationToken).ConfigureAwait(false);
         if (!details.IsSuccess)
         {
             _logger.LogWarning("Couldn't read Workshop details before updating: {Error}", details.Error.Message);
@@ -147,7 +147,7 @@ public sealed class ModUpdater : IModUpdater
         // means the download is over, so the items still open are being installed.
         var open = requests.ToDictionary(request => request.Id);
         var downloaded = false;
-        await foreach (var outcome in _workshopInstaller.InstallAsync(requests, progress, cancellationToken))
+        await foreach (var outcome in _workshopInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
         {
             open.Remove(outcome.Id);
             if (!downloaded)
@@ -175,7 +175,7 @@ public sealed class ModUpdater : IModUpdater
             var key = GitHubKey(repository.Key);
             var title = TitleOf(repository);
             run.Report(key, title, isGitHub: true, ModUpdateItemStage.Downloading);
-            var outcome = await _gitHubInstaller.InstallAsync(source, progress, cancellationToken);
+            var outcome = await _gitHubInstaller.InstallAsync(source, progress, cancellationToken).ConfigureAwait(false);
             Record(run, key, title, true, outcome.Status, outcome.Error, outcome.Warnings);
         }
     }

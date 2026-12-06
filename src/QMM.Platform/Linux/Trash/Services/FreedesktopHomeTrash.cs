@@ -41,6 +41,12 @@ public sealed class FreedesktopHomeTrash : ISystemTrash
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Creating the info file and moving the item block, so keep them off the caller's (UI) thread.
+        return Task.Run(() => MoveToTrash(path), cancellationToken);
+    }
+
+    private void MoveToTrash(string path)
+    {
         var source = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(path));
         var trash = _fileSystem.Path.Combine(GetDataHome(), "Trash");
         var filesFolder = _fileSystem.Path.Combine(trash, "files");
@@ -72,8 +78,6 @@ public sealed class FreedesktopHomeTrash : ISystemTrash
         {
             throw new SystemTrashException($"Couldn't move it to {trash}: {exception.Message}", exception);
         }
-
-        return Task.CompletedTask;
     }
 
     /// <summary>

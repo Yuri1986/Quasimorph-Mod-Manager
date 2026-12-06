@@ -54,5 +54,10 @@ public sealed class ToggleSettingViewModel : SettingEditorViewModel
     }
 
     /// <inheritdoc />
-    public override SettingsFile WriteTo(SettingsFile file) => _accessor.Write(file, _isChecked);
+    public override Func<SettingsFile, SettingsFile> CaptureWrite()
+    {
+        var accessor = _accessor;
+        var isChecked = _isChecked;
+        return file => accessor.Write(file, isChecked);
+    }
 }

@@ -31,7 +31,7 @@ public sealed class ModRootFinder : IModRootFinder
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         var found = new List<FoundModRoot>();
-        await VisitAsync(folder, folder, found, cancellationToken);
+        await VisitAsync(folder, folder, found, cancellationToken).ConfigureAwait(false);
         return [.. found.OrderBy(root => root.RelativePath, StringComparer.Ordinal)];
     }
 
@@ -45,7 +45,7 @@ public sealed class ModRootFinder : IModRootFinder
         if (manifest is not null)
         {
             var relative = _fileSystem.Path.GetRelativePath(top, folder).Replace('\\', '/');
-            found.Add(new FoundModRoot(folder, relative, await ReadAsync(manifest, cancellationToken)));
+            found.Add(new FoundModRoot(folder, relative, await ReadAsync(manifest, cancellationToken).ConfigureAwait(false)));
             return;
         }
 
@@ -53,7 +53,7 @@ public sealed class ModRootFinder : IModRootFinder
         {
             if (_fileSystem.DirectoryInfo.New(subfolder).LinkTarget is null)
             {
-                await VisitAsync(top, subfolder, found, cancellationToken);
+                await VisitAsync(top, subfolder, found, cancellationToken).ConfigureAwait(false);
             }
         }
     }
@@ -62,7 +62,7 @@ public sealed class ModRootFinder : IModRootFinder
     {
         try
         {
-            return _parser.Parse(await _fileSystem.File.ReadAllTextAsync(path, cancellationToken));
+            return _parser.Parse(await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -54,8 +54,8 @@ public sealed class LibraryLoader : ILibraryLoader
             return LibrarySnapshot.Empty;
         }
 
-        var mods = await _scanner.ScanAsync(modsFolder, cancellationToken);
-        var loadOrder = await LoadOrderAsync(cancellationToken);
+        var mods = await _scanner.ScanAsync(modsFolder, cancellationToken).ConfigureAwait(false);
+        var loadOrder = await LoadOrderAsync(cancellationToken).ConfigureAwait(false);
         return new LibrarySnapshot(mods, loadOrder, _problemDetector.Detect(mods, loadOrder));
     }
 
@@ -64,7 +64,7 @@ public sealed class LibraryLoader : ILibraryLoader
     {
         try
         {
-            return await _modPrefs.LoadAsync(cancellationToken);
+            return await _modPrefs.LoadAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (ModPrefsUnreadableException exception)
         {

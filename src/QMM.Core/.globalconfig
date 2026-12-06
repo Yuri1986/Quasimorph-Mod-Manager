@@ -1,0 +1,4 @@
+is_global = true
+
+# ConfigureAwait(false) is required in library code (ADR 0016).
+dotnet_diagnostic.CA2007.severity = warning

@@ -78,7 +78,7 @@ public sealed class ModScanner : IModScanner
             mods.Add(new InstalledMod(
                 folder,
                 folderPath,
-                await ReadManifestAsync(folderPath, cancellationToken),
+                await ReadManifestAsync(folderPath, cancellationToken).ConfigureAwait(false),
                 _sourceDetector.Detect(folder, entry),
                 entry,
                 FindFile(folderPath, ThumbnailFileName)));
@@ -119,7 +119,7 @@ public sealed class ModScanner : IModScanner
         string json;
         try
         {
-            json = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken);
+            json = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

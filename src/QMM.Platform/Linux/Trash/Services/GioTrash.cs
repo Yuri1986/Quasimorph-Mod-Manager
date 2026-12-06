@@ -35,7 +35,7 @@ public sealed class GioTrash : ISystemTrash
             exitCode = await _processRunner.RunAsync(
                 new ProcessRequest("gio", ["trash", "--", path]),
                 line => errors.Add(line.Text),
-                cancellationToken);
+                cancellationToken).ConfigureAwait(false);
         }
         catch (ProcessStartException exception)
         {

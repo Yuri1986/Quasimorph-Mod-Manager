@@ -70,7 +70,7 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
         ArgumentNullException.ThrowIfNull(request);
         var options = GetOptions();
 
-        await _desktopIntegration.ApplyAsync(DesktopIntegrationState.None, cancellationToken);
+        await _desktopIntegration.ApplyAsync(DesktopIntegrationState.None, cancellationToken).ConfigureAwait(false);
 
         if (request.DeleteData && options.DataFolder is { } dataFolder && _fileSystem.Directory.Exists(dataFolder))
         {

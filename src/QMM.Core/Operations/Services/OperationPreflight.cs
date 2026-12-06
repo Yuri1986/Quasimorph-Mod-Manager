@@ -45,7 +45,7 @@ public sealed class OperationPreflight : IOperationPreflight
             return new OperationCheckResult(requirements, invalid, null);
         }
 
-        var runningGame = await _gameDetector.FindRunningGameAsync(current.GameProcessNames, cancellationToken);
+        var runningGame = await _gameDetector.FindRunningGameAsync(current.GameProcessNames, cancellationToken).ConfigureAwait(false);
         return new OperationCheckResult(requirements, invalid, runningGame);
     }
 

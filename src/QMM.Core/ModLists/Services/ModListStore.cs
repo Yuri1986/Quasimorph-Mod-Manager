@@ -32,7 +32,7 @@ public sealed class ModListStore : IModListStore
     {
         try
         {
-            var document = await _store.LoadAsync(_paths.ModListsFile, cancellationToken);
+            var document = await _store.LoadAsync(_paths.ModListsFile, cancellationToken).ConfigureAwait(false);
             return document is null
                 ? ModListsDocument.Empty
                 : document with { Lists = document.Lists ?? [] };

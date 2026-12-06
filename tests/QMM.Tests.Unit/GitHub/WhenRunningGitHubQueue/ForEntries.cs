@@ -107,8 +107,8 @@ public class ForEntries
             Path.Combine(Root, "download1", "Mod-2.0.zip"),
             Arg.Any<IProgress<GitHubDownloadProgress>?>(),
             Arg.Any<CancellationToken>());
-        _staging.Received(1).DeleteFolder(Path.Combine(Root, "download1"));
-        _staging.Received(1).DeleteFolder(Path.Combine(Root, "extracted"));
+        _ = _staging.Received(1).DeleteFolderAsync(Path.Combine(Root, "download1"));
+        _ = _staging.Received(1).DeleteFolderAsync(Path.Combine(Root, "extracted"));
     }
 
     [Test]
@@ -177,7 +177,7 @@ public class ForEntries
             Path.Combine(Root, "download1", "r-v1.zip"),
             Arg.Any<IProgress<GitHubDownloadProgress>?>(),
             Arg.Any<CancellationToken>());
-        _staging.Received(1).DeleteFolder(Path.Combine(Root, "download1"));
+        _ = _staging.Received(1).DeleteFolderAsync(Path.Combine(Root, "download1"));
     }
 
     [Test]
@@ -234,7 +234,7 @@ public class ForEntries
         var result = await _runner.RunAsync();
 
         await Assert.That(result.Failures.Single().Error).IsEqualTo("Couldn't download Mod-1.0.zip: HTTP 404.");
-        _staging.Received(1).DeleteFolder(Path.Combine(Root, "download1"));
+        _ = _staging.Received(1).DeleteFolderAsync(Path.Combine(Root, "download1"));
     }
 
     [Test]
@@ -263,7 +263,7 @@ public class ForEntries
 
         await Assert.That(result.Cancelled).IsEquivalentTo(["r"]);
         await Assert.That(_queue.Entries.Count).IsEqualTo(1);
-        _staging.Received(1).DeleteFolder(Path.Combine(Root, "extracted"));
+        _ = _staging.Received(1).DeleteFolderAsync(Path.Combine(Root, "extracted"));
     }
 
     [Test]

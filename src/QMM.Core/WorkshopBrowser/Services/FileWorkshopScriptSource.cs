@@ -47,9 +47,9 @@ public sealed class FileWorkshopScriptSource : IWorkshopScriptSource
     public async Task<string?> ReadAsync(CancellationToken cancellationToken = default)
     {
         var bundledPath = _location.Path;
-        var bundled = await TryReadAsync(bundledPath, cancellationToken);
+        var bundled = await TryReadAsync(bundledPath, cancellationToken).ConfigureAwait(false);
         var copyPath = _paths.WorkshopScriptFile;
-        var copy = await TryReadAsync(copyPath, cancellationToken);
+        var copy = await TryReadAsync(copyPath, cancellationToken).ConfigureAwait(false);
         var bundledVersion = bundled is null ? null : _versions.ReadVersion(bundled);
         if (copy is null)
         {
@@ -111,7 +111,7 @@ public sealed class FileWorkshopScriptSource : IWorkshopScriptSource
     {
         try
         {
-            var script = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken);
+            var script = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
             return string.IsNullOrWhiteSpace(script) ? null : script;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

@@ -40,7 +40,7 @@ public sealed partial class ModListFiles : IModListFiles
         var file = new ModListFile(ModListFile.FormatName, ModListFile.CurrentVersion, list.Name, list.Mods);
         try
         {
-            await _fileSystem.File.WriteAllTextAsync(path, JsonSerializer.Serialize(file, SerializerOptions), cancellationToken);
+            await _fileSystem.File.WriteAllTextAsync(path, JsonSerializer.Serialize(file, SerializerOptions), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -62,7 +62,7 @@ public sealed partial class ModListFiles : IModListFiles
             }
 
             file = JsonSerializer.Deserialize<ModListFile>(
-                await _fileSystem.File.ReadAllTextAsync(path, cancellationToken),
+                await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false),
                 SerializerOptions);
         }
         catch (JsonException exception)

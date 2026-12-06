@@ -13,13 +13,13 @@ namespace QMM.Core.LoadFailures.Services;
 public sealed partial class PlayerLogParser : IPlayerLogParser
 {
     /// <inheritdoc />
-    public IReadOnlyList<ModLoadFailure> Parse(TextReader log)
+    public async Task<IReadOnlyList<ModLoadFailure>> ParseAsync(TextReader log, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(log);
 
         var failures = new List<ModLoadFailure>();
         var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        while (log.ReadLine() is { } line)
+        while (await log.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
         {
             var match = FailureLine().Match(line);
             if (match.Success && folders.Add(match.Groups["folder"].Value))

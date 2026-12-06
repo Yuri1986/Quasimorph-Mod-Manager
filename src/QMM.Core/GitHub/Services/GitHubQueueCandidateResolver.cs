@@ -65,7 +65,7 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
                 continue;
             }
 
-            var (entry, reason) = await ResolveOneAsync(reference, cancellationToken);
+            var (entry, reason) = await ResolveOneAsync(reference, cancellationToken).ConfigureAwait(false);
             if (entry is not null)
             {
                 entries.Add(entry);
@@ -82,7 +82,7 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
     private async Task<(QueueEntry? Entry, string? Reason)> ResolveOneAsync(GitHubRepositoryReference reference, CancellationToken cancellationToken)
     {
         var name = $"{reference.Owner}/{reference.Repository}";
-        var lookup = await _client.GetReleaseAsync(reference.Owner, reference.Repository, reference.Tag, includePrerelease: false, cancellationToken);
+        var lookup = await _client.GetReleaseAsync(reference.Owner, reference.Repository, reference.Tag, includePrerelease: false, cancellationToken).ConfigureAwait(false);
         if (!lookup.IsSuccess)
         {
             return (null, lookup.Error.Message);

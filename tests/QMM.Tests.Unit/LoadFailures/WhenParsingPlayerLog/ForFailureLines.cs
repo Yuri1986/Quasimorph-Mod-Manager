@@ -17,16 +17,16 @@ public class ForFailureLines
         Failed init mod in Mods\blvcknwh1te_QM_MCM_IngameMenu directory, reason: a second report
         """;
 
-    private static IReadOnlyList<Core.LoadFailures.Models.ModLoadFailure> Parse(string text)
+    private static async Task<IReadOnlyList<Core.LoadFailures.Models.ModLoadFailure>> ParseAsync(string text)
     {
         using var reader = new StringReader(text);
-        return new PlayerLogParser().Parse(reader);
+        return await new PlayerLogParser().ParseAsync(reader);
     }
 
     [Test]
     public async Task EachFailingFolder_IsListedOnce_WithTheFirstLineOfItsReason()
     {
-        var failures = Parse(Log);
+        var failures = await ParseAsync(Log);
 
         await Assert.That(failures.Count).IsEqualTo(2);
         await Assert.That(failures[0].Folder).IsEqualTo("blvcknwh1te_QM_MCM_IngameMenu");
@@ -43,7 +43,7 @@ public class ForFailureLines
     [Arguments("[12:00:01] Failed init mod in Mods\\ShowHunger directory, reason: x\r")]
     public async Task SlashesCaseAndLeadingPaths_AreAccepted(string line)
     {
-        var failure = Parse(line).Single();
+        var failure = (await ParseAsync(line)).Single();
 
         await Assert.That(failure.Folder).IsEqualTo("ShowHunger");
         await Assert.That(failure.Reason).IsEqualTo("x");
@@ -52,6 +52,6 @@ public class ForFailureLines
     [Test]
     public async Task OtherLines_GiveNothing()
     {
-        await Assert.That(Parse("Mod ShowHunger loaded.\nFailed to load something else\n")).IsEmpty();
+        await Assert.That(await ParseAsync("Mod ShowHunger loaded.\nFailed to load something else\n")).IsEmpty();
     }
 }

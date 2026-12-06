@@ -35,7 +35,7 @@ public sealed class StagingArea : IStagingArea
     }
 
     /// <inheritdoc />
-    public void DeleteFolder(string folder)
+    public Task DeleteFolderAsync(string folder)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         var staging = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(_paths.StagingFolder));
@@ -45,6 +45,12 @@ public sealed class StagingArea : IStagingArea
             throw new ArgumentException($"{folder} isn't inside the staging folder {staging}.", nameof(folder));
         }
 
+        // A recursive delete of an extracted mod can take a while, so keep it off the caller's (UI) thread.
+        return Task.Run(() => Delete(full));
+    }
+
+    private void Delete(string full)
+    {
         try
         {
             if (_fileSystem.Directory.Exists(full))

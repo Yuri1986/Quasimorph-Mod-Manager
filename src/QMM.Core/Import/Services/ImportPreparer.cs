@@ -65,14 +65,15 @@ public sealed class ImportPreparer : IImportPreparer
         return await PrepareAsync(name, async staging =>
         {
             string sha256;
-            await using (var stream = _fileSystem.File.OpenRead(archivePath))
+            var stream = _fileSystem.File.OpenRead(archivePath);
+            await using (stream.ConfigureAwait(false))
             {
-                sha256 = Convert.ToHexStringLower(await SHA256.HashDataAsync(stream, cancellationToken));
+                sha256 = Convert.ToHexStringLower(await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false));
             }
 
-            await _extractor.ExtractAsync(archivePath, staging, cancellationToken);
+            await _extractor.ExtractAsync(archivePath, staging, cancellationToken).ConfigureAwait(false);
             return new ArchiveModSource(name, sha256, _clock.UtcNow);
-        }, cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     private void EnsureImportable(string archivePath, string name)
@@ -114,9 +115,9 @@ public sealed class ImportPreparer : IImportPreparer
             }
 
             var target = _fileSystem.Path.Combine(staging, string.IsNullOrEmpty(leaf) ? "folder" : leaf);
-            await CopyFolderAsync(source, target, new CopyBudget(_limits, name), cancellationToken);
+            await CopyFolderAsync(source, target, new CopyBudget(_limits, name), cancellationToken).ConfigureAwait(false);
             return new ArchiveModSource(name, null, _clock.UtcNow);
-        }, cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ImportPackage> PrepareAsync(
@@ -127,8 +128,8 @@ public sealed class ImportPreparer : IImportPreparer
         var staging = _staging.CreateFolder();
         try
         {
-            var source = await fill(staging);
-            var roots = await _rootFinder.FindAsync(staging, cancellationToken);
+            var source = await fill(staging).ConfigureAwait(false);
+            var roots = await _rootFinder.FindAsync(staging, cancellationToken).ConfigureAwait(false);
             if (roots.Count == 0)
             {
                 throw new ModImportException($"No modmanifest.json found in {name}.", ModImportFailure.NoManifest);
@@ -143,17 +144,17 @@ public sealed class ImportPreparer : IImportPreparer
         }
         catch (ArchiveExtractionException exception)
         {
-            _staging.DeleteFolder(staging);
+            await _staging.DeleteFolderAsync(staging).ConfigureAwait(false);
             throw new ModImportException(exception.Message, exception);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _staging.DeleteFolder(staging);
+            await _staging.DeleteFolderAsync(staging).ConfigureAwait(false);
             throw new ModImportException($"{name} couldn't be imported: {exception.Message}", exception);
         }
         catch
         {
-            _staging.DeleteFolder(staging);
+            await _staging.DeleteFolderAsync(staging).ConfigureAwait(false);
             throw;
         }
     }
@@ -178,18 +179,20 @@ public sealed class ImportPreparer : IImportPreparer
             var destination = _fileSystem.Path.Combine(target, entry.Name);
             if (entry is IDirectoryInfo)
             {
-                await CopyFolderAsync(entry.FullName, destination, budget, cancellationToken);
+                await CopyFolderAsync(entry.FullName, destination, budget, cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
-            await using var input = _fileSystem.File.OpenRead(entry.FullName);
-            await using var output = _fileSystem.File.Create(destination);
+            var input = _fileSystem.File.OpenRead(entry.FullName);
+            await using var inputScope = input.ConfigureAwait(false);
+            var output = _fileSystem.File.Create(destination);
+            await using var outputScope = output.ConfigureAwait(false);
             var buffer = new byte[81920];
             int read;
-            while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
+            while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
             {
                 budget.Spend(read);
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             }
         }
     }

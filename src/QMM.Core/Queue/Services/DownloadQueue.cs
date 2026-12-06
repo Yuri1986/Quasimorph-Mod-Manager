@@ -47,7 +47,7 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
     /// <inheritdoc />
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
-        await _lock.WaitAsync(cancellationToken);
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             if (_loaded)
@@ -55,7 +55,7 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
                 return;
             }
 
-            await LoadCoreAsync(cancellationToken);
+            await LoadCoreAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -82,7 +82,7 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
 
                 return [.. current, .. added];
             },
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
         if (added.Count > 0 && _logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Queued {QueuedItems}", added.Select(entry => entry.Key).ToList());
@@ -114,7 +114,7 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
     /// <inheritdoc />
     public async Task ClearAsync(CancellationToken cancellationToken = default)
     {
-        await ChangeAsync(_ => [], cancellationToken);
+        await ChangeAsync(_ => [], cancellationToken).ConfigureAwait(false);
         _logger.LogInformation("Cleared the download queue");
     }
 
@@ -144,16 +144,16 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         Func<IReadOnlyList<QueueEntry>, IReadOnlyList<QueueEntry>> change,
         CancellationToken cancellationToken)
     {
-        await _lock.WaitAsync(cancellationToken);
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             if (!_loaded)
             {
-                await LoadCoreAsync(cancellationToken);
+                await LoadCoreAsync(cancellationToken).ConfigureAwait(false);
             }
 
             Volatile.Write(ref _entries, change(_entries));
-            await SaveAsync();
+            await SaveAsync().ConfigureAwait(false);
         }
         finally
         {
@@ -168,7 +168,7 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         _loaded = true;
         try
         {
-            var document = await _store.LoadAsync(_paths.QueueFile, cancellationToken);
+            var document = await _store.LoadAsync(_paths.QueueFile, cancellationToken).ConfigureAwait(false);
             Volatile.Write(ref _entries, [.. (document?.Entries ?? []).Where(entry => entry?.Source is not null)]);
         }
         catch (JsonFileCorruptException exception)
@@ -199,7 +199,7 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         try
         {
             // Not cancellable: the change is already made in memory, so the file must follow it.
-            await _store.SaveAsync(_paths.QueueFile, new QueueDocument(_entries), CancellationToken.None);
+            await _store.SaveAsync(_paths.QueueFile, new QueueDocument(_entries), CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonFileException)
         {
