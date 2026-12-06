@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using QMM.App.Shell.Services;
 using QMM.App.WorkshopBrowser.Services;
 using QMM.App.WorkshopBrowser.ViewModels;
 using QMM.Core.Operations.Services;
@@ -95,7 +96,7 @@ public sealed class WorkshopBrowserViewModelBuilder
             new WorkshopPageMessageParser(),
             AddToQueue,
             Guard,
-            Shell,
+            new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
             Settings,
             new WorkshopPageScriptHost(
                 Script,

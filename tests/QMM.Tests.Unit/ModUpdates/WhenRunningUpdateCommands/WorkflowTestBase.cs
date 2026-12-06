@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NSubstitute;
 
+using QMM.App.Dialogs.Services;
 using QMM.App.Library.Services;
 using QMM.App.ModUpdates.Abstractions;
 using QMM.App.ModUpdates.Services;
@@ -42,6 +43,7 @@ public abstract class WorkflowTestBase
             Strip,
             Prompt,
             Dialogs,
+            new BatchResultReporter(Dialogs),
             Notes,
             RefreshRequests,
             NullLogger<ModUpdateWorkflow>.Instance);

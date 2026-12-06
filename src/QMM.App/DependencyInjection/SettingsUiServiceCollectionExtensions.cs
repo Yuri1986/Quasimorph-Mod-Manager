@@ -26,8 +26,8 @@ public static class SettingsUiServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="ISettingsWindowOpener" />, <see cref="IFirstRunWizardOpener" />, <see cref="IFirstRunCheck" />,
-    /// <see cref="IGameActions" />, <see cref="IFolderOpener" />, <see cref="IPageOpener" /> and the views of the Settings window, the wizard and
-    /// About. Needs <c>AddQmmSettings</c>, <c>AddQmmGameDetection</c>, <c>AddQmmGameLaunch</c>, <c>AddQmmDialogs</c>,
+    /// <see cref="IGameActions" />, <see cref="IFolderOpener" />, <see cref="IPageOpener" />, <see cref="ILogFileOpener" />
+    /// and the views of the Settings window, the wizard and About. Needs <c>AddQmmSettings</c>, <c>AddQmmGameDetection</c>, <c>AddQmmGameLaunch</c>, <c>AddQmmDialogs</c>,
     /// <c>AddQmmOperationGuard</c>, <c>AddQmmSteamCmd</c> and <c>AddQmmAppStartup</c> (the wizard's follow-up).
     /// </summary>
     public static IServiceCollection AddQmmSettingsUi(this IServiceCollection services)
@@ -51,6 +51,7 @@ public static class SettingsUiServiceCollectionExtensions
 
         services.AddTransient<IFolderOpener, FolderOpener>();
         services.AddTransient<IPageOpener, PageOpener>();
+        services.AddTransient<ILogFileOpener, LogFileOpener>();
         services.AddTransient<IGameActions, GameActions>();
 
         services.AddQmmView<SettingsWindowViewModel, SettingsWindowView>();

@@ -20,4 +20,11 @@ public sealed class RecordingPageOpener : IPageOpener
         _opened.Add(page);
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public Task<string?> TryOpenAsync(Uri page)
+    {
+        _opened.Add(page);
+        return Task.FromResult<string?>(null);
+    }
 }

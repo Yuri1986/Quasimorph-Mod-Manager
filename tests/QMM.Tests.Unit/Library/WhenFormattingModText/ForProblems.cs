@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 using QMM.App.Library.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
@@ -6,7 +8,14 @@ namespace QMM.Tests.Unit.Library.WhenFormattingModText;
 
 public class ForProblems
 {
-    private readonly ModDisplayFormatter _formatter = new(new ModSourceDetector());
+    private readonly ModDisplayFormatter _formatter;
+
+    public ForProblems()
+    {
+        var time = new FakeTimeProvider();
+        time.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("QMM+2", TimeSpan.FromHours(2), "QMM+2", "QMM+2"));
+        _formatter = new ModDisplayFormatter(new ModSourceDetector(), time);
+    }
 
     [Test]
     public async Task DuplicateNamesTheSharedNameAndEveryFolder()
@@ -37,12 +46,10 @@ public class ForProblems
     public async Task ALoadFailureNamesTheFolderTheLocalTimeAndTheReason()
     {
         var loggedAt = new DateTimeOffset(2026, 11, 29, 14, 2, 0, TimeSpan.Zero);
-        var local = loggedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-
         var text = _formatter.FormatProblem(
             new ModProblem(ModProblemKind.LoadFailed, ["MCM"], "Crynano_ModConfigMenu", Detail: "broken", LoggedAt: loggedAt));
 
-        await Assert.That(text).IsEqualTo($"\"MCM\" failed to load at the last game start ({local}): broken");
+        await Assert.That(text).IsEqualTo("\"MCM\" failed to load at the last game start (2026-11-29 16:02): broken");
     }
 
     [Test]

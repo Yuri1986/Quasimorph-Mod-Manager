@@ -3,9 +3,8 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.ViewModels;
+using QMM.App.Shell.Abstractions;
 using QMM.Core;
-using QMM.Core.Shell.Abstractions;
-using QMM.Core.Shell.Exceptions;
 
 namespace QMM.App.Help.ViewModels;
 
@@ -14,14 +13,16 @@ namespace QMM.App.Help.ViewModels;
 /// </summary>
 public sealed class AboutViewModel : DialogViewModel<bool>
 {
-    private readonly IShellLauncher _shell;
+    private readonly IPageOpener _pages;
 
     /// <summary>
     /// Creates the dialog for <paramref name="version" />.
     /// </summary>
-    public AboutViewModel(string version, IShellLauncher shell)
+    public AboutViewModel(string version, IPageOpener pages)
     {
-        _shell = shell;
+        ArgumentNullException.ThrowIfNull(version);
+        ArgumentNullException.ThrowIfNull(pages);
+        _pages = pages;
         Version = version;
         OpenRepositoryCommand = new AsyncRelayCommand(OpenRepositoryAsync);
         CloseCommand = new RelayCommand(() => Close(true));
@@ -80,16 +81,5 @@ public sealed class AboutViewModel : DialogViewModel<bool>
     /// </summary>
     public ICommand CloseCommand { get; }
 
-    private async Task OpenRepositoryAsync()
-    {
-        try
-        {
-            await _shell.OpenUrlAsync(RepositoryUrl, CancellationToken.None);
-            LinkError = null;
-        }
-        catch (ShellLaunchException exception)
-        {
-            LinkError = exception.Message;
-        }
-    }
+    private async Task OpenRepositoryAsync() => LinkError = await _pages.TryOpenAsync(RepositoryUrl);
 }

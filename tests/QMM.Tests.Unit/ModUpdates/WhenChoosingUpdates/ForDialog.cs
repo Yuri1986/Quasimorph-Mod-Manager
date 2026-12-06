@@ -1,11 +1,14 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using QMM.App.Library.Services;
 using QMM.App.ModUpdates.Services;
 using QMM.App.ModUpdates.ViewModels;
+using QMM.App.Shell.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.ModUpdates.Models;
+using QMM.Core.Shell.Exceptions;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Shell.Services;
@@ -15,19 +18,20 @@ namespace QMM.Tests.Unit.ModUpdates.WhenChoosingUpdates;
 public class ForDialog
 {
     private static readonly DateTimeOffset Updated = new(2025, 6, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly TimeZoneInfo PlusTwo = TimeZoneInfo.CreateCustomTimeZone("QMM+2", TimeSpan.FromHours(2), "QMM+2", "QMM+2");
 
     private readonly LibraryFixture _fixture = new();
     private readonly RecordingDialogService _dialogs = new();
     private readonly RecordingShellLauncher _shell = new();
+    private readonly ModDisplayFormatter _formatter;
     private readonly DialogModUpdatePrompt _prompt;
 
     public ForDialog()
     {
-        _prompt = new DialogModUpdatePrompt(
-            _dialogs,
-            new ModDisplayFormatter(new ModSourceDetector()),
-            _shell,
-            NullLogger<DialogModUpdatePrompt>.Instance);
+        var time = new FakeTimeProvider();
+        time.SetLocalTimeZone(PlusTwo);
+        _formatter = new ModDisplayFormatter(new ModSourceDetector(), time);
+        _prompt = new DialogModUpdatePrompt(_dialogs, _formatter, new PageOpener(_shell, _dialogs, NullLogger<PageOpener>.Instance));
     }
 
     private ModUpdateCandidate Candidate(ulong id) => new(
@@ -50,7 +54,7 @@ public class ForDialog
         await Assert.That(viewModel.Items[0].Title).IsEqualTo("Mod 1000001");
         await Assert.That(viewModel.Items[0].Source).IsEqualTo("Workshop 1000001");
         await Assert.That(viewModel.Items[0].InstalledText).IsEqualTo("unknown");
-        await Assert.That(viewModel.Items[0].UpdatedText).IsEqualTo(Updated.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+        await Assert.That(viewModel.Items[0].UpdatedText).IsEqualTo("2025-06-01 02:00");
     }
 
     [Test]
@@ -72,7 +76,7 @@ public class ForDialog
     [Test]
     public async Task UpdateSelected_NeedsATickedMod()
     {
-        var items = new[] { new ModUpdateItemViewModel(Candidate(1000001), "Workshop 1000001", 0, _ => Task.CompletedTask) };
+        var items = new[] { new ModUpdateItemViewModel(Candidate(1000001), "Workshop 1000001", _formatter, 0, _ => Task.CompletedTask) };
         var viewModel = new ModUpdatesDialogViewModel(items);
 
         items[0].IsSelected = false;
@@ -122,5 +126,23 @@ public class ForDialog
         _ = await _prompt.ChooseAsync([Candidate(1000001)]);
 
         await Assert.That(_shell.Opened).IsEquivalentTo(["https://steamcommunity.com/sharedfiles/filedetails/changelog/1000001"]);
+    }
+
+    [Test]
+    public async Task AChangeNotesLinkThatFails_ShowsTheSameErrorAsBefore()
+    {
+        _shell.Failure = new ShellLaunchException("No browser.");
+        _dialogs.AnswerDialog<ModUpdatesDialogViewModel>(viewModel =>
+        {
+            viewModel.Items[0].OpenChangeNotesCommand.Execute(null);
+            return null;
+        });
+
+        _ = await _prompt.ChooseAsync([Candidate(1000001)]);
+
+        var error = _dialogs.Shown[1];
+        await Assert.That(error.Title).IsEqualTo("Can't open the page");
+        await Assert.That(error.Message).IsEqualTo("No browser.");
+        await Assert.That(error.Buttons).IsEquivalentTo(["Close"]);
     }
 }

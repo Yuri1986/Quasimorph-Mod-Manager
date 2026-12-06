@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Settings.Abstractions;
@@ -25,7 +26,7 @@ public sealed class OperationGuard : IOperationGuard
     /// <summary>
     /// The error dialog's button that only closes it.
     /// </summary>
-    public const string CloseButton = "Close";
+    public const string CloseButton = DialogTexts.CloseButton;
 
     private readonly IOperationPreflight _preflight;
     private readonly IDialogService _dialogs;
@@ -88,8 +89,7 @@ public sealed class OperationGuard : IOperationGuard
 
             await _dialogs.ShowErrorAsync(
                 title,
-                $"Quasimorph is running ({game.Name}). Close the game and try again.",
-                [CloseButton]);
+                $"Quasimorph is running ({game.Name}). Close the game and try again.");
         }
 
         return GuardDecision.Refused;

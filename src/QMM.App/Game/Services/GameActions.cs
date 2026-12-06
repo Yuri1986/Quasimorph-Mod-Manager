@@ -67,7 +67,7 @@ public sealed class GameActions : IGameActions
         catch (GameLaunchException exception)
         {
             _logger.LogError(exception, "Couldn't launch the game");
-            await _dialogs.ShowErrorAsync("Can't launch the game", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync("Can't launch the game", exception.Message);
         }
     }
 

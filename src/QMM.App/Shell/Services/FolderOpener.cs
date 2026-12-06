@@ -8,7 +8,9 @@ using QMM.Core.Shell.Exceptions;
 namespace QMM.App.Shell.Services;
 
 /// <summary>
-/// <see cref="IFolderOpener" /> through <see cref="IShellLauncher" />.
+/// <see cref="IFolderOpener" /> through <see cref="IShellLauncher.OpenFolderAsync" />, which refuses an empty or
+/// invalid path (<see cref="ArgumentException" />), reports a missing folder or an unusable path
+/// (<see cref="IOException" />) and a file manager that can't be started (<see cref="ShellLaunchException" />).
 /// </summary>
 public sealed class FolderOpener : IFolderOpener
 {
@@ -36,7 +38,7 @@ public sealed class FolderOpener : IFolderOpener
         catch (Exception exception) when (exception is ShellLaunchException or IOException or ArgumentException)
         {
             _logger.LogWarning(exception, "Couldn't open {Folder}", folder);
-            await _dialogs.ShowErrorAsync($"Can't open {description}", exception.Message, ["Close"]);
+            await _dialogs.ShowErrorAsync($"Can't open {description}", exception.Message);
         }
     }
 }

@@ -59,7 +59,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
 
     private GitHubReleaseInstaller CreateInstaller() => new(
         Client,
-        new GitHubAssetSelector(),
+        new GitHubTargetChooser(new GitHubAssetSelector(), _choices),
         _choices,
         new GitHubDownloader(new StubHttpClientFactory(Handler), FileSystem, _token, new GitHubApiOptions(), Import.Limits, NullLogger<GitHubDownloader>.Instance),
         Import.Staging,

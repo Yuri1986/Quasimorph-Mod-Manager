@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.Library.Abstractions;
 using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Operations.Abstractions;
@@ -55,8 +56,6 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
     /// </summary>
     public const string SyncTitle = "Sync all unknown";
 
-    private static readonly string Paragraph = Environment.NewLine + Environment.NewLine;
-
     private bool _running;
     private string? _startupNote;
 
@@ -70,6 +69,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
     private readonly IUpdateStrip _strip;
     private readonly IModUpdatePrompt _prompt;
     private readonly IDialogService _dialogs;
+    private readonly IBatchResultReporter _reporter;
     private readonly IStatusNotes _notes;
     private readonly ILibraryRefreshRequests _libraryRefresh;
     private readonly ILogger<ModUpdateWorkflow> _logger;
@@ -85,6 +85,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
         IUpdateStrip strip,
         IModUpdatePrompt prompt,
         IDialogService dialogs,
+        IBatchResultReporter reporter,
         IStatusNotes notes,
         ILibraryRefreshRequests libraryRefresh,
         ILogger<ModUpdateWorkflow> logger)
@@ -99,6 +100,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
         ArgumentNullException.ThrowIfNull(strip);
         ArgumentNullException.ThrowIfNull(prompt);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(notes);
         ArgumentNullException.ThrowIfNull(libraryRefresh);
         ArgumentNullException.ThrowIfNull(logger);
@@ -112,6 +114,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
         _strip = strip;
         _prompt = prompt;
         _dialogs = dialogs;
+        _reporter = reporter;
         _notes = notes;
         _libraryRefresh = libraryRefresh;
         _logger = logger;
@@ -217,7 +220,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 _logger.LogError(exception, "Couldn't scan the mods folder before syncing");
-                await _dialogs.ShowErrorAsync(SyncTitle, exception.Message, ["Close"]);
+                await _dialogs.ShowErrorAsync(SyncTitle, exception.Message);
                 return;
             }
 
@@ -302,7 +305,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
     {
         if (loud)
         {
-            await _dialogs.ShowErrorAsync(CheckFailedTitle, string.Join(Paragraph, errors), ["Close"]);
+            await _dialogs.ShowErrorAsync(CheckFailedTitle, string.Join(DialogTexts.Paragraph, errors));
             return;
         }
 
@@ -369,26 +372,14 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
         await ReportUpdateAsync(result);
     }
 
-    private async Task ReportUpdateAsync(ModUpdateResult result)
-    {
-        if (result.Failures.Count > 0)
-        {
-            var failures = string.Join(Paragraph, result.Failures.Select(failure => $"{failure.Title}: {failure.Error}"));
-            var text = result.Updated.Count == 0
-                ? failures
-                : string.Create(
-                    CultureInfo.CurrentCulture,
-                    $"Updated {result.Updated.Count} of {result.Updated.Count + result.Failures.Count + result.Cancelled.Count} mods. These failed and keep their old version:{Paragraph}{failures}");
-            if (result.Warnings.Count > 0)
-            {
-                text += Paragraph + string.Join(Paragraph, result.Warnings);
-            }
-
-            await _dialogs.ShowErrorAsync(result.Updated.Count == 0 ? "Mod update failed" : UpdateSummaryTitle, text, ["Close"]);
-        }
-        else if (result.Warnings.Count > 0)
-        {
-            await _dialogs.ShowMessageAsync(UpdateSummaryTitle, string.Join(Paragraph, result.Warnings));
-        }
-    }
+    private Task ReportUpdateAsync(ModUpdateResult result) =>
+        _reporter.ReportAsync(new BatchReport(
+            result.Updated.Count,
+            string.Create(
+                CultureInfo.CurrentCulture,
+                $"Updated {result.Updated.Count} of {result.Updated.Count + result.Failures.Count + result.Cancelled.Count} mods. These failed and keep their old version:"),
+            "Mod update failed",
+            UpdateSummaryTitle,
+            [.. result.Failures.Select(failure => new BatchFailure(failure.Title, failure.Error))],
+            result.Warnings));
 }

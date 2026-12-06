@@ -1,6 +1,7 @@
 using NSubstitute;
 
 using QMM.App.Dialogs.Models;
+using QMM.App.Dialogs.Services;
 using QMM.App.Import.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Services;
@@ -30,7 +31,7 @@ public class ForWorkflow
 
     public ForWorkflow()
     {
-        _workflow = new DownloadQueueWorkflow(_guard, _tracker, _runner, _gitHubRunner, _queue, _trustNotice, _dialogs);
+        _workflow = new DownloadQueueWorkflow(_guard, _tracker, _runner, _gitHubRunner, _queue, _trustNotice, new BatchResultReporter(_dialogs));
         _trustNotice.AcknowledgeAsync(Arg.Any<CancellationToken>()).Returns(true);
         _gitHubRunner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(QueueRunResult.Empty);
     }

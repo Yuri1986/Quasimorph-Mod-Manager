@@ -13,6 +13,11 @@ public interface IDialogService
     Task ShowMessageAsync(string title, string message);
 
     /// <summary>
+    /// Shows an error with a single Close button.
+    /// </summary>
+    Task ShowErrorAsync(string title, string message);
+
+    /// <summary>
     /// Shows an error with the given buttons, the first being the default and the last the cancel button.
     /// </summary>
     /// <returns>The clicked button's text, or <see langword="null" /> when the dialog was closed without one.</returns>

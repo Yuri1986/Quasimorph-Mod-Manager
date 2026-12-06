@@ -254,7 +254,18 @@ public sealed class MainWindowViewModelBuilder
     /// Builds the queue panel's view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
     /// </summary>
     public DownloadQueueViewModel BuildQueue(LibraryViewModel library, IStatusNotes notes) =>
-        new(Queue, AddToQueue, DownloadQueue, new QueueStatusResolver(), library, Browser, notes, Dispatcher, Shell, Dialogs, UpdateStrip, RequiredItems);
+        new(
+            Queue,
+            AddToQueue,
+            DownloadQueue,
+            new QueueStatusResolver(),
+            library,
+            Browser,
+            notes,
+            Dispatcher,
+            new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
+            UpdateStrip,
+            RequiredItems);
 
     /// <summary>
     /// Builds the import view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
@@ -305,7 +316,7 @@ public sealed class MainWindowViewModelBuilder
             new LoadOrderSorter(),
             new StagedLoadOrder(new LoadOrderStaging()),
             PlayerLog,
-            new ModDisplayFormatter(new ModSourceDetector()),
+            new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System),
             Thumbnails,
             Guard,
             Preflight,
@@ -318,7 +329,7 @@ public sealed class MainWindowViewModelBuilder
             new ModPageLinks(),
             Pages,
             Folders,
-            Shell,
+            new LogFileOpener(Shell, NullLogger<LogFileOpener>.Instance),
             Clock,
             Dispatcher,
             NullLogger<LibraryViewModel>.Instance);
@@ -344,7 +355,7 @@ public sealed class MainWindowViewModelBuilder
             new FileMenuViewModel(Lifetime, SettingsWindow, QmmRemoval),
             new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser),
             new GameMenuViewModel(Markers, Game),
-            new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), Shell, SelfUpdate),
+            new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), SelfUpdate),
             new SetupBannerViewModel(SettingsWindow),
             new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, logPane, queue),
             logPane,

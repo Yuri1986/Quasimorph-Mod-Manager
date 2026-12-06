@@ -7,7 +7,7 @@ namespace QMM.Tests.Unit.Library.WhenFormattingModText;
 
 public class ForSourcesAndStatuses
 {
-    private readonly ModDisplayFormatter _formatter = new(new ModSourceDetector());
+    private readonly ModDisplayFormatter _formatter = new(new ModSourceDetector(), TimeProvider.System);
 
     [Test]
     public async Task EachSourceShowsItsIdOrRepository()

@@ -31,7 +31,13 @@ public class ShouldStageFromTheLists
         var (inactive, writes, saveText, disabled) = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
-            var centre = library.CentreOf(library.Find<ListBoxItem>($"Library.Mod.{Backpack}"));
+            var row = library.Find<ListBoxItem>($"Library.Mod.{Backpack}");
+
+            // Selected before the clicks: the first selection renders the details panel, which on a busy machine
+            // took longer than the double-click time (the headless clicks carry real timestamps).
+            row.IsSelected = true;
+            LibraryWindow.Settle(library.Window);
+            var centre = library.CentreOf(row);
             library.Window.MouseDown(centre, MouseButton.Left);
             library.Window.MouseUp(centre, MouseButton.Left);
             library.Window.MouseDown(centre, MouseButton.Left, RawInputModifiers.None);

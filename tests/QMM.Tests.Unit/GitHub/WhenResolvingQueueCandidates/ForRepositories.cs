@@ -22,8 +22,7 @@ public class ForRepositories
     {
         _resolver = new GitHubQueueCandidateResolver(
             _client,
-            new GitHubAssetSelector(),
-            _choices,
+            new GitHubTargetChooser(new GitHubAssetSelector(), _choices),
             new FakeClock(),
             NullLogger<GitHubQueueCandidateResolver>.Instance);
     }

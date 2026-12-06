@@ -12,8 +12,6 @@ namespace QMM.App.Dialogs.Services;
 /// </summary>
 public sealed class AvaloniaDialogService : IDialogService
 {
-    private const string OkButton = "OK";
-
     private readonly IViewFactory _views;
     private readonly IWindowOwnerProvider _owners;
     private readonly IUiDispatcher _dispatcher;
@@ -30,7 +28,10 @@ public sealed class AvaloniaDialogService : IDialogService
 
     /// <inheritdoc />
     public Task ShowMessageAsync(string title, string message) =>
-        _dispatcher.InvokeAsync(() => ShowOnUiThreadAsync(new MessageDialogViewModel(DialogKind.Information, title, message, [OkButton])));
+        _dispatcher.InvokeAsync(() => ShowOnUiThreadAsync(new MessageDialogViewModel(DialogKind.Information, title, message, [DialogTexts.OkButton])));
+
+    /// <inheritdoc />
+    public Task ShowErrorAsync(string title, string message) => ShowErrorAsync(title, message, [DialogTexts.CloseButton]);
 
     /// <inheritdoc />
     public Task<string?> ShowErrorAsync(string title, string message, IReadOnlyList<string> buttons) =>
