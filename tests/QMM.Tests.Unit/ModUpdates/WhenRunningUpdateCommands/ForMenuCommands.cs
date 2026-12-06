@@ -3,6 +3,7 @@ using NSubstitute;
 using QMM.App.Dialogs.Models;
 using QMM.App.ModUpdates.Services;
 using QMM.App.Operations.Models;
+using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Models;
 using QMM.Core.Operations.Models;
@@ -61,7 +62,7 @@ public class ForMenuCommands : WorkflowTestBase
                 var items = call.Arg<IProgress<ModUpdateItemProgress>?>()!;
                 items.Report(new ModUpdateItemProgress("workshop:1000001", "Mod", false, ModUpdateItemStage.Failed, "Broken"));
                 tilesDuringRun = Strip.Tiles.Count;
-                return new ModUpdateResult([], [new ModUpdateFailure("Mod", "Broken")], [], []);
+                return new ModUpdateResult([], [new InstallFailure("Mod", "Broken")], [], []);
             });
 
         await Workflow.UpdateAsync([outdated]);
@@ -102,7 +103,7 @@ public class ForMenuCommands : WorkflowTestBase
     public async Task AFailedUpdate_IsShownInAnErrorDialog()
     {
         Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<IProgress<ModUpdateItemProgress>?>(), Arg.Any<CancellationToken>())
-            .Returns(new ModUpdateResult([], [new ModUpdateFailure("Mod", "It was removed from the Workshop.")], [], []));
+            .Returns(new ModUpdateResult([], [new InstallFailure("Mod", "It was removed from the Workshop.")], [], []));
 
         await Workflow.UpdateAsync([WorkshopMod(1000001, Baseline)]);
 

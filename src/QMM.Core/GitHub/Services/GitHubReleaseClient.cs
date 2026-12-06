@@ -7,12 +7,13 @@ using Microsoft.Extensions.Logging;
 
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
-using QMM.Core.Http.Models;
+using QMM.Core.Http.Abstractions;
+using QMM.Core.Http.Exceptions;
 
 namespace QMM.Core.GitHub.Services;
 
 /// <summary>
-/// <see cref="IGitHubReleaseClient" /> on the named HTTP client. The newest release is <c>/releases/latest</c>
+/// <see cref="IGitHubReleaseClient" /> on <see cref="IHttpRequestTimeout" />. The newest release is <c>/releases/latest</c>
 /// (which skips drafts and pre-releases); with pre-releases it is the newest non-draft of <c>/releases</c>; a pinned
 /// tag is <c>/releases/tags/&lt;tag&gt;</c>. Every answer is cached with its <c>ETag</c> through
 /// <see cref="IGitHubResponseCache" />.
@@ -24,25 +25,25 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
     // 1 once the test API was announced; requests may run on several threads at once.
     private int _announcedTestApi;
 
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IHttpRequestTimeout _requests;
     private readonly IGitHubResponseCache _cache;
     private readonly IGitHubTokenStore _token;
     private readonly GitHubApiOptions _options;
     private readonly ILogger<GitHubReleaseClient> _logger;
 
     public GitHubReleaseClient(
-        IHttpClientFactory httpClientFactory,
+        IHttpRequestTimeout requests,
         IGitHubResponseCache cache,
         IGitHubTokenStore token,
         GitHubApiOptions options,
         ILogger<GitHubReleaseClient> logger)
     {
-        ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(cache);
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
-        _httpClientFactory = httpClientFactory;
+        _requests = requests;
         _cache = cache;
         _token = token;
         _options = options;
@@ -127,58 +128,14 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
         var uri = new Uri(_options.BaseAddress, path);
         var key = uri.AbsoluteUri;
         var cached = await _cache.GetAsync(key, cancellationToken).ConfigureAwait(false);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(_options.Timeout);
         try
         {
-            using var client = _httpClientFactory.CreateClient(HttpClientNames.Default);
-            client.Timeout = Timeout.InfiniteTimeSpan;
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-            request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
-            if (_token.Get() is { } secret)
-            {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
-            }
-
-            if (cached is not null)
-            {
-                request.Headers.TryAddWithoutValidation("If-None-Match", cached.ETag);
-            }
-
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("GET {Uri}", uri);
-            }
-
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.NotModified && cached is not null)
-            {
-                if (_logger.IsEnabled(LogLevel.Debug))
-                {
-                    _logger.LogDebug("{Uri} is unchanged; using the cached answer", uri);
-                }
-
-                return Parse<T>(cached.Body, name);
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var error = ToError(response, name, notFoundMessage);
-                _logger.LogWarning("GitHub request {Uri} failed ({Kind}): {Message}", uri, error.Kind, error.Message);
-                return new Answer<T>(null, error);
-            }
-
-            var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
-            var answer = Parse<T>(body, name);
-            if (answer.Value is not null && response.Headers.ETag is { } etag)
-            {
-                await _cache.SetAsync(key, new GitHubCacheEntry(etag.ToString(), body), CancellationToken.None).ConfigureAwait(false);
-            }
-
-            return answer;
+            return await _requests.RunAsync(
+                _options.Timeout,
+                (client, token) => SendAsync<T>(client, uri, key, cached, name, notFoundMessage, token),
+                cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (HttpRequestTimedOutException)
         {
             var message = $"GitHub didn't answer within {_options.Timeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} s.";
             _logger.LogWarning("GitHub request {Uri} timed out", uri);
@@ -189,6 +146,62 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
             _logger.LogWarning(exception, "GitHub request {Uri} failed", uri);
             return new Answer<T>(null, new GitHubApiError(GitHubApiErrorKind.Network, $"Couldn't reach GitHub: {exception.Message}"));
         }
+    }
+
+    private async Task<Answer<T>> SendAsync<T>(
+        HttpClient client,
+        Uri uri,
+        string key,
+        GitHubCacheEntry? cached,
+        string name,
+        string notFoundMessage,
+        CancellationToken cancellationToken)
+        where T : class
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+        if (_token.Get() is { } secret)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
+        }
+
+        if (cached is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-None-Match", cached.ETag);
+        }
+
+        if (_logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug("GET {Uri}", uri);
+        }
+
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotModified && cached is not null)
+        {
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("{Uri} is unchanged; using the cached answer", uri);
+            }
+
+            return Parse<T>(cached.Body, name);
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = ToError(response, name, notFoundMessage);
+            _logger.LogWarning("GitHub request {Uri} failed ({Kind}): {Message}", uri, error.Kind, error.Message);
+            return new Answer<T>(null, error);
+        }
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var answer = Parse<T>(body, name);
+        if (answer.Value is not null && response.Headers.ETag is { } etag)
+        {
+            await _cache.SetAsync(key, new GitHubCacheEntry(etag.ToString(), body), CancellationToken.None).ConfigureAwait(false);
+        }
+
+        return answer;
     }
 
     private Answer<T> Parse<T>(string body, string name)

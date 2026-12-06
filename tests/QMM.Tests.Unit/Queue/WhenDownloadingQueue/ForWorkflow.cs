@@ -6,6 +6,7 @@ using QMM.App.Import.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Services;
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Operations.Models;
 using QMM.Core.Operations.Services;
@@ -72,7 +73,7 @@ public class ForWorkflow
     [Test]
     public async Task Failures_AreShownInAnError_WithTheWarnings()
     {
-        RunReturns(new QueueRunResult(["One"], [new QueueItemFailure("Two", "Failure")], [], ["One needs mods that aren't installed: MCM."]));
+        RunReturns(new QueueRunResult(["One"], [new InstallFailure("Two", "Failure")], [], ["One needs mods that aren't installed: MCM."]));
 
         _ = await _workflow.RunAsync();
 
@@ -87,7 +88,7 @@ public class ForWorkflow
     [Test]
     public async Task OnlyFailures_UseTheFailedTitle()
     {
-        RunReturns(new QueueRunResult([], [new QueueItemFailure("Two", "Failure")], [], []));
+        RunReturns(new QueueRunResult([], [new InstallFailure("Two", "Failure")], [], []));
 
         _ = await _workflow.RunAsync();
 
@@ -132,7 +133,7 @@ public class ForWorkflow
         _queue.With(WorkshopEntry(), GitHubEntry());
         RunReturns(new QueueRunResult(["One"], [], [], []));
         _gitHubRunner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
-            .Returns(new QueueRunResult(["SortToTabs"], [new QueueItemFailure("r2", "Failure")], [], []));
+            .Returns(new QueueRunResult(["SortToTabs"], [new InstallFailure("r2", "Failure")], [], []));
 
         var result = await _workflow.RunAsync();
 

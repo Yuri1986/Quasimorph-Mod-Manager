@@ -18,11 +18,18 @@ public sealed class ModVersionComparer : IModVersionComparer
         return remote.Kind == RemoteModVersionKind.Available && remote.UpdatedAt is { } updatedAt && mod.Source switch
         {
             WorkshopModSource => mod.State?.TimeUpdated is { } baseline && updatedAt > baseline,
-            GitHubModSource { Pinned: false } gitHub =>
-                remote.Tag is { } tag
-                && !string.Equals(tag, gitHub.Tag, StringComparison.Ordinal)
-                && (gitHub.PublishedAt is not { } publishedAt || updatedAt > publishedAt),
+            GitHubModSource { Pinned: false } gitHub => remote.Tag is { } tag && IsNewerRelease(gitHub, tag, updatedAt),
             _ => false,
         };
+    }
+
+    /// <inheritdoc />
+    public bool IsNewerRelease(GitHubModSource installed, string tag, DateTimeOffset publishedAt)
+    {
+        ArgumentNullException.ThrowIfNull(installed);
+        ArgumentNullException.ThrowIfNull(tag);
+
+        return !string.Equals(tag, installed.Tag, StringComparison.Ordinal)
+            && (installed.PublishedAt is not { } installedAt || publishedAt > installedAt);
     }
 }

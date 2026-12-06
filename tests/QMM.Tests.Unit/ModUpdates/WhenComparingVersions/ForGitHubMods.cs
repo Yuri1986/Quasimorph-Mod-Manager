@@ -57,4 +57,21 @@ public class ForGitHubMods
     {
         await Assert.That(_comparer.IsOutdated(Mod(), RemoteModVersion.ReleaseMissing)).IsFalse();
     }
+
+    [Test]
+    public async Task IsNewerRelease_IgnoresPinning_SoTheQueueCanUseIt()
+    {
+        var pinned = new GitHubModSource("o", "r", "*.zip", "v1", Published, false, Pinned: true);
+
+        await Assert.That(_comparer.IsNewerRelease(pinned, "v2", Published.AddDays(1))).IsTrue();
+    }
+
+    [Test]
+    public async Task IsNewerRelease_WithAnUnknownInstalledDate_DependsOnlyOnTheTag()
+    {
+        var undated = new GitHubModSource("o", "r", "*.zip", "v1", null, false);
+
+        await Assert.That(_comparer.IsNewerRelease(undated, "v2", Published)).IsTrue();
+        await Assert.That(_comparer.IsNewerRelease(undated, "v1", Published)).IsFalse();
+    }
 }

@@ -1,3 +1,5 @@
+using QMM.Core.Installation.Models;
+
 namespace QMM.Core.Queue.Models;
 
 /// <summary>
@@ -9,7 +11,7 @@ namespace QMM.Core.Queue.Models;
 /// <param name="Warnings">The installer's warnings, for example missing dependencies or "not in the load order".</param>
 public sealed record QueueRunResult(
     IReadOnlyList<string> Installed,
-    IReadOnlyList<QueueItemFailure> Failures,
+    IReadOnlyList<InstallFailure> Failures,
     IReadOnlyList<string> Cancelled,
     IReadOnlyList<string> Warnings)
 {

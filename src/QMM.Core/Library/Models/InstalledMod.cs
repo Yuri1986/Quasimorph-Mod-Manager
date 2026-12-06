@@ -21,4 +21,15 @@ public sealed record InstalledMod(
     /// The manifest's <c>UniqueModName</c>, or <see langword="null" /> when the manifest is missing or invalid.
     /// </summary>
     public string? UniqueModName => Manifest.Manifest?.UniqueModName;
+
+    /// <summary>
+    /// The title to report for the mod: the title in QMM state, else <paramref name="remoteTitle" /> (for example
+    /// Steam's), else the manifest's <c>UniqueModName</c>, else the folder name. Blank titles are skipped.
+    /// </summary>
+    public string DisplayTitle(string? remoteTitle = null) =>
+        !string.IsNullOrWhiteSpace(State?.Title)
+            ? State.Title
+            : !string.IsNullOrWhiteSpace(remoteTitle)
+            ? remoteTitle
+            : UniqueModName ?? Folder;
 }

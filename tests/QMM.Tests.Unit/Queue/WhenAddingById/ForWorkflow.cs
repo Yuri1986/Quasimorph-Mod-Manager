@@ -14,6 +14,7 @@ using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Core.Settings.Models;
+using QMM.Core.WorkshopApi.Models;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Operations.Services;
 using QMM.Tests.Common.Queue.Services;
@@ -110,7 +111,7 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
     public async Task RejectedLines_AndItemsSteamRejects_AreListedInOneDialog()
     {
         Resolver.ResolveAsync(Arg.Any<IReadOnlyList<ulong>>(), Arg.Any<CancellationToken>())
-            .Returns(new WorkshopQueueCandidates([], [new RejectedInput("1", WorkshopQueueCandidateResolver.UnavailableReason)], null));
+            .Returns(new WorkshopQueueCandidates([], [new RejectedInput("1", WorkshopItemLookup.UnavailableReason)], null));
         Type("nope\n1");
 
         var notice = (await Workflow.AddAsync())?.Notice;
@@ -118,7 +119,7 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
         var message = Dialogs.Shown[Dialogs.Shown.Count - 1];
         await Assert.That(message.Title).IsEqualTo(AddToQueueWorkflow.NotAddedTitle);
         await Assert.That(message.Message).Contains($"nope: {ModInputClassifier.UnknownReason}");
-        await Assert.That(message.Message).Contains($"1: {WorkshopQueueCandidateResolver.UnavailableReason}");
+        await Assert.That(message.Message).Contains($"1: {WorkshopItemLookup.UnavailableReason}");
         await Assert.That(notice).IsEqualTo("2 items weren't added.");
     }
 

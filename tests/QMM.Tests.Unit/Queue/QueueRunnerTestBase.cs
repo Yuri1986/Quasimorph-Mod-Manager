@@ -47,6 +47,7 @@ public abstract class QueueRunnerTestBase : InstallTestBase
         Runner = new DownloadQueueRunner(
             Queue,
             Api,
+            new WorkshopInstallPlanner(),
             new WorkshopItemsInstaller(
                 SteamCmd,
                 new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),

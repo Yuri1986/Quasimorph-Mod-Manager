@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
+
 namespace QMM.Core.Library.Models;
 
 /// <summary>
@@ -22,4 +25,18 @@ public sealed record GitHubModSource(
 {
     /// <inheritdoc />
     public override bool IsUpdatable => true;
+
+    /// <summary>
+    /// Identifies the repository in update progress: <c>github:&lt;owner&gt;/&lt;repo&gt;</c>, as recorded (the
+    /// download queue compares it without case).
+    /// </summary>
+    [JsonIgnore]
+    public string Key => $"github:{Owner}/{Repo}";
+
+    /// <summary>
+    /// Mods whose keys are equal (compared without case) get the same release from an update check or an update:
+    /// the same repository and the same choice about pre-releases.
+    /// </summary>
+    [JsonIgnore]
+    public string ReleaseKey => string.Create(CultureInfo.InvariantCulture, $"{Owner}/{Repo}/{IncludePrerelease}");
 }

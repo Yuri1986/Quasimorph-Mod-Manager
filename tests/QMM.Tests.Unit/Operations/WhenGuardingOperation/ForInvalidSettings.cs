@@ -22,7 +22,7 @@ public class ForInvalidSettings : GuardTestBase
         await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
         await Assert.That(dialog.Title).IsEqualTo("Can't enable or disable mods");
         await Assert.That(dialog.Message!).Contains("• Game data folder: not set");
-        await Assert.That(dialog.Buttons).IsEquivalentTo([OperationGuard.OpenSettingsButton, OperationGuard.CloseButton],
+        await Assert.That(dialog.Buttons).IsEquivalentTo([OperationGuard.OpenSettingsButton, DialogTexts.CloseButton],
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
@@ -55,7 +55,7 @@ public class ForInvalidSettings : GuardTestBase
     public async Task Close_OnlyCloses()
     {
         Invalidate(SettingKey.ModsFolder, "Mods folder: not set");
-        Dialogs.Answer(OperationGuard.CloseButton);
+        Dialogs.Answer(DialogTexts.CloseButton);
 
         _ = await Guard.EnsureAsync(Operation.Update);
 

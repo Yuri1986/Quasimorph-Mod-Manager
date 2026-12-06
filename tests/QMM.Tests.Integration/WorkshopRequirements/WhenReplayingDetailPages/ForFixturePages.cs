@@ -3,6 +3,8 @@ using System.Text;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using QMM.Core.Http.Services;
+using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopRequirements.Models;
 using QMM.Core.WorkshopRequirements.Services;
 using QMM.Tests.Common.Http.Services;
@@ -19,9 +21,10 @@ public class ForFixturePages
 
     private static WorkshopRequiredItemsClient Client(string html) =>
         new(
-            new StubHttpClientFactory(new StubHttpMessageHandler(_ =>
-                new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(html, Encoding.UTF8, "text/html") })),
+            new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler(_ =>
+                new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(html, Encoding.UTF8, "text/html") }))),
             new WorkshopRequiredItemsPageParser(),
+            new WorkshopUrls(),
             new WorkshopRequirementsOptions(),
             NullLogger<WorkshopRequiredItemsClient>.Instance);
 

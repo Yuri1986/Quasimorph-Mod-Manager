@@ -16,11 +16,6 @@ namespace QMM.Core.GitHub.Services;
 public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
 {
     /// <summary>
-    /// The asset name shown for the repository's source archive.
-    /// </summary>
-    public const string ZipballAssetName = GitHubTargetChooser.ZipballDisplayName;
-
-    /// <summary>
     /// The reason given when the user cancelled the choice among several archives.
     /// </summary>
     public const string NoAssetChosenReason = "No release file was chosen.";

@@ -1,15 +1,16 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
+using QMM.Core.Workshop.Abstractions;
 
 namespace QMM.Core.Queue.Services;
 
 /// <summary>
 /// <see cref="IModInputClassifier" /> by pattern only; nothing is looked up. A Workshop URL is a
 /// <c>steamcommunity.com/sharedfiles/filedetails/?id=&lt;id&gt;</c> or <c>.../workshop/filedetails/?id=&lt;id&gt;</c>
-/// address, with or without <c>https://</c> and <c>www.</c>.
+/// address, with or without <c>https://</c> and <c>www.</c>; <see cref="IWorkshopUrls" /> knows the Steam addresses and
+/// the ID rule of typed input.
 /// </summary>
 public sealed partial class ModInputClassifier : IModInputClassifier
 {
@@ -36,7 +37,13 @@ public sealed partial class ModInputClassifier : IModInputClassifier
 
     private static readonly char[] Separators = ['\r', '\n', ','];
 
-    private static readonly string[] WorkshopPaths = ["sharedfiles/filedetails", "workshop/filedetails"];
+    private readonly IWorkshopUrls _urls;
+
+    public ModInputClassifier(IWorkshopUrls urls)
+    {
+        ArgumentNullException.ThrowIfNull(urls);
+        _urls = urls;
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<ClassifiedInput> Classify(string text)
@@ -51,7 +58,7 @@ public sealed partial class ModInputClassifier : IModInputClassifier
     {
         if (Digits().IsMatch(part))
         {
-            return ParseId(part) is { } id
+            return _urls.TryParseItemId(part, out var id)
                 ? new ClassifiedInput(part, ModInputKind.Workshop, WorkshopId: id)
                 : Reject(part, InvalidIdReason);
         }
@@ -62,31 +69,17 @@ public sealed partial class ModInputClassifier : IModInputClassifier
         }
 
         var host = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
-        return string.Equals(host, "steamcommunity.com", StringComparison.OrdinalIgnoreCase)
+        return _urls.IsSteamCommunityHost(uri)
             ? ClassifyWorkshopUri(part, uri)
             : string.Equals(host, "github.com", StringComparison.OrdinalIgnoreCase)
             ? ClassifyGitHubUri(part, uri)
             : Reject(part, UnknownReason);
     }
 
-    private static ClassifiedInput ClassifyWorkshopUri(string part, Uri uri)
-    {
-        var path = uri.AbsolutePath.Trim('/');
-        if (!WorkshopPaths.Contains(path, StringComparer.OrdinalIgnoreCase))
-        {
-            return Reject(part, NotWorkshopItemReason);
-        }
-
-        var id = uri.Query.TrimStart('?')
-            .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Select(pair => pair.Split('=', 2))
-            .Where(pair => pair.Length == 2 && string.Equals(pair[0], "id", StringComparison.OrdinalIgnoreCase))
-            .Select(pair => Digits().IsMatch(pair[1]) ? ParseId(pair[1]) : null)
-            .FirstOrDefault();
-        return id is { } workshopId
-            ? new ClassifiedInput(part, ModInputKind.Workshop, WorkshopId: workshopId)
+    private ClassifiedInput ClassifyWorkshopUri(string part, Uri uri) =>
+        _urls.TryGetItemId(uri, out var id)
+            ? new ClassifiedInput(part, ModInputKind.Workshop, WorkshopId: id)
             : Reject(part, NotWorkshopItemReason);
-    }
 
     private static ClassifiedInput ClassifyGitHubUri(string part, Uri uri)
     {
@@ -129,9 +122,6 @@ public sealed partial class ModInputClassifier : IModInputClassifier
             ModInputKind.GitHub,
             GitHub: new GitHubRepositoryReference(owner, repository, tag));
     }
-
-    private static ulong? ParseId(string digits) =>
-        ulong.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
 
     private static bool TryCreateWebUri(string part, out Uri uri)
     {

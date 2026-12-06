@@ -1,3 +1,5 @@
+using QMM.Core.Installation.Models;
+
 namespace QMM.Core.ModUpdates.Models;
 
 /// <summary>
@@ -10,7 +12,7 @@ namespace QMM.Core.ModUpdates.Models;
 /// <param name="Warnings">The installer's warnings, for example missing dependencies.</param>
 public sealed record ModUpdateResult(
     IReadOnlyList<string> Updated,
-    IReadOnlyList<ModUpdateFailure> Failures,
+    IReadOnlyList<InstallFailure> Failures,
     IReadOnlyList<string> Cancelled,
     IReadOnlyList<string> Warnings)
 {

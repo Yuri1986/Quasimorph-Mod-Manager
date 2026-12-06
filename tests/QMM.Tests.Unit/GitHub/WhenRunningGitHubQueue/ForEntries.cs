@@ -218,7 +218,7 @@ public class ForEntries
 
         var result = await _runner.RunAsync();
 
-        await Assert.That(result.Failures.Single()).IsEqualTo(new QueueItemFailure("r", "GitHub rate limit reached, try again after 14:05."));
+        await Assert.That(result.Failures.Single()).IsEqualTo(new InstallFailure("r", "GitHub rate limit reached, try again after 14:05."));
         await Assert.That(result.Installed).IsEquivalentTo(["ModA"]);
         await Assert.That(_queue.Entries.Select(entry => entry.Key)).IsEquivalentTo(["GITHUB:O/R"]);
     }

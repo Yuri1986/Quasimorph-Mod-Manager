@@ -21,6 +21,7 @@ using QMM.App.Threading.Services;
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
 using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Services;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Core.Settings.Models;
@@ -179,7 +180,7 @@ public class ShouldUpdateViewModelsOnTheUiThread
             queue,
             builder.AddToQueue,
             workflow,
-            new QueueStatusResolver(),
+            new QueueStatusResolver(new ModVersionComparer()),
             builder.BuildLibrary(),
             builder.Browser,
             new StatusNotes(dispatcher),

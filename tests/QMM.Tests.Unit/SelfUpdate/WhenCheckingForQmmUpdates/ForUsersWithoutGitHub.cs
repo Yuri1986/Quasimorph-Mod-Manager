@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
+using QMM.Core.Http.Services;
 using QMM.Core.SelfUpdate.Services;
 using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Services;
@@ -31,7 +32,7 @@ public class ForUsersWithoutGitHub
             ? _answers.Dequeue()()
             : new HttpResponseMessage(HttpStatusCode.InternalServerError));
         var client = new GitHubReleaseClient(
-            new StubHttpClientFactory(_handler),
+            new HttpRequestTimeout(new StubHttpClientFactory(_handler)),
             new InMemoryGitHubResponseCache(),
             new FakeGitHubTokenStore(),
             new GitHubApiOptions(),

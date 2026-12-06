@@ -1,11 +1,12 @@
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
+using QMM.Core.Workshop.Services;
 
 namespace QMM.Tests.Unit.Queue.WhenClassifyingInput;
 
 public class ForGitHubInput
 {
-    private readonly ModInputClassifier _classifier = new();
+    private readonly ModInputClassifier _classifier = new(new WorkshopUrls());
 
     [Test]
     [Arguments("https://github.com/owner-1/My.Repo_x", null)]

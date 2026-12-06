@@ -20,23 +20,29 @@ namespace QMM.Core.Queue.Services;
 /// </summary>
 public sealed class DownloadQueueRunner : IDownloadQueueRunner
 {
+    private const string UnavailableSentence = $"It {WorkshopItemLookup.UnavailableReason}.";
+
     private readonly IDownloadQueue _queue;
     private readonly IWorkshopApiClient _api;
+    private readonly IWorkshopInstallPlanner _planner;
     private readonly IWorkshopItemsInstaller _itemsInstaller;
     private readonly ILogger<DownloadQueueRunner> _logger;
 
     public DownloadQueueRunner(
         IDownloadQueue queue,
         IWorkshopApiClient api,
+        IWorkshopInstallPlanner planner,
         IWorkshopItemsInstaller itemsInstaller,
         ILogger<DownloadQueueRunner> logger)
     {
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(planner);
         ArgumentNullException.ThrowIfNull(itemsInstaller);
         ArgumentNullException.ThrowIfNull(logger);
         _queue = queue;
         _api = api;
+        _planner = planner;
         _itemsInstaller = itemsInstaller;
         _logger = logger;
     }
@@ -52,7 +58,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         }
 
         var installed = new List<string>();
-        var failures = new List<QueueItemFailure>();
+        var failures = new List<InstallFailure>();
         var cancelled = new List<string>();
         var warnings = new List<string>();
 
@@ -60,31 +66,30 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         progress?.Report($"Reading details of {entries.Count} Workshop items");
         var details = await GetDetailsAsync(entries, warnings, cancellationToken).ConfigureAwait(false);
         var toDownload = new List<QueueEntry>();
+        var requests = new List<WorkshopInstallRequest>();
         foreach (var entry in entries)
         {
-            var lookup = details?.GetValueOrDefault(entry.WorkshopId!.Value);
-            if (details is not null && lookup?.Status != WorkshopItemStatus.Ok)
+            var id = entry.WorkshopId!.Value;
+            if (details is null)
             {
-                var reason = lookup?.Status switch
-                {
-                    WorkshopItemStatus.WrongApp => $"It {WorkshopQueueCandidateResolver.WrongAppReason}.",
-                    WorkshopItemStatus.Banned => $"It {lookup.BannedDescription}.",
-                    _ => $"It {WorkshopQueueCandidateResolver.UnavailableReason}.",
-                };
-                await FailAsync(entry, entry.DisplayTitle, reason, failures).ConfigureAwait(false);
+                // Without details the item is still installed, as "<id>" with an unknown baseline.
+                toDownload.Add(entry);
+                requests.Add(new WorkshopInstallRequest(id, entry.DisplayTitle, null));
+                continue;
+            }
+
+            var plan = _planner.Plan(id, entry.DisplayTitle, details.GetValueOrDefault(id), UnavailableSentence);
+            if (plan.Request is { } request)
+            {
+                toDownload.Add(entry);
+                requests.Add(request);
             }
             else
             {
-                toDownload.Add(entry);
+                await FailAsync(entry, entry.DisplayTitle, plan.Reason ?? UnavailableSentence, failures).ConfigureAwait(false);
             }
         }
 
-        var requests = toDownload
-            .Select(entry => new WorkshopInstallRequest(
-                entry.WorkshopId!.Value,
-                entry.DisplayTitle,
-                details?.GetValueOrDefault(entry.WorkshopId!.Value)?.Details))
-            .ToList();
         var byId = toDownload.ToDictionary(entry => entry.WorkshopId!.Value);
         await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
         {
@@ -126,10 +131,10 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         return null;
     }
 
-    private async Task FailAsync(QueueEntry entry, string title, string error, List<QueueItemFailure> failures)
+    private async Task FailAsync(QueueEntry entry, string title, string error, List<InstallFailure> failures)
     {
         _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
-        failures.Add(new QueueItemFailure(title, error));
+        failures.Add(new InstallFailure(title, error));
         await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
     }
 }

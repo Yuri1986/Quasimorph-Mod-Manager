@@ -7,6 +7,7 @@ using System.Web;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using QMM.Core.Http.Services;
 using QMM.Core.WorkshopApi.Models;
 using QMM.Core.WorkshopApi.Services;
 using QMM.Tests.Common.Http.Services;
@@ -47,7 +48,7 @@ public abstract class WorkshopApiTestBase
             Timeout = RequestTimeout,
             RetryDelay = TimeSpan.Zero,
         };
-        var transport = new SteamWebApiTransport(Factory, options, TimeProvider.System, NullLogger<SteamWebApiTransport>.Instance);
+        var transport = new SteamWebApiTransport(new HttpRequestTimeout(Factory), options, TimeProvider.System, NullLogger<SteamWebApiTransport>.Instance);
         return new WorkshopApiClient(transport, options, NullLogger<WorkshopApiClient>.Instance);
     }
 

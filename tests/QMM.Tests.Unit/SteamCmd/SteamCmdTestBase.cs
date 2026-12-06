@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
+using QMM.Core.Http.Services;
 using QMM.Core.Processes.Models;
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.SteamCmd.Services;
+using QMM.Core.Storage.Services;
 using QMM.Tests.Common.Http.Services;
 using QMM.Tests.Common.Processes.Services;
 using QMM.Tests.Common.Settings.Services;
@@ -76,7 +78,8 @@ public abstract class SteamCmdTestBase
         FileSystem,
         Platform,
         new SteamCmdArchiveDownloader(
-            new StubHttpClientFactory(Http),
+            new HttpRequestTimeout(new StubHttpClientFactory(Http)),
+            new LimitedStreamCopier(FileSystem),
             FileSystem,
             Platform,
             Options,

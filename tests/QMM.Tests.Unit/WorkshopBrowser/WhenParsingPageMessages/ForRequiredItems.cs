@@ -1,3 +1,4 @@
+using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopBrowser.Models;
 using QMM.Core.WorkshopBrowser.Services;
 
@@ -8,7 +9,7 @@ namespace QMM.Tests.Unit.WorkshopBrowser.WhenParsingPageMessages;
 /// </summary>
 public class ForRequiredItems
 {
-    private readonly WorkshopPageMessageParser _parser = new();
+    private readonly WorkshopPageMessageParser _parser = new(new WorkshopUrls());
 
     [Test]
     public async Task ObjectsWithIdsAndTitles_AreRead()

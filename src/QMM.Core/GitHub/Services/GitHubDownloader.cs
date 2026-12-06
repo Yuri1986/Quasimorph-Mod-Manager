@@ -8,19 +8,20 @@ using QMM.Core.Archives.Models;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Exceptions;
 using QMM.Core.GitHub.Models;
-using QMM.Core.Http.Models;
+using QMM.Core.Http.Abstractions;
 using QMM.Core.Storage.Abstractions;
 using QMM.Core.Storage.Models;
 
 namespace QMM.Core.GitHub.Services;
 
 /// <summary>
-/// <see cref="IGitHubDownloader" /> on the named HTTP client, which follows redirects. A partly written file is
+/// <see cref="IGitHubDownloader" /> on <see cref="IHttpRequestTimeout" /> without a timeout (a large download may take
+/// long; the user cancels it instead), with the named client, which follows redirects. A partly written file is
 /// deleted when the download fails.
 /// </summary>
 public sealed class GitHubDownloader : IGitHubDownloader
 {
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IHttpRequestTimeout _requests;
     private readonly IFileSystem _fileSystem;
     private readonly ILimitedStreamCopier _copier;
     private readonly IGitHubTokenStore _token;
@@ -29,7 +30,7 @@ public sealed class GitHubDownloader : IGitHubDownloader
     private readonly ILogger<GitHubDownloader> _logger;
 
     public GitHubDownloader(
-        IHttpClientFactory httpClientFactory,
+        IHttpRequestTimeout requests,
         IFileSystem fileSystem,
         ILimitedStreamCopier copier,
         IGitHubTokenStore token,
@@ -37,14 +38,14 @@ public sealed class GitHubDownloader : IGitHubDownloader
         ArchiveLimits limits,
         ILogger<GitHubDownloader> logger)
     {
-        ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(copier);
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(logger);
-        _httpClientFactory = httpClientFactory;
+        _requests = requests;
         _fileSystem = fileSystem;
         _copier = copier;
         _token = token;
@@ -65,7 +66,10 @@ public sealed class GitHubDownloader : IGitHubDownloader
         var name = _fileSystem.Path.GetFileName(filePath);
         try
         {
-            await DownloadCoreAsync(url, filePath, name, progress, cancellationToken).ConfigureAwait(false);
+            await _requests.RunAsync(
+                Timeout.InfiniteTimeSpan,
+                (client, token) => DownloadCoreAsync(client, url, filePath, name, progress, token),
+                cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
@@ -80,15 +84,13 @@ public sealed class GitHubDownloader : IGitHubDownloader
     }
 
     private async Task DownloadCoreAsync(
+        HttpClient client,
         Uri url,
         string filePath,
         string name,
         IProgress<GitHubDownloadProgress>? progress,
         CancellationToken cancellationToken)
     {
-        using var client = _httpClientFactory.CreateClient(HttpClientNames.Default);
-        // A large download may take long; the user cancels it rather than a fixed timeout.
-        client.Timeout = Timeout.InfiniteTimeSpan;
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
         // Only the API host gets the token (the source archive comes from there); the redirect target never does.

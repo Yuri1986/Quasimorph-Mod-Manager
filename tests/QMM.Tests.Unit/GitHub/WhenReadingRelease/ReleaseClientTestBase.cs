@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
+using QMM.Core.Http.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Http.Services;
 
@@ -23,7 +24,7 @@ public abstract class ReleaseClientTestBase
             ? _answers.Dequeue()(request)
             : new HttpResponseMessage(HttpStatusCode.InternalServerError));
         Client = new GitHubReleaseClient(
-            new StubHttpClientFactory(Handler),
+            new HttpRequestTimeout(new StubHttpClientFactory(Handler)),
             Cache,
             Token,
             new GitHubApiOptions(),

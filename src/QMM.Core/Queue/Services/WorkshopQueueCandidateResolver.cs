@@ -16,16 +16,6 @@ namespace QMM.Core.Queue.Services;
 /// </summary>
 public sealed class WorkshopQueueCandidateResolver : IWorkshopQueueCandidateResolver
 {
-    /// <summary>
-    /// The reason given for an item Steam doesn't return.
-    /// </summary>
-    public const string UnavailableReason = "isn't on the Workshop (removed, private or a wrong ID)";
-
-    /// <summary>
-    /// The reason given for an item of another game.
-    /// </summary>
-    public const string WrongAppReason = "isn't a Quasimorph item";
-
     private readonly IWorkshopApiClient _api;
     private readonly IClock _clock;
     private readonly ILogger<WorkshopQueueCandidateResolver> _logger;
@@ -75,13 +65,13 @@ public sealed class WorkshopQueueCandidateResolver : IWorkshopQueueCandidateReso
                     entries.Add(new QueueEntry(new WorkshopModSource(lookup.Id), details.Title, details.TimeUpdated, now));
                     break;
                 case WorkshopItemStatus.WrongApp:
-                    rejected.Add(new RejectedInput(text, WrongAppReason));
+                    rejected.Add(new RejectedInput(text, WorkshopItemLookup.WrongAppReason));
                     break;
                 case WorkshopItemStatus.Banned:
                     rejected.Add(new RejectedInput(text, lookup.BannedDescription));
                     break;
                 default:
-                    rejected.Add(new RejectedInput(text, UnavailableReason));
+                    rejected.Add(new RejectedInput(text, WorkshopItemLookup.UnavailableReason));
                     break;
             }
         }

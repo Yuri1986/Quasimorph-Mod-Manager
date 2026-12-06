@@ -22,6 +22,16 @@ public sealed record WorkshopItemLookup(
     public const string BannedReason = "is banned on the Workshop";
 
     /// <summary>
+    /// The reason given for an item of another game, after "It".
+    /// </summary>
+    public const string WrongAppReason = "isn't a Quasimorph item";
+
+    /// <summary>
+    /// The reason given for an item Steam doesn't return, after "It".
+    /// </summary>
+    public const string UnavailableReason = "isn't on the Workshop (removed, private or a wrong ID)";
+
+    /// <summary>
     /// Why the item is banned, after "It": <see cref="BannedReason" /> with Steam's reason in brackets when it sent one.
     /// </summary>
     public string BannedDescription => string.IsNullOrWhiteSpace(BanReason)

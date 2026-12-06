@@ -1,4 +1,5 @@
 using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 
@@ -6,11 +7,20 @@ namespace QMM.Core.Queue.Services;
 
 /// <summary>
 /// <see cref="IQueueStatusResolver" /> that matches Workshop entries to folders by Workshop ID (from state or the
-/// folder name), and GitHub entries by owner and repository (from state). A GitHub entry is an update when its release
-/// is newer than the installed one and has another tag (spec "Mod updates", GitHub check).
+/// folder name), and GitHub entries by owner and repository (from state). A GitHub entry is an update by
+/// <see cref="IModVersionComparer.IsNewerRelease" />: another tag, published later or over a release of unknown date
+/// (spec "Mod updates", GitHub check).
 /// </summary>
 public sealed class QueueStatusResolver : IQueueStatusResolver
 {
+    private readonly IModVersionComparer _comparer;
+
+    public QueueStatusResolver(IModVersionComparer comparer)
+    {
+        ArgumentNullException.ThrowIfNull(comparer);
+        _comparer = comparer;
+    }
+
     /// <inheritdoc />
     public QueueEntryStatus Resolve(QueueEntry entry, IReadOnlyList<InstalledMod> mods)
     {
@@ -28,7 +38,7 @@ public sealed class QueueStatusResolver : IQueueStatusResolver
             : QueueEntryStatus.Installed;
     }
 
-    private static QueueEntryStatus ResolveGitHub(GitHubModSource queued, IReadOnlyList<InstalledMod> mods)
+    private QueueEntryStatus ResolveGitHub(GitHubModSource queued, IReadOnlyList<InstalledMod> mods)
     {
         var installed = mods
             .Select(mod => mod.Source as GitHubModSource)
@@ -37,10 +47,7 @@ public sealed class QueueStatusResolver : IQueueStatusResolver
                 && string.Equals(source.Repo, queued.Repo, StringComparison.OrdinalIgnoreCase));
         return installed is null
             ? QueueEntryStatus.Queued
-            : queued.PublishedAt is { } queuedAt
-            && installed.PublishedAt is { } installedAt
-            && installedAt < queuedAt
-            && !string.Equals(installed.Tag, queued.Tag, StringComparison.Ordinal)
+            : queued.PublishedAt is { } queuedAt && _comparer.IsNewerRelease(installed, queued.Tag, queuedAt)
             ? QueueEntryStatus.UpdateAvailable
             : QueueEntryStatus.Installed;
     }

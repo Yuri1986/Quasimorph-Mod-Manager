@@ -29,6 +29,7 @@ public class ForWorkshopMods : QueueRunnerTestBase
     {
         _updater = new ModUpdater(
             Api,
+            new WorkshopInstallPlanner(),
             new WorkshopItemsInstaller(
                 SteamCmd,
                 new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
@@ -155,6 +156,19 @@ public class ForWorkshopMods : QueueRunnerTestBase
         var result = await _updater.UpdateAsync([mod]);
 
         await Assert.That(result.Failures.Single().Error).IsEqualTo(ModUpdater.RemovedReason);
+        await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AnItemOfAnotherGame_Fails_WithTheQueuesWrongAppReason()
+    {
+        // Before the shared planner, a wrong-app item was reported as "removed from the Workshop".
+        SetLookup(new WorkshopItemLookup(1000010, WorkshopItemStatus.WrongApp, null, 294100));
+        var mod = _fixture.Mod("1000010 Other", "Other", new WorkshopModSource(1000010));
+
+        var result = await _updater.UpdateAsync([mod]);
+
+        await Assert.That(result.Failures.Single().Error).IsEqualTo($"It {WorkshopItemLookup.WrongAppReason}.");
         await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
     }
 

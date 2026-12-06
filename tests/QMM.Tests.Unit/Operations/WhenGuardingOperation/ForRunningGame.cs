@@ -1,3 +1,4 @@
+using QMM.App.Dialogs.Models;
 using QMM.App.Operations.Models;
 using QMM.App.Operations.Services;
 using QMM.Core.Operations.Models;
@@ -23,7 +24,7 @@ public class ForRunningGame : GuardTestBase
         await Assert.That(decision).IsEqualTo(GuardDecision.Refused);
         var dialog = Dialogs.Shown.Single();
         await Assert.That(dialog.Message!).Contains("Quasimorph is running (Quasimorph.exe)");
-        await Assert.That(dialog.Buttons).IsEquivalentTo([OperationGuard.CloseButton]);
+        await Assert.That(dialog.Buttons).IsEquivalentTo([DialogTexts.CloseButton]);
     }
 
     [Test]

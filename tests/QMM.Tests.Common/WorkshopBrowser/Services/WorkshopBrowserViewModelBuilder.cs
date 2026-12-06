@@ -5,6 +5,7 @@ using QMM.App.Shell.Services;
 using QMM.App.WorkshopBrowser.Services;
 using QMM.App.WorkshopBrowser.ViewModels;
 using QMM.Core.Operations.Services;
+using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopBrowser.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Operations.Services;
@@ -91,9 +92,9 @@ public sealed class WorkshopBrowserViewModelBuilder
             WebViews,
             Engine,
             new FixedWebViewEnginePlatform(),
-            new WorkshopPageClassifier(),
-            new WorkshopNavigationPolicy(),
-            new WorkshopPageMessageParser(),
+            new WorkshopPageClassifier(new WorkshopUrls()),
+            new WorkshopNavigationPolicy(new WorkshopUrls()),
+            new WorkshopPageMessageParser(new WorkshopUrls()),
             AddToQueue,
             Guard,
             new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
@@ -111,5 +112,6 @@ public sealed class WorkshopBrowserViewModelBuilder
                 new OperationTracker(),
                 NullLogger<RequiredItemsCheck>.Instance),
             Queue,
+            new WorkshopUrls(),
             Logger);
 }

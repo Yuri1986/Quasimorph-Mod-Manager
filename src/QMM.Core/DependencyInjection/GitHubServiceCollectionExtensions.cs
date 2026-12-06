@@ -27,7 +27,7 @@ public static class GitHubServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Transient<IGitHubTokenStatus, GitHubTokenStore>());
         // Singleton: it holds the cached answers and the lock that serializes github-cache.json writes (a disposable).
         services.AddSingleton<IGitHubResponseCache, GitHubResponseCache>();
-        // Singleton: an API client (CLAUDE.md); it takes IHttpClientFactory and creates a client per request.
+        // Singleton: an API client (CLAUDE.md); its IHttpRequestTimeout creates a factory client per request.
         services.AddSingleton<IGitHubReleaseClient, GitHubReleaseClient>();
         services.AddTransient<IGitHubAssetSelector, GitHubAssetSelector>();
         services.AddTransient<IGitHubDownloader, GitHubDownloader>();

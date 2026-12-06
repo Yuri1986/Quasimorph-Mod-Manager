@@ -7,6 +7,7 @@ using QMM.Core.GitHub.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.ModUpdates.Models;
+using QMM.Core.Workshop.Abstractions;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Core.WorkshopApi.Models;
 
@@ -18,15 +19,11 @@ namespace QMM.Core.ModUpdates.Services;
 /// </summary>
 public sealed class ModUpdateChecker : IModUpdateChecker
 {
-    /// <summary>
-    /// The Workshop change notes page of an item; <c>{0}</c> is the Workshop ID.
-    /// </summary>
-    public const string WorkshopChangeNotesFormat = "https://steamcommunity.com/sharedfiles/filedetails/changelog/{0}";
-
     private readonly IWorkshopApiClient _workshop;
     private readonly IGitHubReleaseClient _gitHub;
     private readonly IModVersionComparer _comparer;
     private readonly IGitHubRateLimitPrompt _rateLimitPrompt;
+    private readonly IWorkshopUrls _urls;
     private readonly ILogger<ModUpdateChecker> _logger;
 
     public ModUpdateChecker(
@@ -34,17 +31,20 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         IGitHubReleaseClient gitHub,
         IModVersionComparer comparer,
         IGitHubRateLimitPrompt rateLimitPrompt,
+        IWorkshopUrls urls,
         ILogger<ModUpdateChecker> logger)
     {
         ArgumentNullException.ThrowIfNull(workshop);
         ArgumentNullException.ThrowIfNull(gitHub);
         ArgumentNullException.ThrowIfNull(comparer);
         ArgumentNullException.ThrowIfNull(rateLimitPrompt);
+        ArgumentNullException.ThrowIfNull(urls);
         ArgumentNullException.ThrowIfNull(logger);
         _workshop = workshop;
         _gitHub = gitHub;
         _comparer = comparer;
         _rateLimitPrompt = rateLimitPrompt;
+        _urls = urls;
         _logger = logger;
     }
 
@@ -63,7 +63,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
 
         var updates = mods
             .Where(mod => versions.TryGetValue(mod.Folder, out var remote) && _comparer.IsOutdated(mod, remote))
-            .Select(mod => new ModUpdateCandidate(mod, TitleOf(mod, titles), versions[mod.Folder]))
+            .Select(mod => new ModUpdateCandidate(mod, mod.DisplayTitle(titles.GetValueOrDefault(mod.Folder)), versions[mod.Folder]))
             .ToList();
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -127,7 +127,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
                 versions[mod.Folder] = new RemoteModVersion(
                     RemoteModVersionKind.Available,
                     details.TimeUpdated,
-                    ChangeNotesUrl: new Uri(string.Format(CultureInfo.InvariantCulture, WorkshopChangeNotesFormat, id)));
+                    ChangeNotesUrl: _urls.ChangeNotesPage(id));
                 titles[mod.Folder] = details.Title;
             }
             else
@@ -146,7 +146,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         // A mod pack's mods share one repository, so each repository is asked once.
         var repositories = mods
             .Where(mod => mod.Source is GitHubModSource { Pinned: false })
-            .GroupBy(mod => RepositoryKey((GitHubModSource)mod.Source), StringComparer.OrdinalIgnoreCase);
+            .GroupBy(mod => ((GitHubModSource)mod.Source).ReleaseKey, StringComparer.OrdinalIgnoreCase);
         foreach (var repository in repositories)
         {
             var source = (GitHubModSource)repository.First().Source;
@@ -198,14 +198,4 @@ public sealed class ModUpdateChecker : IModUpdateChecker
             }
         }
     }
-
-    private static string RepositoryKey(GitHubModSource source) =>
-        string.Create(CultureInfo.InvariantCulture, $"{source.Owner}/{source.Repo}/{source.IncludePrerelease}");
-
-    private static string TitleOf(InstalledMod mod, Dictionary<string, string> titles) =>
-        !string.IsNullOrWhiteSpace(mod.State?.Title)
-            ? mod.State.Title
-            : titles.TryGetValue(mod.Folder, out var title) && !string.IsNullOrWhiteSpace(title)
-            ? title
-            : mod.UniqueModName ?? mod.Folder;
 }
