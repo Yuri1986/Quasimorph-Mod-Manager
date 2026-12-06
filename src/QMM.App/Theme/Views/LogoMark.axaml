@@ -1,5 +1,5 @@
-<!-- Logo B: a hexagon Q on a dark tile. The tile stays dark on both themes; the mark follows the accent. The app's .ico
-     keeps the orange mark. -->
+<!-- Logo B: a hexagon Q on a dark tile. The tile stays dark on both themes; the mark follows the accent. The app icons
+     (Assets/QMM.ico, QMM.png) keep the orange mark; scripts/make-app-icon.py draws them from this geometry. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="QMM.App.Theme.Views.LogoMark"
