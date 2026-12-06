@@ -4,6 +4,9 @@ using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Startup.Models;
 using QMM.Core;
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.SelfUpdate.Abstractions;
+using QMM.Core.Settings.Models;
+using QMM.Core.Versioning.Abstractions;
 
 using Velopack.Sources;
 
@@ -11,7 +14,8 @@ namespace QMM.App.SelfUpdate.Services;
 
 /// <summary>
 /// <see cref="IVelopackUpdateSourceFactory" />: Velopack's GitHub source on <c>ProductInfo.UpdateRepository</c>, with the
-/// stored GitHub token read per request. When <see cref="StartupOptions.UpdateFeed" /> is set (the test-only
+/// stored GitHub token read per request, as a <see cref="ChannelGithubSource" /> that offers only the update channel's
+/// releases (ADR 0013). When <see cref="StartupOptions.UpdateFeed" /> is set (the test-only
 /// <c>--update-feed</c> switch, never saved), every request goes to that feed instead: an <c>http</c> or <c>https</c>
 /// URL becomes a web source, anything else a local folder. Register it as a singleton: the feed is chosen, and its
 /// warning logged, once.
@@ -21,17 +25,26 @@ public sealed class VelopackUpdateSourceFactory : IVelopackUpdateSourceFactory
     private const string RepositoryUrl = "https://github.com/" + ProductInfo.UpdateRepository;
 
     private readonly IGitHubTokenStore _token;
+    private readonly IUpdateChannelPolicy _channels;
+    private readonly ISemanticVersionComparer _versions;
     private readonly string? _feed;
     private readonly bool _feedIsUrl;
 
     /// <summary>
     /// Chooses the feed and logs a warning when it isn't GitHub.
     /// </summary>
-    public VelopackUpdateSourceFactory(StartupOptions options, IGitHubTokenStore token, ILogger<VelopackUpdateSourceFactory> logger)
+    public VelopackUpdateSourceFactory(
+        StartupOptions options,
+        IGitHubTokenStore token,
+        IUpdateChannelPolicy channels,
+        ISemanticVersionComparer versions,
+        ILogger<VelopackUpdateSourceFactory> logger)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
         _token = token;
+        _channels = channels;
+        _versions = versions;
         if (string.IsNullOrWhiteSpace(options.UpdateFeed))
         {
             return;
@@ -44,10 +57,8 @@ public sealed class VelopackUpdateSourceFactory : IVelopackUpdateSourceFactory
     }
 
     /// <inheritdoc />
-    public IUpdateSource Create(bool includePrereleases)
-    {
-        return _feed is null
-            ? new GithubSource(RepositoryUrl, _token.Get(), includePrereleases, downloader: null)
-            : _feedIsUrl ? new SimpleWebSource(_feed, downloader: null) : new SimpleFileSource(new DirectoryInfo(_feed));
-    }
+    public IUpdateSource Create(QmmUpdateChannel channel) =>
+        _feed is not null
+            ? _feedIsUrl ? new SimpleWebSource(_feed, downloader: null) : new SimpleFileSource(new DirectoryInfo(_feed))
+            : new ChannelGithubSource(RepositoryUrl, _token.Get(), tag => _channels.Offers(channel, tag), _versions);
 }

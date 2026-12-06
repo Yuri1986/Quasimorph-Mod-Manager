@@ -9,7 +9,6 @@ public class ForSettingsWithoutRules : ValidatorTestBase
     [Arguments(SettingKey.GitHubToken)]
     [Arguments(SettingKey.CheckQmmUpdatesOnStartup)]
     [Arguments(SettingKey.CheckModUpdatesOnStartup)]
-    [Arguments(SettingKey.IncludeQmmPreReleases)]
     public async Task AnyValue_IsValid(SettingKey key)
     {
         var result = Validate(key, new QmmSettings());

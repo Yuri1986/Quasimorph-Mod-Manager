@@ -4,6 +4,7 @@ using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
+using QMM.Core.Settings.Models;
 using QMM.Core.Shell.Abstractions;
 using QMM.Core.Versioning.Abstractions;
 
@@ -11,24 +12,28 @@ namespace QMM.Core.SelfUpdate.Services;
 
 /// <summary>
 /// <see cref="ISelfUpdateService" /> for copies Velopack didn't install (the plain archives): it reads the newest
-/// release of <see cref="ProductInfo.UpdateRepository" /> through <see cref="IGitHubReleaseClient" /> (drafts never,
-/// pre-releases only when asked), compares its tag with the running version, and "Update now" opens the release page.
-/// No eligible release yet counts as up to date. It never touches a file. Without a stored GitHub token the request is
-/// anonymous.
+/// release of <see cref="ProductInfo.UpdateRepository" /> that the update channel offers, through
+/// <see cref="IGitHubReleaseClient" /> (drafts never; the Stable channel asks for GitHub's latest release, the others
+/// take the highest version among the releases the channel offers), compares its tag with the running version, and
+/// "Update now" opens the release page. No eligible release yet counts as up to date. It never touches a file. Without
+/// a stored GitHub token the request is anonymous.
 /// </summary>
 public sealed class NotifyOnlySelfUpdateService(
     IGitHubReleaseClient releases,
     IVersionProvider version,
     ISemanticVersionComparer comparer,
+    IUpdateChannelPolicy channels,
     IShellLauncher shell,
     ILogger<NotifyOnlySelfUpdateService> logger) : ISelfUpdateService
 {
+    // GitHub's maximum page: release candidates and developer builds pile up until the next stable release (ADR 0013).
+    private const int ReleasesPageSize = 100;
+
     /// <inheritdoc />
-    public async Task<SelfUpdateCheckResult> CheckAsync(bool includePrereleases, CancellationToken cancellationToken = default)
+    public async Task<SelfUpdateCheckResult> CheckAsync(QmmUpdateChannel channel, CancellationToken cancellationToken = default)
     {
         var current = version.InformationalVersion;
-        var (owner, repository) = SplitRepository();
-        var lookup = await releases.GetReleaseAsync(owner, repository, tag: null, includePrereleases, cancellationToken);
+        var lookup = await FindNewestAsync(channel, cancellationToken);
         if (lookup.Error is { Kind: GitHubApiErrorKind.NotFound })
         {
             // No published release yet (or, with pre-releases off, only pre-releases): nothing to offer.
@@ -86,7 +91,7 @@ public sealed class NotifyOnlySelfUpdateService(
     /// <inheritdoc />
     public async Task<SelfUpdateOutcome> UpdateAsync(
         SelfUpdateOffer offer,
-        bool includePrereleases,
+        QmmUpdateChannel channel,
         IProgress<int>? progress,
         CancellationToken cancellationToken = default)
     {
@@ -98,6 +103,39 @@ public sealed class NotifyOnlySelfUpdateService(
         }
 
         return SelfUpdateOutcome.ReleasePageOpened;
+    }
+
+    // The newest release the channel offers. Stable asks GitHub's /releases/latest (the newest stable release); the
+    // other channels list the releases and take the highest offered version, so a release candidate published after
+    // a developer build doesn't hide it from a developer copy, and the other way round.
+    private async Task<GitHubReleaseLookup> FindNewestAsync(QmmUpdateChannel channel, CancellationToken cancellationToken)
+    {
+        var (owner, repository) = SplitRepository();
+        if (channel == QmmUpdateChannel.Stable)
+        {
+            return await releases.GetReleaseAsync(owner, repository, tag: null, includePrerelease: false, cancellationToken);
+        }
+
+        var list = await releases.ListReleasesAsync(owner, repository, ReleasesPageSize, cancellationToken);
+        if (!list.IsSuccess)
+        {
+            return GitHubReleaseLookup.Failed(list.Error);
+        }
+
+        GitHubRelease? newest = null;
+        foreach (var release in list.Releases.Where(release => channels.Offers(channel, release.TagName)))
+        {
+            if (newest is null || (comparer.TryCompare(release.TagName, newest.TagName, out var compared) && compared > 0))
+            {
+                newest = release;
+            }
+        }
+
+        return newest is null
+            ? GitHubReleaseLookup.Failed(new GitHubApiError(
+                GitHubApiErrorKind.NotFound,
+                $"{ProductInfo.UpdateRepository} has no published release on the {channel} channel."))
+            : GitHubReleaseLookup.Found(newest);
     }
 
     private static (string Owner, string Repository) SplitRepository()

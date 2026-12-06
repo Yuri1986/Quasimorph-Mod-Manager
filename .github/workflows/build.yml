@@ -1,15 +1,19 @@
 name: Build
 
 # Group 1 of the CI groups (plan 131, ADR 0011): build, format and cleanup checks, and every default test (unit,
-# integration, headless UI, Workshop script, smoke) on Windows and Linux, for every pull request and every push to
-# main. The two jobs, ubuntu-latest and windows-latest, are the required checks of the main ruleset, so keep their
-# names. Keep this group under about 10 minutes: long tests belong in full-suite.yml.
-# The full suite (nightly, on demand, release) calls the same jobs through workflow_call.
+# integration, headless UI, Workshop script, smoke) on Windows and Linux, for every pull request. The two jobs,
+# ubuntu-latest and windows-latest, are the required checks of the main ruleset, so keep their names. Keep this group
+# under about 10 minutes: long tests belong in full-suite.yml.
+# A push to main runs the same jobs as the first step of the developer build (dev-build.yml, ADR 0013), so a broken
+# main publishes no build; the full suite (nightly, on demand, release) calls them too.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
+    inputs:
+      ref:
+        description: The commit, branch or tag to test; empty for the commit that started the run.
+        type: string
+        default: ""
 
 # github.workflow is the caller's name in a workflow_call, so the full suite's call never cancels this run.
 concurrency:
@@ -39,6 +43,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -67,6 +73,8 @@ jobs:
           scripts/tests/verify-release-assets.test.sh
           scripts/tests/report-issue.test.sh
           scripts/tests/previous-release.test.sh
+          scripts/tests/versions.test.sh
+          scripts/tests/prune-releases.test.sh
 
       # An <AppData>/workshop.js copy replaces the bundled script only when its version is higher (spec "In-page
       # badges"), so a pull request that changes the script must raise the version on its first line.

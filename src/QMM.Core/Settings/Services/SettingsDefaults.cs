@@ -45,7 +45,7 @@ public sealed class SettingsDefaults : ISettingsDefaults
         ModFolderNaming = ModFolderNaming.IdAndTitle,
         CheckQmmUpdatesOnStartup = true,
         CheckModUpdatesOnStartup = true,
-        IncludeQmmPreReleases = false,
+        QmmUpdateChannel = QmmUpdateChannel.Stable,
         WorkshopStartPage = WorkshopBrowseUrl,
         Theme = ThemeSetting.System,
         Accent = AccentSetting.Orange,

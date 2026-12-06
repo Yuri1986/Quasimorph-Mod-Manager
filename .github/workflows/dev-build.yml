@@ -1,0 +1,138 @@
+name: Developer build
+
+# Group 7 of the CI groups (ADR 0013): every push to main publishes a developer build, a GitHub pre-release tagged
+# v<X.Y.Z>-dev.<N>, so the newest code can be installed and self-updated like any release ("QMM update channel" set to
+# Developer builds). Developer builds may be broken; release candidates and stable releases stay manual (release.yml).
+# 1. The build group (build.yml) on the pushed commit: a main that doesn't build or pass the default tests publishes
+#    nothing.
+# 2. The version: X.Y.Z is the version the next release is meant to have (scripts/ci/versions.sh next-dev: the open
+#    release candidate's or previous developer build's, else the newest stable's with the patch number + 1, or the repository variable
+#    QMM_NEXT_VERSION when that is higher); N counts up from the newest developer build of that version.
+# 3. The assets with that version (packages.yml): build, smoke tests, install, start and uninstall on both systems.
+#    The self-update to a local build and the distro containers are left to the release and the nightly run.
+# 4. The release (pre-release, generated notes), tagged on the tested commit.
+# 5. Post-release verification (post-release.yml): the published files, and the previous developer build's installed
+#    copy is offered this one by the real GitHub.
+# Older developer builds stay published as history until the next stable release, which deletes every developer
+# build and release candidate below it (release.yml, scripts/ci/prune-releases.sh; Jerzy, 2026-12-06).
+# A newer push cancels a run still in progress. A failed run opens the issue "Developer build failed" (or comments on
+# it); the next green run closes it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: dev-build
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    uses: ./.github/workflows/build.yml
+
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Next developer build version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QMM_NEXT_VERSION: ${{ vars.QMM_NEXT_VERSION }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Developer builds come from main, not $GITHUB_REF_NAME"
+            exit 1
+          fi
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | sub("^refs/tags/"; "")')
+          version=$(printf '%s\n' "$tags" | scripts/ci/versions.sh next-dev "$QMM_NEXT_VERSION")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version, commit: $GITHUB_SHA"
+
+  packages:
+    name: Packages
+    needs: version
+    uses: ./.github/workflows/packages.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      update: false
+      distros: false
+
+  release:
+    name: GitHub Release
+    needs: [build, version, packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: asset-*
+          path: dist
+          merge-multiple: true
+
+      - name: SHA256SUMS.txt
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Verify asset names and checksums
+        run: scripts/verify-release-assets.sh dist "$VERSION"
+
+      - name: Create the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "QMM $VERSION (developer build)" --generate-notes --prerelease
+
+  post-release:
+    name: Post-release verification
+    needs: [version, release]
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/post-release.yml
+    with:
+      tag: v${{ needs.version.outputs.version }}
+
+  report:
+    name: Tracking issue
+    needs: [build, version, packages, release]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      FAILED: ${{ contains(needs.*.result, 'failure') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Open, update or close "Developer build failed"
+        run: |
+          if [ "$FAILED" != "true" ]; then
+            scripts/ci/report-issue.sh success "Developer build failed" ""
+            exit 0
+          fi
+          scripts/ci/report-issue.sh failure "Developer build failed" \
+            "No developer build was published for main ($GITHUB_SHA): $RUN_URL
+
+          The previous developer build stays the newest one. This issue closes itself after the next green developer build."

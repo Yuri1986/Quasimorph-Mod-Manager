@@ -1,12 +1,16 @@
 name: Nightly
 
-# Group 2 of the CI groups (plan 131, ADR 0011): the full suite (full-suite.yml) on main every night, on Windows and
-# Linux, so what the pull request checks leave out (Live, E2E, Docker image, packages) is caught within a day.
+# Group 2 of the CI groups (plan 131, ADR 0011): every night, the newest published release of any kind (stable, release
+# candidate or developer build, ADR 0013; scripts/ci/latest-release.sh) goes through the full suite (full-suite.yml)
+# on its tagged commit and through post-release verification (post-release.yml) of its downloaded files, on Windows
+# and Linux, so what the pull request checks leave out (Live, E2E, Docker image, packages) is caught within a day.
+# Every merge to main publishes a developer build, so this is main's newest code unless that build failed (which
+# opens its own issue). With no release at all it tests main.
 # - Started every night by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
 #   docs/releasing.md). GitHub's own cron is not used: here its runs started 1 to 23 hours late or not at all.
 #   Scheduled runs are named "Nightly (scheduled)", which is how later runs find them in the history.
-# - A scheduled run skips when main hasn't changed since the last green scheduled run (Actions history stays readable).
-#   A red run is never skipped: the next night tries again even without new commits.
+# - A scheduled run skips when no release was published since the last green scheduled run started (Actions history
+#   stays readable). A red run is never skipped: the next night tries again even without a new release.
 # - A failed scheduled run opens the issue "Nightly run failed" or comments on the open one; the next green run closes
 #   it. So red nights can't pile up unseen.
 run-name: ${{ inputs.scheduled && 'Nightly (scheduled)' || 'Nightly' }}
@@ -15,11 +19,11 @@ on:
   workflow_dispatch:
     inputs:
       scheduled:
-        description: A scheduled run (set by the external scheduler); skips an unchanged main and reports to the issue.
+        description: A scheduled run (set by the external scheduler); skips when nothing new was released and reports to the issue.
         type: boolean
         default: false
       force:
-        description: Run even when main hasn't changed since the last green run (ignored for scheduled runs).
+        description: Run even when nothing was released since the last green run (ignored for scheduled runs).
         type: boolean
         default: true
 
@@ -32,30 +36,41 @@ permissions:
 
 jobs:
   changed:
-    name: Changed since the last green run?
+    name: Newest release, and new since the last green run?
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      contents: read
     outputs:
       run: ${{ steps.check.outputs.run }}
+      tag: ${{ steps.check.outputs.tag }}
     steps:
-      - name: Compare main with the last green scheduled run
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Find the newest release and the last green scheduled run
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
           SCHEDULED: ${{ inputs.scheduled }}
           FORCE: ${{ inputs.force }}
         run: |
+          latest=$(scripts/ci/latest-release.sh)
+          read -r tag published <<< "$latest" || true
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Newest release: ${tag:-none, testing main} ${published:-}"
           if [ "$SCHEDULED" != "true" ] && [ "$FORCE" = "true" ]; then
             echo "Forced run."; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=workflow_dispatch&status=success&branch=main&per_page=100" \
-            --jq '[.workflow_runs[] | select(.display_title == "Nightly (scheduled)")][0] // empty | "\(.head_sha) \(.html_url)"')
-          if [ -n "$last" ] && [ "${last%% *}" = "$GITHUB_SHA" ]; then
-            echo "::notice::main is unchanged since the last green run (${last#* }); nothing to do."
+            --jq '[.workflow_runs[] | select(.display_title == "Nightly (scheduled)")][0] // empty | "\(.run_started_at) \(.html_url)"')
+          # ISO 8601 UTC times compare as text.
+          if [ -n "$last" ] && [ -n "$tag" ] && [[ ! "$published" > "${last%% *}" ]]; then
+            echo "::notice::$tag was already tested by the last green run (${last#* }); nothing to do."
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
-            echo "main changed since the last green run (${last:-none})."
+            echo "Not tested yet (last green run: ${last:-none})."
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -67,11 +82,23 @@ jobs:
     with:
       live: true
       packages: true
+      ref: ${{ needs.changed.outputs.tag }}
+
+  post-release:
+    name: Post-release verification
+    needs: changed
+    if: needs.changed.outputs.run == 'true' && needs.changed.outputs.tag != ''
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/post-release.yml
+    with:
+      tag: ${{ needs.changed.outputs.tag }}
 
   # Scheduled runs only: a manual run reports to whoever started it.
   report:
     name: Tracking issue
-    needs: [changed, full-suite]
+    needs: [changed, full-suite, post-release]
     if: always() && inputs.scheduled && needs.changed.outputs.run == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -82,6 +109,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       RESULT: ${{ needs.full-suite.result }}
+      VERIFIED: ${{ needs.post-release.result }}
+      TAG: ${{ needs.changed.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -89,13 +118,13 @@ jobs:
 
       - name: Open, update or close "Nightly run failed"
         run: |
-          if [ "$RESULT" = "success" ]; then
+          if [ "$RESULT" = "success" ] && [ "$VERIFIED" != "failure" ]; then
             scripts/ci/report-issue.sh success "Nightly run failed" ""
             exit 0
           fi
           failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
             --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "- \(.name)"')
-          body="The nightly full suite failed on main ($GITHUB_SHA): $RUN_URL
+          body="The nightly run failed on ${TAG:-main ($GITHUB_SHA)}: $RUN_URL
 
           Failed jobs:
           ${failed:-"- (none reported; the run was $RESULT)"}

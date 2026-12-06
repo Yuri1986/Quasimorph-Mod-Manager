@@ -23,4 +23,22 @@ public interface IGitHubReleaseClient
         string? tag,
         bool includePrerelease,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the published releases of <paramref name="owner" />/<paramref name="repository" /> (drafts left out),
+    /// newest first: the first page of <paramref name="pageSize" /> releases. With
+    /// <c>GitHubApiOptions.ReleasesPageSize</c> it is the same request as <see cref="GetReleaseAsync" /> with
+    /// pre-releases, so both share its cached answer.
+    /// </summary>
+    /// <param name="owner">The repository's owner.</param>
+    /// <param name="repository">The repository's name.</param>
+    /// <param name="pageSize">How many releases to list, 1 to 100 (GitHub's maximum).</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The releases, or an error with a message for the user.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
+    Task<GitHubReleaseListLookup> ListReleasesAsync(
+        string owner,
+        string repository,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 }

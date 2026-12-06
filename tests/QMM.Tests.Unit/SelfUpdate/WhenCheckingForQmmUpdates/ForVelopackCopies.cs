@@ -2,6 +2,7 @@ using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
 using QMM.Core.GitHub.Models;
+using QMM.Core.Settings.Models;
 using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Unit.SelfUpdate.WhenCheckingForQmmUpdates;
@@ -13,7 +14,7 @@ public class ForVelopackCopies : VelopackTestBase
     {
         Offers(Update("0.1.1", notes: "Fixed the queue."));
 
-        var result = await Service.CheckAsync(includePrereleases: false);
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.Offer).IsNotNull();
         await Assert.That(result.Offer!.CurrentVersion).IsEqualTo("0.1.0");
@@ -31,7 +32,7 @@ public class ForVelopackCopies : VelopackTestBase
         Releases.GetReleaseAsync("Yuri1986", "Quasimorph-Mod-Manager", "v0.1.1", Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(GitHubReleaseLookup.Found(new GitHubReleaseBuilder().Tag("v0.1.1").Build() with { Body = "Generated notes." }));
 
-        var result = await Service.CheckAsync(includePrereleases: false);
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.Offer!.ReleaseNotes).IsEqualTo("Generated notes.");
     }
@@ -41,7 +42,7 @@ public class ForVelopackCopies : VelopackTestBase
     {
         Offers(Update("0.1.1", notes: "Packed notes."));
 
-        var result = await Service.CheckAsync(includePrereleases: false);
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.Offer!.ReleaseNotes).IsEqualTo("Packed notes.");
         await Releases.DidNotReceiveWithAnyArgs().GetReleaseAsync(default!, default!, default, default, default);
@@ -52,7 +53,7 @@ public class ForVelopackCopies : VelopackTestBase
     {
         Offers(Update("0.1.1", notes: null));
 
-        var result = await Service.CheckAsync(includePrereleases: false);
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.IsFailed).IsFalse();
         await Assert.That(result.Offer!.NewVersion).IsEqualTo("0.1.1");
@@ -64,7 +65,7 @@ public class ForVelopackCopies : VelopackTestBase
     {
         Offers(null);
 
-        var result = await Service.CheckAsync(includePrereleases: false);
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.IsFailed).IsFalse();
         await Assert.That(result.Offer).IsNull();
@@ -76,29 +77,30 @@ public class ForVelopackCopies : VelopackTestBase
         // Turning pre-releases off while on a beta must not go back to the older stable release (spec, Pre-releases).
         Offers(Update("0.0.9", downgrade: true));
 
-        var result = await Service.CheckAsync(includePrereleases: false);
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.Offer).IsNull();
     }
 
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task ThePreReleaseSetting_IsTheGitHubSourceSwitch(bool includePrereleases)
+    [Arguments(QmmUpdateChannel.Stable)]
+    [Arguments(QmmUpdateChannel.ReleaseCandidate)]
+    [Arguments(QmmUpdateChannel.Developer)]
+    public async Task TheChannel_IsPassedToVelopack(QmmUpdateChannel channel)
     {
         Offers(null);
 
-        await Service.CheckAsync(includePrereleases);
+        await Service.CheckAsync(channel);
 
-        await Manager.Received(1).CheckForUpdatesAsync(includePrereleases);
+        await Manager.Received(1).CheckForUpdatesAsync(channel);
     }
 
     [Test]
     public async Task ANetworkError_IsAFailedCheck()
     {
-        Manager.CheckForUpdatesAsync(Arg.Any<bool>()).ThrowsAsync(new HttpRequestException("No such host is known."));
+        Manager.CheckForUpdatesAsync(Arg.Any<QmmUpdateChannel>()).ThrowsAsync(new HttpRequestException("No such host is known."));
 
-        var result = await Service.CheckAsync(includePrereleases: false);
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.IsFailed).IsTrue();
         await Assert.That(result.Error).IsEqualTo("Couldn't reach GitHub: No such host is known.");
@@ -107,10 +109,10 @@ public class ForVelopackCopies : VelopackTestBase
     [Test]
     public async Task ARateLimit_IsAFailedCheck()
     {
-        Manager.CheckForUpdatesAsync(Arg.Any<bool>())
+        Manager.CheckForUpdatesAsync(Arg.Any<QmmUpdateChannel>())
             .ThrowsAsync(new HttpRequestException("Forbidden", null, System.Net.HttpStatusCode.Forbidden));
 
-        var result = await Service.CheckAsync(includePrereleases: false);
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.IsFailed).IsTrue();
         await Assert.That(result.Error).Contains("rate limit");

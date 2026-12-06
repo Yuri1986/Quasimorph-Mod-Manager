@@ -195,7 +195,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         ModFolderNaming = settings.ModFolderNaming,
         CheckQmmUpdatesOnStartup = settings.CheckQmmUpdatesOnStartup,
         CheckModUpdatesOnStartup = settings.CheckModUpdatesOnStartup,
-        IncludeQmmPreReleases = settings.IncludeQmmPreReleases,
+        QmmUpdateChannel = settings.QmmUpdateChannel,
         WorkshopStartPage = settings.WorkshopStartPage,
         Theme = settings.Theme,
         Accent = settings.Accent,

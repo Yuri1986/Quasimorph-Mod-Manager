@@ -1,26 +1,29 @@
 #!/usr/bin/env bash
-# Prints the tag of the release an existing user would update from to <tag> (plan 131, post-release verification):
-# for a pre-release tag (one with a "-", such as v1.1.0-rc.2) the newest older pre-release, because a release
-# candidate copy is always offered the next one; for a stable tag the newest older stable release, because a stable
-# copy doesn't see pre-releases by default. Prints nothing when there is none (the first release of its kind).
+# Prints the tag of the release an existing user would update from to <tag> (plan 131, ADR 0013, post-release
+# verification): the newest older release of the same kind (scripts/ci/versions.sh kind), because an installed copy
+# with the default setting uses its own kind's channel: a stable copy is offered the next stable release, a release
+# candidate the next candidate, a developer build the next developer build. Prints nothing when there is none (the
+# first release of its kind, or the older ones were pruned).
 #
 #   gh api "repos/<owner>/<repo>/releases" --jq '.[] | select(.draft | not) | "\(.tag_name) \(.prerelease)"' \
 #     | scripts/ci/previous-release.sh <tag>
 #
-# stdin: one "<tag> <true|false>" line per published release, newest first (the order GitHub's API returns).
+# stdin: one "<tag> <true|false>" line per published release, newest first (the order GitHub's API returns); the
+# second field is ignored.
 set -euo pipefail
 
+versions="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/versions.sh"
 tag="$1"
-case "$tag" in *-*) want=true ;; *) want=false ;; esac
+want="$("$versions" kind "$tag" 2>/dev/null || echo other)"
 
 seen=false
-while read -r name prerelease; do
+while read -r name _; do
   [ -z "$name" ] && continue
   if [ "$seen" = false ]; then
     [ "$name" = "$tag" ] && seen=true
     continue
   fi
-  if [ "$prerelease" = "$want" ]; then
+  if [ "$want" != other ] && [ "$("$versions" kind "$name" 2>/dev/null || echo other)" = "$want" ]; then
     echo "$name"
     exit 0
   fi

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Core.SelfUpdate.Services;
+using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Http.Services;
@@ -39,6 +40,7 @@ public class ForUsersWithoutGitHub
             client,
             new FixedVersionProvider("0.1.0"),
             new SemanticVersionComparer(),
+            new UpdateChannelPolicy(new SemanticVersionComparer()),
             new RecordingShellLauncher(),
             NullLogger<NotifyOnlySelfUpdateService>.Instance);
     }
@@ -51,7 +53,7 @@ public class ForUsersWithoutGitHub
     {
         Answer(HttpStatusCode.OK, Release("v0.1.1"), "\"abc\"");
 
-        var result = await _service.CheckAsync(includePrereleases: false);
+        var result = await _service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.Offer!.NewVersion).IsEqualTo("0.1.1");
         await Assert.That(_handler.Requests.Single().Headers.Authorization).IsNull();
@@ -62,9 +64,9 @@ public class ForUsersWithoutGitHub
     {
         Answer(HttpStatusCode.OK, Release("v0.1.1"), "\"abc\"");
         Answer(HttpStatusCode.NotModified);
-        _ = await _service.CheckAsync(includePrereleases: false);
+        _ = await _service.CheckAsync(QmmUpdateChannel.Stable);
 
-        var result = await _service.CheckAsync(includePrereleases: false);
+        var result = await _service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.Offer!.NewVersion).IsEqualTo("0.1.1");
         await Assert.That(_handler.Requests[1].Headers.GetValues("If-None-Match").Single()).IsEqualTo("\"abc\"");
@@ -80,7 +82,7 @@ public class ForUsersWithoutGitHub
             response.Headers.Add("X-RateLimit-Reset", "1767225600");
         });
 
-        var result = await _service.CheckAsync(includePrereleases: false);
+        var result = await _service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.IsFailed).IsTrue();
         await Assert.That(result.Error).StartsWith("GitHub rate limit reached");

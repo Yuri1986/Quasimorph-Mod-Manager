@@ -20,7 +20,7 @@ public enum SettingKey
     GitHubToken,
     CheckQmmUpdatesOnStartup,
     CheckModUpdatesOnStartup,
-    IncludeQmmPreReleases,
+    QmmUpdateChannel,
     WorkshopStartPage,
     Theme,
     Accent,

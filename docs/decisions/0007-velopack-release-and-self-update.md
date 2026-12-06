@@ -1,7 +1,7 @@
 # 0007 — Velopack as the main install and self-update method
 
 - Date: 2026-11-29
-- Status: accepted by Jerzy (F21 thread); details settled by the F28 spike (`claude-working-directory/reports/128-velopack.md`); macOS parts superseded by ADR 0009 (macOS dropped)
+- Status: accepted by Jerzy (F21 thread); details settled by the F28 spike (`claude-working-directory/reports/128-velopack.md`); macOS parts superseded by ADR 0009 (macOS dropped); pre-releases superseded by ADR 0013 (update channels, `ChannelGithubSource`, fewer feed files)
 
 ## Context
 

@@ -1,0 +1,81 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+using QMM.Core.Versioning.Abstractions;
+
+using Velopack.Sources;
+
+namespace QMM.App.SelfUpdate.Services;
+
+/// <summary>
+/// Velopack's GitHub source, choosing the releases an update channel offers (ADR 0013). Velopack's own
+/// <see cref="GithubSource" /> reads only the ten newest releases and, with pre-releases, every one of their feeds, so
+/// a run of developer builds would push the newest release candidate or stable release out of sight. This source reads
+/// one page of 100 releases (drafts left out), keeps those whose tag <paramref name="offers" /> accepts, and hands
+/// Velopack only the <see cref="Candidates" /> highest by SemVer, whose feeds it then reads as usual. Downloads work as
+/// in <see cref="GithubSource" />. Created per request by <see cref="VelopackUpdateSourceFactory" />.
+/// </summary>
+/// <param name="repoUrl">The repository's address, <c>https://github.com/owner/name</c>.</param>
+/// <param name="accessToken">The stored GitHub token, or <see langword="null" /> for anonymous requests.</param>
+/// <param name="offers">Whether the channel offers a release with the given tag.</param>
+/// <param name="versions">Orders the tags.</param>
+/// <param name="downloader">Velopack's HTTP client; <see langword="null" /> for its default.</param>
+public sealed class ChannelGithubSource(
+    string repoUrl,
+    string? accessToken,
+    Func<string, bool> offers,
+    ISemanticVersionComparer versions,
+    IFileDownloader? downloader = null) : GithubSource(repoUrl, accessToken, prerelease: true, downloader)
+{
+    /// <summary>
+    /// How many releases are listed in one request: GitHub's maximum page size.
+    /// </summary>
+    public const int PageSize = 100;
+
+    /// <summary>
+    /// How many of the highest offered releases Velopack reads the feed of.
+    /// </summary>
+    public const int Candidates = 3;
+
+    /// <inheritdoc />
+    protected override async Task<GithubRelease[]> GetReleases(bool includePrereleases)
+    {
+        var uri = new Uri(
+            GetApiBaseUrl(RepoUri),
+            string.Create(CultureInfo.InvariantCulture, $"repos{RepoUri.AbsolutePath}/releases?per_page={PageSize}&page=1"));
+        var json = await Downloader.DownloadString(uri.ToString(), GetRequestHeaders("application/vnd.github.v3+json"));
+        var listed = JsonSerializer.Deserialize<List<ListedRelease>>(json) ?? [];
+        var offered = listed.Where(release => !release.Draft && release.PublishedAt is not null
+            && release.TagName is { } tag && offers(tag)).ToList();
+        offered.Sort((left, right) => versions.TryCompare(right.TagName!, left.TagName!, out var result) ? result : 0);
+        return [.. offered.Take(Candidates).Select(release => new GithubRelease
+        {
+            Name = release.Name,
+            Prerelease = release.Prerelease,
+            PublishedAt = release.PublishedAt,
+            Assets = [.. release.Assets.Select(asset => new GithubReleaseAsset
+            {
+                Url = asset.Url,
+                BrowserDownloadUrl = asset.BrowserDownloadUrl,
+                Name = asset.Name,
+                ContentType = asset.ContentType,
+            })],
+        })];
+    }
+
+    // GitHub's release, with the tag that Velopack's GithubRelease leaves out.
+    private sealed record ListedRelease(
+        [property: JsonPropertyName("tag_name")] string? TagName,
+        [property: JsonPropertyName("name")] string? Name,
+        [property: JsonPropertyName("draft")] bool Draft,
+        [property: JsonPropertyName("prerelease")] bool Prerelease,
+        [property: JsonPropertyName("published_at")] DateTime? PublishedAt,
+        [property: JsonPropertyName("assets")] IReadOnlyList<ListedAsset> Assets);
+
+    private sealed record ListedAsset(
+        [property: JsonPropertyName("url")] string? Url,
+        [property: JsonPropertyName("browser_download_url")] string? BrowserDownloadUrl,
+        [property: JsonPropertyName("name")] string? Name,
+        [property: JsonPropertyName("content_type")] string? ContentType);
+}

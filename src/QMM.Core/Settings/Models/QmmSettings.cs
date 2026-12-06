@@ -54,9 +54,10 @@ public sealed class QmmSettings
     public bool CheckModUpdatesOnStartup { get; set; }
 
     /// <summary>
-    /// Offer QMM pre-releases as updates.
+    /// Which QMM releases count as updates. A copy that is itself a release candidate or developer build uses at least
+    /// its own channel (<c>IUpdateChannelPolicy</c>).
     /// </summary>
-    public bool IncludeQmmPreReleases { get; set; }
+    public QmmUpdateChannel QmmUpdateChannel { get; set; }
 
     /// <summary>
     /// The page the Workshop browser opens first.

@@ -39,7 +39,8 @@ public sealed record SettingsFile
     public bool? CheckModUpdatesOnStartup { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? IncludeQmmPreReleases { get; init; }
+    [JsonConverter(typeof(JsonStringEnumConverter<QmmUpdateChannel>))]
+    public QmmUpdateChannel? QmmUpdateChannel { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? WorkshopStartPage { get; init; }

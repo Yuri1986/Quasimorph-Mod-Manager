@@ -58,7 +58,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
                 [Editor(SettingKey.ModFolderNaming), Editor(SettingKey.WorkshopStartPage)],
                 Pick),
             Section("Updates", "Updates", "What QMM checks when it starts.",
-                SettingKey.CheckQmmUpdatesOnStartup, SettingKey.CheckModUpdatesOnStartup, SettingKey.IncludeQmmPreReleases),
+                SettingKey.CheckQmmUpdatesOnStartup, SettingKey.CheckModUpdatesOnStartup, SettingKey.QmmUpdateChannel),
             Section("Appearance", "Appearance", "How QMM looks.", SettingKey.Accent, SettingKey.Theme),
             Section("Logging", "Logging", "QMM's own log files, one per start.",
                 SettingKey.LogFolder, SettingKey.LogFileSizeLimitBytes, SettingKey.LogRetentionDays, SettingKey.LogLevel),

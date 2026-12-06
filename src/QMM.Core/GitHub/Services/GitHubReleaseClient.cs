@@ -55,19 +55,35 @@ public sealed class GitHubReleaseClient(
             return latest.Value is { } release ? GitHubReleaseLookup.Found(release) : GitHubReleaseLookup.Failed(latest.Error!);
         }
 
-        var page = string.Create(CultureInfo.InvariantCulture, $"{basePath}?per_page={options.ReleasesPageSize}");
-        var list = await GetAsync<List<GitHubRelease>>(page, name, $"The repository {name} doesn't exist.", cancellationToken);
-        if (list.Value is not { } releases)
-        {
-            return GitHubReleaseLookup.Failed(list.Error!);
-        }
+        var list = await ListReleasesAsync(owner, repository, options.ReleasesPageSize, cancellationToken);
+        return !list.IsSuccess
+            ? GitHubReleaseLookup.Failed(list.Error)
+            : list.Releases.Count == 0
+                ? GitHubReleaseLookup.Failed(NotFound($"{name} has no published release."))
+                : GitHubReleaseLookup.Found(list.Releases[0]);
+    }
 
-        var newest = releases
+    /// <inheritdoc />
+    public async Task<GitHubReleaseListLookup> ListReleasesAsync(
+        string owner,
+        string repository,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+        var name = $"{owner}/{repository}";
+        var page = string.Create(
+            CultureInfo.InvariantCulture,
+            $"repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository)}/releases?per_page={pageSize}");
+        var list = await GetAsync<List<GitHubRelease>>(page, name, $"The repository {name} doesn't exist.", cancellationToken);
+        return list.Value is not { } releases
+            ? GitHubReleaseListLookup.Failed(list.Error!)
+            : GitHubReleaseListLookup.Found([.. releases
             .Where(release => !release.Draft && release.PublishedAt is not null)
-            .MaxBy(release => release.PublishedAt);
-        return newest is null
-            ? GitHubReleaseLookup.Failed(NotFound($"{name} has no published release."))
-            : GitHubReleaseLookup.Found(newest);
+            .OrderByDescending(release => release.PublishedAt)]);
     }
 
     // A test-only API address (--github-api) is logged as a warning once per run, like the other test switches.

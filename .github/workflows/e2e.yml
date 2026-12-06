@@ -9,6 +9,11 @@ name: E2E
 # before a release.
 on:
   workflow_call:
+    inputs:
+      ref:
+        description: The commit, branch or tag to test; empty for the commit that started the run.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -34,6 +39,8 @@ jobs:
       QMM_E2E_MACHINE_SETUP: "1"
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -108,6 +115,8 @@ jobs:
       WINEPREFIX: ${{ github.workspace }}/../wineprefix
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:

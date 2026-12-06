@@ -8,6 +8,8 @@ using QMM.App.Shell.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
+using QMM.Core.SelfUpdate.Services;
+using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Lifetime.Services;
@@ -32,9 +34,9 @@ public abstract class WorkflowTestBase
     protected WorkflowTestBase()
     {
         Notes = new StatusNotes(new ImmediateUiDispatcher());
-        Service.CheckAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        Service.CheckAsync(Arg.Any<QmmUpdateChannel>(), Arg.Any<CancellationToken>())
             .Returns(_ => CheckResult);
-        Service.UpdateAsync(Arg.Any<SelfUpdateOffer>(), Arg.Any<bool>(), Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
+        Service.UpdateAsync(Arg.Any<SelfUpdateOffer>(), Arg.Any<QmmUpdateChannel>(), Arg.Any<IProgress<int>?>(), Arg.Any<CancellationToken>())
             .Returns(_ => Outcome);
     }
 
@@ -64,7 +66,7 @@ public abstract class WorkflowTestBase
                 new ImmediateUiDispatcher(),
                 Settings,
                 new FixedVersionProvider(RunningVersion),
-                new SemanticVersionComparer(),
+                new UpdateChannelPolicy(new SemanticVersionComparer()),
                 NullLogger<SelfUpdateWorkflow>.Instance);
 
 

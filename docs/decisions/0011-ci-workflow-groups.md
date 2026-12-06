@@ -3,6 +3,8 @@
 - Date: 2026-12-05
 - Status: groups approved by Jerzy on 2026-12-05 (plan 131); accepted when Jerzy merges it
 - Amends: ADR 0005, 0008 and 0010 (where their jobs live)
+- Amended by: ADR 0013 (group 7, Developer build, takes over pushes to `main` from group 1; groups 2 and 4 test the
+  newest published release)
 
 ## Context
 

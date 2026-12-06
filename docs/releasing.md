@@ -1,35 +1,75 @@
 # Releasing QMM
 
-How a release candidate (RC) and a stable release are made. The pipeline itself is in `docs/spec.md`, "Release
-pipeline" (`.github/workflows/release.yml`); this page is the checklist around it.
+How releases are made: developer builds automatically, release candidates (RC) and stable releases by hand. The
+pipeline itself is in `docs/spec.md`, "Release pipeline" (`.github/workflows/release.yml`, `dev-build.yml`); the
+decisions are ADR 0013; this page is the checklist around them.
 
-Tags are permanent: the `v*` tag ruleset blocks deleting or moving them, and QMM's self-update trusts them. **Only
-Jerzy starts a release.** Everything before the tag can be repeated as often as needed.
+Stable tags are permanent: the `v*` tag ruleset blocks deleting or moving them, and QMM's self-update trusts them.
+Release candidate and developer build tags are deleted with their releases once the stable release is out, so the
+ruleset excludes them (one-time setup below). **Only Jerzy starts a release candidate or a stable release.**
+Everything before the tag can be repeated as often as needed.
 
 ## Versions
 
-- The first public release is `1.0.0`, QMM's first major release (Jerzy, 2026-11-30). Its candidates are
-  `v1.0.0-rc.N`; there is no `0.x` series.
-- A release candidate is a SemVer pre-release of the coming version: `v1.0.0-rc.1`, `v1.0.0-rc.2`, ... SemVer orders
-  them `1.0.0-rc.1 < 1.0.0-rc.2 < 1.0.0`, and identifiers compare numerically, so `rc.10` comes after `rc.9`.
-- The stable release is the same version without the suffix: `v1.0.0`. It is built again from its own tag; nothing is
-  "promoted" from the RC.
-- `release.yml` publishes a tag with a `-` as a GitHub **pre-release** with the same assets as a stable release.
+| Kind | Tag | Made | Meaning |
+| --- | --- | --- | --- |
+| Stable | `vX.Y.Z` | by hand (Actions → Release) | X: major changes, possibly incompatible with cooperating apps; Y: new or changed features, backward compatible; Z: fixes only, backward compatible |
+| Release candidate | `vX.Y.Z-rc.N` | by hand (Actions → Release) | a candidate for `X.Y.Z`: stable enough to run, may still have bugs |
+| Developer build | `vX.Y.Z-dev.N` | automatically after every merge to `main` (`dev-build.yml`) | the newest code towards `X.Y.Z`; may be unstable or broken |
+
+- The first public release is `1.0.0`, QMM's first major release (Jerzy, 2026-11-30); there is no `0.x` series.
+- SemVer orders `1.0.0-dev.N < 1.0.0-rc.N < 1.0.0`, and identifiers compare numerically, so `rc.10` comes after `rc.9`.
+- The stable release is built again from `main`; nothing is "promoted" from the RC.
+- Release candidates and developer builds are GitHub **pre-releases** with the same files as a stable release. The
+  Release workflow refuses any other suffix.
+- **A developer build's version** is the version the next release is meant to have: the open RC's (an RC, or an
+  earlier developer build, above the newest stable release; developer builds never go down), otherwise the newest stable release with the patch number + 1; `N` counts up. When the next
+  release is a minor or major one, set the repository variable `QMM_NEXT_VERSION` (for example `1.1.0`) under Settings
+  → Secrets and variables → Actions → Variables; the next developer build uses it. No git needed. It is ignored once
+  that version is released, so it can stay.
+
+## History and clean-up
+
+- Release candidates and developer builds stay published as history until the next stable release.
+- The stable release's run deletes, after its post-release verification, the releases (with their files) and tags of
+  every release candidate and developer build below it (`scripts/ci/prune-releases.sh`). Older stable releases stay.
+- **One-time setup (Jerzy):** Settings → Rules → Rulesets → the `v*` tag ruleset → Target tags → Exclude by pattern:
+  `v*-*`. Stable tags stay protected; pre-release tags become deletable. Without it the workflow still deletes the
+  releases, and warns about every tag it couldn't delete.
 
 ## Who is offered what
 
-| Running copy | "Include QMM pre-releases" | Offered |
-| --- | --- | --- |
-| Stable (`1.0.0`) | off (default) | newer stable releases only; never an RC |
-| Stable | on | the newest release, RC or stable |
-| RC (`1.0.0-rc.1`) | either | the newest release, RC or stable: a pre-release copy always counts pre-releases, so testers get `rc.2` without changing the setting, and `1.0.0` once it is out |
+The setting **QMM update channel** (Settings → Updates) chooses which releases count as updates. A copy that is
+itself a release candidate or developer build uses at least its own channel.
 
-- Velopack never downgrades: an RC tester who turns the setting off stays on the RC until a newer stable exists.
-- While only pre-releases are published, a stable copy with the setting off finds nothing to offer. That is "up to
-  date", not an error (GitHub answers 404 for `/releases/latest`).
+| Channel | Offered |
+| --- | --- |
+| Stable releases (default) | newer stable releases only |
+| Release candidates | newer stable releases and release candidates |
+| Developer builds | newer stable releases and developer builds, never release candidates |
+
+| Running copy | Setting | Uses |
+| --- | --- | --- |
+| Stable (`1.0.0`) | any | the setting |
+| RC (`1.0.1-rc.1`) | Stable releases or Release candidates | Release candidates: testers get `rc.2` without changing anything, and `1.0.1` once it is out |
+| RC | Developer builds | Developer builds |
+| Developer build (`1.0.1-dev.4`) | any | Developer builds: the next developer build, and `1.0.1` once it is out |
+
+- Developer builds don't see release candidates because SemVer puts `1.0.1-dev.9` below `1.0.1-rc.1` even when dev.9
+  is newer; a developer copy that took the RC would be stuck on it until the stable release (ADR 0013).
+- Velopack never downgrades: a copy whose setting is narrowed stays on its version until a newer offered one exists.
+- No offered release yet is "up to date", not an error.
 - The check needs no GitHub account. Without a stored token it is anonymous (GitHub allows 60 requests an hour per IP
   address, and QMM makes one per start or menu check), and a manual copy re-asks with the cached `ETag`. A used-up
   limit is a failed check: a status-bar note at startup, an error dialog from the menu.
+
+## Developer builds
+
+Nothing to do: every merge to `main` runs Actions → Developer build. It runs the build group, builds the files with
+the next developer version, installs, starts and uninstalls them on both systems, publishes the pre-release
+`QMM X.Y.Z-dev.N (developer build)` with generated notes, and checks that the previous developer build's installed
+copy is offered the new one. A newer merge cancels a run still in progress. A failed run opens the issue "Developer
+build failed"; the next green run closes it. Run it by hand under Actions → Developer build → Run workflow (on `main`).
 
 ## RC checklist
 
@@ -38,23 +78,24 @@ Jerzy starts a release.** Everything before the tag can be repeated as often as 
 2. **Readiness:** run `/release-check 1.0.0-rc.1` (`.claude/commands/release-check.md`): clean `main`, unused tag,
    Definition of done, `--version` prints the version, asset names match the spec.
 3. **Dry run (optional):** run the full suite by hand (Actions → Full suite → Run workflow, on `main`); last night's
-   run did the same if `main` hasn't changed since. It builds, packs, smoke-tests and verifies every asset with
+   run did the same on the newest developer build, which is `main` unless a merge came after it. It builds, packs, smoke-tests and verifies every asset with
    version `0.0.1-dryrun.<n>` and creates no release. Its package tests (`packages.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
    now", and uninstall it (keeping `%LocalAppData%\QMM`); on Linux they start the AppImage with and without FUSE,
    self-update it the same way, and start the tar.gz. Download the artifacts if you want to try the installers.
 4. **Release (Jerzy):** Actions → Release → Run workflow, branch `main`, version `1.0.0-rc.1` (without the `v`). No
-   git commands are needed. The run checks that the version is SemVer and its tag is unused, runs the full suite on
+   git commands are needed. The run checks that the version is `X.Y.Z` or `X.Y.Z-rc.N` and its tag is unused, runs the full suite on
    the `main` commit (Live, E2E on both systems, Docker), then builds the assets with that version and runs their
    package tests (install, start, self-update to a local higher build, uninstall, distros), and only then creates the
    release with generated notes, creating the tag `v1.0.0-rc.1` on the tested commit. Nothing is tagged if a check
-   fails, so a failed run can simply be run again. A version with a `-` becomes a pre-release, one without it a
+   fails, so a failed run can simply be run again. An `-rc.N` version becomes a pre-release, one without a suffix a
    stable release. Expect 20 to 40 minutes, mostly the E2E jobs. Pushing the tag from a clone
    (`git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`) starts the same workflow.
 5. **Post-release verification** runs by itself after that (`post-release.yml`): it downloads the published files,
    checks their checksums, installs and starts them on both systems, and checks that the previous release's installed
-   copy is offered this one by the real GitHub. A failure opens an issue "Release <tag> failed post-release
-   verification"; the fix is the next RC. Run it again by hand under Actions → Post-release verification.
-6. **Check the release page:** marked "Pre-release", 15 assets plus `SHA256SUMS.txt`, notes readable.
+   copy is offered this one by the real GitHub (the previous release of the same kind). A failure opens an issue
+   "Release <tag> failed post-release verification"; the fix is the next RC. Run it again by hand under Actions → Post-release verification.
+6. **Check the release page:** marked "Pre-release", 8 files plus `SHA256SUMS.txt` (and GitHub's source archives),
+   notes readable.
 7. **Smoke by hand:** CI already installed, started and uninstalled every package of this tag (steps 4 and 5). By
    hand, only look at what CI can't see: Windows SmartScreen's prompt on the downloaded `Setup.exe`, the Start menu entry and
    icon on a real desktop, the AppImage on a real Linux desktop (Wayland, HiDPI), and Help → About shows
@@ -67,8 +108,8 @@ Jerzy starts a release.** Everything before the tag can be repeated as often as 
    2. Release `1.0.0-rc.2` from `main` (Jerzy, Actions → Release → Run workflow), after a real fix or a harmless change merged since `rc.1`.
    3. Start the `rc.1` install: the prompt offers `1.0.0-rc.2`; "Update now" shows progress, QMM closes and comes back
       as `rc.2`, shows "Updated to 1.0.0-rc.2", and the setting is unchanged.
-   4. Start the plain-archive `rc.1`: the prompt appears with the manual-copy note, and "Update now" opens the
-      `rc.2` release page without changing any file.
+   4. Start the Linux tar.gz `rc.1`: the prompt appears with the manual-copy note, and "Update now" opens the `rc.2`
+      release page without changing any file.
    5. "Later" goes on to the mod update check, and Help → Check for QMM updates offers it again (test 20).
    6. Record the result in the F22 report (`claude-working-directory/reports/122-self-update.md`).
 9. **Feedback:** fixes go to `main` as usual; each round is a new `rc.N`.
@@ -77,8 +118,10 @@ Jerzy starts a release.** Everything before the tag can be repeated as often as 
 
 1. The last RC passed the checklist and nothing but release notes changed since (otherwise make another RC).
 2. `/release-check 1.0.0`, then Jerzy runs Actions → Release → Run workflow with version `1.0.0`.
-3. RC installs are offered `1.0.0` automatically (it is newer than any `1.0.0-rc.N`). Stable installs only ever see
-   stable releases from now on.
+3. RC and developer build installs are offered `1.0.0` automatically (it is newer than any `1.0.0-rc.N` or
+   `1.0.0-dev.N`). Stable installs only ever see stable releases unless their channel is changed.
+4. After its post-release verification the run deletes every `1.0.0-rc.N` and `1.0.0-dev.N` release and tag (History
+   and clean-up). The next merge publishes `1.0.1-dev.1`, or `QMM_NEXT_VERSION`'s version if that is set higher.
 
 ## Nightly and weekly runs: the external scheduler
 
@@ -103,6 +146,14 @@ and "Weekly health (scheduled)".
 3. **Check:** "Test run" in cron-job.org starts a real run; it appears under Actions with "(scheduled)" in its name.
 4. **When the token expires** the calls fail with 401 and cron-job.org e-mails you: generate a new token and paste it
    into both jobs.
+
+## What the scheduled runs test
+
+Nightly and Weekly health test the **newest published release of any kind** (stable, RC or developer build;
+`scripts/ci/latest-release.sh`). Nightly runs the full suite on its tag and post-release verification of its
+downloaded files, and skips when nothing was published since its last green scheduled run. Weekly health checks that
+tag's packages (vulnerabilities, licences) and its Workshop script against Steam; CodeQL and the link check run on
+`main`. Before the first release they test `main`.
 
 ## Known gaps
 

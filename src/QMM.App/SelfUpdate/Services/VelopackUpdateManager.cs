@@ -2,13 +2,15 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.SelfUpdate.Abstractions;
 
+using QMM.Core.Settings.Models;
+
 using Velopack;
 
 namespace QMM.App.SelfUpdate.Services;
 
 /// <summary>
 /// <see cref="IVelopackUpdateManager" /> on a new <see cref="UpdateManager" /> per call, over the source
-/// <see cref="IVelopackUpdateSourceFactory" /> chooses, so a changed pre-release setting or GitHub token counts at once. The channel is the RID stored in the installed copy, so none is passed. Register it
+/// <see cref="IVelopackUpdateSourceFactory" /> chooses, so a changed update channel or GitHub token counts at once. The channel is the RID stored in the installed copy, so none is passed. Register it
 /// as a singleton: <see cref="IsInstalled" /> is computed once.
 /// </summary>
 public sealed class VelopackUpdateManager : IVelopackUpdateManager
@@ -24,7 +26,7 @@ public sealed class VelopackUpdateManager : IVelopackUpdateManager
         _sources = sources;
         try
         {
-            IsInstalled = Create(includePrereleases: false).IsInstalled;
+            IsInstalled = Create(QmmUpdateChannel.Stable).IsInstalled;
         }
         catch (Exception exception)
         {
@@ -43,17 +45,17 @@ public sealed class VelopackUpdateManager : IVelopackUpdateManager
     public bool IsInstalled { get; }
 
     /// <inheritdoc />
-    public async Task<UpdateInfo?> CheckForUpdatesAsync(bool includePrereleases) =>
-        await Create(includePrereleases).CheckForUpdatesAsync();
+    public async Task<UpdateInfo?> CheckForUpdatesAsync(QmmUpdateChannel channel) =>
+        await Create(channel).CheckForUpdatesAsync();
 
     /// <inheritdoc />
-    public Task DownloadUpdatesAsync(UpdateInfo update, bool includePrereleases, Action<int> progress, CancellationToken cancellationToken) =>
-        Create(includePrereleases).DownloadUpdatesAsync(update, progress, cancellationToken);
+    public Task DownloadUpdatesAsync(UpdateInfo update, QmmUpdateChannel channel, Action<int> progress, CancellationToken cancellationToken) =>
+        Create(channel).DownloadUpdatesAsync(update, progress, cancellationToken);
 
     /// <inheritdoc />
     public void ApplyOnExitAndRestart(VelopackAsset release) =>
-        Create(includePrereleases: false).WaitExitThenApplyUpdates(release, silent: false, restart: true, restartArgs: null);
+        Create(QmmUpdateChannel.Stable).WaitExitThenApplyUpdates(release, silent: false, restart: true, restartArgs: null);
 
-    private UpdateManager Create(bool includePrereleases) =>
-        new(_sources.Create(includePrereleases), options: null, locator: null);
+    private UpdateManager Create(QmmUpdateChannel channel) =>
+        new(_sources.Create(channel), options: null, locator: null);
 }

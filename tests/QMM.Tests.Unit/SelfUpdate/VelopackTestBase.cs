@@ -6,6 +6,7 @@ using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.SelfUpdate.Services;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
+using QMM.Core.Settings.Models;
 using QMM.Tests.Common.Versioning.Services;
 
 using Velopack;
@@ -48,5 +49,5 @@ public abstract class VelopackTestBase
             []);
 
     protected void Offers(UpdateInfo? update) =>
-        Manager.CheckForUpdatesAsync(Arg.Any<bool>()).Returns(Task.FromResult(update));
+        Manager.CheckForUpdatesAsync(Arg.Any<QmmUpdateChannel>()).Returns(Task.FromResult(update));
 }

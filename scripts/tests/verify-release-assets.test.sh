@@ -15,12 +15,12 @@ make_release() {
   local dir="$root/$1"
   mkdir -p "$dir"
   local id=QuasimorphModManager name
-  for name in "QMM-$version-win-x64.zip" "QMM-$version-linux-x64.tar.gz" "$id-win-x64-Setup.exe" \
+  for name in "QMM-$version-linux-x64.tar.gz" "$id-win-x64-Setup.exe" \
     "$id-win-x64-Portable.zip" "$id-linux-x64.AppImage"; do
     echo "content of $name" > "$dir/$name"
   done
   for rid in win-x64 linux-x64; do
-    for name in "$id-$version-$rid-full.nupkg" "releases.$rid.json" "assets.$rid.json" "RELEASES-$rid"; do
+    for name in "$id-$version-$rid-full.nupkg" "releases.$rid.json"; do
       echo "content of $name" > "$dir/$name"
     done
   done
@@ -81,7 +81,7 @@ echo tampered >> "$dir/QMM-$version-linux-x64.tar.gz"
 expect fail "tampered asset" "$dir"
 
 dir="$(make_release incomplete-sums)"
-sed -i.bak '/QMM-.*win-x64/d' "$dir/SHA256SUMS.txt" && rm "$dir/SHA256SUMS.txt.bak"
+sed -i.bak '/QMM-.*linux-x64/d' "$dir/SHA256SUMS.txt" && rm "$dir/SHA256SUMS.txt.bak"
 expect fail "asset missing from SHA256SUMS.txt" "$dir"
 
 if [ "$failures" -ne 0 ]; then

@@ -1,3 +1,5 @@
+using QMM.Core.Settings.Models;
+
 using Velopack;
 
 namespace QMM.App.SelfUpdate.Abstractions;
@@ -17,14 +19,14 @@ public interface IVelopackUpdateManager
     /// <summary>
     /// Asks the release feed for a newer version.
     /// </summary>
-    /// <param name="includePrereleases">The GitHub source's pre-release switch.</param>
+    /// <param name="channel">The update channel; the feed offers only its releases.</param>
     /// <returns>The update, or <see langword="null" /> when the running version is the newest.</returns>
-    Task<UpdateInfo?> CheckForUpdatesAsync(bool includePrereleases);
+    Task<UpdateInfo?> CheckForUpdatesAsync(QmmUpdateChannel channel);
 
     /// <summary>
     /// Downloads and verifies <paramref name="update" /> (delta packages where available).
     /// </summary>
-    Task DownloadUpdatesAsync(UpdateInfo update, bool includePrereleases, Action<int> progress, CancellationToken cancellationToken);
+    Task DownloadUpdatesAsync(UpdateInfo update, QmmUpdateChannel channel, Action<int> progress, CancellationToken cancellationToken);
 
     /// <summary>
     /// Starts Velopack's updater, which waits for QMM to exit, applies <paramref name="release" /> and starts QMM again.

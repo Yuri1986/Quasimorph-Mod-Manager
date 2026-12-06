@@ -1,3 +1,5 @@
+using QMM.Core.Settings.Models;
+
 using Velopack.Sources;
 
 namespace QMM.App.SelfUpdate.Abstractions;
@@ -11,7 +13,7 @@ public interface IVelopackUpdateSourceFactory
     /// <summary>
     /// Creates the update source for one request.
     /// </summary>
-    /// <param name="includePrereleases">The GitHub source's pre-release switch; a test feed offers whatever it
-    /// holds.</param>
-    IUpdateSource Create(bool includePrereleases);
+    /// <param name="channel">The update channel: GitHub releases the channel doesn't offer are left out of the feed; a
+    /// test feed offers whatever it holds.</param>
+    IUpdateSource Create(QmmUpdateChannel channel);
 }

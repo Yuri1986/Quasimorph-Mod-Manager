@@ -20,9 +20,10 @@ namespace QMM.App.SelfUpdate.Services;
 /// The QMM update check and prompt (spec "QMM self-update" and "Startup sequence", step 2), at startup
 /// (<see cref="IStartupSelfUpdateCheck" />, quiet failures) and from Help → Check for QMM updates
 /// (<see cref="ISelfUpdateWorkflow" />, failures in a dialog). "Update now" runs as an operation, so nothing else starts
-/// meanwhile; a restart shuts QMM down normally and Velopack applies the update. A pre-release copy (a release
-/// candidate) always counts pre-releases, so testers get the next candidate without changing the setting; it is still
-/// offered the stable release once that is newer. Register it as a singleton: it
+/// meanwhile; a restart shuts QMM down normally and Velopack applies the update. The update channel is the setting,
+/// widened to the running copy's own kind (<see cref="IUpdateChannelPolicy" />): a release candidate is offered the next
+/// candidate and a developer build the next developer build without changing the setting, and both are offered the
+/// stable release once that is newer. Register it as a singleton: it
 /// remembers whether a check runs and which startup note it showed.
 /// </summary>
 public sealed class SelfUpdateWorkflow(
@@ -34,7 +35,7 @@ public sealed class SelfUpdateWorkflow(
     IUiDispatcher dispatcher,
     IOptionsMonitor<QmmSettings> settings,
     IVersionProvider version,
-    ISemanticVersionComparer versions,
+    IUpdateChannelPolicy channels,
     ILogger<SelfUpdateWorkflow> logger) : IStartupSelfUpdateCheck, ISelfUpdateWorkflow
 {
     /// <summary>
@@ -87,12 +88,11 @@ public sealed class SelfUpdateWorkflow(
 
     private async Task<bool> CheckAndOfferAsync(bool loud, CancellationToken cancellationToken)
     {
-        var includePrereleases = settings.CurrentValue.IncludeQmmPreReleases
-            || versions.IsPreRelease(version.InformationalVersion);
+        var channel = channels.Resolve(settings.CurrentValue.QmmUpdateChannel, version.InformationalVersion);
         SelfUpdateCheckResult result;
         try
         {
-            result = await service.CheckAsync(includePrereleases, cancellationToken);
+            result = await service.CheckAsync(channel, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -122,7 +122,7 @@ public sealed class SelfUpdateWorkflow(
         SelfUpdateOutcome? outcome;
         using (var prompt = new SelfUpdateDialogViewModel(
             offer,
-            (progress, token) => UpdateAsync(offer, includePrereleases, progress, token),
+            (progress, token) => UpdateAsync(offer, channel, progress, token),
             tracker,
             dispatcher,
             logger))
@@ -154,7 +154,7 @@ public sealed class SelfUpdateWorkflow(
 
     private async Task<SelfUpdateOutcome> UpdateAsync(
         SelfUpdateOffer offer,
-        bool includePrereleases,
+        QmmUpdateChannel channel,
         IProgress<int> progress,
         CancellationToken cancellationToken)
     {
@@ -166,7 +166,7 @@ public sealed class SelfUpdateWorkflow(
 
         using (tracker.Begin(OperationName))
         {
-            return await service.UpdateAsync(offer, includePrereleases, progress, cancellationToken);
+            return await service.UpdateAsync(offer, channel, progress, cancellationToken);
         }
     }
 
