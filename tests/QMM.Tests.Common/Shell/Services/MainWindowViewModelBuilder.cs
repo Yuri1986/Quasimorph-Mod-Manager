@@ -218,6 +218,16 @@ public sealed class MainWindowViewModelBuilder
     public FakeModListStore ModLists { get; } = new();
 
     /// <summary>
+    /// The <c>settings.json</c> the pane sizes are read from and saved to. Empty until a test sets it.
+    /// </summary>
+    public InMemorySettingsStore Settings { get; } = new();
+
+    /// <summary>
+    /// Builds the pane sizes over <see cref="Settings" />.
+    /// </summary>
+    public PaneLayoutViewModel BuildPanes() => new(Settings, NullLogger<PaneLayoutViewModel>.Instance);
+
+    /// <summary>
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
     /// <see cref="Build" />.
     /// </summary>
@@ -323,6 +333,7 @@ public sealed class MainWindowViewModelBuilder
             library,
             import,
             queue,
-            BuildModLists(library));
+            BuildModLists(library),
+            BuildPanes());
     }
 }

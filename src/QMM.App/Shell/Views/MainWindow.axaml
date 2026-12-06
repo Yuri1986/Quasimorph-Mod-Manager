@@ -231,9 +231,20 @@
                 Background="{DynamicResource Qmm.PanelBrush}">
             <queueViews:DownloadQueueView DataContext="{Binding Queue}" />
         </Border>
-        <Grid ColumnDefinitions="340,*" AutomationProperties.AutomationId="MainContent">
+        <!-- Star widths, so the panes keep their proportions when the window is resized or maximized; the splitters
+             change them and the sizes are saved (Panes). -->
+        <Grid x:Name="MainContent" AutomationProperties.AutomationId="MainContent">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.27*" MinWidth="260" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="0.73*" MinWidth="484" />
+            </Grid.ColumnDefinitions>
             <libraryViews:ModDetailsView Grid.Column="0" DataContext="{Binding Library}" />
-            <libraryViews:LibraryView Grid.Column="1" DataContext="{Binding Library}" />
+            <GridSplitter Grid.Column="1" Width="6" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                          Background="Transparent" ToolTip.Tip="Drag to resize the details panel"
+                          AutomationProperties.Name="Resize the details panel"
+                          AutomationProperties.AutomationId="MainContent.DetailsSplitter" />
+            <libraryViews:LibraryView x:Name="Lists" Grid.Column="2" DataContext="{Binding Library}" />
         </Grid>
     </DockPanel>
 </Window>
