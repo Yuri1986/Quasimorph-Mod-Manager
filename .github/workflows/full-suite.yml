@@ -5,9 +5,11 @@ name: Full suite
 # image (linux-docker.yml) and a release dry run with the package life cycle (packages.yml).
 # - Group 6, on demand: Actions → Full suite → Run workflow, on any branch, so a risky pull request gets E2E before it
 #   merges.
-# - Pull requests that change what only this suite checks (workflows, E2E tests, platform code, packaging, the Docker
-#   image). Not a required check; the Live tests are left out, so a Steam outage can't block a pull request, and so is
-#   the build group, which build.yml already runs for every pull request.
+# - Every pull request that changes more than docs (ADR 0015): E2E on Windows and Linux; when it touches packaging, the
+#   installer, release scripts, self-update, platform code, the Docker image or the package versions
+#   (scripts/ci/pr-test-scope.sh), also the release dry run with its package tests and the Docker image. Never the
+#   Live tests, so a Steam or GitHub outage can't fail a pull request, and never the build group, which build.yml
+#   already runs. None of these is a required check, so a pull request that needs them stays a draft until they pass.
 # - Called by nightly.yml (group 2, on the newest published release's tag, ADR 0013) and release.yml (group 3, on the
 #   tag commit).
 on:
@@ -21,20 +23,16 @@ on:
         description: Run the release dry run with its package tests.
         type: boolean
         default: true
+  # Docs-only pull requests run the build group alone (build.yml). Keep this list in step with ADR 0015.
   pull_request:
-    paths:
-      - .github/workflows/**
-      - docker/**
-      - global.json
-      - scripts/ci/**
-      - scripts/installer/**
-      - scripts/linux-confirmation/**
-      - scripts/package-tests/**
-      - scripts/test-linux.*
-      - scripts/verify-release-assets.sh
-      - src/QMM.App/SelfUpdate/**
-      - src/QMM.Platform/**
-      - tests/QMM.Tests.E2E/**
+    paths-ignore:
+      - "**.md"
+      - .claude/**
+      - .github/ISSUE_TEMPLATE/**
+      - .lycheeignore
+      - LICENSE
+      - claude-working-directory/**
+      - docs/**
   workflow_call:
     inputs:
       live:
@@ -62,6 +60,29 @@ env:
   DOTNET_NOLOGO: "1"
 
 jobs:
+  # What a pull request needs beyond E2E (ADR 0015); every other run takes everything its inputs ask for.
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.scope.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          # The pull request's merge commit and its first parent, the base branch.
+          fetch-depth: 2
+          sparse-checkout: scripts/ci
+      - name: Packaging, platform or Docker changes
+        id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git diff --name-only HEAD^1 HEAD | tee /dev/stderr | scripts/ci/pr-test-scope.sh >> "$GITHUB_OUTPUT"
+          else
+            echo "packages=true" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
   build:
     name: Build
     if: github.event_name != 'pull_request'
@@ -100,14 +121,17 @@ jobs:
 
   linux-docker:
     name: Linux Docker
+    needs: scope
+    if: needs.scope.outputs.packages == 'true'
     uses: ./.github/workflows/linux-docker.yml
     with:
       ref: ${{ inputs.ref }}
 
-  # A pull request has no inputs (each reads as null), so it always runs the dry run.
+  # A pull request has no inputs (each reads as null), so its scope alone decides.
   packages:
     name: Packages (release dry run)
-    if: github.event_name == 'pull_request' || inputs.packages
+    needs: scope
+    if: needs.scope.outputs.packages == 'true' && (github.event_name == 'pull_request' || inputs.packages)
     uses: ./.github/workflows/packages.yml
     with:
       ref: ${{ inputs.ref }}

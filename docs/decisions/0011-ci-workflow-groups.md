@@ -4,7 +4,7 @@
 - Status: groups approved by Jerzy on 2026-12-05 (plan 131); accepted when Jerzy merges it
 - Amends: ADR 0005, 0008 and 0010 (where their jobs live)
 - Amended by: ADR 0013 (group 2, Nightly, also publishes the developer build; groups 2 and 4 test the newest
-  published release)
+  published release); ADR 0015 (group 6's pull request trigger depends on the type of change)
 
 ## Context
 
@@ -28,7 +28,7 @@ Six groups, each one entry workflow; the work itself lives in reusable workflows
 | 3 Release | `release.yml`: tag `v*.*.*` | the full suite on the tag commit, the tagged assets and their package tests, the release, then post-release verification |
 | 4 Weekly security and health | `health.yml`: Mondays (external scheduler, ADR 0012), manual | CodeQL (C#, JavaScript, workflows), vulnerable NuGet packages on both OSes, licences of shipped packages against `.github/license-allowlist.json`, links in the docs (lychee, `.lycheeignore`), the Steam markup check; one issue per failing check |
 | 5 Post-release verification | `post-release.yml`: called by the release, manual for any tag | downloads the published assets: checksums and names, install, start, uninstall, and the real GitHub update feed from the previous release |
-| 6 On-demand full run | `full-suite.yml`: manual on any branch, and PRs touching workflows, Docker, packaging, self-update, platform or E2E code | build, Live tests (not on PRs), `e2e.yml` (Windows + Linux), `linux-docker.yml`, `packages.yml` (dry run) |
+| 6 On-demand full run | `full-suite.yml`: manual on any branch, and PRs touching workflows, Docker, packaging, self-update, platform or E2E code (since ADR 0015: every PR that isn't docs only, with the dry run and Docker only for packaging, platform or Docker changes) | build, Live tests (not on PRs), `e2e.yml` (Windows + Linux), `linux-docker.yml`, `packages.yml` (dry run) |
 
 Reusable only: `e2e.yml` (the shared scenarios on Windows over Appium and on Linux over AT-SPI), `packages.yml`
 (build, package and package-test every asset; never creates a release) and `linux-docker.yml`.

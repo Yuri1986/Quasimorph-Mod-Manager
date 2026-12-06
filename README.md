@@ -103,7 +103,7 @@ export QMM_E2E_APP=<publish folder>/QMM          # QMM.exe on Windows
   their variables), then inside `xvfb-run -a dbus-run-session --`: start `/usr/libexec/at-spi-bus-launcher
   --launch-immediately &` and run the same command with `(Category!=Windows)`.
 - CI runs them in the full suite (`e2e.yml`): nightly, on demand (Actions → Full suite), before every release and on
-  pull requests that touch the E2E tests, platform code or workflows; the `Package` ones run from the installed
+  every pull request that changes more than docs (ADR 0015); the `Package` ones run from the installed
   Setup.exe and AppImage (`packages.yml`). The CI groups are described in ADR 0011.
 
 ## Code style
