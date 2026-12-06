@@ -38,3 +38,13 @@ Program Files. A `.portable` marker keeps Velopack updating a folder while it sk
 - More → "Remove QMM from this computer…": Linux removes the entries, asks about the data (default keep), offers to
   delete the AppImage or tar.gz folder, exits; Windows starts the installer's uninstaller.
 - AT-SPI confirmation flow for both.
+
+Status (2026-12-06): desktop integration done in its own PR (Remove QMM follows separately).
+- Core: `IDesktopIntegration` (IsAvailable, GetState, ApplyAsync, RefreshAsync), `IDesktopEntryFormatter`,
+  `DesktopIntegrationState`, `ApplicationExecutable`, `IApplicationIcon` (App embeds `Assets/QMM.png`).
+- Platform: `LinuxDesktopIntegration` (XDG paths, `X-QMM-Managed=true` marker, gio trust best-effort),
+  `WindowsDesktopIntegration` (unavailable, no-ops). StartupSequence step "desktop-entries" refreshes `Exec=`.
+- App: `DesktopIntegrationViewModel` + view, on the wizard's Ready step (proposes menu entry only) and in Settings →
+  Desktop (Linux only); counted in Save (n).
+- Tests: formatter and view-model unit tests, Settings/wizard tests via `FakeDesktopIntegration`, integration tests
+  on a temp home (Linux only), a headless UI test of the Desktop section.

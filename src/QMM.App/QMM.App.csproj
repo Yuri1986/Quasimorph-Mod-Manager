@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\QMM.ico" />
+    <!-- The icon of the desktop entries QMM writes on Linux (IApplicationIcon). -->
+    <EmbeddedResource Include="Assets\QMM.png" LogicalName="QMM.App.Assets.QMM.png" />
     <!-- The Workshop page script stays an editable file next to the executable (spec "In-page badges"). -->
     <Content Include="Assets\workshop.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

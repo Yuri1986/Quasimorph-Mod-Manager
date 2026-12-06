@@ -3,6 +3,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Setup.ViewModels"
+             xmlns:desktop="using:QMM.App.DesktopIntegration.Views"
              xmlns:settings="using:QMM.App.Settings.Views"
              xmlns:steamcmd="using:QMM.App.SteamCmd.Views"
              xmlns:theme="using:QMM.App.Theme.Views"
@@ -214,6 +215,7 @@
                     </Border>
                     <TextBlock Text="{Binding ReadyText}" TextWrapping="Wrap"
                                AutomationProperties.AutomationId="Wizard.ReadyText" />
+                    <desktop:DesktopIntegrationView DataContext="{Binding DesktopIntegration}" />
                 </StackPanel>
             </Panel>
         </ScrollViewer>

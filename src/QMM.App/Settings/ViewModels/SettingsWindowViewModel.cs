@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.App.DesktopIntegration.ViewModels;
 using QMM.App.GitHub.ViewModels;
 using QMM.App.Settings.Models;
 using QMM.App.Settings.Services;
@@ -13,7 +14,7 @@ using QMM.Core.Settings.Models;
 namespace QMM.App.Settings.ViewModels;
 
 /// <summary>
-/// The Settings window: sections Game, Downloads, Updates, Appearance and Logging, every setting with live
+/// The Settings window: sections Game, Downloads, Updates, Appearance, Desktop (Linux only) and Logging, every setting with live
 /// validation (a section with an invalid value gets a dot), "Save (n)" and Cancel, "Run first-run wizard", "Download
 /// SteamCMD" and the GitHub token.
 /// </summary>
@@ -29,16 +30,20 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
         SettingsFormServices services,
         GitHubTokenViewModel gitHubToken,
         SteamCmdDownloadViewModel steamCmdDownload,
+        DesktopIntegrationViewModel desktopIntegration,
         ILogger<SettingsWindowViewModel> logger)
         : base(services?.Editors.CreateAll() ?? throw new ArgumentNullException(nameof(services)), services, logger)
     {
         ArgumentNullException.ThrowIfNull(gitHubToken);
         ArgumentNullException.ThrowIfNull(steamCmdDownload);
+        ArgumentNullException.ThrowIfNull(desktopIntegration);
 
         SteamCmdDownload = steamCmdDownload;
         AttachSteamCmdDownload(steamCmdDownload);
 
         GitHubToken = gitHubToken;
+        DesktopIntegration = desktopIntegration;
+        DesktopIntegration.PropertyChanged += (_, _) => OnRevalidated();
         _saveCommand = new AsyncRelayCommand(() => SaveAndCloseAsync(SettingsWindowResult.Saved), () => CanSave);
         _runWizardCommand = new AsyncRelayCommand(
             () => SaveAndCloseAsync(SettingsWindowResult.RunWizard),
@@ -60,6 +65,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
             Section("Updates", "Updates", "What QMM checks when it starts.",
                 SettingKey.CheckQmmUpdatesOnStartup, SettingKey.CheckModUpdatesOnStartup, SettingKey.QmmUpdateChannel),
             Section("Appearance", "Appearance", "How QMM looks.", SettingKey.Accent, SettingKey.Theme),
+            .. DesktopSection(),
             Section("Logging", "Logging", "QMM's own log files, one per start.",
                 SettingKey.LogFolder, SettingKey.LogFileSizeLimitBytes, SettingKey.LogRetentionDays, SettingKey.LogLevel),
         ];
@@ -79,6 +85,11 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     /// "Set" or "Not set".
     /// </summary>
     public string GitHubTokenStatus => GitHubToken.Status;
+
+    /// <summary>
+    /// The Desktop section's application-menu and desktop-shortcut switches (Linux only).
+    /// </summary>
+    public DesktopIntegrationViewModel DesktopIntegration { get; }
 
     /// <summary>
     /// "Download SteamCMD" into the folder in the SteamCMD box.
@@ -116,6 +127,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(ShowsDownloadExtras));
+                OnPropertyChanged(nameof(ShowsDesktopExtras));
             }
         }
     }
@@ -126,9 +138,14 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     public bool ShowsDownloadExtras => SelectedSection?.Id == "Downloads";
 
     /// <summary>
+    /// Whether the Desktop section is shown, with its switches.
+    /// </summary>
+    public bool ShowsDesktopExtras => SelectedSection?.Id == "Desktop";
+
+    /// <summary>
     /// How many values differ from the saved ones.
     /// </summary>
-    public int ChangeCount => Editors.Count(editor => editor.IsChanged);
+    public int ChangeCount => Editors.Count(editor => editor.IsChanged) + (DesktopIntegration?.ChangeCount ?? 0);
 
     /// <summary>
     /// The Save button: "Save (n)" with changes, "Save" without, "Fix the marked value" while a value can't be read.
@@ -160,6 +177,10 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
         OnPropertyChanged(nameof(FootNote));
     }
 
+    private SettingsSectionViewModel[] DesktopSection() => DesktopIntegration.IsAvailable
+        ? [new("Desktop", "Desktop", "Desktop integration", "Where QMM appears on your desktop.", [], [], Pick)]
+        : [];
+
     private SettingsSectionViewModel Section(string id, string title, string description, params SettingKey[] keys) =>
         new(id, id, title, description, [.. keys.Select(Editor)], [], Pick);
 
@@ -175,7 +196,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
 
     private async Task SaveAndCloseAsync(SettingsWindowResult result)
     {
-        if (await SaveAsync(_ => true))
+        if (await SaveAsync(_ => true) && await DesktopIntegration.ApplyAsync())
         {
             Close(result);
         }
