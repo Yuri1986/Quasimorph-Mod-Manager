@@ -10,7 +10,8 @@ namespace QMM.App.Library.Views;
 
 /// <summary>
 /// The Inactive and Active lists. Code-behind only wires input the bindings can't express: a double-click moves a row
-/// to the other list, and dragging a row in the Active list moves it in the load order.
+/// to the other list, and dragging a row in the Active list moves it in the load order. The main window sizes the two
+/// list columns (<see cref="InactiveColumn" />, <see cref="ActiveColumn" />) from the saved pane sizes.
 /// </summary>
 public partial class LibraryView : UserControl
 {
@@ -35,6 +36,16 @@ public partial class LibraryView : UserControl
         ActiveList.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         ActiveList.AddHandler(DragDrop.DropEvent, OnDrop);
     }
+
+    /// <summary>
+    /// The Inactive list's column; the splitter between the lists changes its width.
+    /// </summary>
+    public ColumnDefinition InactiveColumn => ListsGrid.ColumnDefinitions[0];
+
+    /// <summary>
+    /// The Active list's column; the splitter between the lists changes its width.
+    /// </summary>
+    public ColumnDefinition ActiveColumn => ListsGrid.ColumnDefinitions[2];
 
     private static ModRowViewModel? RowAt(object? source) =>
         (source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as ModRowViewModel;
