@@ -15,6 +15,9 @@ public sealed partial class LogFileNaming : ILogFileNaming
     private const string Extension = ".log";
 
     /// <inheritdoc />
+    public string SearchPattern => Prefix + "*" + Extension;
+
+    /// <inheritdoc />
     public string FileName(DateTimeOffset start) => Stem(start) + Extension;
 
     /// <inheritdoc />

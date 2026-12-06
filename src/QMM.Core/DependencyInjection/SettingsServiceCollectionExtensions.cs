@@ -56,15 +56,20 @@ public static class SettingsServiceCollectionExtensions
         services.AddTransient<ISettingValidator, GameDataFolderValidator>();
         services.AddTransient<ISettingValidator, SteamCmdFolderValidator>();
         services.AddTransient<ISettingValidator, GameProcessNamesValidator>();
-        services.AddTransient<ISettingValidator, ModFolderNamingValidator>();
         services.AddTransient<ISettingValidator, WorkshopStartPageValidator>();
-        services.AddTransient<ISettingValidator, ThemeValidator>();
-        services.AddTransient<ISettingValidator, AccentValidator>();
         services.AddTransient<ISettingValidator, LogFolderValidator>();
         services.AddTransient<ISettingValidator, LogFileSizeLimitValidator>();
         services.AddTransient<ISettingValidator, LogRetentionDaysValidator>();
-        services.AddTransient<ISettingValidator, LogLevelValidator>();
-        services.AddTransient<ISettingValidator, QmmUpdateChannelValidator>();
+        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<ModFolderNaming>(
+            SettingKey.ModFolderNaming, "Mod folder naming", settings => settings.ModFolderNaming));
+        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<ThemeSetting>(
+            SettingKey.Theme, "Theme", settings => settings.Theme));
+        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<AccentSetting>(
+            SettingKey.Accent, "Accent colour", settings => settings.Accent));
+        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<LogLevelSetting>(
+            SettingKey.LogLevel, "Log level", settings => settings.LogLevel));
+        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<QmmUpdateChannel>(
+            SettingKey.QmmUpdateChannel, "QMM update channel", settings => settings.QmmUpdateChannel));
         foreach (var (key, displayName) in (IEnumerable<(SettingKey, string)>)
                  [
                      (SettingKey.LaunchCommand, "Launch command"),

@@ -32,14 +32,17 @@ public abstract class ValidatorTestBase : SettingsTestBase
         SettingKey.GameDataFolder => new GameDataFolderValidator(FileSystem),
         SettingKey.SteamCmdFolder => new SteamCmdFolderValidator(FileSystem, SteamCmd),
         SettingKey.GameProcessNames => new GameProcessNamesValidator(),
-        SettingKey.ModFolderNaming => new ModFolderNamingValidator(),
+        SettingKey.ModFolderNaming => new EnumSettingValidator<ModFolderNaming>(
+            key, "Mod folder naming", settings => settings.ModFolderNaming),
         SettingKey.WorkshopStartPage => new WorkshopStartPageValidator(),
         SettingKey.LogFolder => new LogFolderValidator(FileSystem, Probe),
         SettingKey.LogFileSizeLimitBytes => new LogFileSizeLimitValidator(),
         SettingKey.LogRetentionDays => new LogRetentionDaysValidator(),
-        SettingKey.LogLevel => new LogLevelValidator(),
-        SettingKey.Theme => new ThemeValidator(),
-        SettingKey.Accent => new AccentValidator(),
+        SettingKey.LogLevel => new EnumSettingValidator<LogLevelSetting>(key, "Log level", settings => settings.LogLevel),
+        SettingKey.Theme => new EnumSettingValidator<ThemeSetting>(key, "Theme", settings => settings.Theme),
+        SettingKey.Accent => new EnumSettingValidator<AccentSetting>(key, "Accent colour", settings => settings.Accent),
+        SettingKey.QmmUpdateChannel => new EnumSettingValidator<QmmUpdateChannel>(
+            key, "QMM update channel", settings => settings.QmmUpdateChannel),
         _ => new NoRuleSettingValidator(key, key.ToString()),
     };
 

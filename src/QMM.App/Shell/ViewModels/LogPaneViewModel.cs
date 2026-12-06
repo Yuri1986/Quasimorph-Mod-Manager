@@ -46,6 +46,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
     private readonly List<LogEntryViewModel> _all;
     private readonly ObservableCollection<LogEntryViewModel> _shown = [];
 
+
     public LogPaneViewModel(
         ILogFeed feed,
         IUiDispatcher dispatcher,
@@ -70,6 +71,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
 
         // An entry logged between the snapshot and the subscription is missing from the pane; it is still in the file.
         _all = [.. feed.GetRecent().Select(entry => new LogEntryViewModel(entry))];
+        ProblemCount = _all.Count(IsProblem);
         Entries = new ReadOnlyObservableCollection<LogEntryViewModel>(_shown);
         Filters = [.. Enum.GetValues<LogFilter>().Select(filter => new LogFilterOptionViewModel(filter, this))];
         CopyCommand = new AsyncRelayCommand(CopyAsync);
@@ -121,7 +123,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
     /// <summary>
     /// How many warnings and errors this run's entries hold, for the status bar's Log button.
     /// </summary>
-    public int ProblemCount => _all.Count(entry => entry.IsWarning || entry.IsError);
+    public int ProblemCount { get; private set; }
 
     /// <summary>
     /// Whether the status bar shows <see cref="ProblemCount" />: while there are problems and the drawer is closed.
@@ -162,6 +164,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
     {
         var row = new LogEntryViewModel(entry);
         _all.Add(row);
+        ProblemCount += IsProblem(row) ? 1 : 0;
         if (row.Matches(Filter))
         {
             _shown.Insert(0, row);
@@ -169,13 +172,22 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
 
         while (_all.Count > LogFeed.Capacity)
         {
-            _shown.Remove(_all[0]);
+            // Shown rows are newest first, so the oldest entry, when shown, is the last row.
+            var oldest = _all[0];
+            if (_shown.Count > 0 && ReferenceEquals(_shown[^1], oldest))
+            {
+                _shown.RemoveAt(_shown.Count - 1);
+            }
+
             _all.RemoveAt(0);
+            ProblemCount -= IsProblem(oldest) ? 1 : 0;
         }
 
         OnPropertyChanged(nameof(ProblemCount));
         OnPropertyChanged(nameof(ShowsProblemBadge));
     });
+
+    private static bool IsProblem(LogEntryViewModel entry) => entry.IsWarning || entry.IsError;
 
     private void Refill()
     {

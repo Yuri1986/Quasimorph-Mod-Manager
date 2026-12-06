@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
@@ -63,7 +61,7 @@ public sealed class SettingsTrustNotice(
             await settings.UpdateAsync(file => file with { TrustNoticeAcknowledged = true }, cancellationToken);
             logger.LogInformation("The trust notice was confirmed");
         }
-        catch (Exception exception) when (exception is JsonFileException or JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
             logger.LogWarning(exception, "Couldn't remember that the trust notice was confirmed");
         }

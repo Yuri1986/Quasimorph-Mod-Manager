@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Threading.Abstractions;
+using QMM.App.Threading.Services;
 using QMM.Core.Library.Models;
 
 namespace QMM.App.ModUpdates.ViewModels;
@@ -92,7 +93,7 @@ public sealed partial class ModUpdatesViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            await command(new DispatchedProgress(this));
+            await command(new DispatchedProgress<string>(_dispatcher, value => Progress = string.IsNullOrEmpty(value) ? null : value));
         }
         finally
         {
@@ -101,14 +102,5 @@ public sealed partial class ModUpdatesViewModel : ObservableObject
             _dispatcher.Post(() => Progress = null);
             IsBusy = false;
         }
-    }
-
-    /// <summary>
-    /// Shows each step on the UI thread; an empty step clears it.
-    /// </summary>
-    private sealed class DispatchedProgress(ModUpdatesViewModel owner) : IProgress<string>
-    {
-        public void Report(string value) =>
-            owner._dispatcher.Post(() => owner.Progress = string.IsNullOrEmpty(value) ? null : value);
     }
 }

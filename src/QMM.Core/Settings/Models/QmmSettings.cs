@@ -93,4 +93,28 @@ public sealed class QmmSettings
     /// The minimum level written to the log.
     /// </summary>
     public LogLevelSetting LogLevel { get; set; }
+
+    /// <summary>
+    /// A copy that shares nothing changeable with this instance (the process-name list is copied too).
+    /// </summary>
+    public QmmSettings Clone() => new()
+    {
+        GameFolder = GameFolder,
+        ModsFolder = ModsFolder,
+        GameDataFolder = GameDataFolder,
+        SteamCmdFolder = SteamCmdFolder,
+        GameProcessNames = [.. GameProcessNames],
+        LaunchCommand = LaunchCommand,
+        ModFolderNaming = ModFolderNaming,
+        CheckQmmUpdatesOnStartup = CheckQmmUpdatesOnStartup,
+        CheckModUpdatesOnStartup = CheckModUpdatesOnStartup,
+        QmmUpdateChannel = QmmUpdateChannel,
+        WorkshopStartPage = WorkshopStartPage,
+        Theme = Theme,
+        Accent = Accent,
+        LogFolder = LogFolder,
+        LogFileSizeLimitBytes = LogFileSizeLimitBytes,
+        LogRetentionDays = LogRetentionDays,
+        LogLevel = LogLevel,
+    };
 }

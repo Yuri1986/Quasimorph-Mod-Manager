@@ -37,19 +37,35 @@ public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredI
     private static string InnerHtml(string html, Match open)
     {
         var name = open.Groups["tag"].Value;
-        var tags = new Regex(
-            $@"<(?<close>/)?{Regex.Escape(name)}\b[^>]*>",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
-            TimeSpan.FromSeconds(1));
         var depth = 1;
         var start = open.Index + open.Length;
-        foreach (Match tag in tags.Matches(html, start))
+        var position = start;
+
+        // The search finds tag names only and the closing '>' is looked for by hand, so the scan stays linear on a
+        // page full of unclosed tags of another name.
+        while (TagStart().Match(html, position) is { Success: true } tag)
         {
+            var afterName = tag.Index + tag.Length;
+            if (!string.Equals(tag.Groups["name"].Value, name, StringComparison.OrdinalIgnoreCase))
+            {
+                position = afterName;
+                continue;
+            }
+
+            var end = html.IndexOf('>', afterName);
+            if (end < 0)
+            {
+                // No later tag can close either.
+                break;
+            }
+
             depth += tag.Groups["close"].Success ? -1 : 1;
             if (depth == 0)
             {
                 return html[start..tag.Index];
             }
+
+            position = end + 1;
         }
 
         return html[start..];
@@ -89,6 +105,12 @@ public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredI
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         1000)]
     private static partial Regex DetailPageMarker();
+
+    [GeneratedRegex(
+        @"<(?<close>/)?(?<name>[a-z][a-z0-9]*)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        1000)]
+    private static partial Regex TagStart();
 
     [GeneratedRegex("<[^>]*>", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Tags();

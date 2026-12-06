@@ -129,7 +129,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         {
             await _session.LoadAsync();
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(exception, "Couldn't read the mod lists");
         }
@@ -304,7 +304,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
             await save;
             return true;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonFileException)
+        catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Couldn't save the mod lists");
             await _dialogs.ShowErrorAsync("Can't save the mod lists", exception.Message, ["Close"]);

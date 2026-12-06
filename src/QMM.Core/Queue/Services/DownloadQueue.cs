@@ -95,11 +95,19 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
     public async Task RemoveAsync(IEnumerable<string> keys, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(keys);
-        var removed = keys.ToHashSet(StringComparer.Ordinal);
-        await ChangeAsync(current => [.. current.Where(entry => !removed.Contains(entry.Key))], cancellationToken);
-        if (_logger.IsEnabled(LogLevel.Information))
+        var wanted = keys.ToHashSet(StringComparer.Ordinal);
+        List<string> removed = [];
+        await ChangeAsync(
+                current =>
+                {
+                    removed = [.. current.Select(entry => entry.Key).Where(wanted.Contains)];
+                    return [.. current.Where(entry => !wanted.Contains(entry.Key))];
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (removed.Count > 0 && _logger.IsEnabled(LogLevel.Information))
         {
-            _logger.LogInformation("Removed {QueueItems} from the download queue", removed.ToList());
+            _logger.LogInformation("Removed {QueueItems} from the download queue", removed);
         }
     }
 

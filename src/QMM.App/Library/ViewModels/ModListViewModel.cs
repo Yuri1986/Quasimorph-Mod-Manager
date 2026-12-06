@@ -185,9 +185,10 @@ public sealed partial class ModListViewModel : ObservableObject
         {
             var selected = SelectedRows.ToList();
             var wanted = _all.Where(row => Matches(row, SearchText)).ToList();
+            var isWanted = wanted.ToHashSet();
             for (var index = Rows.Count - 1; index >= 0; index--)
             {
-                if (!wanted.Contains(Rows[index]))
+                if (!isWanted.Contains(Rows[index]))
                 {
                     Rows.RemoveAt(index);
                 }
@@ -206,12 +207,12 @@ public sealed partial class ModListViewModel : ObservableObject
                 }
             }
 
-            foreach (var row in selected.Where(row => !wanted.Contains(row)))
+            foreach (var row in selected.Where(row => !isWanted.Contains(row)))
             {
                 SelectedRows.Remove(row);
             }
 
-            foreach (var row in selected.Where(row => wanted.Contains(row) && !SelectedRows.Contains(row)))
+            foreach (var row in selected.Where(row => isWanted.Contains(row) && !SelectedRows.Contains(row)))
             {
                 SelectedRows.Add(row);
             }

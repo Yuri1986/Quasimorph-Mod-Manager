@@ -54,6 +54,32 @@ public class ForPages
     }
 
     [Test]
+    public async Task OnlyTagsOfTheContainersName_CountTowardsItsEnd()
+    {
+        var html = """<div id="RequiredItems"><divider></divider><DIV class="x"><a href="https://steamcommunity.com/workshop/filedetails/?id=55555555">Five</a></Div><span></span><a href="https://steamcommunity.com/workshop/filedetails/?id=66666666">Six</a></div><a href="https://steamcommunity.com/workshop/filedetails/?id=77777777">Seven</a>""";
+
+        var lookup = _parser.Parse(Own, html);
+
+        await Assert.That(lookup.Items.Select(item => item.Id)).IsEquivalentTo(
+            [55555555UL, 66666666UL],
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task ALargeBodyOfUnclosedTags_IsReadInLinearTime()
+    {
+        var html = """<div id="RequiredItems">""" + string.Concat(Enumerable.Repeat("<b ", 700_000)) + "></div>";
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var lookup = _parser.Parse(Own, html);
+        watch.Stop();
+
+        await Assert.That(lookup.Status).IsEqualTo(WorkshopRequiredItemsStatus.Found);
+        await Assert.That(lookup.Items).IsEmpty();
+        await Assert.That(watch.Elapsed).IsLessThan(TimeSpan.FromSeconds(10));
+    }
+
+    [Test]
     public async Task ADetailPageWithoutTheSection_HasNoRequiredItems()
     {
         var html = """<div class="workshopItemTitle">Plain</div><a id="SubscribeItemBtn" href="#">Subscribe</a>""";

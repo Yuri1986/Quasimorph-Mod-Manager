@@ -131,16 +131,19 @@ public sealed class ModUpdateChecker(
         {
             var source = (GitHubModSource)repository.First().Source;
             var name = $"{source.Owner}/{source.Repo}";
-            var lookup = await gitHub.GetReleaseAsync(source.Owner, source.Repo, null, source.IncludePrerelease, cancellationToken);
+            Task<GitHubReleaseLookup> LookUpAsync() =>
+                gitHub.GetReleaseAsync(source.Owner, source.Repo, null, source.IncludePrerelease, cancellationToken);
+
+            var lookup = await LookUpAsync().ConfigureAwait(false);
             while (lookup is { IsSuccess: false, Error: { Kind: GitHubApiErrorKind.RateLimited, ResetAt: { } resetAt } }
-                && await rateLimitPrompt.WaitForResetAsync(resetAt, cancellationToken))
+                && await rateLimitPrompt.WaitForResetAsync(resetAt, cancellationToken).ConfigureAwait(false))
             {
                 if (logger.IsEnabled(LogLevel.Information))
                 {
                     logger.LogInformation("Waited for the GitHub rate limit to reset; checking {Repository} again", name);
                 }
 
-                lookup = await gitHub.GetReleaseAsync(source.Owner, source.Repo, null, source.IncludePrerelease, cancellationToken);
+                lookup = await LookUpAsync().ConfigureAwait(false);
             }
 
             RemoteModVersion version;

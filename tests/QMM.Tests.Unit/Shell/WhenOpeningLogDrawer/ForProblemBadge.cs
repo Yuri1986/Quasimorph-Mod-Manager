@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.Logging.Services;
+
 namespace QMM.Tests.Unit.Shell.WhenOpeningLogDrawer;
 
 public class ForProblemBadge : LogPaneTestBase
@@ -15,6 +17,26 @@ public class ForProblemBadge : LogPaneTestBase
 
         await Assert.That(pane.ProblemCount).IsEqualTo(2);
         await Assert.That(pane.ShowsProblemBadge).IsTrue();
+    }
+
+    [Test]
+    public async Task ProblemsDroppedBeyondTheCapacity_NoLongerCount()
+    {
+        using var pane = Pane();
+        Builder.LogFeed.Add(Entry("warning", LogLevel.Warning));
+        Builder.LogFeed.Add(Entry("error", LogLevel.Error));
+
+        for (var i = 0; i < LogFeed.Capacity - 1; i++)
+        {
+            Builder.LogFeed.Add(Entry($"Entry {i}"));
+        }
+
+        await Assert.That(pane.ProblemCount).IsEqualTo(1);
+
+        Builder.LogFeed.Add(Entry("last"));
+
+        await Assert.That(pane.ProblemCount).IsEqualTo(0);
+        await Assert.That(pane.ShowsProblemBadge).IsFalse();
     }
 
     [Test]

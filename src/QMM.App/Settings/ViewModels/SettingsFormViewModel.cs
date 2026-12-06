@@ -20,7 +20,8 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     private readonly Dictionary<SettingKey, SettingEditorViewModel> _byKey;
 
     /// <summary>
-    /// Starts every editor from the effective settings and validates them.
+    /// Starts every editor from the effective settings. A derived class calls <see cref="Revalidate" /> as the last
+    /// step of its constructor, so the first validation (and <see cref="OnRevalidated" />) sees it fully built.
     /// </summary>
     protected SettingsFormViewModel(
         IReadOnlyList<SettingEditorViewModel> editors,
@@ -33,10 +34,10 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
 
         _services = services;
         _logger = logger;
-        _baseline = Copy(services.Settings.CurrentValue);
+        _baseline = services.Settings.CurrentValue.Clone();
         Editors = editors;
         _byKey = editors.ToDictionary(editor => editor.Key);
-        Draft = Copy(_baseline);
+        Draft = _baseline.Clone();
         foreach (var editor in editors)
         {
             editor.Load(_baseline);
@@ -46,8 +47,6 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
                 folder.CreateFolderRequested += async (_, _) => await CreateFolderAsync(folder);
             }
         }
-
-        Revalidate();
     }
 
     /// <summary>
@@ -80,7 +79,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     /// </summary>
     protected void Revalidate()
     {
-        var draft = Copy(_baseline);
+        var draft = _baseline.Clone();
         var parseErrors = new Dictionary<SettingKey, string>();
         foreach (var editor in Editors)
         {
@@ -108,7 +107,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
 
         if (_byKey.TryGetValue(SettingKey.ModsFolder, out var mods) && mods is FolderSettingViewModel modsFolder)
         {
-            var derived = Copy(draft);
+            var derived = draft.Clone();
             derived.ModsFolder = null;
             modsFolder.Placeholder = _services.ModsFolderResolver.Resolve(derived) is { } path
                 ? $"Default: {path}"
@@ -183,27 +182,6 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
 
         return true;
     }
-
-    private static QmmSettings Copy(QmmSettings settings) => new()
-    {
-        GameFolder = settings.GameFolder,
-        ModsFolder = settings.ModsFolder,
-        GameDataFolder = settings.GameDataFolder,
-        SteamCmdFolder = settings.SteamCmdFolder,
-        GameProcessNames = [.. settings.GameProcessNames],
-        LaunchCommand = settings.LaunchCommand,
-        ModFolderNaming = settings.ModFolderNaming,
-        CheckQmmUpdatesOnStartup = settings.CheckQmmUpdatesOnStartup,
-        CheckModUpdatesOnStartup = settings.CheckModUpdatesOnStartup,
-        QmmUpdateChannel = settings.QmmUpdateChannel,
-        WorkshopStartPage = settings.WorkshopStartPage,
-        Theme = settings.Theme,
-        Accent = settings.Accent,
-        LogFolder = settings.LogFolder,
-        LogFileSizeLimitBytes = settings.LogFileSizeLimitBytes,
-        LogRetentionDays = settings.LogRetentionDays,
-        LogLevel = settings.LogLevel,
-    };
 
     private async Task CreateFolderAsync(FolderSettingViewModel folder)
     {

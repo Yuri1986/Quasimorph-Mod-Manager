@@ -10,7 +10,7 @@ namespace QMM.Core.Library.Services;
 /// </summary>
 public sealed class ModManifestParser : IModManifestParser
 {
-    private readonly JsonSerializerOptions _options = new()
+    private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
@@ -25,7 +25,7 @@ public sealed class ModManifestParser : IModManifestParser
         ManifestDocument? document;
         try
         {
-            document = JsonSerializer.Deserialize<ManifestDocument>(json, _options);
+            document = JsonSerializer.Deserialize<ManifestDocument>(json, Options);
         }
         catch (JsonException exception)
         {

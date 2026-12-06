@@ -73,4 +73,22 @@ public class ForEnumSettings : ValidatorTestBase
 
         await Assert.That(result.Reason).IsEqualTo("Accent colour: 9 isn't Orange, Red, Green, Teal, Blue or Purple");
     }
+
+    [Test]
+    [Arguments(QmmUpdateChannel.Stable)]
+    [Arguments(QmmUpdateChannel.Developer)]
+    public async Task KnownQmmUpdateChannel_IsValid(QmmUpdateChannel channel)
+    {
+        var result = Validate(SettingKey.QmmUpdateChannel, new QmmSettings { QmmUpdateChannel = channel });
+
+        await Assert.That(result.IsValid).IsTrue();
+    }
+
+    [Test]
+    public async Task UnknownQmmUpdateChannel_IsInvalid()
+    {
+        var result = Validate(SettingKey.QmmUpdateChannel, new QmmSettings { QmmUpdateChannel = (QmmUpdateChannel)4 });
+
+        await Assert.That(result.Reason).IsEqualTo("QMM update channel: 4 isn't Stable, ReleaseCandidate or Developer");
+    }
 }

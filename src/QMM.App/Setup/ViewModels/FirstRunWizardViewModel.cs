@@ -63,7 +63,7 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
         ];
         Accent.ValueChanged += (_, _) => PreviewLook();
         Theme.ValueChanged += (_, _) => PreviewLook();
-        Refresh();
+        Revalidate();
     }
 
     /// <inheritdoc />
@@ -236,11 +236,8 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     protected override void OnRevalidated()
     {
         OnPropertyChanged(nameof(CanFinish));
-        _finishCommand?.NotifyCanExecuteChanged();
-        if (Steps is not null)
-        {
-            Refresh();
-        }
+        _finishCommand.NotifyCanExecuteChanged();
+        Refresh();
     }
 
     private FolderSettingViewModel Folder(SettingKey key) => (FolderSettingViewModel)Editor(key);

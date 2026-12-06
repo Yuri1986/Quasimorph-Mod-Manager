@@ -12,6 +12,12 @@ public interface ILogFileNaming
     string FileName(DateTimeOffset start);
 
     /// <summary>
+    /// A file-system search pattern (<c>*</c> wildcards) that finds every log file, and possibly other files that
+    /// <see cref="IsLogFile" /> then rejects.
+    /// </summary>
+    string SearchPattern { get; }
+
+    /// <summary>
     /// Whether <paramref name="fileName" /> is a QMM log file (first file or continuation).
     /// </summary>
     bool IsLogFile(string fileName);

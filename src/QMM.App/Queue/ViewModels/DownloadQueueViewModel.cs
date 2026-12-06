@@ -12,6 +12,7 @@ using QMM.App.Queue.Abstractions;
 using QMM.App.Queue.Models;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Threading.Abstractions;
+using QMM.App.Threading.Services;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Abstractions;
@@ -267,7 +268,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         IsBusy = true;
         try
         {
-            var result = await _downloadWorkflow.RunAsync(new DispatchedProgress(this));
+            var result = await _downloadWorkflow.RunAsync(new DispatchedProgress<string>(_dispatcher, value => Progress = value));
             if (result is null)
             {
                 return;
@@ -356,19 +357,19 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         }
 
         SelectedEntry = Entries.FirstOrDefault(row => row.Entry.Key == selected);
+        RaiseStripState();
+        ClearCommand.NotifyCanExecuteChanged();
+    }
+
+    // Everything the panel and the strip show that depends on the queue's entries.
+    private void RaiseStripState()
+    {
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(IsShown));
         OnPropertyChanged(nameof(IsQueueShown));
         OnPropertyChanged(nameof(IsStripVisible));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(QueuedCountText));
-        ClearCommand.NotifyCanExecuteChanged();
-    }
-
-    // Reports the runner's steps on the UI thread.
-    private sealed class DispatchedProgress(DownloadQueueViewModel owner) : IProgress<string>
-    {
-        public void Report(string value) => owner._dispatcher.Post(() => owner.Progress = value);
     }
 
     partial void OnIsBusyChanged(bool value) => OnDownloadingChanged();

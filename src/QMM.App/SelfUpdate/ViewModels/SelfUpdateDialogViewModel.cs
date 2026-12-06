@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.ViewModels;
 using QMM.App.Threading.Abstractions;
+using QMM.App.Threading.Services;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.SelfUpdate.Models;
 
@@ -174,7 +175,7 @@ public sealed partial class SelfUpdateDialogViewModel : DialogViewModel<SelfUpda
         _cancellation = cancellation;
         try
         {
-            var outcome = await _update(new DispatchedProgress(this), cancellation.Token);
+            var outcome = await _update(new DispatchedProgress<int>(_dispatcher, value => Progress = Math.Clamp(value, 0, 100)), cancellation.Token);
             Close(outcome);
         }
         catch (OperationCanceledException)
@@ -212,13 +213,5 @@ public sealed partial class SelfUpdateDialogViewModel : DialogViewModel<SelfUpda
             : Offer.UpdatesInPlace
                 ? "Download the update, then restart QMM to apply it"
                 : "Open the release page in your browser";
-    }
-
-    /// <summary>
-    /// Shows each percentage on the UI thread.
-    /// </summary>
-    private sealed class DispatchedProgress(SelfUpdateDialogViewModel owner) : IProgress<int>
-    {
-        public void Report(int value) => owner._dispatcher.Post(() => owner.Progress = Math.Clamp(value, 0, 100));
     }
 }

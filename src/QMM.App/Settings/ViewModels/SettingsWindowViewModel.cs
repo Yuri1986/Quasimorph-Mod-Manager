@@ -70,7 +70,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
                 SettingKey.LogFolder, SettingKey.LogFileSizeLimitBytes, SettingKey.LogRetentionDays, SettingKey.LogLevel),
         ];
         Pick(Sections[0]);
-        OnRevalidated();
+        Revalidate();
     }
 
     /// <inheritdoc />
@@ -109,7 +109,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     /// <summary>
     /// The sections, in navigation order.
     /// </summary>
-    public IReadOnlyList<SettingsSectionViewModel> Sections { get; } = [];
+    public IReadOnlyList<SettingsSectionViewModel> Sections { get; }
 
     /// <summary>
     /// The section shown.
@@ -140,7 +140,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     /// <summary>
     /// How many values differ from the saved ones.
     /// </summary>
-    public int ChangeCount => Editors.Count(editor => editor.IsChanged) + (DesktopIntegration?.ChangeCount ?? 0);
+    public int ChangeCount => Editors.Count(editor => editor.IsChanged) + DesktopIntegration.ChangeCount;
 
     /// <summary>
     /// The Save button: "Save (n)" with changes, "Save" without, "Fix the marked value" while a value can't be read.
@@ -160,8 +160,8 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     /// <inheritdoc />
     protected override void OnRevalidated()
     {
-        _saveCommand?.NotifyCanExecuteChanged();
-        _runWizardCommand?.NotifyCanExecuteChanged();
+        _saveCommand.NotifyCanExecuteChanged();
+        _runWizardCommand.NotifyCanExecuteChanged();
         foreach (var section in Sections)
         {
             section.Refresh();

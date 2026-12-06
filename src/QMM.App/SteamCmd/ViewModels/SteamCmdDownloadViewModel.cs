@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Threading.Abstractions;
+using QMM.App.Threading.Services;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.SteamCmd.Models;
@@ -154,7 +155,14 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
         {
             var result = await _bootstrapper.BootstrapAsync(
                 folder,
-                new DispatchedProgress(this, run),
+                new DispatchedProgress<SteamCmdBootstrapProgress>(_dispatcher, value =>
+                {
+                    // Reports from an earlier or finished run are dropped.
+                    if (_run == run && IsRunning)
+                    {
+                        Show(value);
+                    }
+                }),
                 cancellation.Token);
             if (result.Problem is { } problem)
             {
@@ -235,20 +243,5 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
         };
         IsProgressIndeterminate = progress.Fraction is null;
         ProgressPercent = (progress.Fraction ?? 0) * 100;
-    }
-
-    /// <summary>
-    /// Moves the bootstrapper's progress to the UI thread and drops reports from an earlier or finished run.
-    /// </summary>
-    private sealed class DispatchedProgress(SteamCmdDownloadViewModel owner, int run) : IProgress<SteamCmdBootstrapProgress>
-    {
-        public void Report(SteamCmdBootstrapProgress value) =>
-            owner._dispatcher.Post(() =>
-            {
-                if (owner._run == run && owner.IsRunning)
-                {
-                    owner.Show(value);
-                }
-            });
     }
 }

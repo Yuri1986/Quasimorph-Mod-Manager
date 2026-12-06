@@ -42,7 +42,7 @@ public sealed class LogRetentionCleaner : ILogRetentionCleaner
         string[] files;
         try
         {
-            files = _fileSystem.Directory.GetFiles(folder, "qmm-*.log");
+            files = _fileSystem.Directory.GetFiles(folder, _naming.SearchPattern);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

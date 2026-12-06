@@ -70,11 +70,46 @@ public class ForValidationService : SettingsTestBase
     }
 
     [Test]
+    public async Task RegisteredEnumValidators_NameEveryAllowedValue()
+    {
+        using var services = BuildServices();
+        var settings = new QmmSettings
+        {
+            ModFolderNaming = (ModFolderNaming)5,
+            Theme = (ThemeSetting)9,
+            Accent = (AccentSetting)9,
+            LogLevel = (LogLevelSetting)7,
+            QmmUpdateChannel = (QmmUpdateChannel)4,
+        };
+
+        var reasons = services.GetRequiredService<ISettingsValidationService>()
+            .Validate(
+                settings,
+                SettingKey.ModFolderNaming,
+                SettingKey.Theme,
+                SettingKey.Accent,
+                SettingKey.LogLevel,
+                SettingKey.QmmUpdateChannel)
+            .Select(result => result.Reason)
+            .ToList();
+
+        await Assert.That(reasons).IsEquivalentTo(
+        (List<string?>)
+        [
+            "Mod folder naming: 5 isn't IdAndTitle or IdOnly",
+            "Theme: 9 isn't System, Dark or Light",
+            "Accent colour: 9 isn't Orange, Red, Green, Teal, Blue or Purple",
+            "Log level: 7 isn't Debug, Information, Warning or Error",
+            "QMM update channel: 4 isn't Stable, ReleaseCandidate or Developer",
+        ]);
+    }
+
+    [Test]
     public async Task MissingValidator_IsRefused()
     {
         var monitor = Substitute.For<IOptionsMonitor<QmmSettings>>();
 
-        await Assert.That(() => new SettingsValidationService([new LogLevelValidator()], monitor))
+        await Assert.That(() => new SettingsValidationService([LogLevelValidator()], monitor))
             .Throws<ArgumentException>();
     }
 
@@ -85,9 +120,12 @@ public class ForValidationService : SettingsTestBase
         ISettingValidator[] validators =
         [
             .. Enum.GetValues<SettingKey>().Select(key => new NoRuleSettingValidator(key, key.ToString())),
-            new LogLevelValidator(),
+            LogLevelValidator(),
         ];
 
         await Assert.That(() => new SettingsValidationService(validators, monitor)).Throws<ArgumentException>();
     }
+
+    private static EnumSettingValidator<LogLevelSetting> LogLevelValidator() =>
+        new(SettingKey.LogLevel, "Log level", settings => settings.LogLevel);
 }
