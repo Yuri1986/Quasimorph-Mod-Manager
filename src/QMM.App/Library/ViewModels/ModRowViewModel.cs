@@ -1,7 +1,5 @@
 using System.Globalization;
 
-using Avalonia.Media.Imaging;
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -15,16 +13,15 @@ namespace QMM.App.Library.ViewModels;
 /// active state, load position, status and warnings change in place; its commands go to the library view model through
 /// <see cref="IModRowActions" />.
 /// </summary>
-public sealed partial class ModRowViewModel : ObservableObject, IDisposable
+public sealed partial class ModRowViewModel : ObservableObject
 {
-    public ModRowViewModel(InstalledMod mod, string title, string source, Bitmap? thumbnail, IModRowActions actions)
+    public ModRowViewModel(InstalledMod mod, string title, string source, IModRowActions actions)
     {
         ArgumentNullException.ThrowIfNull(mod);
         ArgumentNullException.ThrowIfNull(actions);
         Mod = mod;
         Title = title;
         Source = source;
-        Thumbnail = thumbnail;
         ToggleActiveCommand = new AsyncRelayCommand(() => actions.ToggleActiveAsync(this));
         MoveUpCommand = new AsyncRelayCommand(() => actions.MoveUpAsync(this));
         MoveDownCommand = new AsyncRelayCommand(() => actions.MoveDownAsync(this));
@@ -194,16 +191,6 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
         : "Nothing";
 
     /// <summary>
-    /// The preview image, or <see langword="null" />.
-    /// </summary>
-    public Bitmap? Thumbnail { get; }
-
-    /// <summary>
-    /// Whether there is a preview image.
-    /// </summary>
-    public bool HasThumbnail => Thumbnail is not null;
-
-    /// <summary>
     /// Double-click: moves the row to the other list.
     /// </summary>
     public IAsyncRelayCommand ToggleActiveCommand { get; }
@@ -262,9 +249,4 @@ public sealed partial class ModRowViewModel : ObservableObject, IDisposable
         Problems = problems;
         IsDuplicate = isDuplicate;
     }
-
-    /// <summary>
-    /// Releases the thumbnail.
-    /// </summary>
-    public void Dispose() => Thumbnail?.Dispose();
 }

@@ -26,9 +26,15 @@ public sealed class ThumbnailLoader : IThumbnailLoader
     }
 
     /// <inheritdoc />
-    public Bitmap? Load(string? path, int width)
+    public Task<Bitmap?> LoadAsync(string? path, int width, CancellationToken cancellationToken = default) =>
+        string.IsNullOrEmpty(path)
+            ? Task.FromResult<Bitmap?>(null)
+            : Task.Run(() => Decode(path, width, cancellationToken), cancellationToken);
+
+    // Runs on a thread-pool thread: reading and decoding a large image would stall the UI.
+    private Bitmap? Decode(string path, int width, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(path) || !_fileSystem.File.Exists(path))
+        if (!_fileSystem.File.Exists(path))
         {
             return null;
         }
@@ -36,6 +42,7 @@ public sealed class ThumbnailLoader : IThumbnailLoader
         try
         {
             using var stream = _fileSystem.File.OpenRead(path);
+            cancellationToken.ThrowIfCancellationRequested();
             return Bitmap.DecodeToWidth(stream, width);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException)
