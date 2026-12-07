@@ -16,11 +16,12 @@ public abstract class InstallTestBase : IDisposable
         Pipeline = new InstallPipeline(
             FileSystem,
             FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-install"),
-            InstallerLog);
+            InstallerLog,
+            new FakeLogger<InstallBookkeeper>(InstallerLog.Collector));
     }
 
     /// <summary>
-    /// What the installer logged.
+    /// What the installer and its bookkeeping logged (one collector for both).
     /// </summary>
     protected FakeLogger<ModInstaller> InstallerLog { get; } = new();
 

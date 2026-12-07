@@ -21,4 +21,11 @@ public sealed record ModInstallResult(
     IReadOnlyList<string> ReplacedFolders,
     bool AddedToLoadOrder,
     IReadOnlyList<string> MissingDependencies,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings)
+{
+    /// <summary>
+    /// The result of an install the user cancelled at the duplicate check: nothing changed.
+    /// </summary>
+    public static ModInstallResult Cancelled(string folder, string uniqueModName, TargetFolderReason targetReason) =>
+        new(ModInstallStatus.Cancelled, folder, uniqueModName, targetReason, [], [], false, [], []);
+}

@@ -299,7 +299,7 @@ public class ForGitHubModPacks
         _installer.InstallAsync(
                 Arg.Is<IModSource>(source => Path.GetFileName(source.SourceFolder) == "ModA"),
                 Arg.Any<CancellationToken>())
-            .Returns(new ModInstallResult(ModInstallStatus.Cancelled, "ModA", "ModA", TargetFolderReason.Tracked, [], [], false, [], []));
+            .Returns(ModInstallResult.Cancelled("ModA", "ModA", TargetFolderReason.Tracked));
 
         var result = await _updater.UpdateAsync([Mod("ModA", false), Mod("ModB", false)]);
 
