@@ -21,7 +21,7 @@ public class ForMenuCommands : WorkflowTestBase
 
         var dialog = Dialogs.Shown.Single();
         await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
-        await Assert.That(dialog.Title).IsEqualTo(ModUpdateWorkflow.CheckFailedTitle);
+        await Assert.That(dialog.Title).IsEqualTo(ModUpdateCheck.CheckFailedTitle);
         await Assert.That(dialog.Message).Contains("Couldn't reach Steam: offline");
         await Assert.That(Notes.Notes).IsEmpty();
     }

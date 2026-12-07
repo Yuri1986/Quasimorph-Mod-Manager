@@ -32,20 +32,15 @@ public abstract class WorkflowTestBase
     {
         Notes = new StatusNotes(new ImmediateUiDispatcher());
         RefreshRequests.Requested += (_, _) => RefreshCount++;
+        var tracker = new OperationTracker();
         Workflow = new ModUpdateWorkflow(
             Guard,
             Preflight,
-            new OperationTracker(),
             Loader,
-            Checker,
-            Statuses,
-            Updater,
-            Strip,
+            new ModUpdateCheck(tracker, Loader, Checker, Statuses, Dialogs, Notes, NullLogger<ModUpdateCheck>.Instance),
+            new ModUpdateRun(tracker, Updater, Strip, new BatchResultReporter(Dialogs), RefreshRequests),
             Prompt,
             Dialogs,
-            new BatchResultReporter(Dialogs),
-            Notes,
-            RefreshRequests,
             NullLogger<ModUpdateWorkflow>.Instance);
         Checker.CheckAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<CancellationToken>())
             .Returns(_ => CheckResult);

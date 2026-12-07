@@ -24,8 +24,10 @@ public static class AppModUpdatesServiceCollectionExtensions
     public static IServiceCollection AddQmmAppModUpdates(this IServiceCollection services)
     {
         services.AddTransient<IModUpdatePrompt, DialogModUpdatePrompt>();
-        // Singleton: shared state (whether a command runs, the startup note it showed).
-        services.AddSingleton<IModUpdateWorkflow, ModUpdateWorkflow>();
+        services.AddTransient<IModUpdateWorkflow, ModUpdateWorkflow>();
+        services.AddTransient<IModUpdateRun, ModUpdateRun>();
+        // Singleton: shared state (the startup note it showed, which the next successful check removes).
+        services.AddSingleton<IModUpdateCheck, ModUpdateCheck>();
         // Singleton: shared state (the busy flag and the step), used by the menu, the rows and the status bar.
         services.AddSingleton<ModUpdatesViewModel>();
         services.AddSingleton<IModRowUpdates>(provider => provider.GetRequiredService<ModUpdatesViewModel>());

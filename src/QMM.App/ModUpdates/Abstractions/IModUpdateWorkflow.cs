@@ -5,8 +5,8 @@ namespace QMM.App.ModUpdates.Abstractions;
 /// <summary>
 /// The mod update commands (spec "Mod updates" and "Startup sequence", step 3): the startup check, Mods → Check for mod
 /// updates, Mods → Update all, Mods → Sync all unknown, and each library row's Update and Sync. Each runs its operation
-/// through the guard and the operation tracker, and asks the library to scan again after mods changed. One runs at a
-/// time; a call made while another runs returns at once.
+/// through the guard and the operation tracker, and asks the library to scan again after mods changed. The caller runs
+/// one at a time (<c>ModUpdatesViewModel</c> ignores a command while another runs).
 /// </summary>
 public interface IModUpdateWorkflow
 {
