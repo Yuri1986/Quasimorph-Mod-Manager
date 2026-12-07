@@ -1,5 +1,6 @@
 <!-- The neutral base colours per theme variant (spec "Appearance"). The accent brushes start orange; the appearance
-     service replaces them when the Accent setting changes. Warnings, errors and OK keep their colours on every accent. -->
+     service replaces them when the Accent setting changes. Warnings, errors, OK and
+     information keep their colours on every accent. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ResourceDictionary.ThemeDictionaries>
@@ -15,6 +16,7 @@
             <SolidColorBrush x:Key="Qmm.ErrBrush" Color="#F07070" />
             <SolidColorBrush x:Key="Qmm.OkBrush" Color="#4CC38A" />
             <SolidColorBrush x:Key="Qmm.OkBgBrush" Color="#244CC38A" />
+            <SolidColorBrush x:Key="Qmm.InfoBrush" Color="#4C8DF0" />
             <SolidColorBrush x:Key="Qmm.AccentBrush" Color="#E8833A" />
             <SolidColorBrush x:Key="Qmm.OnAccentBrush" Color="#14110F" />
             <SolidColorBrush x:Key="Qmm.AccentTextBrush" Color="#F09A58" />
@@ -32,6 +34,7 @@
             <SolidColorBrush x:Key="Qmm.ErrBrush" Color="#B42323" />
             <SolidColorBrush x:Key="Qmm.OkBrush" Color="#1F7A4D" />
             <SolidColorBrush x:Key="Qmm.OkBgBrush" Color="#1F1F8A55" />
+            <SolidColorBrush x:Key="Qmm.InfoBrush" Color="#0F6CBD" />
             <SolidColorBrush x:Key="Qmm.AccentBrush" Color="#B04E16" />
             <SolidColorBrush x:Key="Qmm.OnAccentBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="Qmm.AccentTextBrush" Color="#B04E16" />

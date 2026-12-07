@@ -28,11 +28,11 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <Panel DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,16,0" VerticalAlignment="Top">
-            <TextBlock Text="!" IsVisible="{Binding IsError}" Foreground="#C42B1C"
+            <TextBlock Text="!" IsVisible="{Binding IsError}" Foreground="{DynamicResource Qmm.ErrBrush}"
                        FontSize="26" FontWeight="Bold" HorizontalAlignment="Center" />
-            <TextBlock Text="i" IsVisible="{Binding IsInformation}" Foreground="#0F6CBD"
+            <TextBlock Text="i" IsVisible="{Binding IsInformation}" Foreground="{DynamicResource Qmm.InfoBrush}"
                        FontSize="26" FontWeight="Bold" HorizontalAlignment="Center" />
-            <TextBlock Text="?" IsVisible="{Binding IsQuestion}" Foreground="#0F6CBD"
+            <TextBlock Text="?" IsVisible="{Binding IsQuestion}" Foreground="{DynamicResource Qmm.InfoBrush}"
                        FontSize="26" FontWeight="Bold" HorizontalAlignment="Center" />
         </Panel>
         <SelectableTextBlock Text="{Binding Message}"

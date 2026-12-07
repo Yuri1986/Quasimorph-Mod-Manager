@@ -7,14 +7,6 @@
              x:DataType="vm:PlayerLogCheckViewModel"
              Width="620"
              AutomationProperties.AutomationId="PlayerLog">
-    <UserControl.Styles>
-        <Style Selector="Button.dialog">
-            <Setter Property="Height" Value="32" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-    </UserControl.Styles>
     <DockPanel Margin="22">
         <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,14">
             <TextBlock Text="{Binding Heading}" FontSize="16" FontWeight="SemiBold"

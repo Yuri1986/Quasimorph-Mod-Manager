@@ -10,6 +10,7 @@
              x:Class="QMM.App.Settings.Views.SettingsWindowView"
              x:DataType="vm:SettingsWindowViewModel"
              Width="980" Height="660"
+             Classes="settingsForm"
              AutomationProperties.AutomationId="SettingsWindow">
     <UserControl.DataTemplates>
         <!-- Folder before text: a folder editor is also a text editor. -->
@@ -27,7 +28,6 @@
         </DataTemplate>
     </UserControl.DataTemplates>
     <UserControl.Styles>
-        <StyleInclude Source="avares://QMM/Settings/Views/SettingEditorStyles.axaml" />
         <Style Selector="Button.nav">
             <Setter Property="Height" Value="36" />
             <Setter Property="Padding" Value="10,0" />
@@ -41,16 +41,6 @@
         <Style Selector="Button.nav.selected">
             <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="Button.footer">
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.save:disabled /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
         </Style>
     </UserControl.Styles>
     <DockPanel Background="{DynamicResource Qmm.BgBrush}">

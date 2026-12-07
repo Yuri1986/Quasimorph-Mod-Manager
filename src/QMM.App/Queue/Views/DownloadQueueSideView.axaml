@@ -9,14 +9,9 @@
              x:DataType="vm:DownloadQueueViewModel"
              AutomationProperties.AutomationId="Queue">
     <UserControl.Styles>
+        <!-- The tiles' look comes from the theme (ListBox.tiles); only the gap between them is set here. -->
         <Style Selector="ListBox#QueueList ListBoxItem">
-            <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,0,0,6" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
-        </Style>
-        <Style Selector="ListBox#QueueList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
         </Style>
     </UserControl.Styles>
     <Border Background="{DynamicResource Qmm.PanelBrush}" BorderBrush="{DynamicResource Qmm.BorderBrush}"
@@ -55,8 +50,8 @@
                 <TextBlock Text="Nothing queued. Use a tile's Add badge or the Add to queue button on a mod's page."
                            TextWrapping="Wrap" Classes="muted" Margin="4,16" IsVisible="{Binding IsEmpty}"
                            AutomationProperties.AutomationId="Queue.Empty" />
-                <!-- Double-click opens the item's page (wired in code-behind). -->
-                <ListBox x:Name="QueueList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
+                <!-- Double-click opens the item's page (wired in the shared code-behind, DownloadQueueViewBase). -->
+                <ListBox x:Name="QueueList" Classes="tiles" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
                          IsVisible="{Binding !IsEmpty}" Background="Transparent"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          AutomationProperties.AutomationId="Queue.List">

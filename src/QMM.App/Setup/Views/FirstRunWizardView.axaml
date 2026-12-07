@@ -10,15 +10,9 @@
              x:Class="QMM.App.Setup.Views.FirstRunWizardView"
              x:DataType="vm:FirstRunWizardViewModel"
              Width="880" Height="640"
+             Classes="settingsForm"
              AutomationProperties.AutomationId="FirstRunWizard">
     <UserControl.Styles>
-        <StyleInclude Source="avares://QMM/Settings/Views/SettingEditorStyles.axaml" />
-        <Style Selector="Button.footer">
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
         <Style Selector="Border.stepDot">
             <Setter Property="Width" Value="22" />
             <Setter Property="Height" Value="22" />

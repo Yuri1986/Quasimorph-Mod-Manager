@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 
+using QMM.App.Library.ViewModels;
 using QMM.App.Library.Views;
 using QMM.Tests.Common.Headless.Services;
 
@@ -78,6 +79,26 @@ public class ShouldStageFromTheLists
     }
 
     [Test]
+    public async Task Enter_ActivatesTheSelectedInactiveMod_AndDeactivatesTheSelectedActiveOne()
+    {
+        var (afterActivate, afterDeactivate) = await _session.Dispatch(async () =>
+        {
+            var library = await LibraryWindow.ShowAsync();
+            var showHunger = library.ViewModel.Library.Mods.Single(candidate => candidate.Folder == "ShowHunger");
+            PressEnterOn(library, "Library.Inactive.List", showHunger, library.ViewModel.Library.Inactive);
+            var activated = library.ShownFolders("Library.Active.List");
+            var backpack = library.ViewModel.Library.Mods.Single(candidate => candidate.Folder == Backpack);
+            PressEnterOn(library, "Library.Active.List", backpack, library.ViewModel.Library.Active);
+            var deactivated = library.ShownFolders("Library.Inactive.List");
+            library.Window.Close();
+            return (activated, deactivated);
+        });
+
+        await Assert.That(afterActivate).EndsWith(",ShowHunger");
+        await Assert.That(afterDeactivate).Contains(Backpack);
+    }
+
+    [Test]
     public async Task DroppingARowOnAnother_MovesIt()
     {
         var shown = await _session.Dispatch(async () =>
@@ -118,6 +139,16 @@ public class ShouldStageFromTheLists
         });
 
         await Assert.That(shown).IsEqualTo($"{Backpack},{IngameMenu},3469678797 Mod Configuration Menu,MCM");
+    }
+
+    private static void PressEnterOn(LibraryWindow library, string listAutomationId, ModRowViewModel row, ModListViewModel list)
+    {
+        list.Select([row]);
+        LibraryWindow.Settle(library.Window);
+        library.Find<ListBox>(listAutomationId).ContainerFromItem(row)!.Focus();
+        library.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        library.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        LibraryWindow.Settle(library.Window);
     }
 
     private static void Click(LibraryWindow library, Control control)

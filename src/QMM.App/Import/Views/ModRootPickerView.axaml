@@ -26,7 +26,7 @@
                             <StackPanel>
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding RelativePath}" Opacity="0.7" />
-                                <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Foreground="#C42B1C"
+                                <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Foreground="{DynamicResource Qmm.ErrBrush}"
                                            IsVisible="{Binding !IsSelectable}" />
                             </StackPanel>
                         </CheckBox>

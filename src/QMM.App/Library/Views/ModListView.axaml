@@ -1,0 +1,235 @@
+<!-- One list of the library view, the Inactive or the Active one: the search box, the rows and the selection bar. The
+     library view sets which list it shows and what its keys and selection buttons do; the rows show the load position,
+     the drag grip and the load-order menu items only while the mod is active. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QMM.App.Library.ViewModels"
+             xmlns:theme="using:QMM.App.Theme.Views"
+             x:Class="QMM.App.Library.Views.ModListView"
+             x:Name="Root">
+    <UserControl.Styles>
+        <Style Selector="Border.listFrame">
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource Qmm.PanelBrush}" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="Border.searchBox">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+            <Setter Property="Background" Value="{DynamicResource Qmm.PanelBrush}" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="10,0,4,0" />
+        </Style>
+        <Style Selector="Border.searchBox TextBox">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.searchBox TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.searchBox TextBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.mods">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.mods ListBoxItem">
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="ListBox.mods ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+        </Style>
+        <Style Selector="ListBox.mods ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+        </Style>
+        <Style Selector="Border.badge">
+            <Setter Property="Height" Value="20" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.badge TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.selectionBar">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,0,8,0" />
+            <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+        </Style>
+        <Style Selector="Border.selectionBar Button">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The AutomationIds read "Library.<ListName>.<part>", as they did when each list had its own XAML. -->
+    <Grid RowDefinitions="Auto,*,Auto,Auto" DataContext="{Binding #Root.List}" x:DataType="vm:ModListViewModel">
+        <Border Grid.Row="0" Classes="searchBox" Margin="0,0,0,10">
+            <DockPanel>
+                <theme:LucideIcon DockPanel.Dock="Left" Data="{StaticResource Icon.Search}" Width="14" Height="14"
+                                  Foreground="{DynamicResource Qmm.MutedBrush}" />
+                <Button DockPanel.Dock="Right" Classes="ghostIcon" IsVisible="{Binding IsFiltered, FallbackValue=False}"
+                        Command="{Binding ClearSearchCommand}" ToolTip.Tip="Clear search"
+                        AutomationProperties.Name="Clear search"
+                        AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.ClearSearch'}">
+                    <theme:LucideIcon Data="{StaticResource Icon.X}" Width="13" Height="13" />
+                </Button>
+                <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="12" VerticalAlignment="Center"
+                           Text="{Binding CountText}" IsVisible="{Binding IsFiltered, FallbackValue=False}"
+                           AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.Count'}" />
+                <TextBox Text="{Binding SearchText}"
+                         PlaceholderText="{Binding #Root.SearchName, StringFormat='{}{0}: name, UniqueModName, Workshop ID'}"
+                         AutomationProperties.Name="{Binding #Root.SearchName}"
+                         AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.Search'}">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+            </DockPanel>
+        </Border>
+        <Border Grid.Row="1" Classes="listFrame">
+            <Panel>
+                <!-- The library view wires double-click, and dragging rows in the list that AllowsReorder. -->
+                <ListBox x:Name="ModRows" Classes="mods" ItemsSource="{Binding Rows}"
+                         SelectionMode="Multiple" SelectedItems="{Binding SelectedRows}"
+                         AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.List'}">
+                    <DragDrop.AllowDrop>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="False">
+                            <Binding Path="#Root.AllowsReorder" />
+                            <Binding Path="!IsFiltered" FallbackValue="False" />
+                        </MultiBinding>
+                    </DragDrop.AllowDrop>
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem" x:DataType="vm:ModRowViewModel">
+                            <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding #Root.PrimaryCommand}" />
+                        <KeyBinding Gesture="Delete" Command="{Binding #Root.RemoveSelectedCommand}" />
+                    </ListBox.KeyBindings>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ModRowViewModel">
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" Background="Transparent"
+                                  ToolTip.Tip="{Binding Folder}">
+                                <Grid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="_Activate" InputGesture="Enter"
+                                                  Command="{Binding ToggleActiveCommand}"
+                                                  IsEnabled="{Binding CanBeActive}" IsVisible="{Binding !IsActive}"
+                                                  AutomationProperties.AutomationId="Library.Mod.Activate" />
+                                        <MenuItem Header="_Deactivate" InputGesture="Enter"
+                                                  Command="{Binding ToggleActiveCommand}" IsVisible="{Binding IsActive}"
+                                                  AutomationProperties.AutomationId="Library.Mod.Deactivate" />
+                                        <MenuItem Header="Move _up" InputGesture="Alt+Up"
+                                                  Command="{Binding MoveUpCommand}" IsVisible="{Binding IsActive}"
+                                                  AutomationProperties.AutomationId="Library.Mod.MoveUp" />
+                                        <MenuItem Header="Move _down" InputGesture="Alt+Down"
+                                                  Command="{Binding MoveDownCommand}" IsVisible="{Binding IsActive}"
+                                                  AutomationProperties.AutomationId="Library.Mod.MoveDown" />
+                                        <MenuItem Header="_Update" Command="{Binding UpdateCommand}"
+                                                  IsVisible="{Binding CanUpdate}"
+                                                  AutomationProperties.AutomationId="Library.Mod.UpdateMenu" />
+                                        <MenuItem Header="_Sync" Command="{Binding SyncCommand}"
+                                                  IsVisible="{Binding CanSync}"
+                                                  AutomationProperties.AutomationId="Library.Mod.SyncMenu" />
+                                        <Separator />
+                                        <MenuItem Header="_Remove..." InputGesture="Delete"
+                                                  Command="{Binding RemoveCommand}"
+                                                  AutomationProperties.AutomationId="Library.Mod.Remove" />
+                                    </ContextMenu>
+                                </Grid.ContextMenu>
+                                <theme:LucideIcon Grid.Column="0" Data="{StaticResource Icon.Grip}" Width="14"
+                                                  Height="14" Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                  IsVisible="{Binding IsActive}" />
+                                <TextBlock Grid.Column="1" Width="22" Margin="0,0,8,0" TextAlignment="Right"
+                                           VerticalAlignment="Center" Classes="muted"
+                                           Text="{Binding LoadPositionText}" IsVisible="{Binding IsActive}"
+                                           AutomationProperties.AutomationId="Library.Mod.Position" />
+                                <Panel Grid.Column="2" Width="15" Height="15" Margin="0,0,10,0">
+                                    <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15"
+                                                      Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                      IsVisible="{Binding IsWorkshop}" />
+                                    <theme:LucideIcon Data="{StaticResource Icon.Github}" Width="15" Height="15"
+                                                      Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                      IsVisible="{Binding IsGitHub}" />
+                                    <theme:LucideIcon Data="{StaticResource Icon.Folder}" Width="15" Height="15"
+                                                      Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                      IsVisible="{Binding IsLocal}" />
+                                </Panel>
+                                <TextBlock Grid.Column="3" Text="{Binding Title}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                                <Border Grid.Column="4" Classes="badge" Margin="6,0,0,0"
+                                        Background="{DynamicResource Qmm.OkBgBrush}" IsVisible="{Binding IsNew}">
+                                    <TextBlock Text="New" Foreground="{DynamicResource Qmm.OkBrush}" />
+                                </Border>
+                                <Border Grid.Column="5" Classes="badge" Margin="6,0,0,0" BorderThickness="1"
+                                        BorderBrush="{DynamicResource Qmm.AccentBrush}"
+                                        IsVisible="{Binding CanUpdate}">
+                                    <TextBlock Text="Update" Foreground="{DynamicResource Qmm.AccentTextBrush}" />
+                                </Border>
+                                <theme:LucideIcon Grid.Column="6" Data="{StaticResource Icon.Alert}" Width="15"
+                                                  Height="15" Margin="6,0,0,0"
+                                                  Foreground="{DynamicResource Qmm.WarnBrush}"
+                                                  IsVisible="{Binding HasWarning}"
+                                                  ToolTip.Tip="{Binding Warning}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Classes="muted" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty, FallbackValue=False}"
+                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,24" TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.Empty'}" />
+            </Panel>
+        </Border>
+        <TextBlock Grid.Row="2" Classes="muted" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"
+                   Text="Positions stay as in the full load order. Drag to reorder is off while filtering.">
+            <TextBlock.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="False">
+                    <Binding Path="#Root.AllowsReorder" />
+                    <Binding Path="IsFiltered" FallbackValue="False" />
+                </MultiBinding>
+            </TextBlock.IsVisible>
+        </TextBlock>
+        <Border Grid.Row="3" Classes="selectionBar" Margin="0,10,0,0"
+                IsVisible="{Binding HasMultiSelection, FallbackValue=False}"
+                AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.Selection'}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="raised" Content="{Binding RemoveText}"
+                        Foreground="{DynamicResource Qmm.ErrBrush}" Command="{Binding #Root.RemoveCommand}"
+                        AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.Selection.Remove'}" />
+                <Button DockPanel.Dock="Right" Classes="raised" Content="{Binding SyncText}"
+                        Command="{Binding #Root.SyncCommand}" ToolTip.ShowOnDisabled="True"
+                        ToolTip.Tip="Reinstall the selected mods with an unknown baseline from the Workshop"
+                        AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.Selection.Sync'}" />
+                <Button DockPanel.Dock="Right" Classes="raised" Content="{Binding #Root.PrimaryText}"
+                        Command="{Binding #Root.PrimaryCommand}">
+                    <AutomationProperties.AutomationId>
+                        <MultiBinding StringFormat="Library.{0}.Selection.{1}">
+                            <Binding Path="#Root.ListName" />
+                            <Binding Path="#Root.PrimaryText" />
+                        </MultiBinding>
+                    </AutomationProperties.AutomationId>
+                </Button>
+                <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.Selection.Text'}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
