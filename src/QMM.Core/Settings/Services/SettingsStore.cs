@@ -18,7 +18,7 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
     private readonly IJsonFileStore<SettingsFile> _store;
     private readonly IAppDataPaths _paths;
     private readonly IConfigurationRoot _configuration;
-    private readonly ISettingsFileReader _reader;
+    private readonly ISavedSettingsHandoff _handoff;
     private readonly ILogger<SettingsStore> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
@@ -26,18 +26,18 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
         IJsonFileStore<SettingsFile> store,
         IAppDataPaths paths,
         IConfigurationRoot configuration,
-        ISettingsFileReader reader,
+        ISavedSettingsHandoff handoff,
         ILogger<SettingsStore> logger)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(configuration);
-        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(handoff);
         ArgumentNullException.ThrowIfNull(logger);
         _store = store;
         _paths = paths;
         _configuration = configuration;
-        _reader = reader;
+        _handoff = handoff;
         _logger = logger;
     }
 
@@ -68,7 +68,7 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
                 ?? throw new InvalidOperationException("The settings change returned no settings.");
             await _store.SaveAsync(_paths.SettingsFile, changed, cancellationToken).ConfigureAwait(false);
             // The reload takes the content just written instead of reading the file a second time.
-            _reader.UseSaved(changed);
+            _handoff.Offer(changed);
             try
             {
                 _configuration.Reload();
@@ -82,7 +82,7 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
             finally
             {
                 // Taken by the reload's read; still there only when the reload failed before reading.
-                _reader.ForgetSaved();
+                _handoff.Withdraw();
             }
         }
         finally

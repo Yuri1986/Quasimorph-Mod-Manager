@@ -30,10 +30,11 @@ public static class SettingsServiceCollectionExtensions
         services.AddTransient<ISettingsDefaults, SettingsDefaults>();
         services.AddTransient<ISettingsCatalog, SettingsCatalog>();
         services.AddTransient<ISettingsConfigurationFactory, SettingsConfigurationFactory>();
-        // Singletons: the reader keeps the last result; the configuration root is disposable and shared; the store
+        // Singletons: the hand-off carries the store's saved content to the reader; the reader keeps the last result; the configuration root is disposable and shared; the store
         // owns the lock that serializes updates.
         // The logging pipeline is built from the settings, so the reader's store must not need a logger, or building
         // the configuration would wait for itself. The reader only loads, and loading logs nothing.
+        services.AddSingleton<ISavedSettingsHandoff, SavedSettingsHandoff>();
         services.AddSingleton<ISettingsFileReader>(provider => ActivatorUtilities.CreateInstance<SettingsFileReader>(
             provider,
             ActivatorUtilities.CreateInstance<JsonFileStore<SettingsFile>>(

@@ -14,15 +14,17 @@ public sealed class SettingsFileReader : ISettingsFileReader
 {
     private readonly IJsonFileStore<SettingsFile> _store;
     private readonly IAppDataPaths _paths;
+    private readonly ISavedSettingsHandoff _handoff;
     private volatile SettingsFileReadResult? _lastResult;
-    private SettingsFile? _saved;
 
-    public SettingsFileReader(IJsonFileStore<SettingsFile> store, IAppDataPaths paths)
+    public SettingsFileReader(IJsonFileStore<SettingsFile> store, IAppDataPaths paths, ISavedSettingsHandoff handoff)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(handoff);
         _store = store;
         _paths = paths;
+        _handoff = handoff;
     }
 
     /// <inheritdoc />
@@ -31,22 +33,12 @@ public sealed class SettingsFileReader : ISettingsFileReader
     /// <inheritdoc />
     public SettingsFileReadResult Read()
     {
-        var result = Interlocked.Exchange(ref _saved, null) is { } saved
+        var result = _handoff.Take() is { } saved
             ? new SettingsFileReadResult(saved, SettingsFileStatus.Loaded, null)
             : ReadFile();
         _lastResult = result;
         return result;
     }
-
-    /// <inheritdoc />
-    public void UseSaved(SettingsFile saved)
-    {
-        ArgumentNullException.ThrowIfNull(saved);
-        Volatile.Write(ref _saved, saved);
-    }
-
-    /// <inheritdoc />
-    public void ForgetSaved() => Volatile.Write(ref _saved, null);
 
     private SettingsFileReadResult ReadFile()
     {

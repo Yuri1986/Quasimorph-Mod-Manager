@@ -14,20 +14,8 @@ public interface ISettingsFileReader
     SettingsFileReadResult? LastResult { get; }
 
     /// <summary>
-    /// Reads the file. Never throws for a missing, corrupt, too new or unreadable file; the status says which.
+    /// Reads the file, or takes the content the settings store just saved (<see cref="ISavedSettingsHandoff" />). Never
+    /// throws for a missing, corrupt, too new or unreadable file; the status says which.
     /// </summary>
     SettingsFileReadResult Read();
-
-    /// <summary>
-    /// Makes the next <see cref="Read" /> return <paramref name="saved" /> as the loaded content without reading the
-    /// file. The settings store calls it right after it wrote <paramref name="saved" />, so the configuration reload
-    /// that follows a save needs no file access.
-    /// </summary>
-    void UseSaved(SettingsFile saved);
-
-    /// <summary>
-    /// Drops the content <see cref="UseSaved" /> handed over if no <see cref="Read" /> has taken it, so a reload that
-    /// failed before reading can't make a later reload return it.
-    /// </summary>
-    void ForgetSaved();
 }
