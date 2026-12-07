@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
+using QMM.App.Library.Abstractions;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Removal.Abstractions;
@@ -32,15 +33,12 @@ public sealed class ModRemovalWorkflow : IModRemovalWorkflow
     /// </summary>
     public const string CancelButton = "Cancel";
 
-    /// <summary>
-    /// How many mods the confirmation for several mods lists by name before "and N more".
-    /// </summary>
-    public const int ListedNames = 10;
-
     private readonly IOperationGuard _guard;
     private readonly IDialogService _dialogs;
     private readonly IOperationTracker _tracker;
     private readonly IModRemover _remover;
+    private readonly IModDisplayFormatter _formatter;
+    private readonly IShortListFormatter _shortList;
     private readonly ILogger<ModRemovalWorkflow> _logger;
 
     public ModRemovalWorkflow(
@@ -48,17 +46,23 @@ public sealed class ModRemovalWorkflow : IModRemovalWorkflow
         IDialogService dialogs,
         IOperationTracker tracker,
         IModRemover remover,
+        IModDisplayFormatter formatter,
+        IShortListFormatter shortList,
         ILogger<ModRemovalWorkflow> logger)
     {
         ArgumentNullException.ThrowIfNull(guard);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(tracker);
         ArgumentNullException.ThrowIfNull(remover);
+        ArgumentNullException.ThrowIfNull(formatter);
+        ArgumentNullException.ThrowIfNull(shortList);
         ArgumentNullException.ThrowIfNull(logger);
         _guard = guard;
         _dialogs = dialogs;
         _tracker = tracker;
         _remover = remover;
+        _formatter = formatter;
+        _shortList = shortList;
         _logger = logger;
     }
 
@@ -156,20 +160,15 @@ public sealed class ModRemovalWorkflow : IModRemovalWorkflow
         return removed;
     }
 
-    private static string NameOf(InstalledMod mod) => mod.State?.Title ?? mod.Folder;
+    private string NameOf(InstalledMod mod) => _formatter.FormatTitle(mod);
 
-    private static string ManyQuestion(IReadOnlyList<InstalledMod> mods)
+    private string ManyQuestion(IReadOnlyList<InstalledMod> mods)
     {
         var question = new StringBuilder()
             .Append("Remove these ").Append(mods.Count).Append(" mods?").AppendLine().AppendLine();
-        foreach (var mod in mods.Take(ListedNames))
+        foreach (var line in _shortList.Lines([.. mods.Select(NameOf)]))
         {
-            question.Append("• ").Append(NameOf(mod)).AppendLine();
-        }
-
-        if (mods.Count > ListedNames)
-        {
-            question.Append("…and ").Append(mods.Count - ListedNames).Append(" more").AppendLine();
+            question.Append(line).AppendLine();
         }
 
         question.AppendLine().Append("Their folders go to the trash.");

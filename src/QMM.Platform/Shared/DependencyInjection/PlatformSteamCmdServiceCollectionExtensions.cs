@@ -24,25 +24,14 @@ public static class PlatformSteamCmdServiceCollectionExtensions
             typeof(LinuxExecutableFileMarker),
             ServiceLifetime.Transient);
 
-        if (OperatingSystem.IsWindows())
-        {
-            services.AddSingleton(new SteamCmdPlatform(
+        return services.AddPerOs(
+            windows: new SteamCmdPlatform(
                 "steamcmd.exe",
                 new Uri("https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip"),
-                MissingLibraryHint: null));
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            services.AddSingleton(new SteamCmdPlatform(
+                MissingLibraryHint: null),
+            linux: new SteamCmdPlatform(
                 "steamcmd.sh",
                 new Uri("https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz"),
                 "SteamCMD needs 32-bit libraries. Install lib32gcc-s1 on Debian or Ubuntu, or glibc.i686 and libstdc++.i686 on Fedora, then try again."));
-        }
-        else
-        {
-            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
-        }
-
-        return services;
     }
 }

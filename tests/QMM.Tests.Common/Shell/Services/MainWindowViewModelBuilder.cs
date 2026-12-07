@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using QMM.App.Dialogs.Services;
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.Services;
@@ -259,6 +260,8 @@ public sealed class MainWindowViewModelBuilder
         new ModInputClassifier(new WorkshopUrls(new QueryStringReader())),
         AddToQueue,
         notes ?? new StatusNotes(Dispatcher),
+        new ShortListFormatter(),
+        new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
         NullLogger<ModListMenuViewModel>.Instance);
 
     /// <summary>
@@ -276,6 +279,7 @@ public sealed class MainWindowViewModelBuilder
             notes,
             Dispatcher,
             new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
+            new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
             UpdateStrip,
             RequiredItems);
 

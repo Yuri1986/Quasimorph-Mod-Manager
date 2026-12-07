@@ -24,8 +24,7 @@ public sealed class ModPageLinks : IModPageLinks
     public Uri? WebPage(ModSource source) => source switch
     {
         WorkshopModSource workshop => _urls.DetailPage(workshop.WorkshopId),
-        GitHubModSource gitHub => new Uri(
-            $"https://github.com/{Uri.EscapeDataString(gitHub.Owner)}/{Uri.EscapeDataString(gitHub.Repo)}"),
+        GitHubModSource gitHub => GitHubRepositoryPage(gitHub.Owner, gitHub.Repo),
         _ => null,
     };
 
@@ -33,4 +32,22 @@ public sealed class ModPageLinks : IModPageLinks
     public Uri? SteamClientPage(ModSource source) => source is WorkshopModSource workshop
         ? new Uri(string.Create(CultureInfo.InvariantCulture, $"{QuasimorphGame.SteamClientItemPagePrefix}{workshop.WorkshopId}"))
         : null;
+
+    /// <inheritdoc />
+    public Uri GitHubRepositoryPage(string owner, string repo)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+        ArgumentException.ThrowIfNullOrWhiteSpace(repo);
+        return new Uri($"https://github.com/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repo)}");
+    }
+
+    /// <inheritdoc />
+    public Uri GitHubReleasesPage(GitHubModSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var releases = GitHubRepositoryPage(source.Owner, source.Repo).AbsoluteUri + "/releases";
+        return new Uri(source.Pinned
+            ? $"{releases}/tag/{string.Join('/', source.Tag.Split('/').Select(Uri.EscapeDataString))}"
+            : releases);
+    }
 }

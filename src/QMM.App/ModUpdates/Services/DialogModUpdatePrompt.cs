@@ -13,11 +13,6 @@ namespace QMM.App.ModUpdates.Services;
 /// </summary>
 public sealed class DialogModUpdatePrompt : IModUpdatePrompt
 {
-    /// <summary>
-    /// What the error dialog calls a change notes page that can't be opened ("Can't open the page").
-    /// </summary>
-    public const string PageDescription = "the page";
-
     private readonly IDialogService _dialogs;
     private readonly IModDisplayFormatter _formatter;
     private readonly IPageOpener _pages;
@@ -47,5 +42,5 @@ public sealed class DialogModUpdatePrompt : IModUpdatePrompt
         return await _dialogs.ShowDialogAsync(new ModUpdatesDialogViewModel(items)) ?? [];
     }
 
-    private Task OpenAsync(Uri url) => _pages.OpenAsync(url, PageDescription);
+    private Task OpenAsync(Uri url) => _pages.OpenAsync(url, IPageOpener.UnnamedPageDescription);
 }

@@ -15,6 +15,7 @@ using QMM.App.Shell.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.App.Threading.Services;
 using QMM.App.WorkshopBrowser.Abstractions;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Abstractions;
 
@@ -31,12 +32,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// <summary>
     /// The title of the error shown when an item's page can't be opened.
     /// </summary>
-    public const string OpenPageErrorTitle = "Can't open " + OpenPageDescription;
-
-    /// <summary>
-    /// What <see cref="OpenPageErrorTitle" /> calls the page, passed to <see cref="IPageOpener" />.
-    /// </summary>
-    public const string OpenPageDescription = "the page";
+    public const string OpenPageErrorTitle = "Can't open " + IPageOpener.UnnamedPageDescription;
 
     private readonly IDownloadQueue _queue;
     private readonly IAddToQueueWorkflow _addWorkflow;
@@ -48,6 +44,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private readonly IStatusNotes _notes;
     private readonly IUiDispatcher _dispatcher;
     private readonly IPageOpener _pages;
+    private readonly IModPageLinks _pageLinks;
     private readonly IRequiredItemsCheck _requiredItems;
     // 1 while a rebuild is posted; set from the queue's Changed event, which may arrive on any thread.
     private int _rebuildPending;
@@ -65,6 +62,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         IStatusNotes notes,
         IUiDispatcher dispatcher,
         IPageOpener pages,
+        IModPageLinks pageLinks,
         UpdateStripViewModel updates,
         IRequiredItemsCheck requiredItems)
     {
@@ -78,6 +76,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         ArgumentNullException.ThrowIfNull(notes);
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(pageLinks);
         ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(requiredItems);
         _queue = queue;
@@ -90,6 +89,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         _notes = notes;
         _dispatcher = dispatcher;
         _pages = pages;
+        _pageLinks = pageLinks;
         Updates = updates;
         updates.PropertyChanged += OnUpdatesChanged;
         _requiredItems = requiredItems;
@@ -255,10 +255,6 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         _shownProblem = problem;
     }
 
-    private static Uri GitHubPage(GitHubModSource source) =>
-        new($"https://github.com/{Uri.EscapeDataString(source.Owner)}/{Uri.EscapeDataString(source.Repo)}/releases"
-            + (source.Pinned ? $"/tag/{string.Join('/', source.Tag.Split('/').Select(Uri.EscapeDataString))}" : string.Empty));
-
     /// <inheritdoc />
     public void Dispose()
     {
@@ -345,7 +341,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
                 break;
             case GitHubModSource gitHub:
                 // GitHub pages open in the system browser; the Workshop browser only shows steamcommunity.com.
-                await _pages.OpenAsync(GitHubPage(gitHub), OpenPageDescription);
+                await _pages.OpenAsync(_pageLinks.GitHubReleasesPage(gitHub), IPageOpener.UnnamedPageDescription);
                 break;
             default:
                 break;

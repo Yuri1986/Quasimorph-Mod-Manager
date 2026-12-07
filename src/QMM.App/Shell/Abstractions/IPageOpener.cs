@@ -6,6 +6,11 @@ namespace QMM.App.Shell.Abstractions;
 public interface IPageOpener
 {
     /// <summary>
+    /// The description of a page that has no better name: "Can't open the page".
+    /// </summary>
+    const string UnnamedPageDescription = "the page";
+
+    /// <summary>
     /// Opens <paramref name="page" />; <paramref name="description" /> names it in the error dialog shown when that
     /// fails ("the Workshop page" gives "Can't open the Workshop page").
     /// </summary>

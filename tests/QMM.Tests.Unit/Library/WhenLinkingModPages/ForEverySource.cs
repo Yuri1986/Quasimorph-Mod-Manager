@@ -34,6 +34,29 @@ public class ForEverySource
     }
 
     [Test]
+    public async Task AGitHubMod_HasItsReleasesPage()
+    {
+        var source = new GitHubModSource("NBKRedSpy", "QM_SortToTabs", "*.zip", "v1.0.0", null, IncludePrerelease: false);
+
+        await Assert.That(_links.GitHubReleasesPage(source).AbsoluteUri).IsEqualTo("https://github.com/NBKRedSpy/QM_SortToTabs/releases");
+    }
+
+    [Test]
+    public async Task APinnedGitHubMod_HasItsReleasePage_WithTheTagEscaped()
+    {
+        var source = new GitHubModSource("NBKRedSpy", "QM_SortToTabs", "*.zip", "release/v1 beta", null, IncludePrerelease: false, Pinned: true);
+
+        await Assert.That(_links.GitHubReleasesPage(source).AbsoluteUri)
+            .IsEqualTo("https://github.com/NBKRedSpy/QM_SortToTabs/releases/tag/release/v1%20beta");
+    }
+
+    [Test]
+    public async Task ARepository_HasItsPage()
+    {
+        await Assert.That(_links.GitHubRepositoryPage("owner", "repo").AbsoluteUri).IsEqualTo("https://github.com/owner/repo");
+    }
+
+    [Test]
     public async Task AManualMod_HasNoPage()
     {
         await Assert.That(_links.WebPage(new ManualModSource())).IsNull();

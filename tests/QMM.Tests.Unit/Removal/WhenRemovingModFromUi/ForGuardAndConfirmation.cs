@@ -3,10 +3,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 using QMM.App.Dialogs.Models;
+using QMM.App.Dialogs.Services;
+using QMM.App.Library.Services;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Removal.Services;
 using QMM.Core.Library.Models;
+using QMM.Core.Library.Services;
 using QMM.Core.Operations.Models;
 using QMM.Core.Operations.Services;
 using QMM.Core.Removal.Abstractions;
@@ -47,6 +50,18 @@ public class ForGuardAndConfirmation
         await Assert.That(removed).IsFalse();
         await Assert.That(_dialogs.Shown).IsEmpty();
         await _remover.DidNotReceiveWithAnyArgs().RemoveAsync(default!, default);
+    }
+
+    [Test]
+    public async Task TheConfirmation_NamesTheModAsTheLibraryDoes()
+    {
+        // No title recorded: the library shows the folder name without its Workshop ID, and so does the question.
+        var mod = Mcm with { Folder = "3469678797 Mod Configuration Menu", FolderPath = "mods/3469678797 Mod Configuration Menu" };
+        _dialogs.Answer(false);
+
+        await Workflow().RemoveAsync(mod);
+
+        await Assert.That(_dialogs.Shown.Single().Message!).StartsWith("Remove Mod Configuration Menu?");
     }
 
     [Test]
@@ -102,7 +117,7 @@ public class ForGuardAndConfirmation
     }
 
     private ModRemovalWorkflow Workflow() =>
-        new(_guard, _dialogs, _tracker, _remover, NullLogger<ModRemovalWorkflow>.Instance);
+        new(_guard, _dialogs, _tracker, _remover, new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System), new ShortListFormatter(), NullLogger<ModRemovalWorkflow>.Instance);
 
     private static ModRemovalResult Removed(TrashDestination destination) => new(
         "MCM",
