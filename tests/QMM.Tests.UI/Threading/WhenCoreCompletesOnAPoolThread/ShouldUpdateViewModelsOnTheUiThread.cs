@@ -60,7 +60,7 @@ public class ShouldUpdateViewModelsOnTheUiThread
             var root = fileSystem.Path.Combine(fileSystem.Path.GetTempPath(), "qmm-threading");
             var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
             using var queue = new DownloadQueue(
-                new PoolThreadJsonFileStore<QueueDocument>(new JsonFileStore<QueueDocument>(fileSystem, new FakeClock(), new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), [])),
+                new PoolThreadJsonFileStore<QueueDocument>(new JsonFileStore<QueueDocument>(fileSystem, new FakeClock(), new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), [], NullLogger<JsonFileStore<QueueDocument>>.Instance)),
                 paths,
                 NullLogger<DownloadQueue>.Instance);
             bool? raisedOnUiThread = null;

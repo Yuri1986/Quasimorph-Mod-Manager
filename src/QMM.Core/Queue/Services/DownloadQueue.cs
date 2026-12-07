@@ -10,8 +10,10 @@ namespace QMM.Core.Queue.Services;
 
 /// <summary>
 /// <see cref="IDownloadQueue" /> on <see cref="IJsonFileStore{T}" />. A lock serializes the changes and their saves.
-/// A save that fails is logged and the change is kept for this run. Singleton: it holds the entries and owns the lock
-/// (a disposable).
+/// A save that fails is logged, becomes the <see cref="Problem" /> until a save works, and the change is kept for this
+/// run. A file that couldn't be read (written by a newer QMM, or locked) is never saved over during this run. A read
+/// that didn't end (cancelled) is repeated by the next load or change. Singleton: it holds the entries and owns the
+/// lock (a disposable).
 /// </summary>
 public sealed class DownloadQueue : IDownloadQueue, IDisposable
 {
@@ -23,6 +25,8 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
     private IReadOnlyList<QueueEntry> _entries = [];
     private bool _loaded;
     private bool _readOnly;
+    private string? _loadProblem;
+    private string? _saveProblem;
 
     public DownloadQueue(IJsonFileStore<QueueDocument> store, IAppDataPaths paths, ILogger<DownloadQueue> logger)
     {
@@ -42,7 +46,7 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
     public IReadOnlyList<QueueEntry> Entries => Volatile.Read(ref _entries);
 
     /// <inheritdoc />
-    public string? Problem { get; private set; }
+    public string? Problem => Volatile.Read(ref _saveProblem) ?? Volatile.Read(ref _loadProblem);
 
     /// <inheritdoc />
     public async Task LoadAsync(CancellationToken cancellationToken = default)
@@ -163,9 +167,10 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    // _loaded is set only once the read ended or its failure was handled, so a cancelled read is repeated and never
+    // leaves an empty queue that the next change would save over the file.
     private async Task LoadCoreAsync(CancellationToken cancellationToken)
     {
-        _loaded = true;
         try
         {
             var document = await _store.LoadAsync(_paths.QueueFile, cancellationToken).ConfigureAwait(false);
@@ -174,19 +179,23 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         catch (JsonFileCorruptException exception)
         {
             _logger.LogWarning(exception, "queue.json was unreadable and was moved to {BackupPath}; the queue starts empty", exception.BackupPath);
-            Problem = $"The download queue couldn't be read and starts empty. The old file was moved to {exception.BackupPath}.";
+            Volatile.Write(ref _loadProblem, $"The download queue couldn't be read and starts empty. The old file was moved to {exception.BackupPath}.");
         }
         catch (JsonFileVersionTooNewException exception)
         {
             _logger.LogWarning(exception, "queue.json was written by a newer QMM; it is left alone");
             _readOnly = true;
-            Problem = $"{exception.Message} The download queue isn't saved until then.";
+            Volatile.Write(ref _loadProblem, $"{exception.Message} The download queue isn't saved until then.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(exception, "Couldn't read queue.json; the queue starts empty");
-            Problem = $"The download queue couldn't be read: {exception.Message}";
+            // The file may be intact (locked by another program): saving the empty queue would lose it.
+            _logger.LogWarning(exception, "Couldn't read queue.json; the queue starts empty and isn't saved during this run");
+            _readOnly = true;
+            Volatile.Write(ref _loadProblem, $"The download queue couldn't be read: {exception.Message} The download queue isn't saved until QMM is restarted.");
         }
+
+        _loaded = true;
     }
 
     private async Task SaveAsync()
@@ -200,10 +209,12 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         {
             // Not cancellable: the change is already made in memory, so the file must follow it.
             await _store.SaveAsync(_paths.QueueFile, new QueueDocument(_entries), CancellationToken.None).ConfigureAwait(false);
+            Volatile.Write(ref _saveProblem, null);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonFileException)
         {
             _logger.LogError(exception, "Couldn't save the download queue to {QueueFile}", _paths.QueueFile);
+            Volatile.Write(ref _saveProblem, $"The download queue couldn't be saved: {exception.Message}");
         }
     }
 }

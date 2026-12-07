@@ -24,6 +24,7 @@ using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Services;
 using QMM.Core.Workshop.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
 using QMM.Tests.Common.Import.Services;
@@ -233,6 +234,15 @@ public sealed class MainWindowViewModelBuilder
     public InMemorySettingsStore Settings { get; } = new();
 
     /// <summary>
+    /// The OS's path comparison for matching mod folders; like the real OS's by default, so it agrees with the fake
+    /// file system.
+    /// </summary>
+    public FixedAppDataLocation AppDataLocation { get; set; } = new(Path.GetTempPath())
+    {
+        PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal,
+    };
+
+    /// <summary>
     /// When set, the library decorates its rows with it instead of <see cref="BuildRowDecorator" />.
     /// </summary>
     public IModRowDecorator? RowDecorator { get; set; }
@@ -244,9 +254,9 @@ public sealed class MainWindowViewModelBuilder
 
     /// <summary>
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
-    /// <see cref="Build" />.
+    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted).
     /// </summary>
-    public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null) => new(
+    public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null, IStatusNotes? notes = null) => new(
         session ?? new ModListSession(ModLists),
         new ModListComposer(),
         new ModListFiles(FileSystem),
@@ -256,6 +266,7 @@ public sealed class MainWindowViewModelBuilder
         FilePicker,
         new ModInputClassifier(new WorkshopUrls()),
         AddToQueue,
+        notes ?? new StatusNotes(Dispatcher),
         NullLogger<ModListMenuViewModel>.Instance);
 
     /// <summary>
@@ -382,7 +393,8 @@ public sealed class MainWindowViewModelBuilder
             new ModStatusResolver(UpdateStatuses, new ModVersionComparer()),
             new ModProblemDetector(),
             UpdateStatuses,
-            BuildFormatter());
+            BuildFormatter(),
+            AppDataLocation);
 
     /// <summary>
     /// Builds the details panel factory over <see cref="Thumbnails" />, <see cref="Pages" />, <see cref="Folders" />
@@ -409,6 +421,7 @@ public sealed class MainWindowViewModelBuilder
             Dialogs,
             new LogFileOpener(Shell, NullLogger<LogFileOpener>.Instance),
             BuildFormatter(),
+            AppDataLocation,
             NullLogger<PlayerLogCheckWorkflow>.Instance);
 
     /// <summary>
@@ -439,7 +452,7 @@ public sealed class MainWindowViewModelBuilder
             library,
             import,
             queue,
-            BuildModLists(library),
+            BuildModLists(library, notes: notes),
             BuildPanes());
     }
 }

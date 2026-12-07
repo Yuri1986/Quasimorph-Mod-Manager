@@ -8,10 +8,18 @@ namespace QMM.Tests.Unit.ModLists.WhenWritingModLists;
 
 public class ShouldWriteOneAtATime
 {
+    private static IModListStore Store()
+    {
+        var store = Substitute.For<IModListStore>();
+        store.LoadAsync(Arg.Any<CancellationToken>())
+            .Returns(new ModListsLoadResult(ModListsDocument.Empty, ModListsLoadStatus.Missing, null));
+        return store;
+    }
+
     [Test]
     public async Task ASecondWrite_WaitsForTheFirst_AndKeepsTheOrder()
     {
-        var store = Substitute.For<IModListStore>();
+        var store = Store();
         var firstWrite = new TaskCompletionSource();
         var written = new List<string>();
         store.SaveAsync(Arg.Any<ModListsDocument>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -38,7 +46,7 @@ public class ShouldWriteOneAtATime
     [Test]
     public async Task AFailedWrite_DoesNotBlockTheNextOne()
     {
-        var store = Substitute.For<IModListStore>();
+        var store = Store();
         var calls = 0;
         store.SaveAsync(Arg.Any<ModListsDocument>(), Arg.Any<CancellationToken>()).Returns(_ =>
             ++calls == 1 ? Task.FromException(new IOException("disk full")) : Task.CompletedTask);

@@ -8,10 +8,10 @@ namespace QMM.Core.ModLists.Abstractions;
 public interface IModListStore
 {
     /// <summary>
-    /// The saved lists, or <see cref="ModListsDocument.Empty" /> when there is no file yet or it couldn't be read (a
-    /// corrupt file is moved aside and logged).
+    /// Reads the saved lists. A missing file means no lists. A corrupt file is moved aside, and one written by a newer
+    /// QMM or that can't be read is left alone; each of these means no lists, with the problem on the result.
     /// </summary>
-    Task<ModListsDocument> LoadAsync(CancellationToken cancellationToken = default);
+    Task<ModListsLoadResult> LoadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Saves <paramref name="document" /> atomically.

@@ -4,6 +4,7 @@ using QMM.App.Operations.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.Operations.Models;
+using QMM.Tests.Common.AppData.Services;
 
 namespace QMM.Tests.Unit.Library.WhenShowingLoadFailures;
 
@@ -14,6 +15,9 @@ public class ForPlayerLog : LibraryViewModelTestBase
 {
     private static readonly DateTimeOffset LoggedAt = new(2026, 11, 29, 14, 2, 0, TimeSpan.Zero);
 
+    // Windows' path comparison, as these logs name the folder in another case.
+    private static FixedAppDataLocation IgnoringCase => new(Path.GetTempPath()) { PathComparison = StringComparison.OrdinalIgnoreCase };
+
     private static PlayerLogReport Report(params ModLoadFailure[] failures) => new(LoggedAt, failures);
 
     private static string LocalTime => LoggedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
@@ -21,6 +25,7 @@ public class ForPlayerLog : LibraryViewModelTestBase
     [Test]
     public async Task AScan_ShowsThemOnTheModsRowAsAWarning()
     {
+        Builder.AppDataLocation = IgnoringCase;
         Builder.PlayerLog.Report = Report(new ModLoadFailure("blvcknwh1te_qm_mcm_ingamemenu", "Could not load MCM"));
 
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
@@ -75,6 +80,7 @@ public class ForPlayerLog : LibraryViewModelTestBase
     [Test]
     public async Task CheckPlayerLog_ShowModSelectsTheMod()
     {
+        Builder.AppDataLocation = IgnoringCase;
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
         Builder.PlayerLog.Report = Report(new ModLoadFailure("mcm", "broken"));
         Builder.Dialogs.AnswerDialog<PlayerLogCheckViewModel>(dialog =>

@@ -1,4 +1,5 @@
 using QMM.Core.ModPrefs.Exceptions;
+using QMM.Core.ModPrefs.Services;
 using QMM.Tests.Unit.Installation;
 
 namespace QMM.Tests.Unit.ModPrefs.WhenWritingModPrefs;
@@ -53,6 +54,24 @@ public class ForExistingFile : InstallTestBase
         await Assert.That(backups.Count).IsEqualTo(10);
         await Assert.That(backups[0]).IsEqualTo("modprefs.json.qmm-20260102-030605.bak");
         await Assert.That(FileSystem.File.Exists(otherFile)).IsTrue();
+    }
+
+    [Test]
+    public async Task AStaleBackupThatCantBeDeleted_DoesntStopTheWrite()
+    {
+        Pipeline.WriteModPrefs(Original);
+        for (var i = 0; i < ModPrefsStore.BackupsKept; i++)
+        {
+            FileSystem.File.WriteAllText(
+                FileSystem.Path.Combine(Pipeline.GameDataFolder, $"modprefs.json.qmm-20250101-0000{i:00}.bak"),
+                Original);
+        }
+
+        FileSystem.DeleteFault = path => path.EndsWith(".bak", StringComparison.Ordinal) ? new IOException("Simulated locked backup.") : null;
+
+        await Pipeline.ModPrefs.UpdateAsync(prefs => prefs with { Disabled = ["A"] });
+
+        await Assert.That((await Pipeline.ModPrefs.LoadAsync())!.Disabled).IsEquivalentTo(["A"]);
     }
 
     [Test]

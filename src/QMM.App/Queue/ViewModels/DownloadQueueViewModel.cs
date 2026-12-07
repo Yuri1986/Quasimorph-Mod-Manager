@@ -51,6 +51,8 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private readonly IRequiredItemsCheck _requiredItems;
     // 1 while a rebuild is posted; set from the queue's Changed event, which may arrive on any thread.
     private int _rebuildPending;
+    // The queue's problem shown as a status-bar note; changed on the UI thread only.
+    private string? _shownProblem;
 
     public DownloadQueueViewModel(
         IDownloadQueue queue,
@@ -222,17 +224,35 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     public IAsyncRelayCommand<QueueEntryViewModel> OpenPageCommand { get; }
 
     /// <summary>
-    /// Reads <c>queue.json</c> and shows its entries; a problem with the file becomes a status-bar note.
+    /// Reads <c>queue.json</c> and shows its entries; a problem with the file becomes a status-bar note (see
+    /// <see cref="ShowProblem" />).
     /// </summary>
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         await _queue.LoadAsync(cancellationToken);
-        if (_queue.Problem is { } problem)
+        Rebuild();
+    }
+
+    // The queue's problem (a file it couldn't use, or a failed save) is one status-bar note, replaced when it changes.
+    private void ShowProblem()
+    {
+        var problem = _queue.Problem;
+        if (problem == _shownProblem)
+        {
+            return;
+        }
+
+        if (_shownProblem is not null)
+        {
+            _notes.Remove(_shownProblem);
+        }
+
+        if (problem is not null)
         {
             _notes.Add(problem);
         }
 
-        Rebuild();
+        _shownProblem = problem;
     }
 
     private static Uri GitHubPage(GitHubModSource source) =>
@@ -360,6 +380,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     {
         Volatile.Write(ref _rebuildPending, 0);
         var mods = _library.Mods.Select(row => row.Mod).ToList();
+        ShowProblem();
         var selected = SelectedEntry?.Entry.Key;
         Entries.Clear();
         foreach (var entry in _queue.Entries)

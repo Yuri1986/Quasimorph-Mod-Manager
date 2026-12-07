@@ -1,4 +1,5 @@
 using QMM.Core.Library.Models;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Unit.Library.WhenStoringState;
@@ -71,8 +72,9 @@ public class ForRoundTrip : LibraryTestBase
     }
 
     [Test]
-    public async Task FolderNames_MatchCaseInsensitively()
+    public async Task FolderNames_MatchIgnoringCase_WhereTheOsDoes()
     {
+        Location = new FixedAppDataLocation(Path.GetTempPath()) { PathComparison = StringComparison.OrdinalIgnoreCase };
         using var store = CreateStateStore();
         await store.SetAsync(Entry("MCM", new ManualModSource()));
         await store.SetAsync(Entry("mcm", new WorkshopModSource(3469678797)));

@@ -26,11 +26,16 @@ public class ForDialog : LibraryViewModelTestBase
         _time.SetLocalTimeZone(PlusTwo);
     }
 
-    private PlayerLogCheckViewModel Create(PlayerLogReport report, IReadOnlyList<ModRowViewModel> rows) => new(
+    // Windows' path comparison unless a test says otherwise; the rows' folders exist in the fake file system only once.
+    private PlayerLogCheckViewModel Create(
+        PlayerLogReport report,
+        IReadOnlyList<ModRowViewModel> rows,
+        StringComparison folderComparison = StringComparison.OrdinalIgnoreCase) => new(
         report,
         rows,
         new LogFileOpener(_shell, NullLogger<LogFileOpener>.Instance),
-        new ModDisplayFormatter(new ModSourceDetector(), _time));
+        new ModDisplayFormatter(new ModSourceDetector(), _time),
+        folderComparison);
 
     private async Task<PlayerLogCheckViewModel> Dialog(params ModLoadFailure[] failures)
     {
@@ -51,6 +56,20 @@ public class ForDialog : LibraryViewModelTestBase
         await Assert.That(dialog.Failures[0].ShowCommand.CanExecute(null)).IsTrue();
         await Assert.That(dialog.Failures[1].ShowCommand.CanExecute(null)).IsFalse();
         await Assert.That(dialog.HasNoFailures).IsFalse();
+    }
+
+    [Test]
+    public async Task WhereTheOsComparesPathsExactly_AFolderInAnotherCase_IsNotTheMod()
+    {
+        var library = await RefreshedLibrary(Fixture.ExistingInstall());
+
+        var dialog = Create(
+            new PlayerLogReport(LoggedAt, [new ModLoadFailure("mcm", "Could not load MCM")], LogPath),
+            library.Mods,
+            StringComparison.Ordinal);
+
+        await Assert.That(dialog.Failures.Single().Hint).IsEqualTo(PlayerLogCheckViewModel.NotInstalledHint);
+        await Assert.That(dialog.Failures.Single().ShowCommand.CanExecute(null)).IsFalse();
     }
 
     [Test]

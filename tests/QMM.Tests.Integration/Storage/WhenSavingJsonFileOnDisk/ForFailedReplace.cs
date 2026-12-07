@@ -1,5 +1,7 @@
 using System.IO.Abstractions;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.Core.Storage.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -14,7 +16,7 @@ public class ForFailedReplace : OnDiskStoreTestBase
         var previous = await File.ReadAllTextAsync(FilePath);
         var fileSystem = new FailingFileSystem();
         var failingStore = new JsonFileStore<DiskDocument>(
-            fileSystem, new FakeClock(), new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), []);
+            fileSystem, new FakeClock(), new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), [], NullLogger<JsonFileStore<DiskDocument>>.Instance);
 
         await Assert.That(() => failingStore.SaveAsync(FilePath, new DiskDocument("New"))).Throws<IOException>();
 

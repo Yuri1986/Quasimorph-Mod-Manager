@@ -4,14 +4,14 @@ using QMM.Core.Storage.Exceptions;
 namespace QMM.Core.Library.Abstractions;
 
 /// <summary>
-/// Reads and writes <c>&lt;AppData&gt;/state.json</c> (spec Rule 1). Folder names are matched case-insensitively,
-/// so the state stays valid when the mods folder moves between file systems. Each call reads the file again, so
-/// edits made while QMM runs are picked up.
+/// Reads and writes <c>&lt;AppData&gt;/state.json</c> (spec Rule 1). Folder names are matched the way the OS compares
+/// paths: ignoring case on Windows, exactly on Linux (where <c>Mod</c> and <c>mod</c> are two folders). Each call
+/// reads the file again, so edits made while QMM runs are picked up.
 /// </summary>
 public interface IModStateStore
 {
     /// <summary>
-    /// Returns every entry, keyed by folder name (case-insensitive). A missing file gives an empty result. A corrupt
+    /// Returns every entry, keyed by folder name (compared as the OS compares paths). A missing file gives an empty result. A corrupt
     /// file is moved aside (see <see cref="JsonFileCorruptException" />), logged, and gives an empty result, so
     /// detection falls back to folder names.
     /// </summary>

@@ -39,12 +39,17 @@ public sealed class InstallPipeline : IDisposable
         fileSystem.Directory.CreateDirectory(StagingFolder);
         Settings.CurrentValue = new() { GameFolder = GameFolder, GameDataFolder = GameDataFolder };
 
-        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
+        // The OS's own path comparison, so state lookups agree with the fake file system.
+        var location = new FixedAppDataLocation(root)
+        {
+            PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal,
+        };
+        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location);
         SystemTrash = new FakeSystemTrash("test trash", fileSystem);
         var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem), NullLogger<AppDataTrashFallback>.Instance), fileSystem);
         var fileFinder = new CaseInsensitiveFileFinder(fileSystem);
         var manifestReader = new ModManifestReader(fileSystem, fileFinder, new ModManifestParser());
-        StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), []), paths, NullLogger<ModStateStore>.Instance);
+        StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), [], NullLogger<JsonFileStore<ModStateDocument>>.Instance), paths, location, NullLogger<ModStateStore>.Instance);
         ModPrefs = new ModPrefsStore(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), Settings, NullLogger<ModPrefsStore>.Instance);
         Scanner = new ModScanner(fileSystem, manifestReader, fileFinder, new ModSourceDetector(), StateStore, NullLogger<ModScanner>.Instance);
         var scanner = Scanner;

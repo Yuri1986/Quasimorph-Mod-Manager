@@ -7,6 +7,7 @@ using QMM.Core.AppData.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.Storage.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -32,12 +33,20 @@ public abstract class LibraryTestBase
 
     protected IAppDataPaths Paths { get; } = Substitute.For<IAppDataPaths>();
 
+    /// <summary>
+    /// How state.json's folder keys are compared: like the real OS by default, so it agrees with the fake file system.
+    /// </summary>
+    protected FixedAppDataLocation Location { get; set; } = new(Path.GetTempPath())
+    {
+        PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal,
+    };
+
     protected string ModsFolder { get; }
 
     protected string StateFile { get; }
 
     protected ModStateStore CreateStateStore(ILogger<ModStateStore>? logger = null) =>
-        new(new JsonFileStore<ModStateDocument>(FileSystem, Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), []), Paths, logger ?? NullLogger<ModStateStore>.Instance);
+        new(new JsonFileStore<ModStateDocument>(FileSystem, Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), [], NullLogger<JsonFileStore<ModStateDocument>>.Instance), Paths, Location, logger ?? NullLogger<ModStateStore>.Instance);
 
     protected ModScanner CreateScanner(ModStateStore? stateStore = null, ILogger<ModScanner>? logger = null) =>
         new(

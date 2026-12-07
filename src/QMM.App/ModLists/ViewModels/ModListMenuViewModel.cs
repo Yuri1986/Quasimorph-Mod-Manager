@@ -12,6 +12,7 @@ using QMM.App.Dialogs.Models;
 using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.Queue.Abstractions;
+using QMM.App.Shell.Abstractions;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Exceptions;
 using QMM.Core.ModLists.Models;
@@ -45,6 +46,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     private readonly IFilePickerService _picker;
     private readonly IModInputClassifier _classifier;
     private readonly IAddToQueueWorkflow _queue;
+    private readonly IStatusNotes _notes;
     private readonly ILogger<ModListMenuViewModel> _logger;
 
     // The list "Save as" has just written, while it saves the load order (see OnLoadOrderSaved).
@@ -60,6 +62,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         IFilePickerService picker,
         IModInputClassifier classifier,
         IAddToQueueWorkflow queue,
+        IStatusNotes notes,
         ILogger<ModListMenuViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -71,6 +74,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(classifier);
         ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(notes);
         ArgumentNullException.ThrowIfNull(logger);
         _session = session;
         _composer = composer;
@@ -81,6 +85,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         _picker = picker;
         _classifier = classifier;
         _queue = queue;
+        _notes = notes;
         _logger = logger;
 
         LoadListCommand = new AsyncRelayCommand<ModListItemViewModel>(item => item is null ? Task.CompletedTask : LoadByNameAsync(item.Name));
@@ -128,17 +133,14 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand ExportCommand { get; }
 
     /// <summary>
-    /// Reads the saved lists (once, when the main window opens).
+    /// Reads the saved lists (once, when the main window opens); a problem with the file becomes a status-bar note.
     /// </summary>
     public async Task LoadAsync()
     {
-        try
+        await _session.LoadAsync();
+        if (_session.Problem is { } problem)
         {
-            await _session.LoadAsync();
-        }
-        catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(exception, "Couldn't read the mod lists");
+            _notes.Add(problem);
         }
     }
 

@@ -6,6 +6,7 @@ using QMM.App.Library.ViewModels;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.ModUpdates.Models;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Shell.Services;
 
@@ -46,16 +47,31 @@ public class ForStateAndWarnings
     }
 
     [Test]
-    public async Task ALoadFailure_IsMatchedToItsFolder_IgnoringCase()
+    public async Task ALoadFailure_IsMatchedToItsFolder_IgnoringCase_WhereTheOsDoes()
     {
         var mods = new[] { _fixture.Mod("MCM", "MCM"), _fixture.Mod("B", "B") };
         var rows = mods.Select(Row).ToList();
         var report = new PlayerLogReport(LoggedAt, [new ModLoadFailure("mcm", "Could not load MCM")]);
+        _builder.AppDataLocation = new FixedAppDataLocation(Path.GetTempPath()) { PathComparison = StringComparison.OrdinalIgnoreCase };
 
         _builder.BuildRowDecorator().Decorate(rows, Decoration(mods, null, [], report));
 
         await Assert.That(rows[0].LoadFailure).Contains("Could not load MCM");
         await Assert.That(rows[1].LoadFailure).IsNull();
+    }
+
+    [Test]
+    public async Task ALoadFailure_IsMatchedToItsFolderOnly_WhereTheOsComparesPathsExactly()
+    {
+        var mods = new[] { _fixture.Mod("Mod", "Upper"), _fixture.Mod("mod", "Lower") };
+        var rows = mods.Select(Row).ToList();
+        var report = new PlayerLogReport(LoggedAt, [new ModLoadFailure("mod", "Could not load the lower-case mod")]);
+        _builder.AppDataLocation = new FixedAppDataLocation(Path.GetTempPath()) { PathComparison = StringComparison.Ordinal };
+
+        _builder.BuildRowDecorator().Decorate(rows, Decoration(mods, null, [], report));
+
+        await Assert.That(rows[0].LoadFailure).IsNull();
+        await Assert.That(rows[1].LoadFailure).Contains("Could not load the lower-case mod");
     }
 
     [Test]

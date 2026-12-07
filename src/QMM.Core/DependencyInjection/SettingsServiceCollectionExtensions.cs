@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Settings.Services;
+using QMM.Core.Storage.Services;
 
 namespace QMM.Core.DependencyInjection;
 
@@ -29,7 +31,13 @@ public static class SettingsServiceCollectionExtensions
         services.AddTransient<ISettingsConfigurationFactory, SettingsConfigurationFactory>();
         // Singletons: the reader keeps the last result; the configuration root is disposable and shared; the store
         // owns the lock that serializes updates.
-        services.AddSingleton<ISettingsFileReader, SettingsFileReader>();
+        // The logging pipeline is built from the settings, so the reader's store must not need a logger, or building
+        // the configuration would wait for itself. The reader only loads, and loading logs nothing.
+        services.AddSingleton<ISettingsFileReader>(provider => ActivatorUtilities.CreateInstance<SettingsFileReader>(
+            provider,
+            ActivatorUtilities.CreateInstance<JsonFileStore<SettingsFile>>(
+                provider,
+                NullLogger<JsonFileStore<SettingsFile>>.Instance)));
         services.AddSingleton(provider => provider.GetRequiredService<ISettingsConfigurationFactory>().Create());
         services.AddSingleton<IConfiguration>(provider => provider.GetRequiredService<IConfigurationRoot>());
         services.AddSingleton<ISettingsStore, SettingsStore>();

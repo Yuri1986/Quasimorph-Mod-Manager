@@ -1,5 +1,7 @@
 using System.IO.Abstractions;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.Core.Storage.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -13,7 +15,7 @@ public abstract class OnDiskStoreTestBase : IDisposable
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("qmm-it-store-");
 
     protected JsonFileStore<DiskDocument> Store { get; } =
-        new(new FileSystem(), new FakeClock(), new AtomicFileWriter(new FileSystem()), new FreePathFinder(new FileSystem()), []);
+        new(new FileSystem(), new FakeClock(), new AtomicFileWriter(new FileSystem()), new FreePathFinder(new FileSystem()), [], NullLogger<JsonFileStore<DiskDocument>>.Instance);
 
     protected string Folder => Path.Combine(_root.FullName, "data");
 
