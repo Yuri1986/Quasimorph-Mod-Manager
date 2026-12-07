@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using QMM.Core.Installer.Abstractions;
-using QMM.Core.Installer.Services;
 using QMM.Platform.Linux.Installer.Services;
 using QMM.Platform.Windows.Installer.Services;
 
@@ -21,14 +20,14 @@ public static class InstallerServiceCollectionExtensions
     public static IServiceCollection AddQmmPlatformInstaller(this IServiceCollection services)
     {
         services.AddPerOs<IInstallerEntryVersionSync>(
-            typeof(InstallerEntryVersionSync),
+            typeof(WindowsInstallerEntryVersionSync),
             typeof(LinuxInstallerEntryVersionSync),
             ServiceLifetime.Transient);
 
         if (OperatingSystem.IsWindows())
         {
             services.AddTransient<ICurrentUserRegistry, WindowsCurrentUserRegistry>();
-            services.AddTransient<IInstalledCopy, InstalledCopy>();
+            services.AddTransient<IInstalledCopy, WindowsInstalledCopy>();
         }
 
         return services;

@@ -1,23 +1,19 @@
 using QMM.Core.Installer.Abstractions;
 using QMM.Core.Installer.Models;
+using QMM.Platform.Windows.Installer.Models;
 
-namespace QMM.Core.Installer.Services;
+namespace QMM.Platform.Windows.Installer.Services;
 
 /// <summary>
-/// <see cref="IInstalledCopy" /> over the per-user uninstall entry of QMM's Windows installer.
+/// <see cref="IInstalledCopy" /> over the per-user uninstall entry of QMM's Windows installer
+/// (<see cref="WindowsUninstallEntry.Key" />).
 /// </summary>
-public sealed class InstalledCopy : IInstalledCopy
+public sealed class WindowsInstalledCopy : IInstalledCopy
 {
-    /// <summary>
-    /// The installer's uninstall entry below <c>HKEY_CURRENT_USER</c> (Inno Setup appends <c>_is1</c> to the AppId).
-    /// </summary>
-    public const string UninstallKey =
-        @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0B2D4E-3C1A-4E8B-9D57-2A41C8E0B913}_is1";
-
     private readonly ICurrentUserRegistry _registry;
     private readonly ApplicationFolder _applicationFolder;
 
-    public InstalledCopy(ICurrentUserRegistry registry, ApplicationFolder applicationFolder)
+    public WindowsInstalledCopy(ICurrentUserRegistry registry, ApplicationFolder applicationFolder)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(applicationFolder);
@@ -28,13 +24,13 @@ public sealed class InstalledCopy : IInstalledCopy
     /// <inheritdoc />
     public InstalledCopyInfo? Find()
     {
-        var installLocation = _registry.GetString(UninstallKey, "InstallLocation");
+        var installLocation = _registry.GetString(WindowsUninstallEntry.Key, "InstallLocation");
         if (string.IsNullOrWhiteSpace(installLocation) || !IsRunningFrom(installLocation))
         {
             return null;
         }
 
-        var uninstaller = _registry.GetString(UninstallKey, "UninstallString")?.Trim().Trim('"');
+        var uninstaller = _registry.GetString(WindowsUninstallEntry.Key, "UninstallString")?.Trim().Trim('"');
         return new InstalledCopyInfo(installLocation, string.IsNullOrWhiteSpace(uninstaller) ? null : uninstaller);
     }
 
