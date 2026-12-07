@@ -110,6 +110,11 @@ public abstract partial class SettingEditorViewModel : ObservableObject
     public abstract bool IsChanged { get; }
 
     /// <summary>
+    /// Whether a change is validated once typing pauses (a text box) rather than at once (a picked value or a switch).
+    /// </summary>
+    public virtual bool ValidatesOnPause => false;
+
+    /// <summary>
     /// Starts the editor from <paramref name="settings" /> (the effective settings).
     /// </summary>
     public abstract void Load(QmmSettings settings);

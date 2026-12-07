@@ -2,14 +2,15 @@ using System.Windows.Input;
 
 using CommunityToolkit.Mvvm.Input;
 
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using QMM.App.DesktopIntegration.ViewModels;
-using QMM.App.Settings.Services;
+using QMM.App.Settings.Abstractions;
 using QMM.App.Settings.ViewModels;
 using QMM.App.Setup.Models;
 using QMM.App.SteamCmd.ViewModels;
 using QMM.App.Theme.Abstractions;
+using QMM.App.Threading.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.App.Setup.ViewModels;
@@ -31,15 +32,22 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     /// Creates the wizard from the effective settings. Call <see cref="DetectAsync" /> before showing it.
     /// </summary>
     public FirstRunWizardViewModel(
-        SettingsFormServices services,
+        ISettingEditorFactory editors,
+        IOptionsMonitor<QmmSettings> settings,
+        ISettingsDraftValidator validator,
+        ISettingsFormSaver saver,
+        IFormFolderCreator folderCreator,
+        IDebouncer debouncer,
         SteamCmdDownloadViewModel steamCmdDownload,
         DesktopIntegrationViewModel desktopIntegration,
-        IAppearanceSync appearance,
-        ILogger<FirstRunWizardViewModel> logger)
+        IAppearanceSync appearance)
         : base(
-            services?.Editors.CreateWizardEditors() ?? throw new ArgumentNullException(nameof(services)),
-            services,
-            logger)
+            editors?.CreateWizardEditors() ?? throw new ArgumentNullException(nameof(editors)),
+            settings,
+            validator,
+            saver,
+            folderCreator,
+            debouncer)
     {
         ArgumentNullException.ThrowIfNull(steamCmdDownload);
         ArgumentNullException.ThrowIfNull(appearance);
@@ -107,32 +115,32 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     /// <summary>
     /// The game folder.
     /// </summary>
-    public FolderSettingViewModel GameFolder => Folder(SettingKey.GameFolder);
+    public FolderSettingViewModel GameFolder => EditorSet.GameFolder;
 
     /// <summary>
     /// The mods folder (empty: derived from the game folder).
     /// </summary>
-    public FolderSettingViewModel ModsFolder => Folder(SettingKey.ModsFolder);
+    public FolderSettingViewModel ModsFolder => EditorSet.ModsFolder;
 
     /// <summary>
     /// The game data folder.
     /// </summary>
-    public FolderSettingViewModel GameDataFolder => Folder(SettingKey.GameDataFolder);
+    public FolderSettingViewModel GameDataFolder => EditorSet.GameDataFolder;
 
     /// <summary>
     /// The SteamCMD folder.
     /// </summary>
-    public FolderSettingViewModel SteamCmdFolder => Folder(SettingKey.SteamCmdFolder);
+    public FolderSettingViewModel SteamCmdFolder => EditorSet.SteamCmdFolder;
 
     /// <summary>
     /// The accent colour.
     /// </summary>
-    public ChoiceSettingViewModel Accent => (ChoiceSettingViewModel)Editor(SettingKey.Accent);
+    public ChoiceSettingViewModel Accent => EditorSet.Accent;
 
     /// <summary>
     /// The theme.
     /// </summary>
-    public ChoiceSettingViewModel Theme => (ChoiceSettingViewModel)Editor(SettingKey.Theme);
+    public ChoiceSettingViewModel Theme => EditorSet.Theme;
 
     /// <summary>
     /// "Download SteamCMD" into the SteamCMD folder.
@@ -242,8 +250,6 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
         _finishCommand.NotifyCanExecuteChanged();
         Refresh();
     }
-
-    private FolderSettingViewModel Folder(SettingKey key) => (FolderSettingViewModel)Editor(key);
 
     private void Refresh()
     {

@@ -109,7 +109,7 @@ public class ForValidationService : SettingsTestBase
     {
         var monitor = Substitute.For<IOptionsMonitor<QmmSettings>>();
 
-        await Assert.That(() => new SettingsValidationService([LogLevelValidator()], monitor))
+        await Assert.That(() => new SettingsValidationService([LogLevelValidator()], monitor, new SettingsCatalog()))
             .Throws<ArgumentException>();
     }
 
@@ -119,13 +119,13 @@ public class ForValidationService : SettingsTestBase
         var monitor = Substitute.For<IOptionsMonitor<QmmSettings>>();
         ISettingValidator[] validators =
         [
-            .. Enum.GetValues<SettingKey>().Select(key => new NoRuleSettingValidator(key, key.ToString())),
+            .. Enum.GetValues<SettingKey>().Select(key => new NoRuleSettingValidator(key)),
             LogLevelValidator(),
         ];
 
-        await Assert.That(() => new SettingsValidationService(validators, monitor)).Throws<ArgumentException>();
+        await Assert.That(() => new SettingsValidationService(validators, monitor, new SettingsCatalog())).Throws<ArgumentException>();
     }
 
     private static EnumSettingValidator<LogLevelSetting> LogLevelValidator() =>
-        new(SettingKey.LogLevel, "Log level", settings => settings.LogLevel);
+        new(SettingKey.LogLevel, settings => settings.LogLevel, new SettingsCatalog());
 }

@@ -1,19 +1,20 @@
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using QMM.App.Dialogs.ViewModels;
-using QMM.App.Settings.Services;
+using QMM.App.Settings.Abstractions;
+using QMM.App.Settings.Models;
 using QMM.App.SteamCmd.ViewModels;
+using QMM.App.Threading.Abstractions;
 using QMM.Core.Settings.Models;
-using QMM.Core.Storage.Exceptions;
 
 namespace QMM.App.Settings.ViewModels;
 
 /// <summary>
 /// Base of the Settings window and the first-run wizard: applies every editor to a copy of the effective settings,
-/// validates that draft whenever a value changes, and saves only what the user changed. The validators touch the file
-/// system, so typing in a text box validates once typing pauses (<see cref="ValidationDelay" />); a picked value, leaving
-/// the box or pressing Enter in it, and every action that reads the result (saving, "Create folder", Open, moving between wizard steps)
-/// validate at once.
+/// validates that draft whenever a value changes (<see cref="ISettingsDraftValidator" />), and saves only what the user
+/// changed (<see cref="ISettingsFormSaver" />). The validators touch the file system, so typing in a text box validates
+/// once typing pauses (<see cref="ValidationDelay" />); a picked value, leaving the box or pressing Enter in it, and every
+/// action that reads the result (saving, "Create folder", Open, moving between wizard steps) validate at once.
 /// </summary>
 public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
 {
@@ -22,8 +23,10 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     /// </summary>
     private static readonly TimeSpan ValidationDelay = TimeSpan.FromMilliseconds(250);
 
-    private readonly SettingsFormServices _services;
-    private readonly ILogger _logger;
+    private readonly ISettingsDraftValidator _validator;
+    private readonly ISettingsFormSaver _saver;
+    private readonly IFormFolderCreator _folderCreator;
+    private readonly IDebouncer _debouncer;
     private readonly QmmSettings _baseline;
     private readonly Dictionary<SettingKey, SettingEditorViewModel> _byKey;
     private SteamCmdDownloadViewModel? _steamCmdDownload;
@@ -32,30 +35,46 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     /// Starts every editor from the effective settings. A derived class calls <see cref="Revalidate" /> as the last
     /// step of its constructor, so the first validation (and <see cref="OnRevalidated" />) sees it fully built.
     /// </summary>
+    /// <param name="editors">The form's editors.</param>
+    /// <param name="settings">The effective settings the form starts from.</param>
+    /// <param name="validator">Validates the draft.</param>
+    /// <param name="saver">Saves the changes.</param>
+    /// <param name="folderCreator">"Create folder".</param>
+    /// <param name="debouncer">The form's own debouncer, which validates once typing pauses.</param>
     protected SettingsFormViewModel(
-        IReadOnlyList<SettingEditorViewModel> editors,
-        SettingsFormServices services,
-        ILogger logger)
+        SettingEditorSet editors,
+        IOptionsMonitor<QmmSettings> settings,
+        ISettingsDraftValidator validator,
+        ISettingsFormSaver saver,
+        IFormFolderCreator folderCreator,
+        IDebouncer debouncer)
     {
         ArgumentNullException.ThrowIfNull(editors);
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(validator);
+        ArgumentNullException.ThrowIfNull(saver);
+        ArgumentNullException.ThrowIfNull(folderCreator);
+        ArgumentNullException.ThrowIfNull(debouncer);
 
-        _services = services;
-        _logger = logger;
-        _baseline = services.Settings.CurrentValue.Clone();
-        Editors = editors;
-        _byKey = editors.ToDictionary(editor => editor.Key);
+        _validator = validator;
+        _saver = saver;
+        _folderCreator = folderCreator;
+        _debouncer = debouncer;
+        _baseline = settings.CurrentValue.Clone();
+        EditorSet = editors;
+        Editors = editors.All;
+        _byKey = Editors.ToDictionary(editor => editor.Key);
         Draft = _baseline.Clone();
-        foreach (var editor in editors)
+        foreach (var editor in Editors)
         {
             editor.Load(_baseline);
             editor.ValueChanged += (_, _) => OnEditorValueChanged(editor);
             editor.EditCommitted += (_, _) => FlushValidation();
-            if (editor is FolderSettingViewModel folder)
-            {
-                folder.CreateFolderRequested += async (_, _) => await CreateFolderAsync(folder);
-            }
+        }
+
+        foreach (var folder in editors.Folders)
+        {
+            folder.CreateFolderRequested += async (_, _) => await CreateFolderAsync(folder);
         }
     }
 
@@ -75,6 +94,11 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     public bool CanSave => !Editors.Any(editor => editor.HasParseError);
 
     /// <summary>
+    /// The editors with typed access to the ones a form handles by name.
+    /// </summary>
+    protected SettingEditorSet EditorSet { get; }
+
+    /// <summary>
     /// The effective settings with every editor's value applied, as last validated.
     /// </summary>
     protected QmmSettings Draft { get; private set; }
@@ -90,43 +114,8 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     /// </summary>
     protected void Revalidate()
     {
-        _services.Debouncer.Cancel();
-        var draft = _baseline.Clone();
-        var parseErrors = new Dictionary<SettingKey, string>();
-        foreach (var editor in Editors)
-        {
-            if (editor.ApplyTo(draft) is { } error)
-            {
-                parseErrors[editor.Key] = error;
-            }
-        }
-
-        var keys = Editors.Select(editor => editor.Key).Where(key => !parseErrors.ContainsKey(key)).ToArray();
-        var results = keys.Length == 0
-            ? []
-            : _services.Validation.Validate(draft, keys).ToDictionary(result => result.Key);
-        foreach (var editor in Editors)
-        {
-            if (parseErrors.TryGetValue(editor.Key, out var error))
-            {
-                editor.ShowParseError(error);
-            }
-            else
-            {
-                editor.ShowValidation(results[editor.Key]);
-            }
-        }
-
-        if (_byKey.TryGetValue(SettingKey.ModsFolder, out var mods) && mods is FolderSettingViewModel modsFolder)
-        {
-            var derived = draft.Clone();
-            derived.ModsFolder = null;
-            modsFolder.Placeholder = _services.ModsFolderResolver.Resolve(derived) is { } path
-                ? $"Default: {path}"
-                : "Default: <game folder>/mods";
-        }
-
-        Draft = draft;
+        _debouncer.Cancel();
+        Draft = _validator.Validate(_baseline, EditorSet);
         OnPropertyChanged(nameof(HasChanges));
         OnPropertyChanged(nameof(CanSave));
         OnRevalidated();
@@ -141,7 +130,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         ArgumentNullException.ThrowIfNull(download);
 
         _steamCmdDownload = download;
-        var folder = (TextSettingViewModel)Editor(SettingKey.SteamCmdFolder);
+        var folder = EditorSet.SteamCmdFolder;
         download.Attach(() => folder.Text);
         download.Installed += (_, path) =>
         {
@@ -157,7 +146,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     /// <summary>
     /// Runs the validation still waiting for typing to pause, if any, so what follows sees the current values.
     /// </summary>
-    protected void FlushValidation() => _services.Debouncer.Flush();
+    protected void FlushValidation() => _debouncer.Flush();
 
     /// <summary>
     /// Called by the opener once the window has closed: drops a validation still waiting for typing to pause, stops a
@@ -165,7 +154,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     /// </summary>
     public Task OnWindowClosedAsync()
     {
-        _services.Debouncer.Cancel();
+        _debouncer.Cancel();
         return _steamCmdDownload?.StopForClosedWindowAsync() ?? Task.CompletedTask;
     }
 
@@ -188,46 +177,19 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     /// Writes the changed values of the editors <paramref name="include" /> accepts to <c>settings.json</c>.
     /// </summary>
     /// <returns><see langword="false" /> when saving failed (the user has been told why).</returns>
-    protected async Task<bool> SaveAsync(Func<SettingEditorViewModel, bool> include)
+    protected Task<bool> SaveAsync(Func<SettingEditorViewModel, bool> include)
     {
         ArgumentNullException.ThrowIfNull(include);
         FlushValidation();
-
-        var changed = Editors.Where(editor => editor.IsChanged && include(editor)).ToList();
-        if (changed.Count == 0)
-        {
-            return true;
-        }
-
-        try
-        {
-            // The store runs the edit after its own awaits, possibly on a pool thread: read the editors here.
-            var writes = changed.Select(editor => editor.CaptureWrite()).ToList();
-            await _services.Store.UpdateAsync(file => writes.Aggregate(file, (current, write) => write(current)));
-        }
-        catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogError(exception, "Couldn't save the settings");
-            await _services.Dialogs.ShowErrorAsync("Can't save the settings", exception.Message);
-            return false;
-        }
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Saved settings: {Settings}",
-                string.Join(", ", changed.Select(editor => editor.Key)));
-        }
-
-        return true;
+        return _saver.SaveAsync([.. Editors.Where(editor => editor.IsChanged && include(editor))]);
     }
 
     // Text boxes validate once typing pauses; a choice or a switch at once.
     private void OnEditorValueChanged(SettingEditorViewModel editor)
     {
-        if (editor is TextSettingViewModel)
+        if (editor.ValidatesOnPause)
         {
-            _services.Debouncer.Schedule(ValidationDelay, Revalidate);
+            _debouncer.Schedule(ValidationDelay, Revalidate);
             OnPropertyChanged(nameof(HasChanges));
             OnValuesChanged();
         }
@@ -247,18 +209,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
             return;
         }
 
-        var result = _services.FolderCreator.CreateFolder(Draft, folder.Key);
-        if (!result.IsValid)
-        {
-            await _services.Dialogs.ShowErrorAsync(
-                "Can't create the folder",
-                result.Reason ?? folder.DisplayName);
-        }
-        else if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Created the {Setting} folder", folder.DisplayName);
-        }
-
+        await _folderCreator.CreateAsync(Draft, folder);
         Revalidate();
     }
 }

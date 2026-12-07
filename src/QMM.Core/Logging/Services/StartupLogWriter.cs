@@ -11,8 +11,9 @@ using QMM.Core.Versioning.Abstractions;
 namespace QMM.Core.Logging.Services;
 
 /// <summary>
-/// <see cref="IStartupLogWriter" /> that logs each setting by name. Only <see cref="QmmSettings" /> properties are
-/// logged, so a secret (the GitHub token) can't slip in: the token is logged as set or not set.
+/// <see cref="IStartupLogWriter" /> that logs each setting of the <see cref="ISettingsCatalog" /> by name. Only
+/// <see cref="QmmSettings" /> properties are logged, so a secret (the GitHub token) can't slip in: the token is logged
+/// as set or not set.
 /// </summary>
 public sealed class StartupLogWriter : IStartupLogWriter
 {
@@ -23,6 +24,7 @@ public sealed class StartupLogWriter : IStartupLogWriter
     private readonly ISettingsFileReader _settingsFile;
     private readonly IGitHubTokenStatus _gitHubToken;
     private readonly ILogSession _session;
+    private readonly ISettingsCatalog _catalog;
 
     public StartupLogWriter(
         ILogger<StartupLogWriter> logger,
@@ -31,7 +33,8 @@ public sealed class StartupLogWriter : IStartupLogWriter
         IOptionsMonitor<QmmSettings> settings,
         ISettingsFileReader settingsFile,
         IGitHubTokenStatus gitHubToken,
-        ILogSession session)
+        ILogSession session,
+        ISettingsCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(version);
@@ -40,6 +43,7 @@ public sealed class StartupLogWriter : IStartupLogWriter
         ArgumentNullException.ThrowIfNull(settingsFile);
         ArgumentNullException.ThrowIfNull(gitHubToken);
         ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(catalog);
         _logger = logger;
         _version = version;
         _runtime = runtime;
@@ -47,6 +51,7 @@ public sealed class StartupLogWriter : IStartupLogWriter
         _settingsFile = settingsFile;
         _gitHubToken = gitHubToken;
         _session = session;
+        _catalog = catalog;
     }
 
     /// <inheritdoc />
@@ -82,30 +87,9 @@ public sealed class StartupLogWriter : IStartupLogWriter
         }
     }
 
+    // Every setting of the catalogue; the token isn't in QmmSettings, and only whether it is set is logged.
     private IEnumerable<(SettingKey Key, string Value)> Describe(QmmSettings settings) =>
-    [
-        (SettingKey.GameFolder, settings.GameFolder ?? string.Empty),
-        (SettingKey.ModsFolder, settings.ModsFolder ?? string.Empty),
-        (SettingKey.GameDataFolder, settings.GameDataFolder ?? string.Empty),
-        (SettingKey.SteamCmdFolder, settings.SteamCmdFolder ?? string.Empty),
-        (SettingKey.SteamCmdBusyRetries, Format(settings.SteamCmdBusyRetries)),
-        (SettingKey.GameProcessNames, string.Join(", ", settings.GameProcessNames)),
-        (SettingKey.LaunchCommand, settings.LaunchCommand ?? string.Empty),
-        (SettingKey.ModFolderNaming, settings.ModFolderNaming.ToString()),
-        (SettingKey.GitHubToken, _gitHubToken.IsSet ? "set" : "not set"),
-        (SettingKey.CheckQmmUpdatesOnStartup, Format(settings.CheckQmmUpdatesOnStartup)),
-        (SettingKey.CheckModUpdatesOnStartup, Format(settings.CheckModUpdatesOnStartup)),
-        (SettingKey.QmmUpdateChannel, settings.QmmUpdateChannel.ToString()),
-        (SettingKey.WorkshopStartPage, settings.WorkshopStartPage ?? string.Empty),
-        (SettingKey.Theme, settings.Theme.ToString()),
-        (SettingKey.Accent, settings.Accent.ToString()),
-        (SettingKey.LogFolder, settings.LogFolder ?? string.Empty),
-        (SettingKey.LogFileSizeLimitBytes, Format(settings.LogFileSizeLimitBytes)),
-        (SettingKey.LogRetentionDays, Format(settings.LogRetentionDays)),
-        (SettingKey.LogLevel, settings.LogLevel.ToString()),
-    ];
-
-    private static string Format(bool value) => value ? "true" : "false";
-
-    private static string Format(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _catalog.All.Select(definition => (
+            definition.Key,
+            definition.FormatValue?.Invoke(settings) ?? (_gitHubToken.IsSet ? "set" : "not set")));
 }

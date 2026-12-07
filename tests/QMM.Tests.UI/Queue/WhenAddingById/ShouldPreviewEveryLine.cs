@@ -11,6 +11,7 @@ using QMM.App.Dialogs.Views;
 using QMM.App.Queue.ViewModels;
 using QMM.App.Queue.Views;
 using QMM.App.Threading.Services;
+using QMM.Core.Http.Services;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Core.Workshop.Services;
@@ -45,7 +46,7 @@ public class ShouldPreviewEveryLine
             var views = new ViewFactory([new ViewRegistration(typeof(AddByIdViewModel), () => new AddByIdView())]);
             var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
 
-            var adding = service.ShowDialogAsync(new AddByIdViewModel(new ModInputClassifier(new WorkshopUrls())));
+            var adding = service.ShowDialogAsync(new AddByIdViewModel(new ModInputClassifier(new WorkshopUrls(new QueryStringReader()))));
             Dispatcher.UIThread.RunJobs();
             var dialog = owner.OwnedWindows.OfType<DialogWindow>().Single();
             var add = Find<Button>(dialog, "AddById.Add");

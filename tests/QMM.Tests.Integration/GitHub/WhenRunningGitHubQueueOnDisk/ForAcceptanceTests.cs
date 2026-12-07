@@ -20,6 +20,7 @@ using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Http.Services;
 using QMM.Tests.Common.Import.Services;
@@ -61,7 +62,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
 
     private GitHubReleaseInstaller CreateInstaller() => new(
         Client,
-        new GitHubTargetChooser(new GitHubAssetSelector(), _choices),
+        new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
         _choices,
         new GitHubDownloader(new HttpRequestTimeout(new StubHttpClientFactory(Handler), TimeProvider.System), FileSystem, new LimitedStreamCopier(FileSystem), _token, new GitHubApiOptions(), Import.Limits, NullLogger<GitHubDownloader>.Instance),
         Import.Staging,
@@ -162,7 +163,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
             Client,
             new ModVersionComparer(),
             Substitute.For<IGitHubRateLimitPrompt>(),
-            new WorkshopUrls(),
+            new WorkshopUrls(new QueryStringReader()),
             NullLogger<ModUpdateChecker>.Instance).CheckAsync(mods);
 
         var update = check.Updates.Single();
@@ -197,7 +198,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
             Client,
             new ModVersionComparer(),
             Substitute.For<IGitHubRateLimitPrompt>(),
-            new WorkshopUrls(),
+            new WorkshopUrls(new QueryStringReader()),
             NullLogger<ModUpdateChecker>.Instance).CheckAsync([mod]);
 
         await Assert.That(check.Updates).IsEmpty();

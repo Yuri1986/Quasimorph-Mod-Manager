@@ -8,6 +8,7 @@ using QMM.Core.DependencyInjection;
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Services;
+using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Integration.GitHub.WhenCallingLiveGitHub;
@@ -36,7 +37,7 @@ public class ForAcceptanceTestRepository
         var lookup = await client.GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, includePrerelease: false);
 
         await Assert.That(lookup.IsSuccess).IsTrue();
-        var selection = new GitHubAssetSelector().Select(lookup.Release!, null);
+        var selection = new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()).Select(lookup.Release!, null);
         await Assert.That(selection.Asset).IsNotNull();
 
         // The recorded fixture used by the offline tests names the same file.

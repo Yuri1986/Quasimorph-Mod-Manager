@@ -19,8 +19,7 @@ public sealed class WorkshopInstallPlanner : IWorkshopInstallPlanner
         {
             { Status: WorkshopItemStatus.Ok, Details: { } details } =>
                 new WorkshopInstallPlan(new WorkshopInstallRequest(id, title, details), null),
-            { Status: WorkshopItemStatus.WrongApp } => new WorkshopInstallPlan(null, $"It {WorkshopItemLookup.WrongAppReason}."),
-            { Status: WorkshopItemStatus.Banned } => new WorkshopInstallPlan(null, $"It {lookup.BannedDescription}."),
+            { RejectionReason: { } reason } => new WorkshopInstallPlan(null, $"It {reason}."),
             _ => new WorkshopInstallPlan(null, missingReason),
         };
     }

@@ -1,10 +1,11 @@
+using QMM.Core.Http.Services;
 using QMM.Core.Workshop.Services;
 
 namespace QMM.Tests.Unit.Workshop.WhenBuildingSteamAddresses;
 
 public class ForAnItem
 {
-    private readonly WorkshopUrls _urls = new();
+    private readonly WorkshopUrls _urls = new(new QueryStringReader());
 
     [Test]
     public async Task TheDetailPage_IsTheSharedFilesPage()

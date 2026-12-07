@@ -34,6 +34,8 @@ public class ShouldResolveSettings : ContainerTestBase
             .IsSameReferenceAs(services.GetRequiredService<ISettingsStore>());
         await Assert.That(services.GetRequiredService<ISettingsFileReader>())
             .IsSameReferenceAs(services.GetRequiredService<ISettingsFileReader>());
+        await Assert.That(services.GetRequiredService<ISavedSettingsHandoff>())
+            .IsSameReferenceAs(services.GetRequiredService<ISavedSettingsHandoff>());
         await Assert.That(services.GetRequiredService<IConfigurationRoot>())
             .IsSameReferenceAs(services.GetRequiredService<IConfiguration>());
     }

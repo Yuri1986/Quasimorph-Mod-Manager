@@ -26,8 +26,9 @@ public sealed class ForAFailedReload : IDisposable
         _paths.SettingsFile.Returns("settings.json");
         _file.LoadAsync(default!).ReturnsForAnyArgs(new SettingsFile { LogRetentionDays = 7 });
         _configuration.When(configuration => configuration.Reload()).Throw(new InvalidOperationException("Reload failed."));
-        _reader = new SettingsFileReader(_file, _paths);
-        _store = new SettingsStore(_file, _paths, _configuration, _reader, _logger);
+        var handoff = new SavedSettingsHandoff();
+        _reader = new SettingsFileReader(_file, _paths, handoff);
+        _store = new SettingsStore(_file, _paths, _configuration, handoff, _logger);
     }
 
     public void Dispose() => _store.Dispose();

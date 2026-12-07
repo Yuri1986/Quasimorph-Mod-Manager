@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Core.Settings.Services;
@@ -19,11 +20,13 @@ public sealed class LogRetentionDaysValidator : SettingValidatorBase
     /// </summary>
     public const int Maximum = 365;
 
-    /// <inheritdoc />
-    public override SettingKey Key => SettingKey.LogRetentionDays;
+    public LogRetentionDaysValidator(ISettingsCatalog catalog)
+        : base(catalog)
+    {
+    }
 
     /// <inheritdoc />
-    public override string DisplayName => "Log retention";
+    public override SettingKey Key => SettingKey.LogRetentionDays;
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

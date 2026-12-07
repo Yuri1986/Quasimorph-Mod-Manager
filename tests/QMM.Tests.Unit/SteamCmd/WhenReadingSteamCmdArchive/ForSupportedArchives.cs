@@ -74,11 +74,14 @@ public sealed class ForSupportedArchives
     }
 
     [Test]
-    public async Task DamageSurfacesAsTheReadersOwnException()
+    public async Task Damage_IsReportedAsADamagedArchive()
     {
         var path = Write("steamcmd_linux.tar.gz", "<html>Sign in</html>"u8.ToArray());
 
-        await Assert.That(() => ReadAllAsync(path)).Throws<InvalidDataException>();
+        var exception = await Assert.ThrowsAsync<SteamCmdArchiveException>(() => ReadAllAsync(path));
+
+        await Assert.That(exception!.Message).StartsWith("The SteamCMD archive is damaged: ");
+        await Assert.That(exception.InnerException).IsTypeOf<InvalidDataException>();
     }
 
     private async Task<List<ReadEntry>> ReadAllAsync(string path)

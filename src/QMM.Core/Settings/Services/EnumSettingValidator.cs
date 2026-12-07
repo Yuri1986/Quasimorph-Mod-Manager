@@ -1,3 +1,4 @@
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Core.Settings.Services;
@@ -17,14 +18,13 @@ public sealed class EnumSettingValidator<TEnum> : SettingValidatorBase
     /// Creates the validator.
     /// </summary>
     /// <param name="key">The setting.</param>
-    /// <param name="displayName">The name the user sees, for example "Log level".</param>
     /// <param name="selector">Reads the setting's value.</param>
-    public EnumSettingValidator(SettingKey key, string displayName, Func<QmmSettings, TEnum> selector)
+    /// <param name="catalog">Names the setting.</param>
+    public EnumSettingValidator(SettingKey key, Func<QmmSettings, TEnum> selector, ISettingsCatalog catalog)
+        : base(catalog)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         ArgumentNullException.ThrowIfNull(selector);
         Key = key;
-        DisplayName = displayName;
         _selector = selector;
         var names = Enum.GetNames<TEnum>();
         _allowedValues = names.Length == 1 ? names[0] : $"{string.Join(", ", names[..^1])} or {names[^1]}";
@@ -32,9 +32,6 @@ public sealed class EnumSettingValidator<TEnum> : SettingValidatorBase
 
     /// <inheritdoc />
     public override SettingKey Key { get; }
-
-    /// <inheritdoc />
-    public override string DisplayName { get; }
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

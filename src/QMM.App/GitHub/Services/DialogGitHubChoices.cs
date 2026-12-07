@@ -1,6 +1,7 @@
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.GitHub.ViewModels;
 using QMM.App.Import.Abstractions;
+using QMM.Core.Archives.Models;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.Import.Models;
@@ -48,7 +49,7 @@ public sealed class DialogGitHubChoices : IGitHubChoices
     {
         ArgumentNullException.ThrowIfNull(release);
         var message =
-            $"Release {release.TagName} of {repository} has no .zip, .tar.gz or .tgz file. QMM can try the repository's "
+            $"Release {release.TagName} of {repository} has no {ArchiveFormats.ExtensionsText} file. QMM can try the repository's "
             + "source code archive instead, but most mod repositories hold source code that needs building, so this "
             + "only works when the repository contains a built mod (a modmanifest.json next to the DLLs).";
         return _dialogs.ConfirmAsync(ZipballTitle, message, ZipballButton, CancelButton);

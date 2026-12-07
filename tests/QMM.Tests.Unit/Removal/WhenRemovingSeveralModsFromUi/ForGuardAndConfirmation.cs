@@ -3,10 +3,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 using QMM.App.Dialogs.Models;
+using QMM.App.Dialogs.Services;
+using QMM.App.Library.Services;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Removal.Services;
 using QMM.Core.Library.Models;
+using QMM.Core.Library.Services;
 using QMM.Core.Operations.Models;
 using QMM.Core.Operations.Services;
 using QMM.Core.Removal.Abstractions;
@@ -74,7 +77,7 @@ public class ForGuardAndConfirmation
         var message = _dialogs.Shown.Single().Message!;
         await Assert.That(message).Contains("• Mod10");
         await Assert.That(message).DoesNotContain("• Mod11");
-        await Assert.That(message).Contains("and 2 more");
+        await Assert.That(message).Contains("• and 2 more");
     }
 
     [Test]
@@ -132,7 +135,7 @@ public class ForGuardAndConfirmation
     ];
 
     private ModRemovalWorkflow Workflow() =>
-        new(_guard, _dialogs, _tracker, _remover, NullLogger<ModRemovalWorkflow>.Instance);
+        new(_guard, _dialogs, _tracker, _remover, new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System), new ShortListFormatter(), NullLogger<ModRemovalWorkflow>.Instance);
 
     private static ModRemovalResult Removed(string folder, TrashDestination destination) => new(
         folder,

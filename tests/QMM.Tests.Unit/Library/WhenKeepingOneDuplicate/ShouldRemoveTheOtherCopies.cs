@@ -33,7 +33,7 @@ public class ShouldRemoveTheOtherCopies
 
         await Keep(library, "3469678797 Mod Configuration Menu");
 
-        await Assert.That(_builder.Removal.Requests.Select(mod => mod.Folder)).IsEquivalentTo(["MCM"]);
+        await Assert.That(_builder.Removal.BatchRequests.SelectMany(mods => mods).Select(mod => mod.Folder)).IsEquivalentTo(["MCM"]);
         await Assert.That(_builder.LibraryLoader.LoadCount).IsEqualTo(2);
     }
 
@@ -45,7 +45,7 @@ public class ShouldRemoveTheOtherCopies
 
         await Keep(library, "MCM");
 
-        await Assert.That(_builder.Removal.Requests.Select(mod => mod.Folder))
+        await Assert.That(_builder.Removal.BatchRequests.SelectMany(mods => mods).Select(mod => mod.Folder))
             .IsEquivalentTo(["3469678797 Mod Configuration Menu"]);
         await Assert.That(_builder.LibraryLoader.LoadCount).IsEqualTo(1);
     }

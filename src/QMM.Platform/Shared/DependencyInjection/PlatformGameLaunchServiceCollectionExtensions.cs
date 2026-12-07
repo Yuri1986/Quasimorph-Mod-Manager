@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using QMM.Core.GameDetection.Models;
 using QMM.Core.GameLaunch.Models;
 
 namespace QMM.Platform.Shared.DependencyInjection;
@@ -17,19 +18,8 @@ public static class PlatformGameLaunchServiceCollectionExtensions
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatformGameLaunch(this IServiceCollection services)
     {
-        if (OperatingSystem.IsWindows())
-        {
-            services.AddSingleton(new GameExecutable("Quasimorph.exe"));
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            services.AddSingleton(new GameExecutable("Quasimorph.x86_64"));
-        }
-        else
-        {
-            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
-        }
-
-        return services;
+        return services.AddPerOs(
+            windows: new GameExecutable(QuasimorphGame.WindowsExecutable),
+            linux: new GameExecutable(QuasimorphGame.LinuxExecutable));
     }
 }

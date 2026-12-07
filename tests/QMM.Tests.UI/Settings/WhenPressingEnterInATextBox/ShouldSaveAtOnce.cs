@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 
+using QMM.App.Settings.Models;
 using QMM.App.Settings.Views;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Settings.Services;
@@ -42,7 +43,7 @@ public sealed class ShouldSaveAtOnce : IDisposable
         {
             window = new Window { Content = new SettingsWindowView { DataContext = viewModel } };
             window.Show();
-            viewModel.Sections.Single(section => section.Id == "Logging").PickCommand.Execute(null);
+            viewModel.Sections.Single(section => section.Id == SettingsSectionId.Logging).PickCommand.Execute(null);
             window.UpdateLayout();
             var box = Find<TextBox>(window, "Setting.LogRetentionDays.Text");
             box.Focus();

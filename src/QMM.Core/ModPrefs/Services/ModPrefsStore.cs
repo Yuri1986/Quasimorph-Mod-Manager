@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using QMM.Core.GameDetection.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.ModPrefs.Abstractions;
 using QMM.Core.ModPrefs.Exceptions;
@@ -26,7 +27,7 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
     /// <summary>
     /// The file's name in the Game data folder.
     /// </summary>
-    public const string FileName = "modprefs.json";
+    public const string FileName = QuasimorphGame.ModPrefsFileName;
 
     /// <summary>
     /// How many backups are kept.

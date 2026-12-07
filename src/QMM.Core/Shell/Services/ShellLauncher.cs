@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO.Abstractions;
 
+using QMM.Core.GameDetection.Models;
 using QMM.Core.Processes.Abstractions;
 using QMM.Core.Processes.Exceptions;
 using QMM.Core.Processes.Models;
@@ -18,7 +19,7 @@ public sealed class ShellLauncher : IShellLauncher
     // The one kind of Steam client link QMM opens: a Workshop item page, steam://url/CommunityFilePage/<id>. Other
     // steam:// links install or run games, so they stay refused.
     private const string SteamScheme = "steam";
-    private const string SteamPagePrefix = "steam://url/CommunityFilePage/";
+    private const string SteamPagePrefix = QuasimorphGame.SteamClientItemPagePrefix;
 
     private static readonly string[] LogExtensions = [".log", ".txt"];
 

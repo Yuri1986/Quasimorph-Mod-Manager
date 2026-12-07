@@ -4,6 +4,7 @@ using NSubstitute;
 
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
+using QMM.Core.Http.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Services;
 using QMM.Core.Workshop.Services;
@@ -23,7 +24,7 @@ public abstract class CheckerTestBase
 
     protected CheckerTestBase()
     {
-        Checker = new ModUpdateChecker(Workshop, GitHub, new ModVersionComparer(), RateLimitPrompt, new WorkshopUrls(), NullLogger<ModUpdateChecker>.Instance);
+        Checker = new ModUpdateChecker(Workshop, GitHub, new ModVersionComparer(), RateLimitPrompt, new WorkshopUrls(new QueryStringReader()), NullLogger<ModUpdateChecker>.Instance);
         Workshop.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>()).Returns(call =>
             ApiError is { } error
                 ? new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(error)

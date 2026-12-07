@@ -87,4 +87,18 @@ public class ForArchivesAndFolders
         await Assert.That(exception!.Message).EndsWith("holds QMM's own staging folder, so it can't be imported.");
         await Assert.That(fixture.StagingLeftovers()).IsEmpty();
     }
+
+    [Test]
+    public async Task FolderHoldingTheStagingFolder_InAnotherCase_IsRejectedWhereTheOsIgnoresCase()
+    {
+        // As on Windows: the same folder, spelled in capitals.
+        var fixture = new ImportFixture(_fileSystem, Root, pathComparison: StringComparison.OrdinalIgnoreCase);
+        _fileSystem.Directory.CreateDirectory(fixture.StagingFolder);
+        var differentlyCased = _fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "QMM-IMPORT");
+        _fileSystem.Directory.CreateDirectory(differentlyCased);
+
+        var exception = await Assert.ThrowsAsync<ModImportException>(() => fixture.Preparer.PrepareFolderAsync(differentlyCased));
+
+        await Assert.That(exception!.Message).EndsWith("holds QMM's own staging folder, so it can't be imported.");
+    }
 }

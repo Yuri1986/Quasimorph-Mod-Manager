@@ -17,4 +17,15 @@ public interface IModPageLinks
     /// The Workshop item page in the Steam client (<c>steam://</c>); <see langword="null" /> for every other source.
     /// </summary>
     Uri? SteamClientPage(ModSource source);
+
+    /// <summary>
+    /// The GitHub repository's page: <c>https://github.com/&lt;owner&gt;/&lt;repo&gt;</c>.
+    /// </summary>
+    Uri GitHubRepositoryPage(string owner, string repo);
+
+    /// <summary>
+    /// The repository's releases page, or the installed release's page for a pinned mod
+    /// (<c>.../releases/tag/&lt;tag&gt;</c>).
+    /// </summary>
+    Uri GitHubReleasesPage(GitHubModSource source);
 }

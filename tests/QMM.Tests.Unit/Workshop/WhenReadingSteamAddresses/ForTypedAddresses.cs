@@ -1,10 +1,11 @@
+using QMM.Core.Http.Services;
 using QMM.Core.Workshop.Services;
 
 namespace QMM.Tests.Unit.Workshop.WhenReadingSteamAddresses;
 
 public class ForTypedAddresses
 {
-    private readonly WorkshopUrls _urls = new();
+    private readonly WorkshopUrls _urls = new(new QueryStringReader());
 
     [Test]
     [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966", 3348894966UL)]

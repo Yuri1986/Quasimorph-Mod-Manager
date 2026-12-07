@@ -242,7 +242,9 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddSingleton<IAppearanceSync>(Appearance);
         services.AddTransient<IAccentPalette, AccentPalette>();
         services.AddTransient<ISettingEditorFactory, SettingEditorFactory>();
-        services.AddTransient<SettingsFormServices>();
+        services.AddTransient<ISettingsDraftValidator, SettingsDraftValidator>();
+        services.AddTransient<ISettingsFormSaver, SettingsFormSaver>();
+        services.AddTransient<IFormFolderCreator, FormFolderCreator>();
         services.AddTransient<SettingsWindowViewModel>();
         services.AddSingleton<IGitHubTokenStore>(GitHubToken);
         services.AddTransient<GitHubTokenViewModel>();

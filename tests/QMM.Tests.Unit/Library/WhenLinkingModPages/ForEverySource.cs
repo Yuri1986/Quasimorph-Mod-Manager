@@ -1,3 +1,4 @@
+using QMM.Core.Http.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.Workshop.Services;
@@ -10,7 +11,7 @@ namespace QMM.Tests.Unit.Library.WhenLinkingModPages;
 /// </summary>
 public class ForEverySource
 {
-    private readonly ModPageLinks _links = new(new WorkshopUrls());
+    private readonly ModPageLinks _links = new(new WorkshopUrls(new QueryStringReader()));
 
     [Test]
     public async Task AWorkshopMod_HasAWebPageAndASteamPage()
@@ -30,6 +31,29 @@ public class ForEverySource
 
         await Assert.That(_links.WebPage(source)!.AbsoluteUri).IsEqualTo("https://github.com/NBKRedSpy/QM_SortToTabs");
         await Assert.That(_links.SteamClientPage(source)).IsNull();
+    }
+
+    [Test]
+    public async Task AGitHubMod_HasItsReleasesPage()
+    {
+        var source = new GitHubModSource("NBKRedSpy", "QM_SortToTabs", "*.zip", "v1.0.0", null, IncludePrerelease: false);
+
+        await Assert.That(_links.GitHubReleasesPage(source).AbsoluteUri).IsEqualTo("https://github.com/NBKRedSpy/QM_SortToTabs/releases");
+    }
+
+    [Test]
+    public async Task APinnedGitHubMod_HasItsReleasePage_WithTheTagEscaped()
+    {
+        var source = new GitHubModSource("NBKRedSpy", "QM_SortToTabs", "*.zip", "release/v1 beta", null, IncludePrerelease: false, Pinned: true);
+
+        await Assert.That(_links.GitHubReleasesPage(source).AbsoluteUri)
+            .IsEqualTo("https://github.com/NBKRedSpy/QM_SortToTabs/releases/tag/release/v1%20beta");
+    }
+
+    [Test]
+    public async Task ARepository_HasItsPage()
+    {
+        await Assert.That(_links.GitHubRepositoryPage("owner", "repo").AbsoluteUri).IsEqualTo("https://github.com/owner/repo");
     }
 
     [Test]

@@ -19,6 +19,7 @@ public sealed class AppDataTrashFallback : ITrashFallback
     private readonly IClock _clock;
     private readonly IAppDataPaths _paths;
     private readonly IFreePathFinder _freePathFinder;
+    private readonly IFolderCopier _folderCopier;
     private readonly ILogger<AppDataTrashFallback> _logger;
 
     public AppDataTrashFallback(
@@ -26,17 +27,20 @@ public sealed class AppDataTrashFallback : ITrashFallback
         IClock clock,
         IAppDataPaths paths,
         IFreePathFinder freePathFinder,
+        IFolderCopier folderCopier,
         ILogger<AppDataTrashFallback> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(freePathFinder);
+        ArgumentNullException.ThrowIfNull(folderCopier);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _clock = clock;
         _paths = paths;
         _freePathFinder = freePathFinder;
+        _folderCopier = folderCopier;
         _logger = logger;
     }
 
@@ -47,10 +51,10 @@ public sealed class AppDataTrashFallback : ITrashFallback
         cancellationToken.ThrowIfCancellationRequested();
 
         // A copy across volumes can take long, so keep the whole move off the caller's (UI) thread.
-        return Task.Run(() => MoveToFallback(path, cancellationToken), cancellationToken);
+        return Task.Run(() => MoveOnPoolAsync(path, cancellationToken), cancellationToken);
     }
 
-    private string MoveToFallback(string path, CancellationToken cancellationToken)
+    private async Task<string> MoveOnPoolAsync(string path, CancellationToken cancellationToken)
     {
         var source = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(path));
         var isFolder = _fileSystem.Directory.Exists(source);
@@ -61,14 +65,10 @@ public sealed class AppDataTrashFallback : ITrashFallback
 
         var folder = CreateTimestampFolder();
         var target = _fileSystem.Path.Combine(folder, _fileSystem.Path.GetFileName(source));
-        try
-        {
-            Move(source, target, isFolder);
-        }
-        catch (IOException) when (Exists(source) && !Exists(target))
+        if (!TryMove(source, target, isFolder))
         {
             // Most likely another volume, where a move isn't possible: copy, then delete the original.
-            CopyThenDelete(source, folder, target, isFolder, cancellationToken);
+            await CopyThenDeleteAsync(source, folder, target, isFolder, cancellationToken).ConfigureAwait(false);
         }
 
         return target;
@@ -86,27 +86,37 @@ public sealed class AppDataTrashFallback : ITrashFallback
         return folder;
     }
 
-    private void Move(string source, string target, bool isFolder)
-    {
-        if (isFolder)
-        {
-            _fileSystem.Directory.Move(source, target);
-        }
-        else
-        {
-            _fileSystem.File.Move(source, target);
-        }
-    }
-
-    // The original is deleted only after the copy is complete. A cancelled or failed copy is removed with its new
-    // timestamp folder, so neither a half copy nor a half-deleted original is left behind.
-    private void CopyThenDelete(string source, string timestampFolder, string target, bool isFolder, CancellationToken cancellationToken)
+    // False when the move failed and left the source where it was, with nothing at the target.
+    private bool TryMove(string source, string target, bool isFolder)
     {
         try
         {
             if (isFolder)
             {
-                CopyFolder(source, target, cancellationToken);
+                _fileSystem.Directory.Move(source, target);
+            }
+            else
+            {
+                _fileSystem.File.Move(source, target);
+            }
+
+            return true;
+        }
+        catch (IOException) when (Exists(source) && !Exists(target))
+        {
+            return false;
+        }
+    }
+
+    // The original is deleted only after the copy is complete. A cancelled or failed copy is removed with its new
+    // timestamp folder, so neither a half copy nor a half-deleted original is left behind.
+    private async Task CopyThenDeleteAsync(string source, string timestampFolder, string target, bool isFolder, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (isFolder)
+            {
+                await _folderCopier.CopyAsync(source, target, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             else
             {
@@ -142,21 +152,6 @@ public sealed class AppDataTrashFallback : ITrashFallback
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(exception, "Couldn't remove the partial copy in {TrashFolder}", timestampFolder);
-        }
-    }
-
-    private void CopyFolder(string source, string target, CancellationToken cancellationToken)
-    {
-        _fileSystem.Directory.CreateDirectory(target);
-        foreach (var file in _fileSystem.Directory.EnumerateFiles(source))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            _fileSystem.File.Copy(file, _fileSystem.Path.Combine(target, _fileSystem.Path.GetFileName(file)));
-        }
-
-        foreach (var folder in _fileSystem.Directory.EnumerateDirectories(source))
-        {
-            CopyFolder(folder, _fileSystem.Path.Combine(target, _fileSystem.Path.GetFileName(folder)), cancellationToken);
         }
     }
 

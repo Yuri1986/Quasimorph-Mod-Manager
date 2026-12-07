@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 
 using QMM.Core.Archives.Abstractions;
 using QMM.Core.Archives.Exceptions;
+using QMM.Core.Storage.Abstractions;
 
 namespace QMM.Core.Archives.Services;
 
@@ -12,11 +13,14 @@ namespace QMM.Core.Archives.Services;
 public sealed class ArchiveEntryPathResolver : IArchiveEntryPathResolver
 {
     private readonly IFileSystem _fileSystem;
+    private readonly IPathContainment _containment;
 
-    public ArchiveEntryPathResolver(IFileSystem fileSystem)
+    public ArchiveEntryPathResolver(IFileSystem fileSystem, IPathContainment containment)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(containment);
         _fileSystem = fileSystem;
+        _containment = containment;
     }
 
     /// <inheritdoc />
@@ -43,8 +47,8 @@ public sealed class ArchiveEntryPathResolver : IArchiveEntryPathResolver
         var parts = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var full = _fileSystem.Path.GetFullPath(_fileSystem.Path.Combine([root, .. parts]));
         var trimmed = _fileSystem.Path.TrimEndingDirectorySeparator(full);
-        return string.Equals(trimmed, root, StringComparison.Ordinal)
-            || trimmed.StartsWith(root + _fileSystem.Path.DirectorySeparatorChar, StringComparison.Ordinal)
+        // Exact on every OS: a name that only matches the destination by the OS's case rule is refused.
+        return _containment.IsAtOrInsideExactly(root, trimmed)
             ? trimmed
             : throw Unsafe(entryName, "points outside the extraction folder");
     }

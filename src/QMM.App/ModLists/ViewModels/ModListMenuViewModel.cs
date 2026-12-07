@@ -13,6 +13,7 @@ using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Shell.Abstractions;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Exceptions;
 using QMM.Core.ModLists.Models;
@@ -33,8 +34,6 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     /// </summary>
     public const string DefaultName = "Default";
 
-    private const int MaxListedMods = 10;
-
     private static readonly FilePickerFilter ListFilter = new("QMM mod list", ["*.json"]);
 
     private readonly IModListSession _session;
@@ -47,6 +46,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     private readonly IModInputClassifier _classifier;
     private readonly IAddToQueueWorkflow _queue;
     private readonly IStatusNotes _notes;
+    private readonly IShortListFormatter _shortList;
+    private readonly IModPageLinks _pageLinks;
     private readonly ILogger<ModListMenuViewModel> _logger;
 
     // The list "Save as" has just written, while it saves the load order (see OnLoadOrderSaved).
@@ -63,6 +64,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         IModInputClassifier classifier,
         IAddToQueueWorkflow queue,
         IStatusNotes notes,
+        IShortListFormatter shortList,
+        IModPageLinks pageLinks,
         ILogger<ModListMenuViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -75,6 +78,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(classifier);
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(notes);
+        ArgumentNullException.ThrowIfNull(shortList);
+        ArgumentNullException.ThrowIfNull(pageLinks);
         ArgumentNullException.ThrowIfNull(logger);
         _session = session;
         _composer = composer;
@@ -86,6 +91,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         _classifier = classifier;
         _queue = queue;
         _notes = notes;
+        _shortList = shortList;
+        _pageLinks = pageLinks;
         _logger = logger;
 
         LoadListCommand = new AsyncRelayCommand<ModListItemViewModel>(item => item is null ? Task.CompletedTask : LoadByNameAsync(item.Name));
@@ -223,14 +230,9 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         var message = new StringBuilder(string.Create(
             CultureInfo.CurrentCulture,
             $"{Mods(missing.Count)} of “{list.Name}” {(missing.Count == 1 ? "isn't" : "aren't")} installed:"));
-        foreach (var entry in missing.Take(MaxListedMods))
+        foreach (var line in _shortList.Lines([.. missing.Select(Describe)]))
         {
-            message.Append('\n').Append("• ").Append(Describe(entry));
-        }
-
-        if (missing.Count > MaxListedMods)
-        {
-            message.Append(CultureInfo.CurrentCulture, $"\n• and {missing.Count - MaxListedMods} more");
+            message.Append('\n').Append(line);
         }
 
         if (downloadable.Count == 0)
@@ -369,9 +371,17 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         };
     }
 
-    private static string QueueInput(ModListEntry entry) => entry.WorkshopId is { } id
-        ? id.ToString(CultureInfo.InvariantCulture)
-        : $"https://github.com/{entry.GitHubRepository}";
+    // A GitHub entry's repository is "owner/repo" (checked when the list was read).
+    private string QueueInput(ModListEntry entry)
+    {
+        if (entry.WorkshopId is { } id)
+        {
+            return id.ToString(CultureInfo.InvariantCulture);
+        }
+
+        var parts = entry.GitHubRepository!.Split('/', 2);
+        return _pageLinks.GitHubRepositoryPage(parts[0], parts[1]).AbsoluteUri;
+    }
 
     // The same characters are replaced on every OS, so a name gives the same file name everywhere.
     private static string FileNameFor(string name)

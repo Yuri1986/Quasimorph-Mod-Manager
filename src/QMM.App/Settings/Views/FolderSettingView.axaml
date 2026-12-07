@@ -1,8 +1,9 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<views:SettingTextBoxView xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Settings.ViewModels"
              xmlns:detection="using:QMM.Core.GameDetection.Models"
              xmlns:theme="using:QMM.App.Theme.Views"
+             xmlns:views="using:QMM.App.Settings.Views"
              x:Class="QMM.App.Settings.Views.FolderSettingView"
              x:DataType="vm:FolderSettingViewModel"
              AutomationProperties.AutomationId="{Binding AutomationId}">
@@ -61,4 +62,4 @@
                    IsVisible="{Binding HasReason}"
                    AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Reason'}" />
     </StackPanel>
-</UserControl>
+</views:SettingTextBoxView>

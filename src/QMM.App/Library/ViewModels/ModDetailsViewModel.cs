@@ -235,19 +235,9 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // One guard check and one confirmation for all the other copies.
         var others = _host.Mods.Where(row => row != keep && row.Mod.UniqueModName == name).Select(row => row.Mod).ToList();
-        var removed = 0;
-        foreach (var mod in others)
-        {
-            if (!await _removal.RemoveAsync(mod))
-            {
-                break;
-            }
-
-            removed++;
-        }
-
-        if (removed > 0)
+        if (others.Count > 0 && await _removal.RemoveAsync(others) > 0)
         {
             await _host.RescanAsync();
         }

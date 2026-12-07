@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 using QMM.Core.AppData.Models;
@@ -40,7 +41,7 @@ public abstract class TrashTestBase
 
     protected AppDataPaths Paths { get; }
 
-    protected AppDataTrashFallback Fallback => new(FileSystem, Clock, Paths, new FreePathFinder(FileSystem), FallbackLogger);
+    protected AppDataTrashFallback Fallback => new(FileSystem, Clock, Paths, new FreePathFinder(FileSystem), new FolderCopier(FileSystem, new LimitedStreamCopier(FileSystem), NullLogger<FolderCopier>.Instance), FallbackLogger);
 
     /// <summary>
     /// What <see cref="Fallback" /> logged.

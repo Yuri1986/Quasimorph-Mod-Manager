@@ -73,7 +73,7 @@ public class ForGameFolder : ValidatorTestBase
 
         var result = Validate(SettingKey.GameFolder, new QmmSettings { GameFolder = game });
 
-        await Assert.That(result.Reason).IsEqualTo($"Game folder: {game} doesn't contain Quasimorph.exe and Quasimorph_Data");
+        await Assert.That(result.Reason).IsEqualTo($"Game folder: {game} doesn't contain Quasimorph_Data with Quasimorph.exe or Quasimorph.x86_64");
     }
 
     [Test]

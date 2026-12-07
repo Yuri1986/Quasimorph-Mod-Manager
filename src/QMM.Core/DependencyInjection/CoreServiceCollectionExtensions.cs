@@ -24,8 +24,8 @@ public static class CoreServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the clock, the time provider, version, user agent, named HTTP client with the per-request timeout, the
-    /// JSON file store and the shared file helpers (atomic writer, free-name finder,
-    /// case-insensitive file finder, limited stream copier).
+    /// query-string reader, the JSON file store and the shared file helpers (atomic writer, free-name finder,
+    /// case-insensitive file finder, limited stream copier, folder copier, path containment).
     /// </summary>
     public static IServiceCollection AddQmmCore(this IServiceCollection services)
     {
@@ -39,8 +39,12 @@ public static class CoreServiceCollectionExtensions
         services.AddTransient<IFreePathFinder, FreePathFinder>();
         services.AddTransient<ICaseInsensitiveFileFinder, CaseInsensitiveFileFinder>();
         services.AddTransient<ILimitedStreamCopier, LimitedStreamCopier>();
+        services.AddTransient<IFolderCopier, FolderCopier>();
+        // Needs an IAppDataLocation from QMM.Platform for the OS's case rule.
+        services.AddTransient<IPathContainment, PathContainment>();
         services.AddTransient(typeof(IJsonFileStore<>), typeof(JsonFileStore<>));
         services.AddTransient<IHttpRequestTimeout, HttpRequestTimeout>();
+        services.AddTransient<IQueryStringReader, QueryStringReader>();
         services.AddHttpClient(HttpClientNames.Default)
             .ConfigureHttpClient((provider, client) => AddUserAgent(client.DefaultRequestHeaders.UserAgent, provider));
         return services;

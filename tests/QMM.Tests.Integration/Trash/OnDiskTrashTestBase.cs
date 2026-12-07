@@ -30,7 +30,7 @@ public abstract class OnDiskTrashTestBase : IDisposable
 
     protected AppDataPaths Paths { get; }
 
-    protected AppDataTrashFallback Fallback => new(FileSystem, new FakeClock(), Paths, new FreePathFinder(FileSystem), NullLogger<AppDataTrashFallback>.Instance);
+    protected AppDataTrashFallback Fallback => new(FileSystem, new FakeClock(), Paths, new FreePathFinder(FileSystem), new FolderCopier(FileSystem, new LimitedStreamCopier(FileSystem), NullLogger<FolderCopier>.Instance), NullLogger<AppDataTrashFallback>.Instance);
 
     protected TrashWithFallback Trash(params ISystemTrash[] systemTrashes) => new(systemTrashes, Fallback, FileSystem);
 

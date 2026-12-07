@@ -45,6 +45,9 @@ public partial class TextSettingViewModel : SettingEditorViewModel
     public partial string? Placeholder { get; set; }
 
     /// <inheritdoc />
+    public override bool ValidatesOnPause => true;
+
+    /// <inheritdoc />
     public override bool IsChanged => !string.Equals(Text, _initial, StringComparison.Ordinal);
 
     /// <inheritdoc />

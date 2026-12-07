@@ -1,3 +1,4 @@
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Workshop.Abstractions;
 
@@ -10,7 +11,8 @@ public sealed class WorkshopStartPageValidator : SettingValidatorBase
 {
     private readonly IWorkshopUrls _urls;
 
-    public WorkshopStartPageValidator(IWorkshopUrls urls)
+    public WorkshopStartPageValidator(IWorkshopUrls urls, ISettingsCatalog catalog)
+        : base(catalog)
     {
         ArgumentNullException.ThrowIfNull(urls);
         _urls = urls;
@@ -18,9 +20,6 @@ public sealed class WorkshopStartPageValidator : SettingValidatorBase
 
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.WorkshopStartPage;
-
-    /// <inheritdoc />
-    public override string DisplayName => "Workshop browser start page";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

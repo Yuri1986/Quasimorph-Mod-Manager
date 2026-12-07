@@ -54,6 +54,37 @@ public sealed class ShouldRegisterTheRunningOsImplementation
             .Throws<ArgumentException>();
     }
 
+    [Test]
+    public async Task EveryTypeOfTheRunningOs_InOrder()
+    {
+        _services.AddPerOs<IService>([typeof(WindowsService)], [typeof(LinuxService), typeof(OtherLinuxService)], ServiceLifetime.Transient);
+
+        Type[] expected = OperatingSystem.IsWindows() ? [typeof(WindowsService)] : [typeof(LinuxService), typeof(OtherLinuxService)];
+        await Assert.That(_services.Select(registration => registration.ImplementationType!))
+            .IsEquivalentTo(expected, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task ButRejectATypeInAListThatIsNotAnImplementation()
+    {
+        await Assert.That(() => _services.AddPerOs<IService>([typeof(WindowsService)], [typeof(LinuxService), typeof(OtherType)], ServiceLifetime.Transient))
+            .Throws<ArgumentException>();
+    }
+
+    [Test]
+    public async Task TheInstanceOfTheRunningOs_AsASingleton()
+    {
+        var windows = new WindowsService();
+        var linux = new LinuxService();
+
+        _services.AddPerOs<IService>(windows, linux);
+
+        var registration = _services.Single();
+        await Assert.That(registration.ServiceType).IsEqualTo(typeof(IService));
+        await Assert.That(registration.Lifetime).IsEqualTo(ServiceLifetime.Singleton);
+        await Assert.That(registration.ImplementationInstance).IsSameReferenceAs(OperatingSystem.IsWindows() ? windows : linux);
+    }
+
     private interface IService;
 
     private sealed class OtherType;
@@ -61,4 +92,6 @@ public sealed class ShouldRegisterTheRunningOsImplementation
     private sealed class WindowsService : IService;
 
     private sealed class LinuxService : IService;
+
+    private sealed class OtherLinuxService : IService;
 }

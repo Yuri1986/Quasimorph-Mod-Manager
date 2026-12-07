@@ -33,22 +33,12 @@ public static class PlatformSystemIntegrationServiceCollectionExtensions
             typeof(LinuxGameProcessDetector),
             ServiceLifetime.Transient);
 
-        if (OperatingSystem.IsWindows())
-        {
-            services.AddTransient<ISystemTrash, WindowsRecycleBin>();
-            services.AddSingleton(new ShellOpener("explorer", ExitCodeIsReliable: false));
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            services.AddTransient<ISystemTrash, GioTrash>();
-            services.AddTransient<ISystemTrash, FreedesktopHomeTrash>();
-            services.AddSingleton(new ShellOpener("xdg-open", ExitCodeIsReliable: true));
-        }
-        else
-        {
-            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
-        }
-
-        return services;
+        services.AddPerOs<ISystemTrash>(
+            [typeof(WindowsRecycleBin)],
+            [typeof(GioTrash), typeof(FreedesktopHomeTrash)],
+            ServiceLifetime.Transient);
+        return services.AddPerOs(
+            windows: new ShellOpener("explorer", ExitCodeIsReliable: false),
+            linux: new ShellOpener("xdg-open", ExitCodeIsReliable: true));
     }
 }

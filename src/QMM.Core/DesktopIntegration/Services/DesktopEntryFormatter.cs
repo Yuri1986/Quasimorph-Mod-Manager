@@ -21,7 +21,7 @@ public sealed class DesktopEntryFormatter : IDesktopEntryFormatter
         entry.Append("[Desktop Entry]\n");
         entry.Append("Type=Application\n");
         entry.Append("Version=1.5\n");
-        entry.Append("Name=Quasimorph Mod Manager\n");
+        entry.Append("Name=" + ProductInfo.DisplayName + "\n");
         entry.Append("GenericName=Mod manager\n");
         entry.Append("Comment=Install and update Quasimorph mods\n");
         entry.Append(CultureInfo.InvariantCulture, $"Exec={QuoteExec(executable)}\n");

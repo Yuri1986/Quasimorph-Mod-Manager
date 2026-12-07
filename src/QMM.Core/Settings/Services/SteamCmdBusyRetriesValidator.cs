@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Models;
 
@@ -11,11 +12,13 @@ namespace QMM.Core.Settings.Services;
 /// </summary>
 public sealed class SteamCmdBusyRetriesValidator : SettingValidatorBase
 {
-    /// <inheritdoc />
-    public override SettingKey Key => SettingKey.SteamCmdBusyRetries;
+    public SteamCmdBusyRetriesValidator(ISettingsCatalog catalog)
+        : base(catalog)
+    {
+    }
 
     /// <inheritdoc />
-    public override string DisplayName => "Retries when Steam is busy";
+    public override SettingKey Key => SettingKey.SteamCmdBusyRetries;
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

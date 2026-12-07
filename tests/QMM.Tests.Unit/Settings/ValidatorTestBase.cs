@@ -1,5 +1,6 @@
 using NSubstitute;
 
+using QMM.Core.Http.Services;
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Settings.Services;
@@ -20,6 +21,8 @@ public abstract class ValidatorTestBase : SettingsTestBase
 
     protected IWriteAccessProbe Probe { get; } = Substitute.For<IWriteAccessProbe>();
 
+    protected ISettingsCatalog Catalog { get; } = new SettingsCatalog();
+
     protected SteamCmdPlatform SteamCmd { get; set; } = new("steamcmd.sh", new Uri("https://steamcmd.invalid/steamcmd.tar.gz"), null);
 
     /// <summary>
@@ -27,24 +30,22 @@ public abstract class ValidatorTestBase : SettingsTestBase
     /// </summary>
     protected ISettingValidator Validator(SettingKey key) => key switch
     {
-        SettingKey.GameFolder => new GameFolderValidator(FileSystem),
-        SettingKey.ModsFolder => new ModsFolderValidator(FileSystem, new ModsFolderResolver(FileSystem), Probe),
-        SettingKey.GameDataFolder => new GameDataFolderValidator(FileSystem),
-        SettingKey.SteamCmdFolder => new SteamCmdFolderValidator(FileSystem, SteamCmd),
-        SettingKey.SteamCmdBusyRetries => new SteamCmdBusyRetriesValidator(),
-        SettingKey.GameProcessNames => new GameProcessNamesValidator(),
-        SettingKey.ModFolderNaming => new EnumSettingValidator<ModFolderNaming>(
-            key, "Mod folder naming", settings => settings.ModFolderNaming),
-        SettingKey.WorkshopStartPage => new WorkshopStartPageValidator(new WorkshopUrls()),
-        SettingKey.LogFolder => new LogFolderValidator(FileSystem, Probe),
-        SettingKey.LogFileSizeLimitBytes => new LogFileSizeLimitValidator(),
-        SettingKey.LogRetentionDays => new LogRetentionDaysValidator(),
-        SettingKey.LogLevel => new EnumSettingValidator<LogLevelSetting>(key, "Log level", settings => settings.LogLevel),
-        SettingKey.Theme => new EnumSettingValidator<ThemeSetting>(key, "Theme", settings => settings.Theme),
-        SettingKey.Accent => new EnumSettingValidator<AccentSetting>(key, "Accent colour", settings => settings.Accent),
-        SettingKey.QmmUpdateChannel => new EnumSettingValidator<QmmUpdateChannel>(
-            key, "QMM update channel", settings => settings.QmmUpdateChannel),
-        _ => new NoRuleSettingValidator(key, key.ToString()),
+        SettingKey.GameFolder => new GameFolderValidator(FileSystem, Catalog),
+        SettingKey.ModsFolder => new ModsFolderValidator(FileSystem, new ModsFolderResolver(FileSystem), Probe, Catalog),
+        SettingKey.GameDataFolder => new GameDataFolderValidator(FileSystem, Catalog),
+        SettingKey.SteamCmdFolder => new SteamCmdFolderValidator(FileSystem, SteamCmd, Catalog),
+        SettingKey.SteamCmdBusyRetries => new SteamCmdBusyRetriesValidator(Catalog),
+        SettingKey.GameProcessNames => new GameProcessNamesValidator(Catalog),
+        SettingKey.ModFolderNaming => new EnumSettingValidator<ModFolderNaming>(key, settings => settings.ModFolderNaming, Catalog),
+        SettingKey.WorkshopStartPage => new WorkshopStartPageValidator(new WorkshopUrls(new QueryStringReader()), Catalog),
+        SettingKey.LogFolder => new LogFolderValidator(FileSystem, Probe, Catalog),
+        SettingKey.LogFileSizeLimitBytes => new LogFileSizeLimitValidator(Catalog),
+        SettingKey.LogRetentionDays => new LogRetentionDaysValidator(Catalog),
+        SettingKey.LogLevel => new EnumSettingValidator<LogLevelSetting>(key, settings => settings.LogLevel, Catalog),
+        SettingKey.Theme => new EnumSettingValidator<ThemeSetting>(key, settings => settings.Theme, Catalog),
+        SettingKey.Accent => new EnumSettingValidator<AccentSetting>(key, settings => settings.Accent, Catalog),
+        SettingKey.QmmUpdateChannel => new EnumSettingValidator<QmmUpdateChannel>(key, settings => settings.QmmUpdateChannel, Catalog),
+        _ => new NoRuleSettingValidator(key),
     };
 
     protected SettingValidationResult Validate(SettingKey key, QmmSettings settings) => Validator(key).Validate(settings);

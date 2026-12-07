@@ -27,18 +27,68 @@ public static class PerOsServiceCollectionExtensions
         ServiceLifetime lifetime)
         where TService : class
     {
+        ArgumentNullException.ThrowIfNull(windows);
+        ArgumentNullException.ThrowIfNull(linux);
+        return services.AddPerOs<TService>([windows], [linux], lifetime);
+    }
+
+    /// <summary>
+    /// Adds the implementations in <paramref name="windows" /> on Windows or those in <paramref name="linux" /> on
+    /// Linux as <typeparamref name="TService" />, in order, each with <paramref name="lifetime" />. For a service
+    /// resolved as a list (the system trashes, tried in order).
+    /// </summary>
+    /// <remarks>The implementations are <see cref="Type" /> arguments for the reason given on the single-type
+    /// overload; every type is checked on every OS.</remarks>
+    /// <exception cref="ArgumentException">An implementation doesn't implement <typeparamref name="TService" />, or is
+    /// abstract.</exception>
+    /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
+    public static IServiceCollection AddPerOs<TService>(
+        this IServiceCollection services,
+        IReadOnlyList<Type> windows,
+        IReadOnlyList<Type> linux,
+        ServiceLifetime lifetime)
+        where TService : class
+    {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(windows);
         ArgumentNullException.ThrowIfNull(linux);
-        ThrowIfNotImplementation<TService>(windows, nameof(windows));
-        ThrowIfNotImplementation<TService>(linux, nameof(linux));
+        foreach (var type in windows)
+        {
+            ThrowIfNotImplementation<TService>(type, nameof(windows));
+        }
 
-        var implementation = OperatingSystem.IsWindows() ? windows
-            : OperatingSystem.IsLinux() ? linux
-            : throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
-        services.Add(new ServiceDescriptor(typeof(TService), implementation, lifetime));
+        foreach (var type in linux)
+        {
+            ThrowIfNotImplementation<TService>(type, nameof(linux));
+        }
+
+        foreach (var implementation in ForRunningOs(windows, linux))
+        {
+            services.Add(new ServiceDescriptor(typeof(TService), implementation, lifetime));
+        }
+
         return services;
     }
+
+    /// <summary>
+    /// Adds <paramref name="windows" /> on Windows or <paramref name="linux" /> on Linux as the singleton instance of
+    /// <typeparamref name="TService" />: for constant values that differ per OS. The container doesn't dispose it.
+    /// </summary>
+    /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
+    public static IServiceCollection AddPerOs<TService>(this IServiceCollection services, TService windows, TService linux)
+        where TService : class
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(windows);
+        ArgumentNullException.ThrowIfNull(linux);
+        services.AddSingleton(ForRunningOs(windows, linux));
+        return services;
+    }
+
+    private static T ForRunningOs<T>(T windows, T linux) =>
+        OperatingSystem.IsWindows() ? windows
+        : OperatingSystem.IsLinux() ? linux
+        : throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
 
     private static void ThrowIfNotImplementation<TService>(Type implementation, string parameterName)
     {

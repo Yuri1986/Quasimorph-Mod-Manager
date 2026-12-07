@@ -5,8 +5,8 @@ namespace QMM.Core.SteamCmd.Abstractions;
 
 /// <summary>
 /// Opens a downloaded SteamCMD archive (<c>.zip</c>, <c>.tar.gz</c> or <c>.tgz</c>) and yields its entries in order.
-/// Damage surfaces as the BCL readers' own exceptions (<see cref="InvalidDataException" />,
-/// <see cref="EndOfStreamException" />), which each caller maps.
+/// Damage, while moving to the next entry or while reading an entry's content, surfaces as
+/// <see cref="SteamCmdArchiveException" /> ("The SteamCMD archive is damaged: ...").
 /// </summary>
 public interface ISteamCmdArchiveReader
 {

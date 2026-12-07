@@ -12,14 +12,20 @@ public sealed class SettingsValidationService : ISettingsValidationService
 {
     private readonly Dictionary<SettingKey, ISettingValidator> _validators;
     private readonly IOptionsMonitor<QmmSettings> _settings;
+    private readonly ISettingsCatalog _catalog;
 
     /// <exception cref="ArgumentException">A setting has no validator, or more than one.</exception>
-    public SettingsValidationService(IEnumerable<ISettingValidator> validators, IOptionsMonitor<QmmSettings> settings)
+    public SettingsValidationService(
+        IEnumerable<ISettingValidator> validators,
+        IOptionsMonitor<QmmSettings> settings,
+        ISettingsCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(validators);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(catalog);
 
         _settings = settings;
+        _catalog = catalog;
         _validators = [];
         foreach (var validator in validators)
         {
@@ -51,5 +57,5 @@ public sealed class SettingsValidationService : ISettingsValidationService
     }
 
     /// <inheritdoc />
-    public string GetDisplayName(SettingKey key) => _validators[key].DisplayName;
+    public string GetDisplayName(SettingKey key) => _catalog.Get(key).DisplayName;
 }

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.App.Shell.Services;
 using QMM.App.WorkshopBrowser.Services;
 using QMM.App.WorkshopBrowser.ViewModels;
+using QMM.Core.Http.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopBrowser.Models;
@@ -98,9 +99,9 @@ public sealed class WorkshopBrowserViewModelBuilder
             WebViews,
             Engine,
             new WebViewEnginePlatform(EngineHint),
-            new WorkshopPageClassifier(new WorkshopUrls()),
-            new WorkshopNavigationPolicy(new WorkshopUrls()),
-            new WorkshopPageMessageParser(new WorkshopUrls()),
+            new WorkshopPageClassifier(new WorkshopUrls(new QueryStringReader()), new QueryStringReader()),
+            new WorkshopNavigationPolicy(new WorkshopUrls(new QueryStringReader())),
+            new WorkshopPageMessageParser(new WorkshopUrls(new QueryStringReader())),
             AddToQueue,
             Guard,
             new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
@@ -118,6 +119,6 @@ public sealed class WorkshopBrowserViewModelBuilder
                 new OperationTracker(),
                 NullLogger<RequiredItemsCheck>.Instance),
             Queue,
-            new WorkshopUrls(),
+            new WorkshopUrls(new QueryStringReader()),
             Logger);
 }

@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using QMM.App.Settings.Models;
+
 namespace QMM.App.Settings.ViewModels;
 
 /// <summary>
@@ -10,7 +12,7 @@ namespace QMM.App.Settings.ViewModels;
 public sealed partial class SettingsSectionViewModel : ObservableObject
 {
     public SettingsSectionViewModel(
-        string id,
+        SettingsSectionId id,
         string label,
         string title,
         string description,
@@ -31,9 +33,9 @@ public sealed partial class SettingsSectionViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The section's ID: Game, Downloads, Updates, Appearance or Logging.
+    /// The section's ID.
     /// </summary>
-    public string Id { get; }
+    public SettingsSectionId Id { get; }
 
     /// <summary>
     /// The navigation entry's text.

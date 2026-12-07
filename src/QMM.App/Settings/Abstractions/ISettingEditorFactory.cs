@@ -1,4 +1,4 @@
-using QMM.App.Settings.ViewModels;
+using QMM.App.Settings.Models;
 
 namespace QMM.App.Settings.Abstractions;
 
@@ -11,10 +11,10 @@ public interface ISettingEditorFactory
     /// One editor per setting of the spec's settings table, in its order, except the GitHub token (protected storage,
     /// F17).
     /// </summary>
-    IReadOnlyList<SettingEditorViewModel> CreateAll();
+    SettingEditorSet CreateAll();
 
     /// <summary>
     /// The wizard's editors: Game folder, Mods folder, Game data folder, SteamCMD folder, Accent colour and Theme.
     /// </summary>
-    IReadOnlyList<SettingEditorViewModel> CreateWizardEditors();
+    SettingEditorSet CreateWizardEditors();
 }

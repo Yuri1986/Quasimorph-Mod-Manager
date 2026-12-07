@@ -19,6 +19,7 @@ using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
 using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Time.Services;
@@ -49,7 +50,7 @@ public class ForEntries
             _queue,
             new GitHubReleaseInstaller(
                 _client,
-                new GitHubTargetChooser(new GitHubAssetSelector(), _choices),
+                new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
                 _choices,
                 _downloader,
                 _staging,

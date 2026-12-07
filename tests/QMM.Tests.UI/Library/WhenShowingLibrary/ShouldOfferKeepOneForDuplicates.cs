@@ -38,7 +38,7 @@ public class ShouldOfferKeepOneForDuplicates
             library.Window.MouseDown(keepCentre, MouseButton.Left);
             library.Window.MouseUp(keepCentre, MouseButton.Left);
             LibraryWindow.Settle(library.Window);
-            var result = (footerText, warningText, visible, string.Join(",", library.Builder.Removal.Requests.Select(mod => mod.Folder)));
+            var result = (footerText, warningText, visible, string.Join(",", library.Builder.Removal.BatchRequests.SelectMany(mods => mods).Select(mod => mod.Folder)));
             library.Window.Close();
             return result;
         });
