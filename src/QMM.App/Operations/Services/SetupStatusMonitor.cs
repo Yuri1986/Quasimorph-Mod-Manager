@@ -2,9 +2,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using QMM.App.Operations.Abstractions;
-using QMM.App.Operations.ViewModels;
 using QMM.App.Settings.Abstractions;
-using QMM.App.Shell.ViewModels;
+using QMM.App.Shell.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Settings.Abstractions;
@@ -29,8 +28,8 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
     private readonly IOperationPreflight _preflight;
     private readonly IOperationRequirementsCatalogue _catalogue;
     private readonly ISettingsValidationService _validation;
-    private readonly SetupBannerViewModel _banner;
-    private readonly OperationMarkersViewModel _markers;
+    private readonly ISetupBanner _banner;
+    private readonly IOperationMarkerUpdates _markers;
     private readonly ISettingsWindowOpener _settingsWindow;
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<SetupStatusMonitor> _logger;
@@ -40,8 +39,8 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
         IOperationPreflight preflight,
         IOperationRequirementsCatalogue catalogue,
         ISettingsValidationService validation,
-        SetupBannerViewModel banner,
-        OperationMarkersViewModel markers,
+        ISetupBanner banner,
+        IOperationMarkerUpdates markers,
         ISettingsWindowOpener settingsWindow,
         IUiDispatcher dispatcher,
         ILogger<SetupStatusMonitor> logger)
@@ -120,13 +119,13 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
     {
         _banner.Update([.. invalid.Select(result => _validation.GetDisplayName(result.Key))]);
 
-        foreach (var marker in _markers.All)
+        _markers.UpdateAll(operation =>
         {
-            var needed = _catalogue.Get(marker.Operation).Settings;
-            marker.Update([.. invalid
+            var needed = _catalogue.Get(operation).Settings;
+            return [.. invalid
                 .Where(result => needed.Contains(result.Key))
-                .Select(result => result.Reason ?? _validation.GetDisplayName(result.Key))]);
-        }
+                .Select(result => result.Reason ?? _validation.GetDisplayName(result.Key))];
+        });
     }
 
     /// <inheritdoc />

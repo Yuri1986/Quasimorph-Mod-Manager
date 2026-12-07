@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Settings.Abstractions;
+using QMM.App.Shell.Abstractions;
 
 namespace QMM.App.Shell.ViewModels;
 
@@ -11,7 +12,7 @@ namespace QMM.App.Shell.ViewModels;
 /// The banner shown while a required setting is invalid: "Setup incomplete: &lt;list&gt;. [Open settings]". The
 /// setup status monitor (F07) fills it. Register it as a singleton (shared state).
 /// </summary>
-public sealed class SetupBannerViewModel : ObservableObject
+public sealed class SetupBannerViewModel : ObservableObject, ISetupBanner
 {
     public SetupBannerViewModel(ISettingsWindowOpener settingsWindow)
     {
@@ -50,10 +51,7 @@ public sealed class SetupBannerViewModel : ObservableObject
     /// </summary>
     public ICommand OpenSettingsCommand { get; }
 
-    /// <summary>
-    /// Shows the banner for <paramref name="invalidSettings" />, or hides it when the list is empty. Call it on the
-    /// UI thread.
-    /// </summary>
+    /// <inheritdoc />
     public void Update(IReadOnlyList<string> invalidSettings)
     {
         ArgumentNullException.ThrowIfNull(invalidSettings);
