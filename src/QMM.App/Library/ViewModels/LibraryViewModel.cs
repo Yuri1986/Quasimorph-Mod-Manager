@@ -5,9 +5,6 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using Microsoft.Extensions.Logging;
-
-using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.Models;
 using QMM.App.ModUpdates.ViewModels;
@@ -15,11 +12,9 @@ using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Removal.Abstractions;
 using QMM.App.Threading.Abstractions;
-using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.ModUpdates.Abstractions;
-using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Models;
 using QMM.Core.Time.Abstractions;
 
@@ -37,23 +32,18 @@ public sealed partial class LibraryViewModel
     private const string NoModsText = "No mods installed yet. Use Add mod or Workshop to get some.";
     private const string AllActiveText = "Every installed mod is active.";
 
-    private readonly ILibraryLoader _loader;
     private readonly IStagedLoadOrder _stagedOrder;
     private readonly IStagedOrderEditor _editor;
     private readonly IModRowDecorator _rowDecorator;
     private readonly IModDisplayFormatter _formatter;
     private readonly IOperationGuard _guard;
-    private readonly IOperationPreflight _preflight;
-    private readonly IOperationTracker _tracker;
     private readonly IModRemovalWorkflow _removal;
     private readonly IModListCleanUpWorkflow _cleanUp;
     private readonly IPlayerLogCheckWorkflow _playerLogCheck;
-    private readonly IDialogService _dialogs;
     private readonly IModUpdateStatusCache _updateStatuses;
-    private readonly ILibraryRefreshRequests _refreshRequests;
+    private readonly ILibraryScanCoordinator _scans;
     private readonly ModUpdatesViewModel _updates;
     private readonly IUiDispatcher _dispatcher;
-    private readonly ILogger<LibraryViewModel> _logger;
     private readonly DateTimeOffset _sessionStart;
     private readonly HashSet<string> _seenFolders = new(StringComparer.Ordinal);
     private readonly ObservableCollection<ModRowViewModel> _mods = [];
@@ -61,78 +51,62 @@ public sealed partial class LibraryViewModel
     private PlayerLogReport? _loadFailures;
     private bool _syncingSelection;
     private bool _rebuildingRows;
-    private TaskCompletionSource? _pendingScan;
     private bool _disposed;
 
     public LibraryViewModel(
-        ILibraryLoader loader,
         IStagedLoadOrder stagedOrder,
         IStagedOrderEditor editor,
         IModRowDecorator rowDecorator,
         IModDisplayFormatter formatter,
         IModDetailsViewModelFactory detailsFactory,
         IOperationGuard guard,
-        IOperationPreflight preflight,
-        IOperationTracker tracker,
         IModRemovalWorkflow removal,
         IModListCleanUpWorkflow cleanUp,
         IPlayerLogCheckWorkflow playerLogCheck,
-        IDialogService dialogs,
         IModUpdateStatusCache updateStatuses,
-        ILibraryRefreshRequests refreshRequests,
+        ILibraryScanCoordinatorFactory scanCoordinatorFactory,
         ModUpdatesViewModel updates,
         IClock clock,
-        IUiDispatcher dispatcher,
-        ILogger<LibraryViewModel> logger)
+        IUiDispatcher dispatcher)
     {
-        ArgumentNullException.ThrowIfNull(loader);
         ArgumentNullException.ThrowIfNull(stagedOrder);
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(rowDecorator);
         ArgumentNullException.ThrowIfNull(formatter);
         ArgumentNullException.ThrowIfNull(detailsFactory);
         ArgumentNullException.ThrowIfNull(guard);
-        ArgumentNullException.ThrowIfNull(preflight);
-        ArgumentNullException.ThrowIfNull(tracker);
         ArgumentNullException.ThrowIfNull(removal);
         ArgumentNullException.ThrowIfNull(cleanUp);
         ArgumentNullException.ThrowIfNull(playerLogCheck);
-        ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(updateStatuses);
-        ArgumentNullException.ThrowIfNull(refreshRequests);
+        ArgumentNullException.ThrowIfNull(scanCoordinatorFactory);
         ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(dispatcher);
-        ArgumentNullException.ThrowIfNull(logger);
-        _loader = loader;
         _stagedOrder = stagedOrder;
         _editor = editor;
         _rowDecorator = rowDecorator;
         _formatter = formatter;
         _guard = guard;
-        _preflight = preflight;
-        _tracker = tracker;
         _removal = removal;
         _cleanUp = cleanUp;
         _playerLogCheck = playerLogCheck;
-        _dialogs = dialogs;
         _updateStatuses = updateStatuses;
-        _refreshRequests = refreshRequests;
         _updates = updates;
         _dispatcher = dispatcher;
-        _logger = logger;
         _sessionStart = clock.UtcNow;
         Mods = new ReadOnlyObservableCollection<ModRowViewModel>(_mods);
 
         Inactive = new ModListViewModel(NoModsText);
         Active = new ModListViewModel("No mod is active. Select mods on the left and press ».");
         Details = detailsFactory.Create(this);
+        _scans = scanCoordinatorFactory.Create(ShowScan);
 
         Inactive.SelectionChanged += OnInactiveSelectionChanged;
         Active.SelectionChanged += OnActiveSelectionChanged;
         _stagedOrder.Changed += OnStagedOrderChanged;
         _updateStatuses.Changed += OnUpdateStatusesChanged;
-        _refreshRequests.Requested += OnRefreshRequested;
+        _scans.IsScanningChanged += OnIsScanningChanged;
         _mods.CollectionChanged += OnModsCollectionChanged;
     }
 
@@ -173,11 +147,9 @@ public sealed partial class LibraryViewModel
     public partial ModRowViewModel? SelectedMod { get; set; }
 
     /// <summary>
-    /// Whether a scan is running.
+    /// Whether a scan (or Clean up) is running.
     /// </summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
-    public partial bool IsScanning { get; private set; }
+    public bool IsScanning => _scans.IsScanning;
 
     /// <summary>
     /// Whether the staged load order differs from <c>modprefs.json</c>.
@@ -272,17 +244,8 @@ public sealed partial class LibraryViewModel
     /// The startup scan. Skipped silently when the Scan operation's settings are invalid, because the setup banner
     /// already says why. Call it on the UI thread.
     /// </summary>
-    public async Task LoadOnStartupAsync(CancellationToken cancellationToken = default)
-    {
-        var check = await _preflight.CheckAsync(Operation.Scan, cancellationToken);
-        if (!check.CanStart)
-        {
-            _logger.LogInformation("Skipped the startup scan: the mods folder settings are invalid");
-            return;
-        }
-
-        await ScanAsync(cancellationToken);
-    }
+    public Task LoadOnStartupAsync(CancellationToken cancellationToken = default) =>
+        _scans.LoadOnStartupAsync(cancellationToken);
 
     /// <inheritdoc />
     public async Task<bool> StageActiveOrderAsync(IReadOnlyList<string> activeOrder)
@@ -373,15 +336,16 @@ public sealed partial class LibraryViewModel
         // The removal workflow guards, confirms and reports; a removed folder needs a fresh scan.
         if (await _removal.RemoveAsync(row.Mod))
         {
-            await ScanAsync(CancellationToken.None);
+            await _scans.ScanAsync(CancellationToken.None);
         }
     }
 
     /// <inheritdoc />
-    Task IModDetailsHost.RescanAsync() => ScanAsync(CancellationToken.None);
+    Task IModDetailsHost.RescanAsync() => _scans.ScanAsync(CancellationToken.None);
 
     /// <summary>
-    /// Releases the details panel (and with it the selected mod's thumbnail) and stops listening.
+    /// Releases the details panel (and with it the selected mod's thumbnail) and the scan coordinator, and stops
+    /// listening.
     /// </summary>
     public void Dispose()
     {
@@ -396,7 +360,8 @@ public sealed partial class LibraryViewModel
         Active.SelectionChanged -= OnActiveSelectionChanged;
         _stagedOrder.Changed -= OnStagedOrderChanged;
         _updateStatuses.Changed -= OnUpdateStatusesChanged;
-        _refreshRequests.Requested -= OnRefreshRequested;
+        _scans.IsScanningChanged -= OnIsScanningChanged;
+        _scans.Dispose();
         ClearMods();
         _mods.CollectionChanged -= OnModsCollectionChanged;
         Details.Dispose();
@@ -465,21 +430,18 @@ public sealed partial class LibraryViewModel
     // A finished update check changes the rows' statuses in place.
     private void OnUpdateStatusesChanged(object? sender, EventArgs e) => _dispatcher.Post(ShowStagedOrder);
 
-    // An update or sync changed the mods folder; its operation already passed the guard.
-    private void OnRefreshRequested(object? sender, EventArgs e) =>
-        _dispatcher.Post(() => _ = ScanAsync(CancellationToken.None));
+    // Raised on the UI thread; the Refresh command and the status bar follow it.
+    private void OnIsScanningChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsScanning));
+        RefreshCommand.NotifyCanExecuteChanged();
+    }
 
     /// <summary>
     /// Refresh: scans again, through the operation guard (the Scan operation). Staged edits are kept.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanRefresh))]
-    private async Task RefreshAsync()
-    {
-        if (await _guard.EnsureAsync(Operation.Scan) == GuardDecision.Proceed)
-        {
-            await ScanAsync(CancellationToken.None);
-        }
-    }
+    private Task RefreshAsync() => _scans.RefreshAsync();
 
     /// <summary>
     /// Save: writes the staged load order (the Enable/disable and Reorder operations).
@@ -503,7 +465,7 @@ public sealed partial class LibraryViewModel
 
         if (await _guard.EnsureAsync(Operation.EnableDisable) == GuardDecision.Proceed)
         {
-            await ScanAsync(CancellationToken.None);
+            await _scans.ScanAsync(CancellationToken.None);
         }
 
         return _stagedOrder.Staged is not null;
@@ -606,7 +568,7 @@ public sealed partial class LibraryViewModel
             return;
         }
 
-        await RunExclusiveAsync(() => _cleanUp.CleanUpAsync(snapshot => Show(snapshot, keepChanges: false)));
+        await _scans.RunExclusiveAsync(() => _cleanUp.CleanUpAsync(snapshot => Show(snapshot, keepChanges: false)));
     }
 
     /// <summary>
@@ -683,87 +645,15 @@ public sealed partial class LibraryViewModel
         var mods = rows.Select(row => row.Mod).ToList();
         if (mods.Count > 0 && await _removal.RemoveAsync(mods) > 0)
         {
-            await ScanAsync(CancellationToken.None);
+            await _scans.ScanAsync(CancellationToken.None);
         }
     }
 
-    // A scan requested while another scan or Clean up runs waits for one more scan after it: several requests during
-    // one run share that scan, and each caller returns once it has finished, so it sees the fresh library.
-    private async Task ScanAsync(CancellationToken cancellationToken)
+    // A scan's result, on the UI thread: the Player.log report, then the new rows with the staged edits kept.
+    private void ShowScan(LibraryScanResult result)
     {
-        if (IsScanning)
-        {
-            _pendingScan ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            await _pendingScan.Task;
-            return;
-        }
-
-        await RunExclusiveAsync(() => ScanOnceAsync(cancellationToken));
-    }
-
-    // Runs work (a scan or Clean up) with IsScanning set, then the scans requested meanwhile, until none is pending.
-    private async Task RunExclusiveAsync(Func<Task> work)
-    {
-        IsScanning = true;
-        try
-        {
-            await work();
-        }
-        finally
-        {
-            try
-            {
-                while (_pendingScan is { } pending)
-                {
-                    _pendingScan = null;
-                    try
-                    {
-                        await ScanOnceAsync(CancellationToken.None);
-                    }
-                    finally
-                    {
-                        pending.TrySetResult();
-                    }
-                }
-            }
-            finally
-            {
-                IsScanning = false;
-
-                // Only when a follow-up scan threw: its newer requesters don't wait forever.
-                _pendingScan?.TrySetResult();
-                _pendingScan = null;
-            }
-        }
-    }
-
-    private async Task ScanOnceAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            LibrarySnapshot snapshot;
-            PlayerLogReport? loadFailures;
-            using (_tracker.Begin("Scanning mods"))
-            {
-                snapshot = await _loader.LoadAsync(cancellationToken);
-                loadFailures = await _playerLogCheck.ReadQuietlyAsync(cancellationToken);
-            }
-
-            _loadFailures = loadFailures;
-            Show(snapshot, keepChanges: true);
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Scanned the mods folder: {ModCount} mods, {ProblemCount} problems",
-                    snapshot.Mods.Count,
-                    snapshot.Problems.Count);
-            }
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            _logger.LogError(exception, "Couldn't scan the mods folder");
-            await _dialogs.ShowErrorAsync("Can't scan the mods folder", exception.Message);
-        }
+        _loadFailures = result.LoadFailures;
+        Show(result.Snapshot, keepChanges: true);
     }
 
     // New rows for a fresh scan; the selection moves to the new row of the same folder.
