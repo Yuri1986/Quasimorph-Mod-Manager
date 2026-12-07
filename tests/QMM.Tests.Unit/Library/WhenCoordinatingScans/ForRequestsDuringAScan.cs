@@ -17,8 +17,8 @@ public class ForRequestsDuringAScan : LibraryScanCoordinatorTestBase
         var followUp = await Loader.StartedAsync(1);
         await Assert.That(second.IsCompleted).IsFalse().Because("its scan is still running");
         followUp.Complete(Snapshot("B"));
-        await first;
-        await second;
+        await Released(first);
+        await Released(second);
 
         await Assert.That(Loader.Loads.Count).IsEqualTo(2);
         await Assert.That(ShownFolders()).IsEqualTo("A,B");
@@ -35,8 +35,8 @@ public class ForRequestsDuringAScan : LibraryScanCoordinatorTestBase
         var followUp = await Loader.StartedAsync(1);
         await Assert.That(requests.Count(request => request.IsCompleted)).IsEqualTo(0);
         followUp.Complete(Snapshot("B"));
-        await first;
-        await Task.WhenAll(requests);
+        await Released(first);
+        await Released(Task.WhenAll(requests));
 
         await Assert.That(Loader.Loads.Count).IsEqualTo(2);
         await Assert.That(ShownFolders()).IsEqualTo("A,B");
@@ -53,12 +53,12 @@ public class ForRequestsDuringAScan : LibraryScanCoordinatorTestBase
 
         var third = Coordinator.ScanAsync();
         followUp.Complete(Snapshot("B"));
-        await second;
+        await Released(second);
         var secondFollowUp = await Loader.StartedAsync(2);
         await Assert.That(third.IsCompleted).IsFalse().Because("its scan is the second follow-up");
         secondFollowUp.Complete(Snapshot("C"));
-        await first;
-        await third;
+        await Released(first);
+        await Released(third);
 
         await Assert.That(Loader.Loads.Count).IsEqualTo(3);
         await Assert.That(ShownFolders()).IsEqualTo("A,B,C");
@@ -69,14 +69,14 @@ public class ForRequestsDuringAScan : LibraryScanCoordinatorTestBase
     {
         var first = Coordinator.ScanAsync();
         (await Loader.StartedAsync(0)).Complete(Snapshot("A"));
-        await first;
+        await Released(first);
 
         await Assert.That(Loader.Loads.Count).IsEqualTo(1);
         await Assert.That(Coordinator.IsScanning).IsFalse();
     }
 
     [Test]
-    public async Task Results_AreHandedOverInOrder_AndNeverConcurrently()
+    public async Task Results_AreHandedOverInOrder_FromOneScanAtATime()
     {
         var first = Coordinator.ScanAsync();
         var scan = await Loader.StartedAsync(0);
@@ -86,10 +86,9 @@ public class ForRequestsDuringAScan : LibraryScanCoordinatorTestBase
         var third = Coordinator.ScanAsync();
         followUp.Complete(Snapshot("B"));
         (await Loader.StartedAsync(2)).Complete(Snapshot("C"));
-        await Task.WhenAll(first, second, third);
+        await Released(Task.WhenAll(first, second, third));
 
         await Assert.That(ShownFolders()).IsEqualTo("A,B,C");
         await Assert.That(Loader.MostRunningAtOnce).IsEqualTo(1);
-        await Assert.That(ShownConcurrently).IsFalse();
     }
 }

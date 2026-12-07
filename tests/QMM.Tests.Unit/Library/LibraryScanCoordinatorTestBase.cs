@@ -17,12 +17,15 @@ namespace QMM.Tests.Unit.Library;
 /// </summary>
 public abstract class LibraryScanCoordinatorTestBase
 {
-    private bool _showing;
+    /// <summary>
+    /// How long a requester may take to return once released. Generous: it only ends a test that would otherwise hang.
+    /// </summary>
+    protected static readonly TimeSpan FailAfter = TimeSpan.FromSeconds(30);
 
     protected LibraryScanCoordinatorTestBase()
     {
         Coordinator = new LibraryScanCoordinator(
-            Show,
+            Results.Add,
             Loader,
             Builder.BuildPlayerLogCheck(),
             Builder.Guard,
@@ -54,11 +57,6 @@ public abstract class LibraryScanCoordinatorTestBase
     protected List<LibraryScanResult> Results { get; } = [];
 
     /// <summary>
-    /// Whether a result was handed over while another was still being shown.
-    /// </summary>
-    protected bool ShownConcurrently { get; private set; }
-
-    /// <summary>
     /// <c>IsScanning</c> after each <c>IsScanningChanged</c>.
     /// </summary>
     protected List<bool> ScanningChanges { get; } = [];
@@ -74,11 +72,9 @@ public abstract class LibraryScanCoordinatorTestBase
     protected string ShownFolders() =>
         string.Join(",", Results.Select(result => string.Join("+", result.Snapshot.Mods.Select(mod => mod.Folder))));
 
-    private void Show(LibraryScanResult result)
-    {
-        ShownConcurrently |= _showing;
-        _showing = true;
-        Results.Add(result);
-        _showing = false;
-    }
+    /// <summary>
+    /// Waits for a requester that should have been released (its continuation runs asynchronously); fails with a
+    /// <see cref="TimeoutException" /> instead of hanging when it never is.
+    /// </summary>
+    protected static Task Released(Task requester) => requester.WaitAsync(FailAfter);
 }

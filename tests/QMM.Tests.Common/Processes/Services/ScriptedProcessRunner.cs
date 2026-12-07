@@ -21,7 +21,7 @@ public sealed class ScriptedProcessRunner : IProcessRunner
     /// </summary>
     public ScriptedProcessRunner Enqueue(int exitCode, params ProcessOutputLine[] output)
     {
-        _runs.Enqueue(new ScriptedRun(exitCode, output, null));
+        _runs.Enqueue(new ScriptedRun(exitCode, output, null, null));
         return this;
     }
 
@@ -30,7 +30,19 @@ public sealed class ScriptedProcessRunner : IProcessRunner
     /// </summary>
     public ScriptedProcessRunner EnqueueFailure(Exception exception)
     {
-        _runs.Enqueue(new ScriptedRun(0, [], exception));
+        _runs.Enqueue(new ScriptedRun(0, [], exception, null));
+        return this;
+    }
+
+    /// <summary>
+    /// Queues a run that keeps running until its cancellation token is cancelled, then ends with an
+    /// <see cref="OperationCanceledException" />. <paramref name="started" /> completes when the run starts.
+    /// </summary>
+    public ScriptedProcessRunner EnqueueUntilCancelled(out Task started)
+    {
+        var source = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        started = source.Task;
+        _runs.Enqueue(new ScriptedRun(0, [], null, source));
         return this;
     }
 
@@ -54,6 +66,12 @@ public sealed class ScriptedProcessRunner : IProcessRunner
             throw run.Failure;
         }
 
+        if (run.Started is not null)
+        {
+            run.Started.SetResult();
+            return RunUntilCancelledAsync(cancellationToken);
+        }
+
         foreach (var line in run.Output)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -63,5 +81,15 @@ public sealed class ScriptedProcessRunner : IProcessRunner
         return Task.FromResult(run.ExitCode);
     }
 
-    private sealed record ScriptedRun(int ExitCode, IReadOnlyList<ProcessOutputLine> Output, Exception? Failure);
+    private static async Task<int> RunUntilCancelledAsync(CancellationToken cancellationToken)
+    {
+        await Task.Delay(Timeout.Infinite, cancellationToken);
+        return 0;
+    }
+
+    private sealed record ScriptedRun(
+        int ExitCode,
+        IReadOnlyList<ProcessOutputLine> Output,
+        Exception? Failure,
+        TaskCompletionSource? Started);
 }

@@ -1,6 +1,8 @@
 using QMM.App.Operations.Models;
 using QMM.Core.Operations.Models;
 
+using TUnit.Assertions.Enums;
+
 namespace QMM.Tests.Unit.Library.WhenCoordinatingScans;
 
 /// <summary>
@@ -18,6 +20,9 @@ public class ForRefreshRequests : LibraryScanCoordinatorTestBase
         await Assert.That(Loader.Loads.Count).IsEqualTo(0).Because("the scan waits for the UI thread");
         await Assert.That(Dispatcher.QueuedCount).IsEqualTo(1);
         Dispatcher.RunQueued();
+
+        // The posted scan's task is discarded, so there is nothing to await: a scripted scan's continuations run inside
+        // Complete, so the result has been handed over and IsScanning reset when it returns.
         (await Loader.StartedAsync(0)).Complete(Snapshot("A"));
 
         await Assert.That(ShownFolders()).IsEqualTo("A");
@@ -44,7 +49,7 @@ public class ForRefreshRequests : LibraryScanCoordinatorTestBase
 
         await Coordinator.RefreshAsync();
 
-        await Assert.That(Builder.Guard.Requests).IsEquivalentTo([Operation.Scan]);
+        await Assert.That(Builder.Guard.Requests).IsEquivalentTo([Operation.Scan], CollectionOrdering.Matching);
         await Assert.That(Loader.Loads.Count).IsEqualTo(0);
     }
 

@@ -8,6 +8,16 @@ namespace QMM.Core.SteamCmd.Models;
 public sealed record SteamCmdOptions
 {
     /// <summary>
+    /// The fewest retries after Steam answered "Busy" (the <c>SteamCmdBusyRetries</c> setting): none.
+    /// </summary>
+    public const int MinimumBusyRetries = 0;
+
+    /// <summary>
+    /// The most retries after Steam answered "Busy" (the <c>SteamCmdBusyRetries</c> setting).
+    /// </summary>
+    public const int MaximumBusyRetries = 5;
+
+    /// <summary>
     /// The Steam app whose Workshop items are downloaded (Quasimorph).
     /// </summary>
     public uint AppId { get; init; } = WorkshopApiOptions.QuasimorphAppId;
@@ -32,7 +42,7 @@ public sealed record SteamCmdOptions
 
     /// <summary>
     /// The pause before downloading an item again that Steam answered with "Busy" (a temporary state on Steam's side,
-    /// which an immediate second run often hits again).
+    /// which an immediate second run often hits again). A negative value counts as zero.
     /// </summary>
     public TimeSpan BusyRetryDelay { get; init; } = TimeSpan.FromSeconds(15);
 }

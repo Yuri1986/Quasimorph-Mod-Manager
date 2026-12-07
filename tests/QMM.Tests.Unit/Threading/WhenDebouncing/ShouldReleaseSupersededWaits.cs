@@ -1,5 +1,6 @@
 using QMM.App.Threading.Services;
 using QMM.Tests.Common.Threading.Services;
+using QMM.Tests.Unit.Support.Time.Services;
 
 namespace QMM.Tests.Unit.Threading.WhenDebouncing;
 
@@ -7,7 +8,7 @@ public sealed class ShouldReleaseSupersededWaits
 {
     private static readonly TimeSpan Delay = TimeSpan.FromMilliseconds(250);
 
-    private readonly TimerRecordingTimeProvider _time = new();
+    private readonly RecordingTimeProvider _time = new();
     private readonly UiDebouncer _debouncer;
 
     public ShouldReleaseSupersededWaits()
