@@ -62,13 +62,16 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
 
     private GitHubReleaseInstaller CreateInstaller() => new(
         Client,
-        new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
         _choices,
-        new GitHubDownloader(new HttpRequestTimeout(new StubHttpClientFactory(Handler), TimeProvider.System), FileSystem, new LimitedStreamCopier(FileSystem), _token, new GitHubApiOptions(), Import.Limits, NullLogger<GitHubDownloader>.Instance),
-        Import.Staging,
-        Import.Preparer,
+        new GitHubReleasePackageFetcher(
+            new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
+            new GitHubDownloader(new HttpRequestTimeout(new StubHttpClientFactory(Handler), TimeProvider.System), FileSystem, new LimitedStreamCopier(FileSystem), _token, new GitHubApiOptions(), Import.Limits, NullLogger<GitHubDownloader>.Instance),
+            Import.Staging,
+            Import.Preparer,
+            FileSystem,
+            NullLogger<GitHubReleasePackageFetcher>.Instance),
+        new GitHubInstallPlanner(Pipeline.Location),
         Pipeline.Installer,
-        FileSystem,
         Pipeline.Location,
         NullLogger<GitHubReleaseInstaller>.Instance);
 
@@ -163,7 +166,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
             Client,
             new ModVersionComparer(),
             Substitute.For<IGitHubRateLimitPrompt>(),
-            new WorkshopUrls(new QueryStringReader()),
+            new WorkshopAddresses(),
             NullLogger<ModUpdateChecker>.Instance).CheckAsync(mods);
 
         var update = check.Updates.Single();
@@ -198,7 +201,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
             Client,
             new ModVersionComparer(),
             Substitute.For<IGitHubRateLimitPrompt>(),
-            new WorkshopUrls(new QueryStringReader()),
+            new WorkshopAddresses(),
             NullLogger<ModUpdateChecker>.Instance).CheckAsync([mod]);
 
         await Assert.That(check.Updates).IsEmpty();
@@ -219,8 +222,8 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
 
             var result = await runner.RunAsync();
 
-            await Assert.That(result.Failures.Single().Error).IsEqualTo(GitHubReleaseInstaller.NeedsBuildingReason);
-            await Assert.That(queue.Entries.Single().Error).IsEqualTo(GitHubReleaseInstaller.NeedsBuildingReason);
+            await Assert.That(result.Failures.Single().Error).IsEqualTo(GitHubReleasePackageFetcher.NeedsBuildingReason);
+            await Assert.That(queue.Entries.Single().Error).IsEqualTo(GitHubReleasePackageFetcher.NeedsBuildingReason);
         }
 
         await Assert.That(ModsFolderEntries()).IsEmpty();

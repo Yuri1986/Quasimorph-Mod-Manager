@@ -28,7 +28,7 @@ public class ForMoves : LibraryViewModelTestBase
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
-        await library.MoveAsync(Row(library, Backpack), Row(library, IngameMenu));
+        library.Move(Row(library, Backpack), Row(library, IngameMenu));
 
         await Assert.That(ActiveFolders(library)).IsEqualTo($"{Mcm},MCM,{IngameMenu},{Backpack}");
         await Assert.That(Row(library, Backpack).LoadPosition).IsEqualTo(3);
@@ -42,7 +42,7 @@ public class ForMoves : LibraryViewModelTestBase
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
-        await library.MoveAsync(Row(library, IngameMenu), Row(library, Mcm));
+        library.Move(Row(library, IngameMenu), Row(library, Mcm));
 
         await Assert.That(ActiveFolders(library)).IsEqualTo($"{Backpack},{IngameMenu},{Mcm},MCM");
     }
@@ -52,7 +52,7 @@ public class ForMoves : LibraryViewModelTestBase
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
-        await library.MoveAsync(Row(library, IngameMenu), Row(library, Backpack));
+        library.Move(Row(library, IngameMenu), Row(library, Backpack));
 
         await Assert.That(Row(library, IngameMenu).HasWarning).IsTrue();
     }
@@ -64,7 +64,7 @@ public class ForMoves : LibraryViewModelTestBase
         var row = Row(library, IngameMenu);
         library.Active.SelectedRows.Add(row);
 
-        await library.MoveUpCommand.ExecuteAsync(null);
+        library.MoveUpCommand.Execute(null);
 
         await Assert.That(library.SelectedMod).IsSameReferenceAs(row);
         await Assert.That(library.Active.SelectedRows).Contains(row);
@@ -76,7 +76,7 @@ public class ForMoves : LibraryViewModelTestBase
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
-        await Row(library, Backpack).MoveDownCommand.ExecuteAsync(null);
+        Row(library, Backpack).MoveDownCommand.Execute(null);
 
         await Assert.That(ActiveFolders(library)).IsEqualTo($"{Mcm},MCM,{Backpack},{IngameMenu}");
     }
@@ -86,7 +86,7 @@ public class ForMoves : LibraryViewModelTestBase
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
-        await Row(library, Backpack).MoveUpCommand.ExecuteAsync(null);
+        Row(library, Backpack).MoveUpCommand.Execute(null);
 
         await Assert.That(library.HasChanges).IsFalse();
     }
@@ -96,8 +96,8 @@ public class ForMoves : LibraryViewModelTestBase
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
-        await Row(library, "ShowHunger").MoveUpCommand.ExecuteAsync(null);
-        await library.MoveAsync(Row(library, "ShowHunger"), Row(library, Backpack));
+        Row(library, "ShowHunger").MoveUpCommand.Execute(null);
+        library.Move(Row(library, "ShowHunger"), Row(library, Backpack));
 
         await Assert.That(library.HasChanges).IsFalse();
     }
@@ -112,7 +112,7 @@ public class ForMoves : LibraryViewModelTestBase
         await Assert.That(ActiveFolders(library)).IsEqualTo("C,A,B");
         await Assert.That(library.Inactive.Rows.Select(row => row.Folder)).IsEquivalentTo(["0 Broken"]);
 
-        await library.MoveAsync(Row(library, "B"), Row(library, "C"));
+        library.Move(Row(library, "B"), Row(library, "C"));
         await library.SaveCommand.ExecuteAsync(null);
 
         await Assert.That(FileOrder()).IsEqualTo("B,C,A");

@@ -20,13 +20,8 @@ public interface IAddToQueueWorkflow
     /// <summary>
     /// Queues already classified input, without the guard or the dialog (for example items picked elsewhere).
     /// </summary>
-    /// <returns>A short notice for the queue panel.</returns>
-    Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// <see cref="AddInputsAsync" />, also returning the Workshop entries it put in the queue.
-    /// </summary>
-    Task<AddInputsResult> AddInputsWithEntriesAsync(
+    /// <returns>A short notice for the queue panel, and the Workshop entries it put in the queue.</returns>
+    Task<AddInputsResult> AddInputsAsync(
         IReadOnlyList<ClassifiedInput> inputs,
         CancellationToken cancellationToken = default);
 }

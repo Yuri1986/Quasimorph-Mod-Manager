@@ -53,13 +53,16 @@ public class ForGitHubModPacks
     {
         var installer = _gitHubInstaller = new GitHubReleaseInstaller(
             _client,
-            new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
             _choices,
-            Substitute.For<IGitHubDownloader>(),
-            _staging,
-            _preparer,
+            new GitHubReleasePackageFetcher(
+                new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
+                Substitute.For<IGitHubDownloader>(),
+                _staging,
+                _preparer,
+                new MockFileSystem(),
+                NullLogger<GitHubReleasePackageFetcher>.Instance),
+            new GitHubInstallPlanner(new FixedAppDataLocation(Path.GetTempPath())),
             _installer,
-            new MockFileSystem(),
             new FixedAppDataLocation(Path.GetTempPath()),
             NullLogger<GitHubReleaseInstaller>.Instance);
         _updater = new ModUpdater(
@@ -299,7 +302,7 @@ public class ForGitHubModPacks
         _installer.InstallAsync(
                 Arg.Is<IModSource>(source => Path.GetFileName(source.SourceFolder) == "ModA"),
                 Arg.Any<CancellationToken>())
-            .Returns(new ModInstallResult(ModInstallStatus.Cancelled, "ModA", "ModA", TargetFolderReason.Tracked, [], [], false, [], []));
+            .Returns(ModInstallResult.Cancelled("ModA", "ModA", TargetFolderReason.Tracked));
 
         var result = await _updater.UpdateAsync([Mod("ModA", false), Mod("ModB", false)]);
 

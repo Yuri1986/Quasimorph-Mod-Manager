@@ -41,7 +41,7 @@ public class ForStartupCheck : WorkflowTestBase
         await Workflow.CheckOnStartupAsync();
 
         await Assert.That(Dialogs.Shown).IsEmpty();
-        await Assert.That(Notes.Notes).IsEquivalentTo([ModUpdateWorkflow.StartupNotePrefix + "Couldn't reach Steam: offline"]);
+        await Assert.That(Notes.Notes).IsEquivalentTo([ModUpdateCheck.StartupNotePrefix + "Couldn't reach Steam: offline"]);
     }
 
     [Test]

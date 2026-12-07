@@ -23,6 +23,8 @@ public static class InstallationServiceCollectionExtensions
         services.AddTransient<ITargetFolderSelector, TargetFolderSelector>();
         services.AddTransient<IModFolderSwapper, ModFolderSwapper>();
         services.AddTransient<IInstallLeftoverCleaner, InstallLeftoverCleaner>();
+        services.AddTransient<IInstallBookkeeper, InstallBookkeeper>();
+        services.AddTransient<IModDependencyChecker, ModDependencyChecker>();
         services.AddTransient<IModInstaller, ModInstaller>();
         services.AddTransient<IModRemover, ModRemover>();
         return services;

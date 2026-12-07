@@ -1,5 +1,4 @@
-using System.Text.RegularExpressions;
-
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Workshop.Abstractions;
@@ -10,9 +9,9 @@ namespace QMM.Core.Queue.Services;
 /// <see cref="IModInputClassifier" /> by pattern only; nothing is looked up. A Workshop URL is a
 /// <c>steamcommunity.com/sharedfiles/filedetails/?id=&lt;id&gt;</c> or <c>.../workshop/filedetails/?id=&lt;id&gt;</c>
 /// address, with or without <c>https://</c> and <c>www.</c>; <see cref="IWorkshopUrls" /> knows the Steam addresses and
-/// the ID rule of typed input.
+/// the ID rule of typed input, and <see cref="IGitHubUrls" /> the GitHub repository addresses.
 /// </summary>
-public sealed partial class ModInputClassifier : IModInputClassifier
+public sealed class ModInputClassifier : IModInputClassifier
 {
     /// <summary>
     /// The reason given for text that matches no pattern.
@@ -38,11 +37,14 @@ public sealed partial class ModInputClassifier : IModInputClassifier
     private static readonly char[] Separators = ['\r', '\n', ','];
 
     private readonly IWorkshopUrls _urls;
+    private readonly IGitHubUrls _gitHubUrls;
 
-    public ModInputClassifier(IWorkshopUrls urls)
+    public ModInputClassifier(IWorkshopUrls urls, IGitHubUrls gitHubUrls)
     {
         ArgumentNullException.ThrowIfNull(urls);
+        ArgumentNullException.ThrowIfNull(gitHubUrls);
         _urls = urls;
+        _gitHubUrls = gitHubUrls;
     }
 
     /// <inheritdoc />
@@ -56,22 +58,16 @@ public sealed partial class ModInputClassifier : IModInputClassifier
 
     private ClassifiedInput ClassifyPart(string part)
     {
-        if (Digits().IsMatch(part))
-        {
-            return _urls.TryParseItemId(part, out var id)
+        // A number is a Workshop ID or nothing; IWorkshopUrls decides which.
+        return part.All(char.IsAsciiDigit)
+            ? _urls.TryParseItemId(part, out var id)
                 ? new ClassifiedInput(part, ModInputKind.Workshop, WorkshopId: id)
-                : Reject(part, InvalidIdReason);
-        }
-
-        if (!TryCreateWebUri(part, out var uri))
-        {
-            return Reject(part, UnknownReason);
-        }
-
-        var host = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
-        return _urls.IsSteamCommunityHost(uri)
+                : Reject(part, InvalidIdReason)
+            : !TryCreateWebUri(part, out var uri)
+            ? Reject(part, UnknownReason)
+            : _urls.IsSteamCommunityHost(uri)
             ? ClassifyWorkshopUri(part, uri)
-            : string.Equals(host, "github.com", StringComparison.OrdinalIgnoreCase)
+            : _gitHubUrls.IsGitHubHost(uri)
             ? ClassifyGitHubUri(part, uri)
             : Reject(part, UnknownReason);
     }
@@ -81,47 +77,10 @@ public sealed partial class ModInputClassifier : IModInputClassifier
             ? new ClassifiedInput(part, ModInputKind.Workshop, WorkshopId: id)
             : Reject(part, NotWorkshopItemReason);
 
-    private static ClassifiedInput ClassifyGitHubUri(string part, Uri uri)
-    {
-        var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries)
-            .Select(Uri.UnescapeDataString)
-            .ToArray();
-        if (segments.Length < 2)
-        {
-            return Reject(part, NotGitHubRepositoryReason);
-        }
-
-        var owner = segments[0];
-        var repository = segments[1].EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? segments[1][..^4] : segments[1];
-        if (!Owner().IsMatch(owner) || !Repository().IsMatch(repository) || repository is "." or "..")
-        {
-            return Reject(part, NotGitHubRepositoryReason);
-        }
-
-        string? tag = null;
-        var rest = segments[2..];
-        if (rest.Length == 0
-            || (rest.Length == 1 && string.Equals(rest[0], "releases", StringComparison.OrdinalIgnoreCase)))
-        {
-            tag = null;
-        }
-        else if (rest.Length >= 3
-            && string.Equals(rest[0], "releases", StringComparison.OrdinalIgnoreCase)
-            && string.Equals(rest[1], "tag", StringComparison.OrdinalIgnoreCase))
-        {
-            // A tag may itself contain slashes (for example "release/1.2").
-            tag = string.Join('/', rest[2..]);
-        }
-        else
-        {
-            return Reject(part, NotGitHubRepositoryReason);
-        }
-
-        return new ClassifiedInput(
-            part,
-            ModInputKind.GitHub,
-            GitHub: new GitHubRepositoryReference(owner, repository, tag));
-    }
+    private ClassifiedInput ClassifyGitHubUri(string part, Uri uri) =>
+        _gitHubUrls.TryGetRepository(uri, out var repository)
+            ? new ClassifiedInput(part, ModInputKind.GitHub, GitHub: repository)
+            : Reject(part, NotGitHubRepositoryReason);
 
     private static bool TryCreateWebUri(string part, out Uri uri)
     {
@@ -139,13 +98,4 @@ public sealed partial class ModInputClassifier : IModInputClassifier
     }
 
     private static ClassifiedInput Reject(string part, string reason) => new(part, ModInputKind.Rejected, Reason: reason);
-
-    [GeneratedRegex("^[0-9]+$", RegexOptions.CultureInvariant, 1000)]
-    private static partial Regex Digits();
-
-    [GeneratedRegex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$", RegexOptions.CultureInvariant, 1000)]
-    private static partial Regex Owner();
-
-    [GeneratedRegex("^[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant, 1000)]
-    private static partial Regex Repository();
 }

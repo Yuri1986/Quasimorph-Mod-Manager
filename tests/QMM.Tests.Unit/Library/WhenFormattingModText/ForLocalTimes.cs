@@ -2,7 +2,6 @@ using Microsoft.Extensions.Time.Testing;
 
 using QMM.App.Library.Services;
 using QMM.Core.Library.Models;
-using QMM.Core.Library.Services;
 using QMM.Core.LoadFailures.Models;
 
 namespace QMM.Tests.Unit.Library.WhenFormattingModText;
@@ -12,11 +11,13 @@ public class ForLocalTimes
     private static readonly DateTimeOffset Utc = new(2026, 11, 29, 23, 30, 0, TimeSpan.Zero);
 
     private readonly FakeTimeProvider _time = new();
-    private readonly ModDisplayFormatter _formatter;
+    private readonly LocalTimeFormatter _formatter;
+    private readonly ModStateFormatter _states;
 
     public ForLocalTimes()
     {
-        _formatter = new ModDisplayFormatter(new ModSourceDetector(), _time);
+        _formatter = new LocalTimeFormatter(_time);
+        _states = new ModStateFormatter(_formatter);
     }
 
     [Test]
@@ -40,7 +41,7 @@ public class ForLocalTimes
     {
         _time.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("QMM-3", TimeSpan.FromHours(-3), "QMM-3", "QMM-3"));
 
-        var text = _formatter.FormatLoadFailure(new ModLoadFailure("MCM", "broken"), Utc);
+        var text = _states.FormatLoadFailure(new ModLoadFailure("MCM", "broken"), Utc);
 
         await Assert.That(text).IsEqualTo("Failed to load at the last game start (2026-11-29 20:30): broken");
     }
@@ -48,7 +49,7 @@ public class ForLocalTimes
     [Test]
     public async Task AProblemWithoutATimeSaysSo()
     {
-        var text = _formatter.FormatProblem(new ModProblem(ModProblemKind.LoadFailed, ["MCM"], Detail: "broken"));
+        var text = _states.FormatProblem(new ModProblem(ModProblemKind.LoadFailed, ["MCM"], Detail: "broken"));
 
         await Assert.That(text).IsEqualTo("\"MCM\" failed to load at the last game start (unknown time): broken");
     }

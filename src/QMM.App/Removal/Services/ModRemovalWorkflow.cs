@@ -37,7 +37,7 @@ public sealed class ModRemovalWorkflow : IModRemovalWorkflow
     private readonly IDialogService _dialogs;
     private readonly IOperationTracker _tracker;
     private readonly IModRemover _remover;
-    private readonly IModDisplayFormatter _formatter;
+    private readonly IModLabelFormatter _formatter;
     private readonly IShortListFormatter _shortList;
     private readonly ILogger<ModRemovalWorkflow> _logger;
 
@@ -46,7 +46,7 @@ public sealed class ModRemovalWorkflow : IModRemovalWorkflow
         IDialogService dialogs,
         IOperationTracker tracker,
         IModRemover remover,
-        IModDisplayFormatter formatter,
+        IModLabelFormatter formatter,
         IShortListFormatter shortList,
         ILogger<ModRemovalWorkflow> logger)
     {

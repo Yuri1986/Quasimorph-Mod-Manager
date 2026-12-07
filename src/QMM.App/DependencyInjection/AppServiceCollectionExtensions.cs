@@ -35,9 +35,11 @@ public static class AppServiceCollectionExtensions
         // Singleton: shared state (the notes, the banner's settings) or a feed subscription (disposable).
         services.AddSingleton<IStatusNotes, StatusNotes>();
         services.AddSingleton<SetupBannerViewModel>();
+        services.AddSingleton<ISetupBanner>(provider => provider.GetRequiredService<SetupBannerViewModel>());
         services.AddSingleton<LogPaneViewModel>();
         services.AddTransient<IStartupStatusNotes, StartupStatusNotes>();
         services.AddTransient<IClipboardService, AvaloniaClipboardService>();
+        services.AddTransient<ILogExporter, LogExporter>();
 
         services.AddTransient<FileMenuViewModel>();
         services.AddTransient<ModsMenuViewModel>();

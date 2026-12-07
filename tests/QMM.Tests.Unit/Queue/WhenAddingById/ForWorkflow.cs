@@ -139,7 +139,7 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
         Resolver.ResolveAsync(Arg.Any<IReadOnlyList<ulong>>(), Arg.Any<CancellationToken>())
             .Returns(new WorkshopQueueCandidates([Entry(1, string.Empty)], [], "Steam is offline."));
 
-        var notice = await Workflow.AddInputsAsync([new ClassifiedInput("1", ModInputKind.Workshop, WorkshopId: 1)]);
+        var notice = (await Workflow.AddInputsAsync([new ClassifiedInput("1", ModInputKind.Workshop, WorkshopId: 1)])).Notice;
 
         await Assert.That(notice).IsEqualTo("Added 1 to the queue: Workshop item 1. Steam is offline.");
     }
@@ -172,8 +172,8 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
         GitHubResolver.ResolveAsync(Arg.Any<IReadOnlyList<ClassifiedInput>>(), Arg.Any<CancellationToken>())
             .Returns(new GitHubQueueCandidates([], [new RejectedInput("https://github.com/o/r", "o/r has no published release.")]));
 
-        var notice = await Workflow.AddInputsAsync(
-            [new ClassifiedInput("https://github.com/o/r", ModInputKind.GitHub, GitHub: new GitHubRepositoryReference("o", "r", null))]);
+        var notice = (await Workflow.AddInputsAsync(
+            [new ClassifiedInput("https://github.com/o/r", ModInputKind.GitHub, GitHub: new GitHubRepositoryReference("o", "r", null))])).Notice;
 
         await Assert.That(Dialogs.Shown.Single().Message).IsEqualTo("https://github.com/o/r: o/r has no published release.");
         await Assert.That(notice).IsEqualTo("1 item wasn't added.");

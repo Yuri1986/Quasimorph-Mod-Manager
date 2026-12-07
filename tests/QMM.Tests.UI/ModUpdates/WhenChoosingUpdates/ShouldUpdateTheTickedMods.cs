@@ -44,7 +44,7 @@ public class ShouldUpdateTheTickedMods
             $"Mod {id}",
             new RemoteModVersion(RemoteModVersionKind.Available, DateTimeOffset.UnixEpoch, ChangeNotesUrl: new Uri("https://steamcommunity.com/"))),
         $"Workshop {id}",
-        new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System),
+        new LocalTimeFormatter(TimeProvider.System),
         index,
         _ => Task.CompletedTask);
 

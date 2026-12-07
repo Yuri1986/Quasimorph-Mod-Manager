@@ -25,12 +25,12 @@ public interface IModRowActions
     /// <summary>
     /// Moves the active row one place up in the load order (staged).
     /// </summary>
-    Task MoveUpAsync(ModRowViewModel row);
+    void MoveUp(ModRowViewModel row);
 
     /// <summary>
     /// Moves the active row one place down in the load order (staged).
     /// </summary>
-    Task MoveDownAsync(ModRowViewModel row);
+    void MoveDown(ModRowViewModel row);
 
     /// <summary>
     /// Removes the row's mod after a confirmation.

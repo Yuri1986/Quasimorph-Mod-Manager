@@ -5,6 +5,7 @@ using NSubstitute;
 using QMM.App.Queue.Services;
 using QMM.App.Queue.ViewModels;
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Services;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
@@ -32,7 +33,7 @@ public abstract class AddToQueueWorkflowTestBase
         Workflow = new AddToQueueWorkflow(
             Guard,
             Dialogs,
-            new ModInputClassifier(new WorkshopUrls(new QueryStringReader())),
+            new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
             Expander,
             Resolver,
             GitHubResolver,

@@ -22,25 +22,25 @@ public sealed class WorkshopRequiredItemsClient : IWorkshopRequiredItemsClient
 {
     private readonly IHttpRequestTimeout _requests;
     private readonly IWorkshopRequiredItemsPageParser _parser;
-    private readonly IWorkshopUrls _urls;
+    private readonly IWorkshopAddresses _addresses;
     private readonly WorkshopRequirementsOptions _options;
     private readonly ILogger<WorkshopRequiredItemsClient> _logger;
 
     public WorkshopRequiredItemsClient(
         IHttpRequestTimeout requests,
         IWorkshopRequiredItemsPageParser parser,
-        IWorkshopUrls urls,
+        IWorkshopAddresses addresses,
         WorkshopRequirementsOptions options,
         ILogger<WorkshopRequiredItemsClient> logger)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(parser);
-        ArgumentNullException.ThrowIfNull(urls);
+        ArgumentNullException.ThrowIfNull(addresses);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
         _requests = requests;
         _parser = parser;
-        _urls = urls;
+        _addresses = addresses;
         _options = options;
         _logger = logger;
     }
@@ -48,7 +48,7 @@ public sealed class WorkshopRequiredItemsClient : IWorkshopRequiredItemsClient
     /// <inheritdoc />
     public async Task<WorkshopRequiredItemsLookup> GetAsync(ulong id, CancellationToken cancellationToken = default)
     {
-        var uri = _urls.DetailPage(id);
+        var uri = _addresses.DetailPage(id);
         try
         {
             return await _requests.RunAsync(

@@ -1,9 +1,9 @@
 namespace QMM.Core.Workshop.Abstractions;
 
 /// <summary>
-/// What QMM knows about Steam Community addresses: the host, the item detail pages and the item ID in them, and the
-/// addresses it builds. The ID rules differ on purpose between typed input and the Workshop browser, so each has its
-/// own method.
+/// How QMM reads Steam Community addresses: the host, the item detail pages and the item ID in them (the addresses it
+/// builds are <see cref="IWorkshopAddresses" />). The ID rules differ on purpose between typed input and the Workshop
+/// browser, so each has its own method.
 /// </summary>
 public interface IWorkshopUrls
 {
@@ -41,14 +41,4 @@ public interface IWorkshopUrls
     /// A Workshop ID from a Steam page or the page script: 6 to 12 ASCII digits.
     /// </summary>
     bool TryParsePageItemId(string text, out ulong id);
-
-    /// <summary>
-    /// The item's detail page: <c>https://steamcommunity.com/sharedfiles/filedetails/?id=&lt;id&gt;</c>.
-    /// </summary>
-    Uri DetailPage(ulong id);
-
-    /// <summary>
-    /// The item's change notes: <c>https://steamcommunity.com/sharedfiles/filedetails/changelog/&lt;id&gt;</c>.
-    /// </summary>
-    Uri ChangeNotesPage(ulong id);
 }

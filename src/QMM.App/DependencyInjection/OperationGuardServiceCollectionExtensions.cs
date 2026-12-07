@@ -22,6 +22,7 @@ public static class OperationGuardServiceCollectionExtensions
         services.AddTransient<IOperationGuard, OperationGuard>();
         // Singletons: shared state (the markers) and a settings-change subscription (disposable).
         services.AddSingleton<OperationMarkersViewModel>();
+        services.AddSingleton<IOperationMarkerUpdates>(provider => provider.GetRequiredService<OperationMarkersViewModel>());
         services.AddSingleton<ISetupStatusMonitor, SetupStatusMonitor>();
         return services;
     }

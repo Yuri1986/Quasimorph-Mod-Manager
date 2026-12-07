@@ -10,7 +10,7 @@ namespace QMM.App.Library.Services;
 
 /// <summary>
 /// <see cref="IModRowDecorator" /> over <see cref="IModStatusResolver" />, <see cref="IModProblemDetector" />, the
-/// last update check (<see cref="IModUpdateStatusCache" />) and <see cref="IModDisplayFormatter" />. A load failure's
+/// last update check (<see cref="IModUpdateStatusCache" />) and <see cref="IModStateFormatter" />. A load failure's
 /// folder is matched to a row ignoring case on every OS, because the game's Player.log may spell it in another case.
 /// </summary>
 public sealed class ModRowDecorator : IModRowDecorator
@@ -18,13 +18,13 @@ public sealed class ModRowDecorator : IModRowDecorator
     private readonly IModStatusResolver _statusResolver;
     private readonly IModProblemDetector _problemDetector;
     private readonly IModUpdateStatusCache _updateStatuses;
-    private readonly IModDisplayFormatter _formatter;
+    private readonly IModStateFormatter _formatter;
 
     public ModRowDecorator(
         IModStatusResolver statusResolver,
         IModProblemDetector problemDetector,
         IModUpdateStatusCache updateStatuses,
-        IModDisplayFormatter formatter)
+        IModStateFormatter formatter)
     {
         ArgumentNullException.ThrowIfNull(statusResolver);
         ArgumentNullException.ThrowIfNull(problemDetector);

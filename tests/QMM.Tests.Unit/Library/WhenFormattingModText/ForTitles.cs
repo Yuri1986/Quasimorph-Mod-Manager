@@ -9,7 +9,7 @@ namespace QMM.Tests.Unit.Library.WhenFormattingModText;
 public class ForTitles
 {
     private readonly LibraryFixture _fixture = new();
-    private readonly ModDisplayFormatter _formatter = new(new ModSourceDetector(), TimeProvider.System);
+    private readonly ModLabelFormatter _formatter = new(new ModSourceDetector());
 
     [Test]
     [Arguments("3348894966 Double Backpack Size", "Double Backpack Size")]

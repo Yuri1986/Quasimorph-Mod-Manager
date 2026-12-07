@@ -44,7 +44,7 @@ the whole folder), refuses to run while QMM runs from that folder, and then asks
 
 Velopack keeps building the packages, the feed and the portable zip, and applies updates to the installed copy as it
 does to the portable zip. Because Velopack skips the uninstall entry of a portable layout, QMM rewrites the entry's
-`DisplayVersion` at startup when the installer installed the running copy (`InstallerEntryVersionSync`).
+`DisplayVersion` at startup when the installer installed the running copy (`WindowsInstallerEntryVersionSync`).
 
 `<AppData>` becomes `%LOCALAPPDATA%\QuasimorphModManager` on Windows and `$XDG_DATA_HOME/quasimorph-mod-manager` on
 Linux. No released version used the old `QMM` / `qmm` folders except developer builds, which Jerzy removes by hand, so

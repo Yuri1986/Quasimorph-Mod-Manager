@@ -30,7 +30,7 @@ public sealed partial class ModUpdateItemViewModel : ObservableObject
     public ModUpdateItemViewModel(
         ModUpdateCandidate update,
         string source,
-        IModDisplayFormatter formatter,
+        ILocalTimeFormatter formatter,
         int index,
         Func<Uri, Task> openChangeNotes)
     {

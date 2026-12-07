@@ -9,14 +9,10 @@ using QMM.Core.Installation.Exceptions;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
-using QMM.Core.ModPrefs.Abstractions;
-using QMM.Core.ModPrefs.Exceptions;
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Storage.Exceptions;
 using QMM.Core.Time.Abstractions;
-using QMM.Core.Trash.Abstractions;
-using QMM.Core.Trash.Exceptions;
 
 namespace QMM.Core.Installation.Services;
 
@@ -38,8 +34,8 @@ public sealed class ModInstaller : IModInstaller
     private readonly ITargetFolderSelector _targetSelector;
     private readonly IDuplicateResolver _duplicateResolver;
     private readonly IModFolderSwapper _swapper;
-    private readonly ITrash _trash;
-    private readonly IModPrefsStore _modPrefs;
+    private readonly IInstallBookkeeper _bookkeeper;
+    private readonly IModDependencyChecker _dependencyChecker;
     private readonly StringComparison _folderComparison;
     private readonly ILogger<ModInstaller> _logger;
 
@@ -54,8 +50,8 @@ public sealed class ModInstaller : IModInstaller
         ITargetFolderSelector targetSelector,
         IDuplicateResolver duplicateResolver,
         IModFolderSwapper swapper,
-        ITrash trash,
-        IModPrefsStore modPrefs,
+        IInstallBookkeeper bookkeeper,
+        IModDependencyChecker dependencyChecker,
         IAppDataLocation location,
         ILogger<ModInstaller> logger)
     {
@@ -69,8 +65,8 @@ public sealed class ModInstaller : IModInstaller
         ArgumentNullException.ThrowIfNull(targetSelector);
         ArgumentNullException.ThrowIfNull(duplicateResolver);
         ArgumentNullException.ThrowIfNull(swapper);
-        ArgumentNullException.ThrowIfNull(trash);
-        ArgumentNullException.ThrowIfNull(modPrefs);
+        ArgumentNullException.ThrowIfNull(bookkeeper);
+        ArgumentNullException.ThrowIfNull(dependencyChecker);
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
@@ -83,8 +79,8 @@ public sealed class ModInstaller : IModInstaller
         _targetSelector = targetSelector;
         _duplicateResolver = duplicateResolver;
         _swapper = swapper;
-        _trash = trash;
-        _modPrefs = modPrefs;
+        _bookkeeper = bookkeeper;
+        _dependencyChecker = dependencyChecker;
         _folderComparison = location.PathComparison;
         _logger = logger;
     }
@@ -124,8 +120,7 @@ public sealed class ModInstaller : IModInstaller
                     others);
             }
 
-            return new ModInstallResult(
-                ModInstallStatus.Cancelled, target.Folder, manifest.UniqueModName, target.Reason, [], [], false, [], []);
+            return ModInstallResult.Cancelled(target.Folder, manifest.UniqueModName, target.Reason);
         }
 
         // Step 5: the safe swap, keeping user files.
@@ -139,19 +134,15 @@ public sealed class ModInstaller : IModInstaller
                 $"{title} is installed, but QMM couldn't bring back your files from the previous version: {userFilesError} The previous version goes to the trash, so you can copy them from there.");
         }
 
-        // Step 6: state.
-        var recorded = await RecordStateAsync(
+        // Steps 6 and 7: state, replaced folders and the load order.
+        var bookkeeping = await _bookkeeper.RecordAsync(
+            modsFolder,
             new ModStateEntry(target.Folder, title, manifest.UniqueModName, source.Source, source.TimeUpdated, _clock.UtcNow),
-            warnings).ConfigureAwait(false);
-        var replaced = resolution == DuplicateResolution.Replace
-            ? await TrashReplacedAsync(modsFolder, others, warnings).ConfigureAwait(false)
-            : [];
-
-        // Step 7: the load order.
-        var addedToOrder = await AppendToOrderAsync(manifest.UniqueModName, title, warnings).ConfigureAwait(false);
+            resolution == DuplicateResolution.Replace ? others : []).ConfigureAwait(false);
+        warnings.AddRange(bookkeeping.Warnings);
 
         // Step 8: dependencies.
-        var missing = FindMissingDependencies(manifest, mods, replaced);
+        var missing = _dependencyChecker.FindMissing(manifest, mods, bookkeeping.ReplacedFolders);
         if (missing.Count > 0)
         {
             var missingList = string.Join(", ", missing);
@@ -160,7 +151,7 @@ public sealed class ModInstaller : IModInstaller
         }
 
         // Step 9: the source's clean-up, only once the state is recorded.
-        if (recorded)
+        if (bookkeeping.Recorded)
         {
             await CleanUpSourceAsync(source).ConfigureAwait(false);
         }
@@ -172,8 +163,8 @@ public sealed class ModInstaller : IModInstaller
             manifest.UniqueModName,
             target.Reason,
             restored,
-            replaced,
-            addedToOrder,
+            bookkeeping.ReplacedFolders,
+            bookkeeping.AddedToLoadOrder,
             missing,
             warnings);
     }
@@ -265,21 +256,6 @@ public sealed class ModInstaller : IModInstaller
         }
     }
 
-    // The manifest's dependencies that no installed mod (other than a replaced one) nor the mod itself provides.
-    private List<string> FindMissingDependencies(
-        ModManifest manifest,
-        IReadOnlyList<InstalledMod> mods,
-        List<string> replaced)
-    {
-        var provided = mods
-            .Where(mod => !replaced.Contains(mod.Folder, StringComparer.FromComparison(_folderComparison)))
-            .Select(mod => mod.UniqueModName)
-            .OfType<string>()
-            .Append(manifest.UniqueModName)
-            .ToHashSet(StringComparer.Ordinal);
-        return [.. manifest.Dependencies.Where(dependency => !provided.Contains(dependency)).Distinct()];
-    }
-
     // Each warning was logged where it was added, so they aren't logged again here.
     private void LogInstalled(string uniqueModName, TargetFolder target)
     {
@@ -290,75 +266,6 @@ public sealed class ModInstaller : IModInstaller
                 uniqueModName,
                 target.Folder,
                 target.Reason);
-        }
-    }
-
-    private async Task<bool> RecordStateAsync(ModStateEntry entry, List<string> warnings)
-    {
-        try
-        {
-            await _stateStore.SetAsync(entry, CancellationToken.None).ConfigureAwait(false);
-            return true;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonFileException)
-        {
-            _logger.LogError(exception, "Couldn't record {ModFolder} in state.json", entry.Folder);
-            warnings.Add($"{entry.Title} is installed, but QMM couldn't record it: {exception.Message}");
-            return false;
-        }
-    }
-
-    private async Task<List<string>> TrashReplacedAsync(string modsFolder, List<string> others, List<string> warnings)
-    {
-        var replaced = new List<string>();
-        foreach (var folder in others)
-        {
-            try
-            {
-                await _trash.MoveToTrashAsync(_fileSystem.Path.Combine(modsFolder, folder), CancellationToken.None).ConfigureAwait(false);
-                await _stateStore.RemoveAsync(folder, CancellationToken.None).ConfigureAwait(false);
-                replaced.Add(folder);
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Replaced {ModFolder}: sent it to the trash", folder);
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                or TrashFailedException or JsonFileException)
-            {
-                _logger.LogError(exception, "Couldn't trash the replaced folder {ModFolder}", folder);
-                warnings.Add($"Couldn't send the replaced folder {folder} to the trash: {exception.Message}");
-            }
-        }
-
-        return replaced;
-    }
-
-    private async Task<bool> AppendToOrderAsync(string uniqueModName, string title, List<string> warnings)
-    {
-        try
-        {
-            var written = await _modPrefs.UpdateAsync(
-                prefs => prefs.Order.Contains(uniqueModName, StringComparer.Ordinal)
-                    ? prefs
-                    : prefs with { Order = [.. prefs.Order, uniqueModName] },
-                CancellationToken.None).ConfigureAwait(false);
-            if (!written)
-            {
-                _logger.LogWarning(
-                    "{UniqueModName} isn't in the game's load order: the Game data folder isn't set",
-                    uniqueModName);
-                warnings.Add(
-                    $"{title} isn't in the game's load order because the Game data folder isn't set. Set it in Settings.");
-            }
-
-            return written;
-        }
-        catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogError(exception, "Couldn't add {UniqueModName} to the load order", uniqueModName);
-            warnings.Add($"{title} isn't in the game's load order: {exception.Message}");
-            return false;
         }
     }
 

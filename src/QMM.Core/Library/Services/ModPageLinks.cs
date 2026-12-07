@@ -12,18 +12,18 @@ namespace QMM.Core.Library.Services;
 /// </summary>
 public sealed class ModPageLinks : IModPageLinks
 {
-    private readonly IWorkshopUrls _urls;
+    private readonly IWorkshopAddresses _addresses;
 
-    public ModPageLinks(IWorkshopUrls urls)
+    public ModPageLinks(IWorkshopAddresses addresses)
     {
-        ArgumentNullException.ThrowIfNull(urls);
-        _urls = urls;
+        ArgumentNullException.ThrowIfNull(addresses);
+        _addresses = addresses;
     }
 
     /// <inheritdoc />
     public Uri? WebPage(ModSource source) => source switch
     {
-        WorkshopModSource workshop => _urls.DetailPage(workshop.WorkshopId),
+        WorkshopModSource workshop => _addresses.DetailPage(workshop.WorkshopId),
         GitHubModSource gitHub => GitHubRepositoryPage(gitHub.Owner, gitHub.Repo),
         _ => null,
     };

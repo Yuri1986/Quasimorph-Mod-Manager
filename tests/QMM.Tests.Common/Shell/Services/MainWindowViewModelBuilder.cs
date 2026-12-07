@@ -15,6 +15,7 @@ using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Services;
 using QMM.App.Shell.ViewModels;
 using QMM.App.Threading.Abstractions;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
@@ -252,16 +253,22 @@ public sealed class MainWindowViewModelBuilder
     public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null, IStatusNotes? notes = null) => new(
         session ?? new ModListSession(ModLists, NullLogger<ModListSession>.Instance),
         new ModListComposer(),
-        new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem)),
+        new ModListFileTransfer(
+            new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem)),
+            FilePicker,
+            Dialogs,
+            NullLogger<ModListFileTransfer>.Instance),
+        new MissingModsOffer(
+            new ModListComposer(),
+            Dialogs,
+            new ShortListFormatter(),
+            new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
+            AddToQueue,
+            new ModPageLinks(new WorkshopAddresses())),
         library,
         library,
         Dialogs,
-        FilePicker,
-        new ModInputClassifier(new WorkshopUrls(new QueryStringReader())),
-        AddToQueue,
         notes ?? new StatusNotes(Dispatcher),
-        new ShortListFormatter(),
-        new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
         NullLogger<ModListMenuViewModel>.Instance);
 
     /// <summary>
@@ -279,7 +286,7 @@ public sealed class MainWindowViewModelBuilder
             notes,
             Dispatcher,
             new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
-            new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
+            new ModPageLinks(new WorkshopAddresses()),
             UpdateStrip,
             RequiredItems);
 
@@ -324,7 +331,7 @@ public sealed class MainWindowViewModelBuilder
     /// </summary>
     public LibraryViewModel BuildLibrary(ModUpdatesViewModel modUpdates)
     {
-        var formatter = BuildFormatter();
+        var formatter = BuildLabelFormatter();
         var loadOrderService = new LoadOrderService(ModPrefs, new LoadOrderEditor(), NullLogger<LoadOrderService>.Instance);
         var tracker = new OperationTracker();
         var stagedOrder = new StagedLoadOrder(new LoadOrderStaging());
@@ -342,6 +349,7 @@ public sealed class MainWindowViewModelBuilder
             RowDecorator ?? BuildRowDecorator(),
             formatter,
             BuildDetailsFactory(),
+            new LibrarySelectionFactory(),
             Guard,
             Removal,
             new ModListCleanUpWorkflow(
@@ -377,9 +385,14 @@ public sealed class MainWindowViewModelBuilder
             NullLogger<LibraryScanCoordinator>.Instance);
 
     /// <summary>
-    /// Builds the library's text formatter.
+    /// Builds the library's title and source formatter.
     /// </summary>
-    public static ModDisplayFormatter BuildFormatter() => new(new ModSourceDetector(), TimeProvider.System);
+    public static ModLabelFormatter BuildLabelFormatter() => new(new ModSourceDetector());
+
+    /// <summary>
+    /// Builds the library's local time formatter.
+    /// </summary>
+    public static LocalTimeFormatter BuildLocalTimeFormatter() => new(TimeProvider.System);
 
     /// <summary>
     /// Builds the row decorator over <see cref="UpdateStatuses" />.
@@ -389,7 +402,7 @@ public sealed class MainWindowViewModelBuilder
             new ModStatusResolver(UpdateStatuses, new ModVersionComparer()),
             new ModProblemDetector(),
             UpdateStatuses,
-            BuildFormatter());
+            new ModStateFormatter(BuildLocalTimeFormatter()));
 
     /// <summary>
     /// Builds the details panel factory over <see cref="Thumbnails" />, <see cref="Pages" />, <see cref="Folders" />
@@ -398,7 +411,7 @@ public sealed class MainWindowViewModelBuilder
     public ModDetailsViewModelFactory BuildDetailsFactory() =>
         new(
             Thumbnails,
-            new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
+            new ModPageLinks(new WorkshopAddresses()),
             Pages,
             Folders,
             Removal,
@@ -415,14 +428,20 @@ public sealed class MainWindowViewModelBuilder
             PlayerLog,
             Dialogs,
             new LogFileOpener(Shell, NullLogger<LogFileOpener>.Instance),
-            BuildFormatter(),
+            BuildLocalTimeFormatter(),
             NullLogger<PlayerLogCheckWorkflow>.Instance);
 
     /// <summary>
     /// Builds the log drawer over <see cref="LogFeed" />.
     /// </summary>
     public LogPaneViewModel BuildLogPane() =>
-        new(LogFeed, Dispatcher, Clipboard, FilePicker, FileSystem, Dialogs, LogSession, Folders, Clock);
+        new(LogFeed, Dispatcher, BuildLogExporter(), Dialogs, LogSession, Folders);
+
+    /// <summary>
+    /// Builds the log drawer's Copy and Export over <see cref="Clipboard" />, <see cref="FilePicker" /> and
+    /// <see cref="FileSystem" />.
+    /// </summary>
+    public LogExporter BuildLogExporter() => new(Clipboard, FilePicker, FileSystem, Dialogs, Clock);
 
     /// <summary>
     /// Builds the view model. Each call creates new notes, banner, log pane and library.

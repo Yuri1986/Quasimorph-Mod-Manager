@@ -9,8 +9,8 @@ namespace QMM.Core.DependencyInjection;
 /// <summary>
 /// Registers the download queue and the Add by ID/URL classifier (F13). Needs <c>AddQmmCore()</c>,
 /// <c>AddQmmAppData()</c>, <c>AddQmmSettings()</c>, <c>AddQmmLibrary()</c>, <c>AddQmmInstallation()</c>,
-/// <c>AddQmmWorkshop()</c> (the <see cref="IWorkshopItemsInstaller" />), <c>AddQmmWorkshopApi()</c> and an
-/// <c>IFileSystem</c>.
+/// <c>AddQmmWorkshop()</c> (the <see cref="IWorkshopItemsInstaller" />), <c>AddQmmWorkshopApi()</c>,
+/// <c>AddQmmGitHub()</c> (the <c>IGitHubUrls</c>) and an <c>IFileSystem</c>.
 /// </summary>
 public static class QueueServiceCollectionExtensions
 {

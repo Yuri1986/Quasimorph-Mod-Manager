@@ -14,16 +14,19 @@ namespace QMM.App.ModUpdates.Services;
 public sealed class DialogModUpdatePrompt : IModUpdatePrompt
 {
     private readonly IDialogService _dialogs;
-    private readonly IModDisplayFormatter _formatter;
+    private readonly IModLabelFormatter _labels;
+    private readonly ILocalTimeFormatter _times;
     private readonly IPageOpener _pages;
 
-    public DialogModUpdatePrompt(IDialogService dialogs, IModDisplayFormatter formatter, IPageOpener pages)
+    public DialogModUpdatePrompt(IDialogService dialogs, IModLabelFormatter labels, ILocalTimeFormatter times, IPageOpener pages)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
-        ArgumentNullException.ThrowIfNull(formatter);
+        ArgumentNullException.ThrowIfNull(labels);
+        ArgumentNullException.ThrowIfNull(times);
         ArgumentNullException.ThrowIfNull(pages);
         _dialogs = dialogs;
-        _formatter = formatter;
+        _labels = labels;
+        _times = times;
         _pages = pages;
     }
 
@@ -37,7 +40,7 @@ public sealed class DialogModUpdatePrompt : IModUpdatePrompt
         }
 
         var items = updates
-            .Select((update, index) => new ModUpdateItemViewModel(update, _formatter.FormatSource(update.Mod.Source), _formatter, index, OpenAsync))
+            .Select((update, index) => new ModUpdateItemViewModel(update, _labels.FormatSource(update.Mod.Source), _times, index, OpenAsync))
             .ToList();
         return await _dialogs.ShowDialogAsync(new ModUpdatesDialogViewModel(items)) ?? [];
     }

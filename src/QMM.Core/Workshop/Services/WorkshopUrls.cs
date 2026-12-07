@@ -84,14 +84,6 @@ public sealed partial class WorkshopUrls : IWorkshopUrls
         return PageId().IsMatch(text) && ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out id);
     }
 
-    /// <inheritdoc />
-    public Uri DetailPage(ulong id) =>
-        new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}"));
-
-    /// <inheritdoc />
-    public Uri ChangeNotesPage(ulong id) =>
-        new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/sharedfiles/filedetails/changelog/{id}"));
-
     private static bool IsId(string name) => string.Equals(name, "id", StringComparison.OrdinalIgnoreCase);
 
     [GeneratedRegex("^[0-9]+$", RegexOptions.CultureInvariant, 1000)]

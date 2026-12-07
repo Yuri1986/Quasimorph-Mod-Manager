@@ -4,7 +4,6 @@ using NSubstitute;
 
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.ViewModels;
-using QMM.Core.Http.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.Workshop.Services;
@@ -35,7 +34,7 @@ public abstract class ModDetailsTestBase
         new(
             Host,
             Thumbnails,
-            new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
+            new ModPageLinks(new WorkshopAddresses()),
             Pages,
             Folders,
             Removal,

@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using System.IO.Abstractions;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -8,82 +6,62 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
-using QMM.App.Dialogs.Models;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Models;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Logging.Abstractions;
 using QMM.Core.Logging.Models;
 using QMM.Core.Logging.Services;
-using QMM.Core.Time.Abstractions;
 
 namespace QMM.App.Shell.ViewModels;
 
 /// <summary>
 /// The log drawer: the recent entries of the log feed, newest first, updated live on the UI thread, with level
-/// filters, Copy and Export to file (both write the filtered entries, oldest first, as plain text). Register it as a
+/// filters, Copy and Export to file (both hand the filtered entries, oldest first, as plain text to
+/// <see cref="ILogExporter" />). Register it as a
 /// singleton (it holds a subscription to the feed and is disposable).
 /// </summary>
 public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
 {
-    private static readonly FilePickerFilter[] ExportFilters =
-    [
-        new("Text file", ["*.txt"]),
-        new("All files", ["*"]),
-    ];
-
     private readonly ILogFeed _feed;
     private readonly IUiDispatcher _dispatcher;
-    private readonly IClipboardService _clipboard;
-    private readonly IFilePickerService _picker;
-    private readonly IFileSystem _fileSystem;
+    private readonly ILogExporter _exporter;
     private readonly IDialogService _dialogs;
     private readonly ILogSession _logSession;
     private readonly IFolderOpener _folders;
-    private readonly IClock _clock;
 
     // Oldest first, like the feed.
     private readonly List<LogEntryViewModel> _all;
     private readonly ObservableCollection<LogEntryViewModel> _shown = [];
 
-
     public LogPaneViewModel(
         ILogFeed feed,
         IUiDispatcher dispatcher,
-        IClipboardService clipboard,
-        IFilePickerService picker,
-        IFileSystem fileSystem,
+        ILogExporter exporter,
         IDialogService dialogs,
         ILogSession logSession,
-        IFolderOpener folders,
-        IClock clock)
+        IFolderOpener folders)
     {
         ArgumentNullException.ThrowIfNull(feed);
         ArgumentNullException.ThrowIfNull(dispatcher);
-        ArgumentNullException.ThrowIfNull(clipboard);
-        ArgumentNullException.ThrowIfNull(picker);
-        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(exporter);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(logSession);
         ArgumentNullException.ThrowIfNull(folders);
-        ArgumentNullException.ThrowIfNull(clock);
         _feed = feed;
         _dispatcher = dispatcher;
-        _clipboard = clipboard;
-        _picker = picker;
-        _fileSystem = fileSystem;
+        _exporter = exporter;
         _dialogs = dialogs;
         _logSession = logSession;
         _folders = folders;
-        _clock = clock;
 
         // An entry logged between the snapshot and the subscription is missing from the pane; it is still in the file.
         _all = [.. feed.GetRecent().Select(entry => new LogEntryViewModel(entry))];
         ProblemCount = _all.Count(IsProblem);
         Entries = new ReadOnlyObservableCollection<LogEntryViewModel>(_shown);
         Filters = [.. Enum.GetValues<LogFilter>().Select(filter => new LogFilterOptionViewModel(filter, this))];
-        CopyCommand = new AsyncRelayCommand(CopyAsync);
-        ExportCommand = new AsyncRelayCommand(ExportAsync);
+        CopyCommand = new AsyncRelayCommand(() => _exporter.CopyAsync(FilteredText()));
+        ExportCommand = new AsyncRelayCommand(() => _exporter.ExportAsync(FilteredText()));
         OpenLogFolderCommand = new AsyncRelayCommand(OpenLogFolderAsync);
         ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
         CloseCommand = new RelayCommand(() => IsOpen = false);
@@ -220,33 +198,5 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
             : _dialogs.ShowMessageAsync(
                 "Open log folder",
                 $"This run doesn't write a log file. {target.Problem}".TrimEnd());
-    }
-
-    private async Task CopyAsync()
-    {
-        if (!await _clipboard.SetTextAsync(FilteredText()))
-        {
-            await _dialogs.ShowErrorAsync("Can't copy the log", "No clipboard is available.");
-        }
-    }
-
-    private string ExportFileName() =>
-        string.Create(CultureInfo.InvariantCulture, $"qmm-log-{_clock.UtcNow.ToLocalTime():yyyy-MM-dd}.txt");
-
-    private async Task ExportAsync()
-    {
-        if (await _picker.SaveFileAsync("Export log", ExportFileName(), ExportFilters) is not { } path)
-        {
-            return;
-        }
-
-        try
-        {
-            await _fileSystem.File.WriteAllTextAsync(path, FilteredText() + Environment.NewLine);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            await _dialogs.ShowErrorAsync("Can't export the log", exception.Message);
-        }
     }
 }

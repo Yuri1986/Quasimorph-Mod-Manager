@@ -43,7 +43,7 @@ public class ForChoice : AddToQueueWorkflowTestBase
         WithInstalled(12);
         Dialogs.Answer(AddToQueueWorkflow.AddAllButton);
 
-        var notice = await Workflow.AddInputsAsync([Input(100)]);
+        var notice = (await Workflow.AddInputsAsync([Input(100)])).Notice;
 
         await Assert.That(QueuedIds).IsEquivalentTo([11UL, 12UL, 13UL], CollectionOrdering.Matching);
         await Assert.That(notice).IsEqualTo("Added 3 to the queue: Mod 11, Mod 12, Mod 13.");
@@ -67,7 +67,7 @@ public class ForChoice : AddToQueueWorkflowTestBase
         WithInstalled(11, 12, 13);
         Dialogs.Answer(AddToQueueWorkflow.AddMissingButton);
 
-        var notice = await Workflow.AddInputsAsync([Input(100)]);
+        var notice = (await Workflow.AddInputsAsync([Input(100)])).Notice;
 
         await Assert.That(Queue.Entries).IsEmpty();
         await Assert.That(notice).IsEqualTo("Every item of collection 100 is already installed.");
@@ -79,7 +79,7 @@ public class ForChoice : AddToQueueWorkflowTestBase
     {
         Dialogs.Answer(AddToQueueWorkflow.CancelButton);
 
-        var notice = await Workflow.AddInputsAsync([Input(7), Input(100)]);
+        var notice = (await Workflow.AddInputsAsync([Input(7), Input(100)])).Notice;
 
         await Assert.That(QueuedIds).IsEquivalentTo([7UL], CollectionOrdering.Matching);
         await Assert.That(notice).IsEqualTo("Added 1 to the queue: Mod 7. Collection 100 wasn't added.");

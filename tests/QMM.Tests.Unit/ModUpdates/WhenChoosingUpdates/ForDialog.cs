@@ -23,15 +23,15 @@ public class ForDialog
     private readonly LibraryFixture _fixture = new();
     private readonly RecordingDialogService _dialogs = new();
     private readonly RecordingShellLauncher _shell = new();
-    private readonly ModDisplayFormatter _formatter;
+    private readonly LocalTimeFormatter _formatter;
     private readonly DialogModUpdatePrompt _prompt;
 
     public ForDialog()
     {
         var time = new FakeTimeProvider();
         time.SetLocalTimeZone(PlusTwo);
-        _formatter = new ModDisplayFormatter(new ModSourceDetector(), time);
-        _prompt = new DialogModUpdatePrompt(_dialogs, _formatter, new PageOpener(_shell, _dialogs, NullLogger<PageOpener>.Instance));
+        _formatter = new LocalTimeFormatter(time);
+        _prompt = new DialogModUpdatePrompt(_dialogs, new ModLabelFormatter(new ModSourceDetector()), _formatter, new PageOpener(_shell, _dialogs, NullLogger<PageOpener>.Instance));
     }
 
     private ModUpdateCandidate Candidate(ulong id) => new(

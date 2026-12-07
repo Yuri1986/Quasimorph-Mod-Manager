@@ -73,7 +73,7 @@ public class ForSync : LibraryViewModelTestBase
         library.Active.SelectedRows.Add(menu);
         library.Active.SelectedRows.Add(Row(library, BackpackFolder));
 
-        await menu.MoveUpCommand.ExecuteAsync(null);
+        menu.MoveUpCommand.Execute(null);
 
         await Assert.That(library.Active.SelectedRows.Select(row => row.Folder))
             .IsEquivalentTo(["blvcknwh1te_QM_MCM_IngameMenu", BackpackFolder]);
