@@ -349,6 +349,7 @@ public sealed class MainWindowViewModelBuilder
             RowDecorator ?? BuildRowDecorator(),
             formatter,
             BuildDetailsFactory(),
+            new LibrarySelectionFactory(),
             Guard,
             Removal,
             new ModListCleanUpWorkflow(

@@ -25,8 +25,8 @@ namespace QMM.App.Library.ViewModels;
 /// The main window's library: the installed mods split into the Inactive and the Active list, the selection (shown by
 /// the details panel, <see cref="Details" />), and the staged load order that Save writes to <c>modprefs.json</c> and
 /// Restore drops. Filled by a scan at startup and by Refresh. Register it as a singleton (shared state, and it owns the
-/// scan coordinator, which listens to refresh requests until disposed, and the details panel, which owns the selected
-/// mod's thumbnail).
+/// scan coordinator, which listens to refresh requests until disposed, the selection across the two lists, which
+/// listens to them until disposed, and the details panel, which owns the selected mod's thumbnail).
 /// </summary>
 public sealed partial class LibraryViewModel
     : ObservableObject, IModRowActions, IModDetailsHost, ILibraryState, ILibraryCommands, IDisposable
@@ -44,6 +44,7 @@ public sealed partial class LibraryViewModel
     private readonly IPlayerLogCheckWorkflow _playerLogCheck;
     private readonly IModUpdateStatusCache _updateStatuses;
     private readonly ILibraryScanCoordinator _scans;
+    private readonly ILibrarySelection _selection;
     private readonly IModRowUpdates _updates;
     private readonly IUiDispatcher _dispatcher;
     private readonly DateTimeOffset _sessionStart;
@@ -51,7 +52,6 @@ public sealed partial class LibraryViewModel
     private readonly ObservableCollection<ModRowViewModel> _mods = [];
     private IReadOnlyList<ModProblem> _scanProblems = [];
     private PlayerLogReport? _loadFailures;
-    private bool _syncingSelection;
     private bool _rebuildingRows;
     private bool _disposed;
 
@@ -61,6 +61,7 @@ public sealed partial class LibraryViewModel
         IModRowDecorator rowDecorator,
         IModLabelFormatter formatter,
         IModDetailsViewModelFactory detailsFactory,
+        ILibrarySelectionFactory selectionFactory,
         IOperationGuard guard,
         IModRemovalWorkflow removal,
         IModListCleanUpWorkflow cleanUp,
@@ -76,6 +77,7 @@ public sealed partial class LibraryViewModel
         ArgumentNullException.ThrowIfNull(rowDecorator);
         ArgumentNullException.ThrowIfNull(formatter);
         ArgumentNullException.ThrowIfNull(detailsFactory);
+        ArgumentNullException.ThrowIfNull(selectionFactory);
         ArgumentNullException.ThrowIfNull(guard);
         ArgumentNullException.ThrowIfNull(removal);
         ArgumentNullException.ThrowIfNull(cleanUp);
@@ -103,9 +105,10 @@ public sealed partial class LibraryViewModel
         Active = new ModListViewModel("No mod is active. Select mods on the left and press ».");
         Details = detailsFactory.Create(this);
         _scans = scanCoordinatorFactory.Create(ShowScan);
+        _selection = selectionFactory.Create(Inactive, Active);
 
-        Inactive.SelectionChanged += OnInactiveSelectionChanged;
-        Active.SelectionChanged += OnActiveSelectionChanged;
+        _selection.SelectionChanged += OnSelectionChanged;
+        _selection.RowChosen += OnRowChosen;
         _stagedOrder.Changed += OnStagedOrderChanged;
         _updateStatuses.Changed += OnUpdateStatusesChanged;
         _scans.IsScanningChanged += OnIsScanningChanged;
@@ -348,8 +351,8 @@ public sealed partial class LibraryViewModel
     Task IModDetailsHost.RescanAsync() => _scans.ScanAsync(CancellationToken.None);
 
     /// <summary>
-    /// Releases the details panel (and with it the selected mod's thumbnail) and the scan coordinator, and stops
-    /// listening.
+    /// Releases the details panel (and with it the selected mod's thumbnail), the scan coordinator and the selection,
+    /// and stops listening.
     /// </summary>
     public void Dispose()
     {
@@ -360,8 +363,8 @@ public sealed partial class LibraryViewModel
         }
 
         _disposed = true;
-        Inactive.SelectionChanged -= OnInactiveSelectionChanged;
-        Active.SelectionChanged -= OnActiveSelectionChanged;
+        _selection.SelectionChanged -= OnSelectionChanged;
+        _selection.RowChosen -= OnRowChosen;
         _stagedOrder.Changed -= OnStagedOrderChanged;
         _updateStatuses.Changed -= OnUpdateStatusesChanged;
         _scans.IsScanningChanged -= OnIsScanningChanged;
@@ -369,6 +372,7 @@ public sealed partial class LibraryViewModel
         _scans.Dispose();
         ClearMods();
         _mods.CollectionChanged -= OnModsCollectionChanged;
+        _selection.Dispose();
         Details.Dispose();
     }
 
@@ -387,30 +391,10 @@ public sealed partial class LibraryViewModel
         }
     }
 
-    // Selecting in one list clears the other, so the column buttons and Delete act on one list.
-    private void OnInactiveSelectionChanged(object? sender, EventArgs e) => OnListSelectionChanged(Inactive, Active);
+    private void OnSelectionChanged(object? sender, EventArgs e) => NotifySelectionCommands();
 
-    private void OnActiveSelectionChanged(object? sender, EventArgs e) => OnListSelectionChanged(Active, Inactive);
-
-    private void OnListSelectionChanged(ModListViewModel list, ModListViewModel other)
-    {
-        NotifySelectionCommands();
-        if (_syncingSelection || list.SelectedRows.Count == 0)
-        {
-            return;
-        }
-
-        _syncingSelection = true;
-        try
-        {
-            other.SelectedRows.Clear();
-            SelectedMod = list.SelectedRows[^1];
-        }
-        finally
-        {
-            _syncingSelection = false;
-        }
-    }
+    // Selecting in one list cleared the other (ILibrarySelection); the details panel shows the row selected last.
+    private void OnRowChosen(object? sender, ModRowViewModel row) => SelectedMod = row;
 
     private void NotifySelectionCommands()
     {
@@ -482,7 +466,7 @@ public sealed partial class LibraryViewModel
     [RelayCommand]
     private async Task ActivateAsync()
     {
-        var rows = Targets(Inactive, active: false);
+        var rows = _selection.Targets(active: false, SelectedMod);
         if (rows.Count == 0 || !await EnsureLoadOrderKnownAsync())
         {
             return;
@@ -499,7 +483,7 @@ public sealed partial class LibraryViewModel
     [RelayCommand]
     private async Task DeactivateAsync()
     {
-        var rows = Targets(Active, active: true);
+        var rows = _selection.Targets(active: true, SelectedMod);
         if (rows.Count == 0 || !await EnsureLoadOrderKnownAsync())
         {
             return;
@@ -508,18 +492,6 @@ public sealed partial class LibraryViewModel
         _editor.Deactivate(Names(rows));
         Inactive.Select(rows);
         SelectedMod = rows[^1];
-    }
-
-    // The selected rows of the list that can move, or the details panel's mod when it is in that list.
-    private List<ModRowViewModel> Targets(ModListViewModel list, bool active)
-    {
-        var rows = list.SelectedInListOrder().Where(row => row.CanBeActive).ToList();
-        if (rows.Count == 0 && SelectedMod is { CanBeActive: true } selected && selected.IsActive == active)
-        {
-            rows.Add(selected);
-        }
-
-        return rows;
     }
 
     private static List<string> Names(IEnumerable<ModRowViewModel> rows) =>
@@ -613,8 +585,7 @@ public sealed partial class LibraryViewModel
     // Selects the row alone, in the list it is in.
     private void ShowMod(ModRowViewModel row)
     {
-        (row.IsActive ? Inactive : Active).SelectedRows.Clear();
-        (row.IsActive ? Active : Inactive).Select([row]);
+        _selection.SelectAlone(row);
         SelectedMod = row;
     }
 
@@ -652,14 +623,7 @@ public sealed partial class LibraryViewModel
     /// The details panel's Remove and the Delete key: removes the selected mods of the list the selection is in.
     /// </summary>
     [RelayCommand(CanExecute = nameof(HasSelectedMod))]
-    private Task RemoveSelectedAsync()
-    {
-        var rows = Inactive.SelectedRows.Count > 0 ? Inactive.SelectedInListOrder()
-            : Active.SelectedRows.Count > 0 ? Active.SelectedInListOrder()
-            : SelectedMod is { } selected ? [selected]
-            : [];
-        return RemoveRowsAsync(rows);
-    }
+    private Task RemoveSelectedAsync() => RemoveRowsAsync(_selection.RowsToRemove(SelectedMod));
 
     private async Task RemoveRowsAsync(IReadOnlyList<ModRowViewModel> rows)
     {
@@ -680,13 +644,11 @@ public sealed partial class LibraryViewModel
     // New rows for a fresh scan; the selection moves to the new row of the same folder.
     private void Show(LibrarySnapshot snapshot, bool keepChanges)
     {
-        var selectedFolder = SelectedMod?.Folder;
-        var inactiveFolders = Inactive.SelectedRows.Select(row => row.Folder).ToHashSet(StringComparer.Ordinal);
-        var activeFolders = Active.SelectedRows.Select(row => row.Folder).ToHashSet(StringComparer.Ordinal);
+        var selection = _selection.Capture(SelectedMod);
         _rebuildingRows = true;
         try
         {
-            ShowRows(snapshot, keepChanges, selectedFolder, inactiveFolders, activeFolders);
+            ShowRows(snapshot, keepChanges, selection);
         }
         finally
         {
@@ -700,12 +662,7 @@ public sealed partial class LibraryViewModel
         OnPropertyChanged(nameof(HasNoMods));
     }
 
-    private void ShowRows(
-        LibrarySnapshot snapshot,
-        bool keepChanges,
-        string? selectedFolder,
-        HashSet<string> inactiveFolders,
-        HashSet<string> activeFolders)
+    private void ShowRows(LibrarySnapshot snapshot, bool keepChanges, LibrarySelectionSnapshot selection)
     {
         ClearMods();
         InstalledMods = snapshot.Mods;
@@ -721,9 +678,7 @@ public sealed partial class LibraryViewModel
             keepChanges);
 
         // Reset raised Changed, which showed the lists; put the selection back.
-        Inactive.Select(Mods.Where(row => inactiveFolders.Contains(row.Folder)));
-        Active.Select(Mods.Where(row => activeFolders.Contains(row.Folder)));
-        SelectedMod = Mods.FirstOrDefault(row => row.Folder == selectedFolder);
+        SelectedMod = _selection.Restore(Mods, selection);
     }
 
     // Puts every row in its list for the staged load order and refreshes statuses and warnings.
@@ -776,20 +731,8 @@ public sealed partial class LibraryViewModel
 
     private void ClearMods()
     {
-        _syncingSelection = true;
-        try
-        {
-            SelectedMod = null;
-            Inactive.SelectedRows.Clear();
-            Active.SelectedRows.Clear();
-            Inactive.SetRows([]);
-            Active.SetRows([]);
-        }
-        finally
-        {
-            _syncingSelection = false;
-        }
-
+        SelectedMod = null;
+        _selection.Clear();
         _mods.Clear();
     }
 }

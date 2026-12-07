@@ -13,7 +13,7 @@ namespace QMM.App.DependencyInjection;
 public static class LibraryViewServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the library view model with its details panel and scan coordinator factories, row decorator, staged load-order editor, Clean up
+    /// Adds the library view model with its details panel, scan coordinator and selection factories, row decorator, staged load-order editor, Clean up
     /// and Player.log workflows, text formatter and thumbnail loader. Needs <c>AddQmmLibrary</c>,
     /// <c>AddQmmOperationGuard</c>, <c>AddQmmDialogs</c>, <c>AddQmmAppModUpdates</c> and the removal workflow.
     /// </summary>
@@ -30,13 +30,15 @@ public static class LibraryViewServiceCollectionExtensions
         services.AddTransient<IPlayerLogCheckWorkflow, PlayerLogCheckWorkflow>();
         // Transient: holds no state; the coordinators it creates belong to (and are disposed by) the library.
         services.AddTransient<ILibraryScanCoordinatorFactory, LibraryScanCoordinatorFactory>();
+        // Transient: holds no state; the selection it creates belongs to (and is disposed by) the library.
+        services.AddTransient<ILibrarySelectionFactory, LibrarySelectionFactory>();
         // Singleton: requesters and the library must share it.
         services.AddSingleton<ILibraryRefreshRequests, LibraryRefreshRequests>();
         // Singleton: shared state (the staged edits), read by the library and the mod lists.
         services.AddSingleton<IStagedLoadOrder, StagedLoadOrder>();
         // Singleton: the one library of the main window. It owns its details panel (a disposable that holds the
-        // selected mod's thumbnail) and its scan coordinator (state: the pending scan; listens to the refresh
-        // requests), each created through its factory and disposed with it. The narrow interfaces are the
+        // selected mod's thumbnail), its scan coordinator (state: the pending scan; listens to the refresh
+        // requests) and its selection (listens to its two lists), each created through its factory and disposed with it. The narrow interfaces are the
         // same instance, never a second library.
         services.AddSingleton<LibraryViewModel>();
         services.AddSingleton<ILibraryState>(provider => provider.GetRequiredService<LibraryViewModel>());
