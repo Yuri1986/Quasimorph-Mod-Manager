@@ -6,6 +6,7 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
+using QMM.App.Shell.Models;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Models;
@@ -83,7 +84,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
             return;
         }
 
-        var result = await _check.CheckAsync(loud: false, progress, cancellationToken);
+        var result = await _check.CheckAsync(CheckTrigger.Startup, progress, cancellationToken);
         if (result is { Updates.Count: > 0 })
         {
             await PromptAndUpdateAsync(result.Updates, progress, cancellationToken);
@@ -98,7 +99,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
             return;
         }
 
-        var result = await _check.CheckAsync(loud: true, progress, cancellationToken);
+        var result = await _check.CheckAsync(CheckTrigger.Menu, progress, cancellationToken);
         if (result is null)
         {
             return;
@@ -123,7 +124,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
             return;
         }
 
-        var result = await _check.CheckAsync(loud: true, progress, cancellationToken);
+        var result = await _check.CheckAsync(CheckTrigger.Menu, progress, cancellationToken);
         if (result is null)
         {
             return;

@@ -49,7 +49,7 @@ public sealed class QueueEntryViewModel
     {
         GitHubModSource gitHub => string.Join(
             " · ",
-            new[] { $"{gitHub.Owner}/{gitHub.Repo}", gitHub.Pinned ? $"{gitHub.Tag} (pinned)" : gitHub.Tag, Entry.AssetName }
+            new[] { gitHub.FullName, gitHub.Pinned ? $"{gitHub.Tag} (pinned)" : gitHub.Tag, Entry.AssetName }
                 .Where(part => !string.IsNullOrEmpty(part))),
         _ => Entry.WorkshopId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
     };
@@ -84,7 +84,7 @@ public sealed class QueueEntryViewModel
     /// The row's automation ID: <c>Queue.Entry.&lt;id&gt;</c>, or <c>Queue.Entry.&lt;owner&gt;/&lt;repo&gt;</c>.
     /// </summary>
     public string AutomationId => Entry.Source is GitHubModSource gitHub
-        ? $"Queue.Entry.{gitHub.Owner}/{gitHub.Repo}"
+        ? $"Queue.Entry.{gitHub.FullName}"
         : $"Queue.Entry.{IdText}";
 
     /// <summary>

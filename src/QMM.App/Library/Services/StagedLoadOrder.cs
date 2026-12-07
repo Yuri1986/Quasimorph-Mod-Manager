@@ -1,4 +1,5 @@
 using QMM.App.Library.Abstractions;
+using QMM.App.Library.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadOrder.Abstractions;
 
@@ -42,11 +43,11 @@ public sealed class StagedLoadOrder : IStagedLoadOrder
     public bool HasChanges => ChangeCount > 0;
 
     /// <inheritdoc />
-    public void Reset(ModLoadOrder? saved, IReadOnlyList<string> installed, bool keepChanges)
+    public void Reset(ModLoadOrder? saved, IReadOnlyList<string> installed, StagedEdits edits)
     {
         ArgumentNullException.ThrowIfNull(installed);
 
-        var keep = keepChanges && HasChanges && saved is not null;
+        var keep = edits == StagedEdits.Keep && HasChanges && saved is not null;
         _saved = saved;
         Installed = installed;
         Staged = keep ? Staged : saved;

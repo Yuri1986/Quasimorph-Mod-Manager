@@ -93,8 +93,6 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             : UpdateGroupAsync(mods, progress, cancellationToken);
     }
 
-    private static string NameOf(GitHubModSource source) => $"{source.Owner}/{source.Repo}";
-
     // UpdateGroupAsync reads the release with the first mod's source, so every mod must share its repository and
     // pre-release option (ModUpdater groups by ReleaseKey), and none may be pinned (pinned mods are never updated).
     private static bool IsOneUpdateGroup(IReadOnlyList<InstalledMod> mods)
@@ -110,16 +108,14 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        var name = NameOf(source);
-        var lookup = await ReadReleaseAsync(name, source, progress, cancellationToken).ConfigureAwait(false);
+        var lookup = await ReadReleaseAsync(source, progress, cancellationToken).ConfigureAwait(false);
         return !lookup.IsSuccess
             ? GitHubInstallOutcome.Failed(lookup.Error.Message)
             : await _fetcher.FetchAndInstallAsync(
-                name,
                 source,
                 lookup.Release,
                 null,
-                (recorded, package) => InstallChosenModsAsync(name, recorded, package, progress, cancellationToken),
+                (recorded, package) => InstallChosenModsAsync(recorded, package, progress, cancellationToken),
                 progress,
                 cancellationToken).ConfigureAwait(false);
     }
@@ -134,8 +130,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         // Every mod of the group shares the repository and pre-release option (checked in UpdateAsync), so the first
         // mod's source reads the release for all of them.
         var source = (GitHubModSource)mods[0].Source;
-        var name = NameOf(source);
-        var lookup = await ReadReleaseAsync(name, source, progress, cancellationToken).ConfigureAwait(false);
+        var lookup = await ReadReleaseAsync(source, progress, cancellationToken).ConfigureAwait(false);
         if (!lookup.IsSuccess)
         {
             return GitHubInstallOutcome.Failed(lookup.Error.Message);
@@ -150,13 +145,12 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             List<InstalledMod> group = [.. assetMods];
             var titles = TitlesOf(group);
             var outcome = await _fetcher.FetchAndInstallAsync(
-                name,
                 (GitHubModSource)group[0].Source,
                 release,
                 several ? titles : null,
                 (recorded, package) => mods.Count == 1 && package.Roots.Count == 1
-                    ? InstallOnlyModAsync(name, recorded, mods[0], package.Roots[0], progress, cancellationToken)
-                    : InstallGroupAsync(name, recorded, group, package, several, progress, cancellationToken),
+                    ? InstallOnlyModAsync(recorded, mods[0], package.Roots[0], progress, cancellationToken)
+                    : InstallGroupAsync(recorded, group, package, several, progress, cancellationToken),
                 progress,
                 cancellationToken).ConfigureAwait(false);
             outcomes.Add((outcome, titles));
@@ -192,12 +186,11 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
     }
 
     private async Task<GitHubReleaseLookup> ReadReleaseAsync(
-        string name,
         GitHubModSource source,
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        progress?.Report($"Reading the release of {name}");
+        progress?.Report($"Reading the release of {source.FullName}");
         return await _client.GetReleaseAsync(
             source.Owner,
             source.Repo,
@@ -208,7 +201,6 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
 
     // A first install: the mods the user picks (the picker returns the only mod of a release without asking).
     private async Task<GitHubInstallOutcome> InstallChosenModsAsync(
-        string name,
         GitHubModSource recorded,
         ImportPackage package,
         IProgress<string>? progress,
@@ -219,11 +211,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         return selected.Count == 0
             ? GitHubInstallOutcome.Cancelled(recorded.Tag)
             : await InstallRootsAsync(
-                name,
-                recorded.Tag,
-                _planner.PlanFirstInstall(selected, recorded, isOnlyModOfRelease),
-                false,
-                [],
+                new RootsToInstall(recorded, _planner.PlanFirstInstall(selected, recorded, isOnlyModOfRelease)),
                 progress,
                 cancellationToken).ConfigureAwait(false);
     }
@@ -231,25 +219,16 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
     // An update group of one mod whose release holds one mod: it goes into that mod's own folder whatever the root's
     // UniqueModName (a renamed mod keeps updating in place), never into another folder of the repository.
     private Task<GitHubInstallOutcome> InstallOnlyModAsync(
-        string name,
         GitHubModSource recorded,
         InstalledMod mod,
         FoundModRoot root,
         IProgress<string>? progress,
         CancellationToken cancellationToken) =>
-        InstallRootsAsync(
-            name,
-            recorded.Tag,
-            [_planner.PlanOnlyMod(mod, root, recorded)],
-            false,
-            [],
-            progress,
-            cancellationToken);
+        InstallRootsAsync(new RootsToInstall(recorded, [_planner.PlanOnlyMod(mod, root, recorded)]), progress, cancellationToken);
 
     // An update of several mods of a group, or of one mod from a mod pack: the package's mods that match a mod of the
     // group by UniqueModName, each into its own recorded folder (see IGitHubInstallPlanner.PlanGroup).
     private Task<GitHubInstallOutcome> InstallGroupAsync(
-        string name,
         GitHubModSource recorded,
         List<InstalledMod> mods,
         ImportPackage package,
@@ -257,6 +236,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
+        var name = recorded.FullName;
         var plan = _planner.PlanGroup(mods, package, recorded);
         if (plan.LeftOut.Count > 0 && _logger.IsEnabled(LogLevel.Debug))
         {
@@ -268,26 +248,26 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             _logger.LogWarning("Couldn't update a mod from {Repository} {Tag}: {Error}", name, recorded.Tag, error);
         }
 
-        return InstallRootsAsync(name, recorded.Tag, plan.Mods, labelErrors, plan.Errors, progress, cancellationToken);
+        return InstallRootsAsync(new RootsToInstall(recorded, plan.Mods, labelErrors, plan.Errors), progress, cancellationToken);
     }
 
     // The planned mods one by one. On an update, a mod whose duplicate check is cancelled while another installs is
     // named in a warning, and only the mods installed count as updated.
     private async Task<GitHubInstallOutcome> InstallRootsAsync(
-        string name,
-        string tag,
-        IReadOnlyList<GitHubPlannedMod> plan,
-        bool labelErrors,
-        IReadOnlyList<string> earlierErrors,
+        RootsToInstall roots,
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
+        var name = roots.Recorded.FullName;
+        var tag = roots.Recorded.Tag;
+        var plan = roots.Plan;
+        var earlierErrors = roots.EarlierErrors ?? [];
         var installed = new List<string>();
         var updated = new List<string>();
         var cancelled = new List<string>();
         var warnings = new List<string>();
         var errors = new List<string>(earlierErrors);
-        var labelled = labelErrors || plan.Count + earlierErrors.Count > 1;
+        var labelled = roots.LabelErrors || plan.Count + earlierErrors.Count > 1;
         foreach (var (label, mod, title, otherCopies) in plan)
         {
             progress?.Report($"Installing {label}");
@@ -346,4 +326,18 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
 
         return new GitHubInstallOutcome(InstallOutcomeStatus.Installed, installed, null, warnings, tag, updated);
     }
+
+    /// <summary>
+    /// The planned mods of one file of a release, for <see cref="InstallRootsAsync" />.
+    /// </summary>
+    /// <param name="Recorded">The source to record, which names the repository and the release's tag.</param>
+    /// <param name="Plan">The mods to install, in order.</param>
+    /// <param name="LabelErrors">Whether each error starts with its mod's label even when there is only one (one of
+    /// several files of an update).</param>
+    /// <param name="EarlierErrors">Errors found while planning, reported with the install's own.</param>
+    private sealed record RootsToInstall(
+        GitHubModSource Recorded,
+        IReadOnlyList<GitHubPlannedMod> Plan,
+        bool LabelErrors = false,
+        IReadOnlyList<string>? EarlierErrors = null);
 }

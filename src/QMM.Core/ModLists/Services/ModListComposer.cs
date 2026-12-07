@@ -55,7 +55,7 @@ public sealed class ModListComposer : IModListComposer
     private static ModListEntry Entry(string uniqueModName, InstalledMod? mod) => mod?.Source switch
     {
         WorkshopModSource workshop => new ModListEntry(uniqueModName, Title(mod), WorkshopId: workshop.WorkshopId),
-        GitHubModSource gitHub => new ModListEntry(uniqueModName, Title(mod), GitHubRepository: $"{gitHub.Owner}/{gitHub.Repo}"),
+        GitHubModSource gitHub => new ModListEntry(uniqueModName, Title(mod), GitHubRepository: gitHub.FullName),
         _ => new ModListEntry(uniqueModName, mod is null ? null : Title(mod)),
     };
 

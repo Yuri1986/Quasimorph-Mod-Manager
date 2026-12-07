@@ -6,6 +6,7 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Shell.Abstractions;
+using QMM.App.Shell.Models;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.ModUpdates.Models;
@@ -65,7 +66,7 @@ public sealed class ModUpdateCheck : IModUpdateCheck
     }
 
     /// <inheritdoc />
-    public async Task<ModUpdateCheckResult?> CheckAsync(bool loud, IProgress<string>? progress, CancellationToken cancellationToken)
+    public async Task<ModUpdateCheckResult?> CheckAsync(CheckTrigger trigger, IProgress<string>? progress, CancellationToken cancellationToken)
     {
         ModUpdateCheckResult result;
         try
@@ -80,7 +81,7 @@ public sealed class ModUpdateCheck : IModUpdateCheck
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             _logger.LogError(exception, "Couldn't check for mod updates");
-            await ReportErrorsAsync(loud, [exception.Message]);
+            await ReportErrorsAsync(trigger, [exception.Message]);
             return null;
         }
         finally
@@ -91,7 +92,7 @@ public sealed class ModUpdateCheck : IModUpdateCheck
         _statusCache.Apply(result);
         if (result.Errors.Count > 0)
         {
-            await ReportErrorsAsync(loud, result.Errors);
+            await ReportErrorsAsync(trigger, result.Errors);
         }
         else if (_startupNote is not null)
         {
@@ -103,9 +104,9 @@ public sealed class ModUpdateCheck : IModUpdateCheck
     }
 
     // Startup failures are quiet: a status-bar note (the details are logged). Menu failures show a dialog.
-    private async Task ReportErrorsAsync(bool loud, IReadOnlyList<string> errors)
+    private async Task ReportErrorsAsync(CheckTrigger trigger, IReadOnlyList<string> errors)
     {
-        if (loud)
+        if (trigger == CheckTrigger.Menu)
         {
             await _dialogs.ShowErrorAsync(CheckFailedTitle, string.Join(DialogTexts.Paragraph, errors));
             return;

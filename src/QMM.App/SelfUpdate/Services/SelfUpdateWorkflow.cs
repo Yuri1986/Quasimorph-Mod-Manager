@@ -6,6 +6,7 @@ using QMM.App.Lifetime.Abstractions;
 using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.SelfUpdate.ViewModels;
 using QMM.App.Shell.Abstractions;
+using QMM.App.Shell.Models;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Operations.Abstractions;
@@ -100,12 +101,12 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
     }
 
     /// <inheritdoc />
-    public Task<bool> RunAsync(CancellationToken cancellationToken = default) => RunExclusiveAsync(loud: false, cancellationToken);
+    public Task<bool> RunAsync(CancellationToken cancellationToken = default) => RunExclusiveAsync(CheckTrigger.Startup, cancellationToken);
 
     /// <inheritdoc />
-    public Task CheckAsync(CancellationToken cancellationToken = default) => RunExclusiveAsync(loud: true, cancellationToken);
+    public Task CheckAsync(CancellationToken cancellationToken = default) => RunExclusiveAsync(CheckTrigger.Menu, cancellationToken);
 
-    private async Task<bool> RunExclusiveAsync(bool loud, CancellationToken cancellationToken)
+    private async Task<bool> RunExclusiveAsync(CheckTrigger trigger, CancellationToken cancellationToken)
     {
         using var running = _gate.TryEnter();
         if (running is null)
@@ -114,10 +115,10 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
             return false;
         }
 
-        return await CheckAndOfferAsync(loud, cancellationToken);
+        return await CheckAndOfferAsync(trigger, cancellationToken);
     }
 
-    private async Task<bool> CheckAndOfferAsync(bool loud, CancellationToken cancellationToken)
+    private async Task<bool> CheckAndOfferAsync(CheckTrigger trigger, CancellationToken cancellationToken)
     {
         var channel = _channels.Resolve(_settings.CurrentValue.QmmUpdateChannel, _version.InformationalVersion);
         SelfUpdateCheckResult result;
@@ -129,20 +130,20 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         {
             _logger.LogError(exception, "The QMM update check failed");
 
-            await ReportFailureAsync(loud, exception.Message);
+            await ReportFailureAsync(trigger, exception.Message);
             return false;
         }
 
         if (result.IsFailed)
         {
-            await ReportFailureAsync(loud, result.Error);
+            await ReportFailureAsync(trigger, result.Error);
             return false;
         }
 
         RemoveStartupNote();
         if (result.Offer is not { } offer)
         {
-            if (loud)
+            if (trigger == CheckTrigger.Menu)
             {
                 await _dialogs.ShowMessageAsync(Title, $"You're on the latest version ({result.CurrentVersion}).");
             }
@@ -202,9 +203,9 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
     }
 
     // Startup failures are quiet: a status-bar note (the details are logged). Menu failures show a dialog.
-    private async Task ReportFailureAsync(bool loud, string error)
+    private async Task ReportFailureAsync(CheckTrigger trigger, string error)
     {
-        if (loud)
+        if (trigger == CheckTrigger.Menu)
         {
             await _dialogs.ShowErrorAsync(CheckFailedTitle, error);
             return;

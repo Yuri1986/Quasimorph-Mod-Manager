@@ -52,7 +52,7 @@ public abstract class StagedOrderEditorTestBase
     protected void Load(ModLoadOrder saved, params string[] installed)
     {
         ModPrefs.Current = saved;
-        Staged.Reset(saved, installed, keepChanges: false);
+        Staged.Reset(saved, installed, App.Library.Models.StagedEdits.Discard);
     }
 
     protected string ActiveNames() => string.Join(",", Staged.ActiveNames);

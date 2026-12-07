@@ -18,15 +18,14 @@ public interface IGitHubReleasePackageFetcher
     /// is <see cref="GitHubInstallOutcome.Failed" />, its error starting with "<paramref name="failureLabel" />: " when
     /// one is given (one of several files of an update).
     /// </summary>
-    /// <param name="name">The repository as <c>owner/repo</c>, for prompts, progress and the log.</param>
-    /// <param name="source">The source whose asset pattern picks the file.</param>
+    /// <param name="source">The source whose asset pattern picks the file, and whose
+    /// <see cref="GitHubModSource.FullName" /> names the repository in prompts, progress and the log.</param>
     /// <param name="release">The release to fetch from.</param>
     /// <param name="failureLabel">What a failure is about, or <see langword="null" />.</param>
     /// <param name="installMods">Installs the mods of the package; the package is deleted once it returns.</param>
     /// <param name="progress">Receives the download and extraction steps.</param>
     /// <param name="cancellationToken">Cancels the download and the extraction.</param>
     Task<GitHubInstallOutcome> FetchAndInstallAsync(
-        string name,
         GitHubModSource source,
         GitHubRelease release,
         string? failureLabel,

@@ -58,7 +58,6 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
 
     /// <inheritdoc />
     public async Task<GitHubInstallOutcome> FetchAndInstallAsync(
-        string name,
         GitHubModSource source,
         GitHubRelease release,
         string? failureLabel,
@@ -66,10 +65,10 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(release);
         ArgumentNullException.ThrowIfNull(installMods);
+        var name = source.FullName;
         var choice = await _chooser.ChooseAsync(name, source.Repo, release, source.AssetPattern).ConfigureAwait(false);
         if (!choice.IsChosen)
         {

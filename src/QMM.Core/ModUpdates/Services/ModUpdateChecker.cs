@@ -154,7 +154,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         foreach (var repository in repositories)
         {
             var source = (GitHubModSource)repository.First().Source;
-            var name = $"{source.Owner}/{source.Repo}";
+            var name = source.FullName;
             Task<GitHubReleaseLookup> LookUpAsync() =>
                 _gitHub.GetReleaseAsync(source.Owner, source.Repo, null, source.IncludePrerelease, cancellationToken);
 

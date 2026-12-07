@@ -27,11 +27,17 @@ public sealed record GitHubModSource(
     public override bool IsUpdatable => true;
 
     /// <summary>
+    /// The repository as <c>&lt;owner&gt;/&lt;repo&gt;</c>, as recorded: for prompts, progress, labels and the log.
+    /// </summary>
+    [JsonIgnore]
+    public string FullName => $"{Owner}/{Repo}";
+
+    /// <summary>
     /// Identifies the repository in update progress: <c>github:&lt;owner&gt;/&lt;repo&gt;</c>, as recorded (the
     /// download queue compares it without case).
     /// </summary>
     [JsonIgnore]
-    public string Key => $"github:{Owner}/{Repo}";
+    public string Key => $"github:{FullName}";
 
     /// <summary>
     /// Mods whose keys are equal (compared without case) get the same release from an update check or an update:

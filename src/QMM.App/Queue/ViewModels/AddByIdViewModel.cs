@@ -117,7 +117,7 @@ public sealed partial class AddByIdViewModel : DialogViewModel<IReadOnlyList<Cla
         ModInputKind.Workshop => new AddByIdPreviewLine(
             string.Create(CultureInfo.InvariantCulture, $"Workshop {input.WorkshopId}"), WorkshopNote, input.Kind),
         ModInputKind.GitHub => new AddByIdPreviewLine(
-            input.GitHub is { } repo ? $"{repo.Owner}/{repo.Repository}" : input.Text, GitHubNote, input.Kind),
+            input.GitHub is { } repo ? repo.FullName : input.Text, GitHubNote, input.Kind),
         _ => new AddByIdPreviewLine(input.Text, $"Skipped: {input.Reason}", input.Kind),
     };
 }

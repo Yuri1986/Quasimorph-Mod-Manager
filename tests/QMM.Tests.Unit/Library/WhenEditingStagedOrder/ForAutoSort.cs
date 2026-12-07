@@ -58,7 +58,7 @@ public class ForAutoSort : StagedOrderEditorTestBase
     [Test]
     public async Task DoesNothing_WhileTheLoadOrderIsUnknown()
     {
-        Staged.Reset(null, ["A"], keepChanges: false);
+        Staged.Reset(null, ["A"], App.Library.Models.StagedEdits.Discard);
 
         await Editor.AutoSortAsync([_fixture.Mod("A", "A")]);
 
