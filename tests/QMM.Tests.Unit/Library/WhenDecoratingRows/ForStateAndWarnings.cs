@@ -46,7 +46,7 @@ public class ForStateAndWarnings
     }
 
     [Test]
-    public async Task ALoadFailure_IsMatchedToItsFolder_IgnoringCase()
+    public async Task ALoadFailure_IsMatchedToItsFolder_IgnoringCase_OnEveryOs()
     {
         var mods = new[] { _fixture.Mod("MCM", "MCM"), _fixture.Mod("B", "B") };
         var rows = mods.Select(Row).ToList();
@@ -67,7 +67,7 @@ public class ForStateAndWarnings
         _builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
             [],
             new Dictionary<string, RemoteModVersion> { [folder] = new(RemoteModVersionKind.Banned, BanReason: "Malware") },
-            []));
+            [], new HashSet<string>()));
 
         _builder.BuildRowDecorator().Decorate(rows, Decoration(mods, null, []));
 

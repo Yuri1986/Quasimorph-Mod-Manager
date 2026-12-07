@@ -49,6 +49,18 @@ public class ForFailureLines
         await Assert.That(failure.Reason).IsEqualTo("x");
     }
 
+    // The game writes Player.log as a Windows program (also under Wine or Proton), so case never tells folders apart.
+    [Test]
+    public async Task FoldersDifferingInCase_AreOneFailure_OnEveryOs()
+    {
+        var failures = await ParseAsync(
+            "Failed init mod in Mods\\Mod directory, reason: a\nFailed init mod in Mods\\mod directory, reason: b\n");
+
+        var failure = failures.Single();
+        await Assert.That(failure.Folder).IsEqualTo("Mod");
+        await Assert.That(failure.Reason).IsEqualTo("a");
+    }
+
     [Test]
     public async Task OtherLines_GiveNothing()
     {

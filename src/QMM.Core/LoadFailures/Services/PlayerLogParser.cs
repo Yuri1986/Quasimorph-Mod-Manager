@@ -8,7 +8,9 @@ namespace QMM.Core.LoadFailures.Services;
 /// <summary>
 /// <see cref="IPlayerLogParser" /> for lines such as
 /// <c>Failed init mod in Mods\MCM directory, reason: System.IO.FileNotFoundException: ...</c>. The folder may be
-/// preceded by a path, use either slash and any case of <c>Mods</c> (the folder is <c>mods</c> on disk).
+/// preceded by a path, use either slash and any case of <c>Mods</c> (the folder is <c>mods</c> on disk). A folder that
+/// fails more than once is listed once, ignoring case on every OS: the game writes the log as a Windows program (also
+/// under Wine or Proton), so it may spell a folder in another case than the folder on disk.
 /// </summary>
 public sealed partial class PlayerLogParser : IPlayerLogParser
 {

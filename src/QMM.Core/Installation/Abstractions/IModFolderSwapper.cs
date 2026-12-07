@@ -1,3 +1,5 @@
+using QMM.Core.Installation.Models;
+
 namespace QMM.Core.Installation.Abstractions;
 
 /// <summary>
@@ -15,6 +17,9 @@ public interface IModFolderSwapper
     /// <param name="modRoot">The mod's root folder; it is only read.</param>
     /// <param name="targetPath">The full path of the target folder under the mods folder.</param>
     /// <param name="cancellationToken">Checked while copying, before the old folder is touched.</param>
-    /// <returns>The user files copied back, as paths relative to the target.</returns>
-    Task<IReadOnlyList<string>> SwapAsync(string modRoot, string targetPath, CancellationToken cancellationToken = default);
+    /// <returns>
+    /// The user files copied back, as paths relative to the target, and why the old folder couldn't be read when that
+    /// failed (the new version stays in place).
+    /// </returns>
+    Task<ModFolderSwapResult> SwapAsync(string modRoot, string targetPath, CancellationToken cancellationToken = default);
 }

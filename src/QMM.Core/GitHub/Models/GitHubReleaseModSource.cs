@@ -16,6 +16,8 @@ namespace QMM.Core.GitHub.Models;
 /// <param name="IsOnlyModOfRelease">Whether the release holds just this mod; only then does a first install reuse a
 /// tracked folder of the repository (a mod pack's mods share one repository, so its folders are told apart by
 /// name).</param>
+/// <param name="FolderComparison">How folder names compare: the OS's path comparison
+/// (<c>IAppDataLocation.PathComparison</c>), like the keys of <c>state.json</c>.</param>
 /// <param name="TrackedFolder">On an update, the recorded folder of the mod being updated (a single mod or a mod
 /// pack's mod): only its state entry counts as this mod, never another entry of the repository (for example another
 /// copy, or one with another pre-release option). <see langword="null" /> on a first install.</param>
@@ -23,6 +25,7 @@ public sealed record GitHubReleaseModSource(
     string SourceFolder,
     GitHubModSource Source,
     bool IsOnlyModOfRelease,
+    StringComparison FolderComparison,
     string? TrackedFolder = null)
     : StagedModSource(SourceFolder)
 {
@@ -36,5 +39,5 @@ public sealed record GitHubReleaseModSource(
         && string.Equals(gitHub.Repo, Source.Repo, StringComparison.OrdinalIgnoreCase)
         && (TrackedFolder is null
             ? IsOnlyModOfRelease
-            : string.Equals(entry.Folder, TrackedFolder, StringComparison.OrdinalIgnoreCase));
+            : string.Equals(entry.Folder, TrackedFolder, FolderComparison));
 }

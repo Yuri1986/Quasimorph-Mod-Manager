@@ -36,7 +36,7 @@ public sealed class ModFolderSwapper : IModFolderSwapper
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<string>> SwapAsync(
+    public async Task<ModFolderSwapResult> SwapAsync(
         string modRoot,
         string targetPath,
         CancellationToken cancellationToken = default)
@@ -59,7 +59,7 @@ public sealed class ModFolderSwapper : IModFolderSwapper
             .ConfigureAwait(false);
         if (restored is null)
         {
-            return [];
+            return new ModFolderSwapResult([], null);
         }
 
         await TrashOldVersionAsync(oldPath).ConfigureAwait(false);
@@ -86,7 +86,7 @@ public sealed class ModFolderSwapper : IModFolderSwapper
 
     // Copies the mod next to the target and swaps it in. Returns the restored user files, or null when there was no
     // old version (then nothing is left to trash).
-    private List<string>? CopyIntoPlace(
+    private ModFolderSwapResult? CopyIntoPlace(
         string modRoot,
         string copyPath,
         string oldPath,
@@ -146,45 +146,60 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         }
     }
 
-    private List<string> RestoreUserFiles(string oldPath, string targetPath)
+    // The new version is in place, so a failure here doesn't fail the install: the files found so far are kept and the
+    // reason is returned.
+    private ModFolderSwapResult RestoreUserFiles(string oldPath, string targetPath)
     {
         var restored = new List<string>();
-        foreach (var file in _fileSystem.Directory.EnumerateFiles(oldPath, "*", SearchOption.AllDirectories))
+        try
         {
-            var relative = _fileSystem.Path.GetRelativePath(oldPath, file);
-            var destination = _fileSystem.Path.Combine(targetPath, relative);
-            if (_fileSystem.File.Exists(destination))
+            foreach (var file in _fileSystem.Directory.EnumerateFiles(oldPath, "*", SearchOption.AllDirectories))
             {
-                continue;
-            }
-
-            if (!UserFileExtensions.Contains(_fileSystem.Path.GetExtension(file)))
-            {
-                if (_logger.IsEnabled(LogLevel.Debug))
-                {
-                    _logger.LogDebug("Dropped {OldFile}: the new version of {ModPath} doesn't have it", relative, targetPath);
-                }
-
-                continue;
-            }
-
-            try
-            {
-                _fileSystem.Directory.CreateDirectory(_fileSystem.Path.GetDirectoryName(destination)!);
-                _fileSystem.File.Copy(file, destination);
-                restored.Add(relative);
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation("Kept user file {UserFile} in {ModPath}", relative, targetPath);
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                _logger.LogWarning(exception, "Couldn't keep user file {UserFile} in {ModPath}", relative, targetPath);
+                RestoreUserFile(oldPath, targetPath, file, restored);
             }
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogError(exception, "Couldn't read {OldPath} for user files to keep in {ModPath}", oldPath, targetPath);
+            return new ModFolderSwapResult(restored, exception.Message);
+        }
 
-        return restored;
+        return new ModFolderSwapResult(restored, null);
+    }
+
+    private void RestoreUserFile(string oldPath, string targetPath, string file, List<string> restored)
+    {
+        var relative = _fileSystem.Path.GetRelativePath(oldPath, file);
+        var destination = _fileSystem.Path.Combine(targetPath, relative);
+        if (_fileSystem.File.Exists(destination))
+        {
+            return;
+        }
+
+        if (!UserFileExtensions.Contains(_fileSystem.Path.GetExtension(file)))
+        {
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("Dropped {OldFile}: the new version of {ModPath} doesn't have it", relative, targetPath);
+            }
+
+            return;
+        }
+
+        try
+        {
+            _fileSystem.Directory.CreateDirectory(_fileSystem.Path.GetDirectoryName(destination)!);
+            _fileSystem.File.Copy(file, destination);
+            restored.Add(relative);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Kept user file {UserFile} in {ModPath}", relative, targetPath);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(exception, "Couldn't keep user file {UserFile} in {ModPath}", relative, targetPath);
+        }
     }
 
     private void RollBack(string copyPath, string oldPath, string targetPath, bool hadOldVersion, Exception cause)

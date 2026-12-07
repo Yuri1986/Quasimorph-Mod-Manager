@@ -1,3 +1,4 @@
+using QMM.Core.GitHub.Models;
 using QMM.Core.Import.Models;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
@@ -41,6 +42,54 @@ public class ForFolderNames : InstallTestBase
     public async Task SameModInThatFolder_IsReinstalledInPlace()
     {
         Pipeline.InstallManually("NBKRedSpy_ShowHunger", "NBKRedSpy_ShowHunger");
+
+        var result = await Pipeline.Installer.InstallAsync(Stage("NBKRedSpy_ShowHunger"));
+
+        await Assert.That(result.Folder).IsEqualTo("NBKRedSpy_ShowHunger");
+        await Assert.That(Pipeline.DuplicateResolver.Conflicts).IsEmpty();
+    }
+
+    [Test]
+    public async Task SameModInThatFolder_TrackedAsGitHub_AsksWithTheLosesUpdatesWarning_InsteadOfReinstallingInPlace()
+    {
+        Pipeline.InstallManually("NBKRedSpy_ShowHunger", "NBKRedSpy_ShowHunger");
+        var gitHub = new GitHubModSource("NBKRedSpy", "QM_ShowHunger", "*.zip", "v1.0", FakeClock.DefaultStart, false, false);
+        await Pipeline.StateStore.SetAsync(new ModStateEntry(
+            "NBKRedSpy_ShowHunger", "Show Hunger", "NBKRedSpy_ShowHunger", gitHub, null, FakeClock.DefaultStart));
+
+        var result = await Pipeline.Installer.InstallAsync(Stage("NBKRedSpy_ShowHunger"));
+
+        var conflict = Pipeline.DuplicateResolver.Conflicts.Single();
+        await Assert.That(conflict.TargetFolder).IsEqualTo("NBKRedSpy_ShowHunger-2");
+        await Assert.That(conflict.FoldersLosingUpdates).IsEquivalentTo(["NBKRedSpy_ShowHunger"]);
+        await Assert.That(result.Folder).IsEqualTo("NBKRedSpy_ShowHunger-2");
+        await Assert.That((await Pipeline.StateStore.LoadAsync())["NBKRedSpy_ShowHunger"].Source).IsEqualTo(gitHub);
+    }
+
+    [Test]
+    public async Task AModPackModInstalledAgainFromGitHub_OverItsGitHubTrackedFolder_IsReinstalledInPlace()
+    {
+        Pipeline.InstallManually("NBKRedSpy_ShowHunger", "NBKRedSpy_ShowHunger");
+        var gitHub = new GitHubModSource("NBKRedSpy", "QM_Pack", "*.zip", "v1.0", FakeClock.DefaultStart, false, false);
+        await Pipeline.StateStore.SetAsync(new ModStateEntry(
+            "NBKRedSpy_ShowHunger", "Show Hunger", "NBKRedSpy_ShowHunger", gitHub, null, FakeClock.DefaultStart));
+        var staged = Pipeline.WriteMod(
+            FileSystem.Path.Combine(Pipeline.StagingFolder, "pack", "NBKRedSpy_ShowHunger"), "NBKRedSpy_ShowHunger");
+        var packMod = new GitHubReleaseModSource(
+            staged, gitHub with { Tag = "v1.1" }, IsOnlyModOfRelease: false, Pipeline.Location.PathComparison);
+
+        var result = await Pipeline.Installer.InstallAsync(packMod);
+
+        await Assert.That(result.Folder).IsEqualTo("NBKRedSpy_ShowHunger");
+        await Assert.That(Pipeline.DuplicateResolver.Conflicts).IsEmpty();
+    }
+
+    [Test]
+    public async Task SameModInThatFolder_TrackedAsAnArchive_IsStillReinstalledInPlace()
+    {
+        Pipeline.InstallManually("NBKRedSpy_ShowHunger", "NBKRedSpy_ShowHunger");
+        await Pipeline.StateStore.SetAsync(new ModStateEntry(
+            "NBKRedSpy_ShowHunger", "Show Hunger", "NBKRedSpy_ShowHunger", Archive, null, FakeClock.DefaultStart));
 
         var result = await Pipeline.Installer.InstallAsync(Stage("NBKRedSpy_ShowHunger"));
 

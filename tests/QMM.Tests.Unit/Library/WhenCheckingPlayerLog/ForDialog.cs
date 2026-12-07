@@ -53,6 +53,18 @@ public class ForDialog : LibraryViewModelTestBase
         await Assert.That(dialog.HasNoFailures).IsFalse();
     }
 
+    // The game's log may spell the folder in another case than the folder on disk, also on Linux (Wine or Proton).
+    [Test]
+    public async Task AFolderInAnotherCase_IsTheMod_OnEveryOs()
+    {
+        var dialog = await Dialog(new ModLoadFailure("mcm", "Could not load MCM"));
+
+        var failure = dialog.Failures.Single();
+        await Assert.That(failure.Folder).IsEqualTo("MCM");
+        await Assert.That(failure.Hint).IsNotEqualTo(PlayerLogCheckViewModel.NotInstalledHint);
+        await Assert.That(failure.ShowCommand.CanExecute(null)).IsTrue();
+    }
+
     [Test]
     public async Task TheHintIsTheModsOtherProblems()
     {

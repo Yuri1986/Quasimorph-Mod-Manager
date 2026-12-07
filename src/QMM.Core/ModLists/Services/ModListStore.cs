@@ -28,19 +28,33 @@ public sealed class ModListStore : IModListStore
     }
 
     /// <inheritdoc />
-    public async Task<ModListsDocument> LoadAsync(CancellationToken cancellationToken = default)
+    public async Task<ModListsLoadResult> LoadAsync(CancellationToken cancellationToken = default)
     {
         try
         {
             var document = await _store.LoadAsync(_paths.ModListsFile, cancellationToken).ConfigureAwait(false);
             return document is null
-                ? ModListsDocument.Empty
-                : document with { Lists = document.Lists ?? [] };
+                ? new ModListsLoadResult(ModListsDocument.Empty, ModListsLoadStatus.Missing, null)
+                : new ModListsLoadResult(document with { Lists = document.Lists ?? [] }, ModListsLoadStatus.Loaded, null);
         }
-        catch (JsonFileException exception)
+        catch (JsonFileCorruptException exception)
         {
-            _logger.LogWarning(exception, "Couldn't read the mod lists from {ModListsFile}", _paths.ModListsFile);
-            return ModListsDocument.Empty;
+            _logger.LogWarning(exception, "modlists.json was unreadable and was moved to {BackupPath}; there are no mod lists", exception.BackupPath);
+            return Failed(
+                ModListsLoadStatus.Corrupt,
+                $"The mod lists couldn't be read and start empty. The old file was moved to {exception.BackupPath}.");
+        }
+        catch (JsonFileVersionTooNewException exception)
+        {
+            _logger.LogWarning(exception, "modlists.json was written by a newer QMM; it is left alone");
+            return Failed(ModListsLoadStatus.TooNew, $"{exception.Message} The mod lists aren't saved until then.");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(exception, "Couldn't read the mod lists from {ModListsFile}; they aren't saved during this run", _paths.ModListsFile);
+            return Failed(
+                ModListsLoadStatus.Unreadable,
+                $"The mod lists couldn't be read: {exception.Message} The mod lists aren't saved until QMM is restarted.");
         }
     }
 
@@ -50,4 +64,7 @@ public sealed class ModListStore : IModListStore
         ArgumentNullException.ThrowIfNull(document);
         return _store.SaveAsync(_paths.ModListsFile, document, cancellationToken);
     }
+
+    private static ModListsLoadResult Failed(ModListsLoadStatus status, string problem) =>
+        new(ModListsDocument.Empty, status, problem);
 }

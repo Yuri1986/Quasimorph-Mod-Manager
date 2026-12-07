@@ -3,6 +3,7 @@ using System.IO.Abstractions;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Exceptions;
 using QMM.Core.GitHub.Models;
@@ -50,6 +51,12 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
     /// </summary>
     public const string NotUpdatedCancelledWarning = "not updated (cancelled).";
 
+    /// <summary>
+    /// The warning for a second installed copy of a mod in one update group: the release's copy installs once, into
+    /// the first copy's folder, after "&lt;title&gt;: " (spec "Mod updates", Check details).
+    /// </summary>
+    public const string NotUpdatedOtherCopyWarning = "not updated (another copy of this mod was updated).";
+
     private readonly IGitHubReleaseClient _client;
     private readonly IGitHubTargetChooser _chooser;
     private readonly IGitHubChoices _choices;
@@ -58,6 +65,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
     private readonly IImportPreparer _preparer;
     private readonly IModInstaller _installer;
     private readonly IFileSystem _fileSystem;
+    private readonly StringComparison _folderComparison;
     private readonly ILogger<GitHubReleaseInstaller> _logger;
 
     public GitHubReleaseInstaller(
@@ -69,6 +77,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         IImportPreparer preparer,
         IModInstaller installer,
         IFileSystem fileSystem,
+        IAppDataLocation location,
         ILogger<GitHubReleaseInstaller> logger)
     {
         ArgumentNullException.ThrowIfNull(client);
@@ -79,6 +88,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         ArgumentNullException.ThrowIfNull(preparer);
         ArgumentNullException.ThrowIfNull(installer);
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _client = client;
         _chooser = chooser;
@@ -88,6 +98,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         _preparer = preparer;
         _installer = installer;
         _fileSystem = fileSystem;
+        _folderComparison = location.PathComparison;
         _logger = logger;
     }
 
@@ -310,7 +321,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             : await InstallRootsAsync(
                 name,
                 recorded.Tag,
-                [.. selected.Select(root => new PlannedMod(LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, isOnlyModOfRelease), null))],
+                [.. selected.Select(root => new PlannedMod(LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, isOnlyModOfRelease, _folderComparison), null, []))],
                 false,
                 [],
                 progress,
@@ -329,7 +340,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         InstallRootsAsync(
             name,
             recorded.Tag,
-            [new PlannedMod(LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, true, mod.Folder), mod.DisplayTitle())],
+            [new PlannedMod(LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, true, _folderComparison, mod.Folder), mod.DisplayTitle(), [])],
             false,
             [],
             progress,
@@ -351,7 +362,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
     {
         var plan = new List<PlannedMod>();
         var missing = new List<string>();
-        var planned = new HashSet<string>(StringComparer.Ordinal);
+        var planned = new Dictionary<string, List<InstalledMod>>(StringComparer.Ordinal);
         foreach (var mod in mods)
         {
             if (mod.UniqueModName is not { } uniqueModName)
@@ -368,11 +379,15 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             }
 
             // Two installed copies of one mod in one group: the release's copy installs once, into the first copy's folder,
-            // and the duplicate check decides about the other.
-            if (!planned.Add(uniqueModName))
+            // and the duplicate check decides about the other, which is named in a warning unless it was replaced.
+            if (planned.TryGetValue(uniqueModName, out var otherCopies))
             {
+                otherCopies.Add(mod);
                 continue;
             }
+
+            otherCopies = [];
+            planned[uniqueModName] = otherCopies;
 
             var own = (GitHubModSource)mod.Source;
             plan.Add(new PlannedMod(
@@ -386,13 +401,15 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
                         PublishedAt = recorded.PublishedAt,
                     },
                     false,
+                    _folderComparison,
                     mod.Folder),
-                mod.DisplayTitle()));
+                mod.DisplayTitle(),
+                otherCopies));
         }
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            var left = package.Roots.Where(root => root.UniqueModName is null || !planned.Contains(root.UniqueModName))
+            var left = package.Roots.Where(root => root.UniqueModName is null || !planned.ContainsKey(root.UniqueModName))
                 .Select(LabelOf)
                 .ToList();
             if (left.Count > 0)
@@ -423,7 +440,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         var warnings = new List<string>();
         var errors = new List<string>(earlierErrors);
         var labelled = labelErrors || plan.Count + earlierErrors.Count > 1;
-        foreach (var (label, mod, title) in plan)
+        foreach (var (label, mod, title, otherCopies) in plan)
         {
             progress?.Report($"Installing {label}");
             try
@@ -436,6 +453,15 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
                     if (title is not null)
                     {
                         updated.Add(title);
+                    }
+
+                    var notUpdated = otherCopies
+                        .Where(copy => !result.ReplacedFolders.Contains(copy.Folder, StringComparer.FromComparison(_folderComparison)))
+                        .Select(copy => copy.DisplayTitle())
+                        .ToList();
+                    if (notUpdated.Count > 0)
+                    {
+                        warnings.Add($"{string.Join(", ", notUpdated)}: {NotUpdatedOtherCopyWarning}");
                     }
                 }
                 else if (title is not null)
@@ -475,10 +501,11 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
     }
 
     /// <summary>
-    /// One mod to install from the package: its label for progress and errors, its source for the installer, and on
-    /// an update the title of the group's mod it updates (<see langword="null" /> on a first install).
+    /// One mod to install from the package: its label for progress and errors, its source for the installer, on an
+    /// update the title of the group's mod it updates (<see langword="null" /> on a first install), and the other
+    /// installed copies of that mod in the group, which it doesn't update.
     /// </summary>
-    private sealed record PlannedMod(string Label, GitHubReleaseModSource Mod, string? Title);
+    private sealed record PlannedMod(string Label, GitHubReleaseModSource Mod, string? Title, IReadOnlyList<InstalledMod> OtherCopies);
 
     /// <summary>
     /// Turns byte counts into "Downloading owner/repo tag: 40 %" steps, reported only when the percentage changes.

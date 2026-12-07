@@ -4,6 +4,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using Microsoft.Extensions.Logging;
+
 using QMM.Core.Storage.Abstractions;
 using QMM.Core.Storage.Exceptions;
 using QMM.Core.Time.Abstractions;
@@ -13,6 +15,7 @@ namespace QMM.Core.Storage.Services;
 /// <summary>
 /// <see cref="IJsonFileStore{T}" /> on top of <see cref="IFileSystem" />. Saves write a temporary file in the same
 /// folder, flush it to disk and then move it over the target, so the target is either the old or the new file.
+/// A corrupt file found by a save is moved aside and logged as a warning with its new path.
 /// </summary>
 /// <typeparam name="T">The file's content.</typeparam>
 public sealed class JsonFileStore<T> : IJsonFileStore<T>
@@ -35,24 +38,28 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
     private readonly IAtomicFileWriter _writer;
     private readonly IFreePathFinder _freePathFinder;
     private readonly IReadOnlyList<IJsonFileMigration<T>> _migrations;
+    private readonly ILogger<JsonFileStore<T>> _logger;
 
     public JsonFileStore(
         IFileSystem fileSystem,
         IClock clock,
         IAtomicFileWriter writer,
         IFreePathFinder freePathFinder,
-        IEnumerable<IJsonFileMigration<T>> migrations)
+        IEnumerable<IJsonFileMigration<T>> migrations,
+        ILogger<JsonFileStore<T>> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(freePathFinder);
         ArgumentNullException.ThrowIfNull(migrations);
+        ArgumentNullException.ThrowIfNull(logger);
 
         _fileSystem = fileSystem;
         _clock = clock;
         _writer = writer;
         _freePathFinder = freePathFinder;
+        _logger = logger;
         _migrations = [.. migrations.OrderBy(migration => migration.FromVersion)];
         for (var i = 0; i < _migrations.Count; i++)
         {
@@ -192,7 +199,15 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
         var (content, version, problem) = Parse(await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
         if (content is null)
         {
-            MoveAsideAsCorrupt(path, problem!.Reason, problem.Exception);
+            // Saving replaces the file, so its content is moved aside first; nothing else records that, so log it.
+            // A failed move throws out of SaveAsync, and its caller logs that.
+            var moved = MoveAsideAsCorrupt(path, problem!.Reason, problem.Exception);
+            _logger.LogWarning(
+                problem.Exception,
+                "{JsonFile} was unreadable ({Reason}) and was moved to {BackupPath} before saving",
+                path,
+                problem.Reason,
+                moved.BackupPath);
         }
         else if (version > CurrentVersion)
         {

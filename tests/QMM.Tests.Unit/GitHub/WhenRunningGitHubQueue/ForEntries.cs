@@ -17,6 +17,7 @@ using QMM.Core.Installation.Exceptions;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Time.Services;
@@ -52,6 +53,7 @@ public class ForEntries
                 _preparer,
                 _installer,
                 new MockFileSystem(),
+                new FixedAppDataLocation(Path.GetTempPath()),
                 NullLogger<GitHubReleaseInstaller>.Instance),
             NullLogger<GitHubQueueRunner>.Instance);
         _staging.CreateFolder().Returns(_ => Path.Combine(Root, $"download{++_stagingCount}"));

@@ -49,6 +49,25 @@ public class ShouldKeepUserFiles : InstallTestBase
             .IsEquivalentTo([ModPath("3348894966 Double Backpack Size.qmm-old")]);
     }
 
+    [Test]
+    public async Task AnUnreadableOldVersion_StillInstalls_AndWarnsThatTheUserFilesStayInTheTrash()
+    {
+        var first = await Pipeline.Installer.InstallAsync(Stage("1.0"));
+        FileSystem.File.WriteAllText(ModFile(first.Folder, "config.txt"), "volume=3");
+        var oldPath = ModPath(first.Folder) + ".qmm-old";
+        FileSystem.EnumerateFilesFault = path => path == oldPath ? new IOException("The folder is locked.") : null;
+
+        var second = await Pipeline.Installer.InstallAsync(Stage("2.0"));
+
+        await Assert.That(second.Status).IsEqualTo(Core.Installation.Models.ModInstallStatus.Installed);
+        await Assert.That(FileSystem.File.ReadAllText(ModFile(second.Folder, "DoubleBackpack.dll"))).IsEqualTo("2.0");
+        await Assert.That(second.RestoredUserFiles).IsEmpty();
+        await Assert.That(second.Warnings.Single())
+            .IsEqualTo("Double Backpack Size is installed, but QMM couldn't bring back your files from the previous version: The folder is locked. The previous version goes to the trash, so you can copy them from there.");
+        await Assert.That(Pipeline.SystemTrash.Calls).IsEquivalentTo([oldPath]);
+        await Assert.That((await Pipeline.StateStore.LoadAsync()).ContainsKey(second.Folder)).IsTrue();
+    }
+
     private Common.Installation.Services.FakeModSource Stage(string version) =>
         Pipeline.Stage("3348894966", "DoubleBackpack", "Double Backpack Size", 3348894966,
             new Dictionary<string, string> { ["DoubleBackpack.dll"] = version });

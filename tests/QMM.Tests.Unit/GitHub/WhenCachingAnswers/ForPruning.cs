@@ -144,7 +144,7 @@ public sealed class ForPruning : IDisposable
     private GitHubResponseCache CreateCache()
     {
         var cache = new GitHubResponseCache(
-            new JsonFileStore<GitHubCacheDocument>(_fileSystem, _clock, new AtomicFileWriter(_fileSystem), new FreePathFinder(_fileSystem), []),
+            new JsonFileStore<GitHubCacheDocument>(_fileSystem, _clock, new AtomicFileWriter(_fileSystem), new FreePathFinder(_fileSystem), [], NullLogger<JsonFileStore<GitHubCacheDocument>>.Instance),
             _clock,
             _paths,
             NullLogger<GitHubResponseCache>.Instance);

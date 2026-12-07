@@ -73,6 +73,27 @@ public class ForCommands
     }
 
     [Test]
+    public async Task AProblemAfterAChange_ReplacesTheStatusNote_UntilItIsGone()
+    {
+        const string loadProblem = "The download queue couldn't be read and starts empty.";
+        const string saveProblem = "The download queue couldn't be saved: The disk is full.";
+        _builder.Queue.Problem = loadProblem;
+        var main = _builder.Build();
+        await main.Queue.LoadAsync();
+
+        _builder.Queue.Problem = saveProblem;
+        await _builder.Queue.AddAsync([Entry(1)]);
+
+        await Assert.That(main.StatusBar.Notes).Contains(saveProblem);
+        await Assert.That(main.StatusBar.Notes).DoesNotContain(loadProblem);
+
+        _builder.Queue.Problem = null;
+        await _builder.Queue.AddAsync([Entry(2)]);
+
+        await Assert.That(main.StatusBar.Notes).DoesNotContain(saveProblem);
+    }
+
+    [Test]
     public async Task ARefreshedLibrary_UpdatesTheBadges()
     {
         _builder.Queue.With(Entry(3348894966));

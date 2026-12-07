@@ -68,13 +68,14 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         Import.Preparer,
         Pipeline.Installer,
         FileSystem,
+        Pipeline.Location,
         NullLogger<GitHubReleaseInstaller>.Instance);
 
     private (GitHubQueueRunner Runner, DownloadQueue Queue) CreateRunner()
     {
         var root = Path.GetDirectoryName(Pipeline.GameFolder)!;
         var paths = new AppDataPaths(new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
-        var queue = new DownloadQueue(new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), []), paths, NullLogger<DownloadQueue>.Instance);
+        var queue = new DownloadQueue(new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), [], NullLogger<JsonFileStore<QueueDocument>>.Instance), paths, NullLogger<DownloadQueue>.Instance);
         var runner = new GitHubQueueRunner(queue, CreateInstaller(), NullLogger<GitHubQueueRunner>.Instance);
         return (runner, queue);
     }

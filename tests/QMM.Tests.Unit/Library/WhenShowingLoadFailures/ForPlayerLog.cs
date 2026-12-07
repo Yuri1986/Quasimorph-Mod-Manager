@@ -19,7 +19,7 @@ public class ForPlayerLog : LibraryViewModelTestBase
     private static string LocalTime => LoggedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     [Test]
-    public async Task AScan_ShowsThemOnTheModsRowAsAWarning()
+    public async Task AScan_ShowsThemOnTheModsRowAsAWarning_MatchingTheFolderIgnoringCase()
     {
         Builder.PlayerLog.Report = Report(new ModLoadFailure("blvcknwh1te_qm_mcm_ingamemenu", "Could not load MCM"));
 
@@ -73,7 +73,7 @@ public class ForPlayerLog : LibraryViewModelTestBase
     }
 
     [Test]
-    public async Task CheckPlayerLog_ShowModSelectsTheMod()
+    public async Task CheckPlayerLog_ShowModSelectsTheMod_NamedInAnotherCase()
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
         Builder.PlayerLog.Report = Report(new ModLoadFailure("mcm", "broken"));

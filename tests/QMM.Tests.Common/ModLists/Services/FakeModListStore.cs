@@ -14,6 +14,11 @@ public sealed class FakeModListStore : IModListStore
     public ModListsDocument Document { get; set; } = ModListsDocument.Empty;
 
     /// <summary>
+    /// What a load returns instead of <see cref="Document" /> (a file that couldn't be used), or <see langword="null" />.
+    /// </summary>
+    public ModListsLoadResult? LoadResult { get; set; }
+
+    /// <summary>
     /// How many saves happened.
     /// </summary>
     public int SaveCount { get; private set; }
@@ -24,7 +29,8 @@ public sealed class FakeModListStore : IModListStore
     public Exception? Failure { get; set; }
 
     /// <inheritdoc />
-    public Task<ModListsDocument> LoadAsync(CancellationToken cancellationToken = default) => Task.FromResult(Document);
+    public Task<ModListsLoadResult> LoadAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(LoadResult ?? new ModListsLoadResult(Document, ModListsLoadStatus.Loaded, null));
 
     /// <inheritdoc />
     public Task SaveAsync(ModListsDocument document, CancellationToken cancellationToken = default)

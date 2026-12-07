@@ -10,7 +10,7 @@ namespace QMM.Core.ModUpdates.Abstractions;
 public interface IModUpdateStatusCache
 {
     /// <summary>
-    /// Raised after <see cref="Apply" /> changed what is known, on the thread that called it.
+    /// Raised after <see cref="Apply" /> or <see cref="Remove" /> changed what is known, on the thread that called it.
     /// </summary>
     event EventHandler? Changed;
 
@@ -21,8 +21,14 @@ public interface IModUpdateStatusCache
     RemoteModVersion? Get(string folder);
 
     /// <summary>
-    /// Remembers the versions of <paramref name="result" />. Folders the check didn't answer for keep what an earlier
-    /// check found, so a failed request doesn't hide a known update.
+    /// Remembers the versions of <paramref name="result" />. A folder whose source answered without a version (in
+    /// <see cref="ModUpdateCheckResult.Checked" /> only) forgets what an earlier check found. Folders whose source
+    /// couldn't be asked keep it, so a failed request doesn't hide a known update.
     /// </summary>
     void Apply(ModUpdateCheckResult result);
+
+    /// <summary>
+    /// Forgets what was found for <paramref name="folder" /> (a removed mod).
+    /// </summary>
+    void Remove(string folder);
 }

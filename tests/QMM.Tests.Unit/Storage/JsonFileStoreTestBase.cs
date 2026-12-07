@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.Core.Storage.Abstractions;
 using QMM.Core.Storage.Services;
 using QMM.Tests.Common.Storage.Services;
@@ -30,7 +33,10 @@ public abstract class JsonFileStoreTestBase
     protected string FilePath { get; }
 
     protected JsonFileStore<T> Store<T>(params IJsonFileMigration<T>[] migrations)
-        where T : class => new(FileSystem, Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), migrations);
+        where T : class => new(FileSystem, Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), migrations, NullLogger<JsonFileStore<T>>.Instance);
+
+    protected JsonFileStore<T> Store<T>(ILogger<JsonFileStore<T>> logger)
+        where T : class => new(FileSystem, Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), [], logger);
 
     protected void WriteFile(string content)
     {

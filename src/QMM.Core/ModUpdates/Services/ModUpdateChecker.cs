@@ -58,8 +58,9 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         var versions = new Dictionary<string, RemoteModVersion>(StringComparer.OrdinalIgnoreCase);
         var titles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var errors = new List<string>();
-        await CheckWorkshopAsync(mods, versions, titles, errors, cancellationToken).ConfigureAwait(false);
-        await CheckGitHubAsync(mods, versions, errors, cancellationToken).ConfigureAwait(false);
+        var answered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await CheckWorkshopAsync(mods, versions, titles, errors, answered, cancellationToken).ConfigureAwait(false);
+        await CheckGitHubAsync(mods, versions, errors, answered, cancellationToken).ConfigureAwait(false);
 
         var updates = mods
             .Where(mod => versions.TryGetValue(mod.Folder, out var remote) && _comparer.IsOutdated(mod, remote))
@@ -74,7 +75,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
                 errors.Count);
         }
 
-        return new ModUpdateCheckResult(updates, versions, errors);
+        return new ModUpdateCheckResult(updates, versions, errors, answered);
     }
 
     private async Task CheckWorkshopAsync(
@@ -82,6 +83,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         Dictionary<string, RemoteModVersion> versions,
         Dictionary<string, string> titles,
         List<string> errors,
+        HashSet<string> answered,
         CancellationToken cancellationToken)
     {
         // Every Workshop mod is asked for, so a ban shows on all of them. An unknown baseline is never compared (it
@@ -107,6 +109,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         {
             var id = ((WorkshopModSource)mod.Source).WorkshopId;
             var lookup = lookups.GetValueOrDefault(id);
+            answered.Add(mod.Folder);
             if (lookup is { Status: WorkshopItemStatus.Banned })
             {
                 versions[mod.Folder] = new RemoteModVersion(
@@ -141,6 +144,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         IReadOnlyList<InstalledMod> mods,
         Dictionary<string, RemoteModVersion> versions,
         List<string> errors,
+        HashSet<string> answered,
         CancellationToken cancellationToken)
     {
         // A mod pack's mods share one repository, so each repository is asked once.
@@ -195,6 +199,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
             foreach (var mod in repository)
             {
                 versions[mod.Folder] = version;
+                answered.Add(mod.Folder);
             }
         }
     }

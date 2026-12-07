@@ -358,6 +358,12 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
                 result = await _updater.UpdateAsync(mods, progress, _strip, cancellationToken);
             }
         }
+        catch (OperationCanceledException)
+        {
+            // The mods updated before the cancellation are in their folders already: show their new versions.
+            _libraryRefresh.Request();
+            throw;
+        }
         finally
         {
             progress?.Report(string.Empty);

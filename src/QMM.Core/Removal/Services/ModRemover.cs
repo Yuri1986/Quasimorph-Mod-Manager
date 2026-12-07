@@ -3,9 +3,11 @@ using System.IO.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.ModPrefs.Abstractions;
 using QMM.Core.ModPrefs.Exceptions;
+using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.Removal.Abstractions;
 using QMM.Core.Removal.Models;
 using QMM.Core.Settings.Abstractions;
@@ -17,7 +19,8 @@ namespace QMM.Core.Removal.Services;
 
 /// <summary>
 /// <see cref="IModRemover" />. The folder is trashed first; the state and <c>modprefs.json</c> follow, and their
-/// failures become warnings because the mod is already gone.
+/// failures become warnings because the mod is already gone. The folder is found by its exact name, else the way the
+/// OS compares paths (<see cref="IAppDataLocation.PathComparison" />): on Linux, <c>mod</c> never removes <c>Mod</c>.
 /// </summary>
 public sealed class ModRemover : IModRemover
 {
@@ -28,6 +31,8 @@ public sealed class ModRemover : IModRemover
     private readonly IModStateStore _stateStore;
     private readonly ITrash _trash;
     private readonly IModPrefsStore _modPrefs;
+    private readonly IModUpdateStatusCache _updateStatuses;
+    private readonly StringComparison _folderComparison;
     private readonly ILogger<ModRemover> _logger;
 
     public ModRemover(
@@ -38,6 +43,8 @@ public sealed class ModRemover : IModRemover
         IModStateStore stateStore,
         ITrash trash,
         IModPrefsStore modPrefs,
+        IModUpdateStatusCache updateStatuses,
+        IAppDataLocation location,
         ILogger<ModRemover> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
@@ -47,6 +54,8 @@ public sealed class ModRemover : IModRemover
         ArgumentNullException.ThrowIfNull(stateStore);
         ArgumentNullException.ThrowIfNull(trash);
         ArgumentNullException.ThrowIfNull(modPrefs);
+        ArgumentNullException.ThrowIfNull(updateStatuses);
+        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _settings = settings;
@@ -55,6 +64,8 @@ public sealed class ModRemover : IModRemover
         _stateStore = stateStore;
         _trash = trash;
         _modPrefs = modPrefs;
+        _updateStatuses = updateStatuses;
+        _folderComparison = location.PathComparison;
         _logger = logger;
     }
 
@@ -75,7 +86,7 @@ public sealed class ModRemover : IModRemover
 
         var mods = await _scanner.ScanAsync(modsFolder, cancellationToken).ConfigureAwait(false);
         var mod = mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, StringComparison.Ordinal))
-            ?? mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, StringComparison.OrdinalIgnoreCase))
+            ?? mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, _folderComparison))
             ?? throw new DirectoryNotFoundException($"{folder} isn't in the mods folder {modsFolder}.");
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -85,6 +96,8 @@ public sealed class ModRemover : IModRemover
             _logger.LogInformation("Removed {ModFolder}: sent it to {TrashDestination}", mod.Folder, trash.Destination);
         }
 
+        // The folder is gone, so what the last update check found for it no longer applies.
+        _updateStatuses.Remove(mod.Folder);
         var warnings = new List<string>();
         try
         {

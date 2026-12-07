@@ -24,7 +24,14 @@ public interface IModListSession
     string? Current { get; }
 
     /// <summary>
-    /// Reads the file once; later calls do nothing.
+    /// Why <c>modlists.json</c> couldn't be used (moved aside as corrupt, written by a newer QMM, or unreadable), or
+    /// <see langword="null" />. After a newer or unreadable file, changes apply for this run but aren't saved.
+    /// </summary>
+    string? Problem { get; }
+
+    /// <summary>
+    /// Reads the file once; a call made while the read runs waits for it, later calls do nothing. A read that failed or
+    /// was cancelled is repeated by the next call.
     /// </summary>
     Task LoadAsync(CancellationToken cancellationToken = default);
 
@@ -34,7 +41,8 @@ public interface IModListSession
     ModList? Find(string name);
 
     /// <summary>
-    /// Adds <paramref name="list" />, or replaces the list with its name, optionally making it current, and saves.
+    /// Adds <paramref name="list" />, or replaces the list with its name, optionally making it current, and saves. Reads
+    /// the file first if that hasn't happened yet.
     /// </summary>
     Task PutAsync(ModList list, bool makeCurrent, CancellationToken cancellationToken = default);
 

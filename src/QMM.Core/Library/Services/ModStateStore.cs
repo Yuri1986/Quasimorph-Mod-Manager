@@ -11,23 +11,31 @@ namespace QMM.Core.Library.Services;
 /// <summary>
 /// <see cref="IModStateStore" /> on <see cref="IJsonFileStore{T}" />. A lock serializes the read-modify-write of
 /// <see cref="SetAsync" /> and <see cref="RemoveAsync" />, so concurrent installs don't lose each other's entries.
-/// Singleton: it owns that lock (a disposable).
+/// Folder names are compared the way the OS compares paths (<see cref="IAppDataLocation.PathComparison" />), so on Linux
+/// <c>Mod</c> and <c>mod</c> keep separate entries. Singleton: it owns that lock (a disposable).
 /// </summary>
 public sealed class ModStateStore : IModStateStore, IDisposable
 {
     private readonly IJsonFileStore<ModStateDocument> _store;
     private readonly IAppDataPaths _paths;
     private readonly ILogger<ModStateStore> _logger;
+    private readonly StringComparer _folderComparer;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
-    public ModStateStore(IJsonFileStore<ModStateDocument> store, IAppDataPaths paths, ILogger<ModStateStore> logger)
+    public ModStateStore(
+        IJsonFileStore<ModStateDocument> store,
+        IAppDataPaths paths,
+        IAppDataLocation location,
+        ILogger<ModStateStore> logger)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
 
         _store = store;
         _paths = paths;
+        _folderComparer = StringComparer.FromComparison(location.PathComparison);
         _logger = logger;
     }
 
@@ -90,7 +98,7 @@ public sealed class ModStateStore : IModStateStore, IDisposable
 
     private async Task<Dictionary<string, ModStateEntry>> ReadAsync(CancellationToken cancellationToken)
     {
-        var entries = new Dictionary<string, ModStateEntry>(StringComparer.OrdinalIgnoreCase);
+        var entries = new Dictionary<string, ModStateEntry>(_folderComparer);
         ModStateDocument? document;
         try
         {

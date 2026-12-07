@@ -17,6 +17,7 @@ using QMM.Core.ModUpdates.Services;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Time.Services;
@@ -58,6 +59,7 @@ public class ForGitHubModPacks
             _preparer,
             _installer,
             new MockFileSystem(),
+            new FixedAppDataLocation(Path.GetTempPath()),
             NullLogger<GitHubReleaseInstaller>.Instance);
         _updater = new ModUpdater(
             Substitute.For<IWorkshopApiClient>(),

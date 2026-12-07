@@ -8,6 +8,7 @@ using QMM.Core.Installation.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.ModPrefs.Services;
+using QMM.Core.ModUpdates.Services;
 using QMM.Core.Removal.Services;
 using QMM.Core.Settings.Services;
 using QMM.Core.Storage.Services;
@@ -39,12 +40,17 @@ public sealed class InstallPipeline : IDisposable
         fileSystem.Directory.CreateDirectory(StagingFolder);
         Settings.CurrentValue = new() { GameFolder = GameFolder, GameDataFolder = GameDataFolder };
 
-        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
+        // The OS's own path comparison, so state lookups and folder matches agree with the fake file system.
+        var location = Location = new FixedAppDataLocation(root)
+        {
+            PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal,
+        };
+        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location);
         SystemTrash = new FakeSystemTrash("test trash", fileSystem);
         var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem), NullLogger<AppDataTrashFallback>.Instance), fileSystem);
         var fileFinder = new CaseInsensitiveFileFinder(fileSystem);
         var manifestReader = new ModManifestReader(fileSystem, fileFinder, new ModManifestParser());
-        StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), []), paths, NullLogger<ModStateStore>.Instance);
+        StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), [], NullLogger<JsonFileStore<ModStateDocument>>.Instance), paths, location, NullLogger<ModStateStore>.Instance);
         ModPrefs = new ModPrefsStore(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), Settings, NullLogger<ModPrefsStore>.Instance);
         Scanner = new ModScanner(fileSystem, manifestReader, fileFinder, new ModSourceDetector(), StateStore, NullLogger<ModScanner>.Instance);
         var scanner = Scanner;
@@ -58,13 +64,14 @@ public sealed class InstallPipeline : IDisposable
             new ModRootLocator(fileSystem, manifestReader),
             scanner,
             StateStore,
-            new TargetFolderSelector(new FolderNameSanitizer()),
+            new TargetFolderSelector(new FolderNameSanitizer(), location),
             DuplicateResolver,
             Swapper,
             trash,
             ModPrefs,
+            location,
             NullLogger<ModInstaller>.Instance);
-        Remover = new ModRemover(fileSystem, Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, NullLogger<ModRemover>.Instance);
+        Remover = new ModRemover(fileSystem, Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, UpdateStatuses, location, NullLogger<ModRemover>.Instance);
         Cleaner = new InstallLeftoverCleaner(fileSystem, trash, NullLogger<InstallLeftoverCleaner>.Instance);
     }
 
@@ -73,6 +80,16 @@ public sealed class InstallPipeline : IDisposable
     public FakeClock Clock { get; } = new();
 
     public FakeSettingsMonitor Settings { get; } = new();
+
+    /// <summary>
+    /// The <c>&lt;AppData&gt;</c> location, with the OS's own path comparison for folder names.
+    /// </summary>
+    public FixedAppDataLocation Location { get; }
+
+    /// <summary>
+    /// The update statuses the remover forgets a removed mod in.
+    /// </summary>
+    public ModUpdateStatusCache UpdateStatuses { get; } = new();
 
     public ScriptedDuplicateResolver DuplicateResolver { get; } = new();
 

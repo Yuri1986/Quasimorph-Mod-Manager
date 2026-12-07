@@ -113,6 +113,20 @@ public class ForMenuCommands : WorkflowTestBase
     }
 
     [Test]
+    public async Task ACancelledUpdate_StillRefreshesTheLibrary_AndStaysCancelled()
+    {
+        Updater.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<IProgress<ModUpdateItemProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns<Task<ModUpdateResult>>(_ => throw new OperationCanceledException());
+
+        Task UpdateBothAsync() => Workflow.UpdateAsync([WorkshopMod(1000001, Baseline), WorkshopMod(1000002, Baseline)]);
+
+        await Assert.That(UpdateBothAsync).Throws<OperationCanceledException>();
+        await Assert.That(RefreshCount).IsEqualTo(1);
+        await Assert.That(Dialogs.Shown).IsEmpty();
+        await Assert.That(Strip.HasTiles).IsFalse();
+    }
+
+    [Test]
     public async Task AcceptanceTestSeventeen_SyncAllUnknown_ReinstallsOnlyTheUnknownBaselines_AfterConfirming()
     {
         var unknown = WorkshopMod(1000001, null);

@@ -48,6 +48,7 @@ public class ForWorkshopMods : CheckerTestBase
 
         await Assert.That(result.Updates).IsEmpty();
         await Assert.That(result.Versions).IsEmpty();
+        await Assert.That(result.Checked).IsEquivalentTo([mod.Folder, "1000002 Mod"]);
         await Workshop.Received(1).GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>());
     }
 
@@ -88,6 +89,7 @@ public class ForWorkshopMods : CheckerTestBase
 
         await Assert.That(result.Errors).IsEquivalentTo(["Couldn't reach Steam: offline"]);
         await Assert.That(result.Versions.ContainsKey(mod.Folder)).IsFalse();
+        await Assert.That(result.Checked).IsEmpty();
     }
 
     [Test]

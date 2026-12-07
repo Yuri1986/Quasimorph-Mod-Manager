@@ -33,7 +33,7 @@ public class ForExistingInstall : LibraryTestBase
         CreateMod("3348894966 Double Backpack Size", "DoubleBackpack");
         var github = new GitHubModSource("owner", "repo", "*.zip", "v1", null, false);
         using var stateStore = CreateStateStore();
-        await stateStore.SetAsync(Entry("3348894966 double backpack size", github, "DoubleBackpack"));
+        await stateStore.SetAsync(Entry("3348894966 Double Backpack Size", github, "DoubleBackpack"));
 
         var mod = (await CreateScanner(stateStore).ScanAsync(ModsFolder)).Single();
 

@@ -71,7 +71,7 @@ public sealed class GitHubDownloader : IGitHubDownloader
                 (client, token) => DownloadCoreAsync(client, url, filePath, name, progress, token),
                 cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException)
+        catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException)
         {
             DeletePartial(filePath);
             throw new GitHubDownloadException($"Couldn't download {name}: {exception.Message}", exception);

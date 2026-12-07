@@ -244,10 +244,10 @@ public sealed class MainWindowViewModelBuilder
 
     /// <summary>
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
-    /// <see cref="Build" />.
+    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted).
     /// </summary>
-    public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null) => new(
-        session ?? new ModListSession(ModLists),
+    public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null, IStatusNotes? notes = null) => new(
+        session ?? new ModListSession(ModLists, NullLogger<ModListSession>.Instance),
         new ModListComposer(),
         new ModListFiles(FileSystem),
         library,
@@ -256,6 +256,7 @@ public sealed class MainWindowViewModelBuilder
         FilePicker,
         new ModInputClassifier(new WorkshopUrls()),
         AddToQueue,
+        notes ?? new StatusNotes(Dispatcher),
         NullLogger<ModListMenuViewModel>.Instance);
 
     /// <summary>
@@ -439,7 +440,7 @@ public sealed class MainWindowViewModelBuilder
             library,
             import,
             queue,
-            BuildModLists(library),
+            BuildModLists(library, notes: notes),
             BuildPanes());
     }
 }

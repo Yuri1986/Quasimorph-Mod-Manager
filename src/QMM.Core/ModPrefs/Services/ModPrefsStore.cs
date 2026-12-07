@@ -211,14 +211,36 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
                 : string.Create(CultureInfo.InvariantCulture, $"{BackupPrefix}{stamp}_{attempt}{BackupSuffix}")));
 
         _fileSystem.File.Copy(path, backupPath);
-        var stale = _fileSystem.Directory.EnumerateFiles(folder, $"{BackupPrefix}*{BackupSuffix}")
-            .Where(file => _fileSystem.Path.GetFileName(file).StartsWith(BackupPrefix, StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal)
-            .SkipLast(BackupsKept)
-            .ToList();
+        PruneBackups(folder);
+    }
+
+    // The new backup exists, so stale ones that can't be listed or deleted (locked) never stop the write.
+    private void PruneBackups(string folder)
+    {
+        List<string> stale;
+        try
+        {
+            stale = [.. _fileSystem.Directory.EnumerateFiles(folder, $"{BackupPrefix}*{BackupSuffix}")
+                .Where(file => _fileSystem.Path.GetFileName(file).StartsWith(BackupPrefix, StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal)
+                .SkipLast(BackupsKept)];
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(exception, "Couldn't list the backups of modprefs.json in {GameDataFolder}", folder);
+            return;
+        }
+
         foreach (var file in stale)
         {
-            _fileSystem.File.Delete(file);
+            try
+            {
+                _fileSystem.File.Delete(file);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(exception, "Couldn't remove the old backup {BackupPath}", file);
+            }
         }
     }
 

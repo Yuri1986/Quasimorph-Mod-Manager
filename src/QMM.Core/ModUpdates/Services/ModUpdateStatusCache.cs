@@ -31,6 +31,21 @@ public sealed class ModUpdateStatusCache : IModUpdateStatusCache
             _versions[folder] = version;
         }
 
+        foreach (var folder in result.Checked.Where(folder => !result.Versions.ContainsKey(folder)))
+        {
+            _versions.TryRemove(folder, out _);
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    public void Remove(string folder)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+        if (_versions.TryRemove(folder, out _))
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 }

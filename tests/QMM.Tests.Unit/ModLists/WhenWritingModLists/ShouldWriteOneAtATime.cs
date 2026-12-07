@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
 using NSubstitute;
 
 using QMM.App.ModLists.Services;
@@ -8,10 +10,18 @@ namespace QMM.Tests.Unit.ModLists.WhenWritingModLists;
 
 public class ShouldWriteOneAtATime
 {
+    private static IModListStore Store()
+    {
+        var store = Substitute.For<IModListStore>();
+        store.LoadAsync(Arg.Any<CancellationToken>())
+            .Returns(new ModListsLoadResult(ModListsDocument.Empty, ModListsLoadStatus.Missing, null));
+        return store;
+    }
+
     [Test]
     public async Task ASecondWrite_WaitsForTheFirst_AndKeepsTheOrder()
     {
-        var store = Substitute.For<IModListStore>();
+        var store = Store();
         var firstWrite = new TaskCompletionSource();
         var written = new List<string>();
         store.SaveAsync(Arg.Any<ModListsDocument>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -20,7 +30,7 @@ public class ShouldWriteOneAtATime
             written.Add(document.Current ?? string.Empty);
             return written.Count == 1 ? firstWrite.Task : Task.CompletedTask;
         });
-        using var session = new ModListSession(store);
+        using var session = new ModListSession(store, NullLogger<ModListSession>.Instance);
 
         var first = session.PutAsync(new ModList("A", []), makeCurrent: true);
         var second = session.PutAsync(new ModList("B", []), makeCurrent: true);
@@ -38,11 +48,11 @@ public class ShouldWriteOneAtATime
     [Test]
     public async Task AFailedWrite_DoesNotBlockTheNextOne()
     {
-        var store = Substitute.For<IModListStore>();
+        var store = Store();
         var calls = 0;
         store.SaveAsync(Arg.Any<ModListsDocument>(), Arg.Any<CancellationToken>()).Returns(_ =>
             ++calls == 1 ? Task.FromException(new IOException("disk full")) : Task.CompletedTask);
-        using var session = new ModListSession(store);
+        using var session = new ModListSession(store, NullLogger<ModListSession>.Instance);
 
         await Assert.That(() => session.PutAsync(new ModList("A", []), makeCurrent: true)).Throws<IOException>();
         await session.PutAsync(new ModList("B", []), makeCurrent: true);
