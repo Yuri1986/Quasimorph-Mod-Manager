@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
+using QMM.App.ModLists.Models;
 using QMM.App.Shell.Abstractions;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Models;
@@ -21,11 +22,6 @@ namespace QMM.App.ModLists.ViewModels;
 /// </summary>
 public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 {
-    /// <summary>
-    /// The name of the first list, which the first Save creates.
-    /// </summary>
-    public const string DefaultName = "Default";
-
     private readonly IModListSession _session;
     private readonly IModListComposer _composer;
     private readonly IModListFileTransfer _transfer;
@@ -91,7 +87,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     /// <summary>
     /// The current list's name, shown on the button ("Default" until the first Save).
     /// </summary>
-    public string CurrentName => _session.Current ?? DefaultName;
+    public string CurrentName => _session.Current ?? ModListNames.Default;
 
     /// <summary>
     /// Loads a list: stages its mods as the Active list and offers to queue the missing ones.
@@ -218,7 +214,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     private Task<string?> AskNameAsync() =>
         _dialogs.ShowDialogAsync(new SaveModListViewModel(
             [.. _session.Lists.Select(list => list.Name)],
-            _session.Current is null ? DefaultName : string.Empty));
+            _session.Current is null ? ModListNames.Default : string.Empty));
 
     // Saves the staged load order while the list just saved is remembered as the one being saved.
     private async Task SaveChangesForAsync(ModList list)

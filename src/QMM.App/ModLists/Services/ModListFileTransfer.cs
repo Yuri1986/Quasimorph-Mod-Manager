@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.ModLists.Abstractions;
-using QMM.App.ModLists.ViewModels;
+using QMM.App.ModLists.Models;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Exceptions;
 using QMM.Core.ModLists.Models;
@@ -100,6 +100,6 @@ public sealed class ModListFileTransfer : IModListFileTransfer
             builder.Append(char.IsControl(character) || "<>:\"/\\|?*".Contains(character, StringComparison.Ordinal) ? '_' : character);
         }
 
-        return builder.Length == 0 ? ModListMenuViewModel.DefaultName : builder.ToString();
+        return builder.Length == 0 ? ModListNames.Default : builder.ToString();
     }
 }

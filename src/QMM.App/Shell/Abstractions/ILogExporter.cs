@@ -12,8 +12,9 @@ public interface ILogExporter
     Task CopyAsync(string text);
 
     /// <summary>
-    /// Asks for a file (suggesting a dated text file) and writes <paramref name="text" /> to it, plus a line break.
-    /// Does nothing when the user cancels; a failed write is shown in an error dialog.
+    /// Asks for a file (suggesting a dated text file) and writes the result of <paramref name="text" /> to it, plus a
+    /// line break. <paramref name="text" /> is called only after the user picked the file, so the export holds the log
+    /// as it is then. Does nothing when the user cancels; a failed write is shown in an error dialog.
     /// </summary>
-    Task ExportAsync(string text);
+    Task ExportAsync(Func<string> text);
 }

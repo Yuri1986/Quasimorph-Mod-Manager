@@ -2,6 +2,8 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Shell.Services;
 using QMM.App.Shell.ViewModels;
@@ -33,7 +35,7 @@ public class ShouldShowItInTheStatusBar
             var library = builder.BuildLibrary();
             var viewModel = new StatusBarViewModel(
                 notes,
-                new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new ImmediateUiDispatcher()),
+                new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance),
                 library,
                 builder.Game,
                 builder.Dialogs,

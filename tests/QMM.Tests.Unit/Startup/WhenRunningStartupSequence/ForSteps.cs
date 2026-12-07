@@ -58,7 +58,7 @@ public class ForSteps
             _firstRun,
             _updatedTo,
             _selfUpdate,
-            new ModUpdatesViewModel(_workflow, new ImmediateUiDispatcher()),
+            new ModUpdatesViewModel(_workflow, new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance),
             _settings,
             NullLogger<StartupSequence>.Instance);
     }

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.App.Dialogs.Services;
@@ -322,9 +323,11 @@ public sealed class MainWindowViewModelBuilder
     public LibraryViewModel BuildLibrary() => BuildLibrary(BuildModUpdates());
 
     /// <summary>
-    /// Builds the mod update commands over <see cref="ModUpdateWorkflow" />.
+    /// Builds the mod update commands over <see cref="ModUpdateWorkflow" />, logging to <paramref name="logger" /> when
+    /// given.
     /// </summary>
-    public ModUpdatesViewModel BuildModUpdates() => new(ModUpdateWorkflow, Dispatcher);
+    public ModUpdatesViewModel BuildModUpdates(ILogger<ModUpdatesViewModel>? logger = null) =>
+        new(ModUpdateWorkflow, Dispatcher, logger ?? NullLogger<ModUpdatesViewModel>.Instance);
 
     /// <summary>
     /// Builds the library view model alone, with <paramref name="modUpdates" /> behind the rows' Update and Sync.

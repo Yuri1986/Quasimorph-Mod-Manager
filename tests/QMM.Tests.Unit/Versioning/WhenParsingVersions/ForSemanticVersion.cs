@@ -69,6 +69,16 @@ public class ForSemanticVersion
     }
 
     [Test]
+    public async Task NumericPreReleaseIdentifiers_WithLeadingZeros_AreEqualAndHashAlike()
+    {
+        _ = SemanticVersion.TryParse("1.0.0-rc.1", out var a);
+        _ = SemanticVersion.TryParse("1.0.0-rc.01", out var b);
+
+        await Assert.That(a == b).IsTrue();
+        await Assert.That(a.GetHashCode()).IsEqualTo(b.GetHashCode());
+    }
+
+    [Test]
     public async Task TheDefault_IsZeroWithoutPreRelease()
     {
         await Assert.That(default(SemanticVersion).ToString()).IsEqualTo("0.0.0");

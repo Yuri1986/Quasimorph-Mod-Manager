@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.App.Shell.Services;
+using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.App.WorkshopBrowser.Services;
 using QMM.App.WorkshopBrowser.ViewModels;
 using QMM.Core.Http.Services;
@@ -92,6 +93,12 @@ public sealed class WorkshopBrowserViewModelBuilder
     public ILogger<WorkshopBrowserViewModel> Logger { get; set; } = NullLogger<WorkshopBrowserViewModel>.Instance;
 
     /// <summary>
+    /// The Add to queue runs; when <see langword="null" />, a real <see cref="WorkshopAddQueue" /> over this builder's
+    /// fakes.
+    /// </summary>
+    public IWorkshopAddQueue? Adds { get; set; }
+
+    /// <summary>
     /// Builds the view model.
     /// </summary>
     public WorkshopBrowserViewModel Build() =>
@@ -105,7 +112,7 @@ public sealed class WorkshopBrowserViewModelBuilder
                 new WorkshopPageMessageParser(new WorkshopUrls(new QueryStringReader())),
                 new WorkshopNavigationPolicy(new WorkshopUrls(new QueryStringReader())),
                 NullLogger<WorkshopPageMessageHandler>.Instance),
-            new WorkshopAddQueue(
+            Adds ?? new WorkshopAddQueue(
                 Guard,
                 AddToQueue,
                 new RequiredItemsCheck(

@@ -91,7 +91,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         _queue = queue;
         _addresses = addresses;
         _logger = logger;
-        _adds.IsBusyChanged += (_, _) => IsBusy = _adds.IsBusy;
+        _adds.IsBusyChanged += OnAddsIsBusyChanged;
         _messageSink = new PageMessageSink(this);
 
         BackCommand = new RelayCommand(() => WebView?.GoBack(), () => CanGoBack);
@@ -303,7 +303,13 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     }
 
     /// <inheritdoc />
-    public void Dispose() => Close();
+    public void Dispose()
+    {
+        Close();
+        _adds.IsBusyChanged -= OnAddsIsBusyChanged;
+    }
+
+    private void OnAddsIsBusyChanged(object? sender, EventArgs e) => IsBusy = _adds.IsBusy;
 
     private Uri StartPage() =>
         Uri.TryCreate(_settings.CurrentValue.WorkshopStartPage, UriKind.Absolute, out var page)

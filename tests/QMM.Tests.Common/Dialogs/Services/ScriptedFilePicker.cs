@@ -30,8 +30,14 @@ public sealed class ScriptedFilePicker : IFilePickerService
     public Task<string?> SaveFileAsync(string title, string suggestedName, IReadOnlyList<FilePickerFilter> filters)
     {
         SuggestedNames.Add(suggestedName);
+        WhileSaving?.Invoke();
         return Task.FromResult(Next());
     }
+
+    /// <summary>
+    /// Runs while a save picker is open, before it returns (to change state the caller reads afterwards).
+    /// </summary>
+    public Action? WhileSaving { get; set; }
 
     /// <summary>
     /// The file names each save picker suggested, in order.
