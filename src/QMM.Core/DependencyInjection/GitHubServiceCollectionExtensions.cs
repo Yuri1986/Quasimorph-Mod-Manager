@@ -32,6 +32,7 @@ public static class GitHubServiceCollectionExtensions
         services.AddTransient<IGitHubAssetSelector, GitHubAssetSelector>();
         services.AddTransient<IGitHubDownloader, GitHubDownloader>();
         services.AddTransient<IGitHubTargetChooser, GitHubTargetChooser>();
+        services.AddTransient<IGitHubUrls, GitHubUrls>();
         services.AddTransient<IGitHubQueueCandidateResolver, GitHubQueueCandidateResolver>();
         services.AddTransient<IGitHubReleasePackageFetcher, GitHubReleasePackageFetcher>();
         services.AddTransient<IGitHubInstallPlanner, GitHubInstallPlanner>();

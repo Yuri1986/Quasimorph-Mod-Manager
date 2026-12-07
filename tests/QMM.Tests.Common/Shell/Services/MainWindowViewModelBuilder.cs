@@ -15,6 +15,7 @@ using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Services;
 using QMM.App.Shell.ViewModels;
 using QMM.App.Threading.Abstractions;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
@@ -257,7 +258,7 @@ public sealed class MainWindowViewModelBuilder
         library,
         Dialogs,
         FilePicker,
-        new ModInputClassifier(new WorkshopUrls(new QueryStringReader())),
+        new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
         AddToQueue,
         notes ?? new StatusNotes(Dispatcher),
         new ShortListFormatter(),

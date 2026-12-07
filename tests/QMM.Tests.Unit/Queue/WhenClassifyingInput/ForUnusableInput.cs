@@ -1,3 +1,4 @@
+using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Services;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
@@ -7,7 +8,7 @@ namespace QMM.Tests.Unit.Queue.WhenClassifyingInput;
 
 public class ForUnusableInput
 {
-    private readonly ModInputClassifier _classifier = new(new WorkshopUrls(new QueryStringReader()));
+    private readonly ModInputClassifier _classifier = new(new WorkshopUrls(new QueryStringReader()), new GitHubUrls());
 
     [Test]
     [Arguments("0", ModInputClassifier.InvalidIdReason)]

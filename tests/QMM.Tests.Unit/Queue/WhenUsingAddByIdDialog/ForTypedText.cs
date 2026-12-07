@@ -1,4 +1,5 @@
 using QMM.App.Queue.ViewModels;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Services;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
@@ -8,7 +9,7 @@ namespace QMM.Tests.Unit.Queue.WhenUsingAddByIdDialog;
 
 public class ForTypedText
 {
-    private readonly AddByIdViewModel _dialog = new(new ModInputClassifier(new WorkshopUrls(new QueryStringReader())));
+    private readonly AddByIdViewModel _dialog = new(new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()));
 
     [Test]
     public async Task AddIsUnavailable_UntilALineCanBeAdded()
