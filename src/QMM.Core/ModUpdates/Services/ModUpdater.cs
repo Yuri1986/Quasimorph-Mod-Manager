@@ -16,7 +16,7 @@ namespace QMM.Core.ModUpdates.Services;
 
 /// <summary>
 /// <see cref="IModUpdater" /> on <see cref="IWorkshopApiClient" /> and <see cref="IWorkshopItemsInstaller" /> for
-/// Workshop mods, and <see cref="IGitHubReleaseInstaller" /> for GitHub mods.
+/// Workshop mods, and <see cref="IGitHubReleaseInstaller.UpdateAsync" /> for GitHub mods, one call per update group.
 /// </summary>
 public sealed class ModUpdater : IModUpdater
 {
@@ -173,11 +173,10 @@ public sealed class ModUpdater : IModUpdater
     {
         foreach (var repository in repositories)
         {
-            var source = (GitHubModSource)repository.First().Source;
             var key = GitHubKey(repository);
             var title = TitleOf(repository);
             run.Report(key, title, isGitHub: true, ModUpdateItemStage.Downloading);
-            var outcome = await _gitHubInstaller.InstallAsync(source, progress, cancellationToken).ConfigureAwait(false);
+            var outcome = await _gitHubInstaller.UpdateAsync([.. repository], progress, cancellationToken).ConfigureAwait(false);
             Record(run, key, title, true, outcome.Status, outcome.Error, outcome.Warnings);
         }
     }

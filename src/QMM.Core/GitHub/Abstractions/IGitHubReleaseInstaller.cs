@@ -6,8 +6,8 @@ namespace QMM.Core.GitHub.Abstractions;
 /// <summary>
 /// Installs a repository's release (spec "From GitHub", Running): the release (a pinned source's own tag), the asset
 /// by the remembered pattern (asking only when it doesn't pick one), the download into staging, the archive steps, the
-/// mod picker for a mod pack, then the install path. Used by the download queue and by mod updates. The caller has
-/// already passed the operation guard.
+/// mod picker for a mod pack (first installs only), then the install path. Used by the download queue and by mod
+/// updates. The caller has already passed the operation guard.
 /// </summary>
 public interface IGitHubReleaseInstaller
 {
@@ -21,6 +21,26 @@ public interface IGitHubReleaseInstaller
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
     Task<GitHubInstallOutcome> InstallAsync(
         GitHubModSource source,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates the installed mods of one update group (the same repository and pre-release option,
+    /// <see cref="GitHubModSource.ReleaseKey" />) to the release their source finds, without the mod picker. From a
+    /// mod pack only the package's mods that match a mod of <paramref name="mods" /> by <c>UniqueModName</c> are
+    /// installed; a mod of the group that the release no longer contains fails with
+    /// "&lt;title&gt;: the release no longer contains this mod.", and the others still install. Each mod keeps its
+    /// own recorded source with the installed release's tag and <c>published_at</c>. A release that holds one mod
+    /// installs it as before.
+    /// </summary>
+    /// <param name="mods">The group's installed mods, at least one, each with a <see cref="GitHubModSource" /> of the
+    /// same <see cref="GitHubModSource.ReleaseKey" />. The first one's source reads the release.</param>
+    /// <param name="progress">Receives a short description of the current step.</param>
+    /// <param name="cancellationToken">Stops the download or install in progress.</param>
+    /// <exception cref="ArgumentException"><paramref name="mods" /> is empty or holds a mod without a GitHub source.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
+    Task<GitHubInstallOutcome> UpdateAsync(
+        IReadOnlyList<InstalledMod> mods,
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default);
 }

@@ -30,7 +30,7 @@ public class ForGitHubMods
             Substitute.For<IWorkshopItemsInstaller>(),
             _gitHub,
             NullLogger<ModUpdater>.Instance);
-        _gitHub.InstallAsync(Arg.Any<GitHubModSource>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+        _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(new GitHubInstallOutcome(InstallOutcomeStatus.Installed, ["Mod"], null, ["a warning"], "v2"));
     }
 
@@ -38,16 +38,18 @@ public class ForGitHubMods
         _fixture.Mod(folder, folder, new GitHubModSource("owner", repo, "*.zip", "v1", null, false, pinned));
 
     [Test]
-    public async Task EachRepository_IsInstalledOnce_WithItsRecordedSource()
+    public async Task EachRepository_IsUpdatedOnce_WithItsInstalledMods()
     {
         var first = Mod("ModA", "Pack");
 
-        var result = await _updater.UpdateAsync([first, Mod("ModB", "Pack"), Mod("Other", "Other")]);
+        var pack = Mod("ModB", "Pack");
+
+        var result = await _updater.UpdateAsync([first, pack, Mod("Other", "Other")]);
 
         await Assert.That(result.Updated).IsEquivalentTo(["ModA, ModB", "Other"]);
         await Assert.That(result.Warnings).IsEquivalentTo(["a warning", "a warning"]);
-        await _gitHub.Received(1).InstallAsync((GitHubModSource)first.Source, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
-        await _gitHub.Received(2).InstallAsync(Arg.Any<GitHubModSource>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await _gitHub.Received(1).UpdateAsync(Arg.Is<IReadOnlyList<InstalledMod>>(group => group.SequenceEqual(new[] { first, pack })), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await _gitHub.Received(2).UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -56,13 +58,13 @@ public class ForGitHubMods
         var result = await _updater.UpdateAsync([Mod("Pinned", "Pinned", pinned: true)]);
 
         await Assert.That(result.Updated).IsEmpty();
-        await _gitHub.DidNotReceiveWithAnyArgs().InstallAsync(default!, default, default);
+        await _gitHub.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default);
     }
 
     [Test]
     public async Task AFailedRelease_IsReportedWithItsReason()
     {
-        _gitHub.InstallAsync(Arg.Any<GitHubModSource>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+        _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(GitHubInstallOutcome.Failed("GitHub rate limit reached, try again after 14:05."));
 
         var result = await _updater.UpdateAsync([Mod("ModA", "Repo")]);
@@ -86,7 +88,7 @@ public class ForGitHubMods
     [Test]
     public async Task AFailedRelease_IsReportedFailed()
     {
-        _gitHub.InstallAsync(Arg.Any<GitHubModSource>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+        _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(GitHubInstallOutcome.Failed("No asset matched."));
         var items = new RecordingItemProgress();
 
@@ -106,8 +108,8 @@ public class ForGitHubMods
         var result = await _updater.UpdateAsync([stable, preview], items: items);
 
         await Assert.That(result.Updated).IsEquivalentTo(["ModA", "ModB"]);
-        await _gitHub.Received(1).InstallAsync((GitHubModSource)stable.Source, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
-        await _gitHub.Received(1).InstallAsync((GitHubModSource)preview.Source, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await _gitHub.Received(1).UpdateAsync(Arg.Is<IReadOnlyList<InstalledMod>>(group => group.Single() == stable), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await _gitHub.Received(1).UpdateAsync(Arg.Is<IReadOnlyList<InstalledMod>>(group => group.Single() == preview), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
         await Assert.That(items.StagesOf("github:owner/Pack")[^1]).IsEqualTo(ModUpdateItemStage.Updated);
         await Assert.That(items.StagesOf("github:owner/Pack/prerelease")[^1]).IsEqualTo(ModUpdateItemStage.Updated);
     }
