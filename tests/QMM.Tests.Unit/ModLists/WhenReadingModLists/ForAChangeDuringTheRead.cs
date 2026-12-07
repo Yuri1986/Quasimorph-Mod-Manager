@@ -57,6 +57,40 @@ public class ForAChangeDuringTheRead
     }
 
     [Test]
+    public async Task AFirstCallerThatStopsWaiting_DoesntCancelTheReadTheOthersWaitFor()
+    {
+        using var session = new ModListSession(_store, NullLogger<ModListSession>.Instance);
+        using var cancellation = new CancellationTokenSource();
+
+        var cancelledRead = session.LoadAsync(cancellation.Token);
+        var put = session.PutAsync(new ModList("Default", []), makeCurrent: true);
+        await cancellation.CancelAsync();
+        await Assert.That(() => cancelledRead).Throws<OperationCanceledException>();
+        _firstRead.SetResult(new ModListsLoadResult(new ModListsDocument("Saved", [new ModList("Saved", [])]), ModListsLoadStatus.Loaded, null));
+        await put;
+
+        await _store.Received(1).LoadAsync(Arg.Any<CancellationToken>());
+        await _store.DidNotReceive().LoadAsync(cancellation.Token);
+        await Assert.That(session.Lists.Select(list => list.Name)).IsEquivalentTo(["Saved", "Default"]);
+    }
+
+    [Test]
+    public async Task AFailedReadThatNobodyAwaited_IsStartedAgainByTheNextCall()
+    {
+        using var session = new ModListSession(_store, NullLogger<ModListSession>.Instance);
+        using var cancellation = new CancellationTokenSource();
+
+        var cancelledRead = session.LoadAsync(cancellation.Token);
+        await cancellation.CancelAsync();
+        await Assert.That(() => cancelledRead).Throws<OperationCanceledException>();
+        _firstRead.SetException(new IOException("locked"));
+        await session.LoadAsync();
+
+        await _store.Received(2).LoadAsync(Arg.Any<CancellationToken>());
+        await Assert.That(session.Problem).IsNull();
+    }
+
+    [Test]
     public async Task AFailedRead_IsStartedAgainByTheNextCall()
     {
         using var session = new ModListSession(_store, NullLogger<ModListSession>.Instance);

@@ -24,6 +24,11 @@ public sealed class FakeModPrefsStore : IModPrefsStore
     /// </summary>
     public int WriteCount { get; private set; }
 
+    /// <summary>
+    /// When set, runs once while the next update writes, as if the user edited something meanwhile.
+    /// </summary>
+    public Action? DuringNextUpdate { get; set; }
+
     /// <inheritdoc />
     public Task<ModLoadOrder?> LoadAsync(CancellationToken cancellationToken = default) =>
         Failure is null ? Task.FromResult(Current) : Task.FromException<ModLoadOrder?>(Failure);
@@ -42,6 +47,9 @@ public sealed class FakeModPrefsStore : IModPrefsStore
             return Task.FromResult(false);
         }
 
+        var during = DuringNextUpdate;
+        DuringNextUpdate = null;
+        during?.Invoke();
         var changed = change(Current);
         if (!changed.Order.SequenceEqual(Current.Order, StringComparer.Ordinal)
             || !changed.Disabled.SequenceEqual(Current.Disabled, StringComparer.Ordinal))

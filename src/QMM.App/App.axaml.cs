@@ -55,9 +55,16 @@ public partial class App : Application
             window.Opened += async (_, _) => await startup.RunAsync(exiting.Token);
             desktop.Exit += (_, _) =>
             {
-                exiting.Cancel();
-                services.Dispose();
-                exiting.Dispose();
+                // A step's cancellation callback that throws must not keep the services from being disposed.
+                try
+                {
+                    exiting.Cancel();
+                }
+                finally
+                {
+                    services.Dispose();
+                    exiting.Dispose();
+                }
             };
 
             if (_options.ExitAfterStartup)

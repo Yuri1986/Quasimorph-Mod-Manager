@@ -231,6 +231,9 @@ public sealed partial class LibraryViewModel
     /// </summary>
     public IReadOnlyList<string> ActiveNames => _stagedOrder.ActiveNames;
 
+    /// <inheritdoc />
+    public IReadOnlyList<string> SavedActiveNames => _stagedOrder.SavedActiveNames;
+
     private bool CanRefresh => !IsScanning;
 
     private bool HasSelectedMod => SelectedMod is not null;

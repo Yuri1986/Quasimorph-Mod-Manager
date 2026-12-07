@@ -54,6 +54,24 @@ public class ForBrowsePage : IAsyncDisposable
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
+    [Test]
+    public async Task ThePreviousAddressesCheck_DoesntReportThePageReachedMeanwhile()
+    {
+        await _page.LoadAsync(Url, "browse-broken.html");
+        var loaded = System.Diagnostics.Stopwatch.StartNew();
+        await Task.Delay(TimeSpan.FromSeconds(2));
+
+        await _page.Page.EvaluateAsync("() => history.pushState({}, '', '/workshop/browse/?appid=2059170&p=2')");
+        await _page.RunScriptAsync();
+        // The first address's check was due 5 s after the load; the new address's comes 5 s after its refresh.
+        await Task.Delay(TimeSpan.FromSeconds(5.8) - loaded.Elapsed);
+        var early = (await _page.MessagesAsync()).Count(item => item.Type == WorkshopPageMessage.NoTilesType);
+        var message = await _page.WaitForMessageAsync(WorkshopPageMessage.NoTilesType, TimeSpan.FromSeconds(8));
+
+        await Assert.That(early).IsEqualTo(0);
+        await Assert.That(message!.Url).IsEqualTo(new Uri("https://steamcommunity.com/workshop/browse/?appid=2059170&p=2"));
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {

@@ -43,34 +43,54 @@ public sealed class ForSlowValidation : OperationsTestBase, IDisposable
     public async Task AnOlderRefreshThatFinishesLast_DoesNotOverwriteTheNewerResult()
     {
         // The first check sees a missing mods folder but finishes only after a second check found everything valid.
+        // The first check is held until the test lets it go (BlockingGate opens as soon as its call returns a task,
+        // which could let the first check finish before the second one started).
         var calls = 0;
+        var firstChecking = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var releaseFirst = new ManualResetEventSlim();
         Validation.Validate(Arg.Any<SettingKey[]>()).Returns(call =>
         {
             var keys = call.ArgAt<SettingKey[]>(0).Distinct().ToArray();
             if (Interlocked.Increment(ref calls) == 1)
             {
-                _gate.Wait();
+                firstChecking.TrySetResult();
+                releaseFirst.Wait(TimeSpan.FromSeconds(30));
                 return [.. keys.Select(key => new SettingValidationResult(key, key != SettingKey.ModsFolder, "Mods folder: not set", null))];
             }
 
             return [.. keys.Select(key => new SettingValidationResult(key, true, null, null))];
         });
         using var monitor = CreateMonitor();
-        Task first = Task.CompletedTask;
 
-        await _gate.ReturnsWhileClosedAsync(async () =>
-        {
-            monitor.Start();
-            first = monitor.Refreshed;
-            for (var waited = 0; _gate.Waits == 0 && waited < 500; waited++)
-            {
-                await Task.Delay(10);
-            }
-
-            _onChange!(Current, null);
-            await monitor.Refreshed;
-        });
+        monitor.Start();
+        var first = monitor.Refreshed;
+        await firstChecking.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        _onChange!(Current, null);
+        await monitor.Refreshed;
+        releaseFirst.Set();
         await first;
+
+        await Assert.That(_banner.IsVisible).IsFalse();
+    }
+
+    [Test]
+    public async Task ARefreshStillRunningAtDispose_ShowsNothing()
+    {
+        Invalidate(SettingKey.ModsFolder, "Mods folder: not set");
+        var validating = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        Validation.When(validation => validation.Validate(Arg.Any<SettingKey[]>())).Do(_ =>
+        {
+            validating.TrySetResult();
+            release.Wait(TimeSpan.FromSeconds(30));
+        });
+        var monitor = CreateMonitor();
+
+        monitor.Start();
+        await validating.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        monitor.Dispose();
+        release.Set();
+        await monitor.Refreshed;
 
         await Assert.That(_banner.IsVisible).IsFalse();
     }

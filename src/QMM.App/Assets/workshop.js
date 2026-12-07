@@ -442,9 +442,16 @@
     }
   }
 
-  function checkTiles() {
+  // The check runs for the address it was scheduled on: after a History API change the new address schedules its own,
+  // so the previous address's timer doesn't report the new page before its tiles had their time.
+  function scheduleTileCheck() {
+    var scheduledFor = location.href;
+    setTimeout(function () { checkTiles(scheduledFor); }, NO_TILES_AFTER_MS);
+  }
+
+  function checkTiles(scheduledFor) {
     var mode = pageMode();
-    if (noTilesReportedFor === location.href || (mode !== 'browse' && mode !== 'hub')) {
+    if (scheduledFor !== location.href || noTilesReportedFor === location.href || (mode !== 'browse' && mode !== 'hub')) {
       return;
     }
 
@@ -469,7 +476,7 @@
     refresh: function () {
       lastRequired = null;
       draw();
-      setTimeout(checkTiles, NO_TILES_AFTER_MS);
+      scheduleTileCheck();
     }
   };
 
@@ -477,7 +484,7 @@
     draw();
     observer = new MutationObserver(onMutations);
     observer.observe(document.body, { childList: true, subtree: true });
-    setTimeout(checkTiles, NO_TILES_AFTER_MS);
+    scheduleTileCheck();
   }
 
   if (document.body) {

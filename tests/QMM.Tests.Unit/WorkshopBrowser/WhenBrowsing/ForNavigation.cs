@@ -154,6 +154,23 @@ public class ForNavigation
     }
 
     [Test]
+    [Arguments("https://store.steampowered.com/app/2059170/")]
+    [Arguments("steam://url/CommunityFilePage/3348894966")]
+    public async Task ACancelledLinkReportedAsFailed_KeepsThePagesId(string link)
+    {
+        var browser = _builder.Build();
+        browser.Open();
+        WebView.Follow(new Uri(Item));
+        WebView.CompletesCancelledAsFailed = true;
+
+        var loaded = WebView.Follow(new Uri(link));
+
+        await Assert.That(loaded).IsFalse();
+        await Assert.That(browser.Page.ItemId).IsEqualTo(3348894966UL);
+        await Assert.That(browser.AddToQueueCommand.CanExecute(null)).IsTrue();
+    }
+
+    [Test]
     public async Task BackForwardReloadAndHome_DriveTheWebView()
     {
         var browser = _builder.Build();

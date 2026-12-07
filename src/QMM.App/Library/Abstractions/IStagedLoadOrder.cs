@@ -31,6 +31,12 @@ public interface IStagedLoadOrder
     IReadOnlyList<string> ActiveNames { get; }
 
     /// <summary>
+    /// The Active list of the load order in <c>modprefs.json</c> at the last scan or save: the UniqueModNames the game
+    /// loads now, in load order.
+    /// </summary>
+    IReadOnlyList<string> SavedActiveNames { get; }
+
+    /// <summary>
     /// How many mods Save would change.
     /// </summary>
     int ChangeCount { get; }

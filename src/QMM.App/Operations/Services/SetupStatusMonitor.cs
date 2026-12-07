@@ -23,6 +23,7 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
     private IDisposable? _subscription;
     private bool _watchesSettingsWindow;
     private int _generation;
+    private bool _disposed;
 
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IOperationPreflight _preflight;
@@ -66,7 +67,8 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
     }
 
     /// <summary>
-    /// The latest refresh: completes once its result is shown (or it was superseded or failed). It never faults.
+    /// The latest refresh: completes once its result is shown (or it was superseded, failed or the monitor was disposed).
+    /// It never faults. Not part of <see cref="ISetupStatusMonitor" />: it exists so tests can await a refresh.
     /// </summary>
     public Task Refreshed { get; private set; } = Task.CompletedTask;
 
@@ -83,7 +85,13 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
     }
 
     // Starts a refresh; called on the UI thread.
-    private void Refresh() => Refreshed = RefreshAsync(++_generation);
+    private void Refresh()
+    {
+        if (!_disposed)
+        {
+            Refreshed = RefreshAsync(++_generation);
+        }
+    }
 
     private async Task RefreshAsync(int generation)
     {
@@ -92,7 +100,8 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
             var invalid = await Task.Run(_preflight.CheckRequiredSettings);
             await _dispatcher.InvokeAsync(() =>
             {
-                if (generation == _generation)
+                // A refresh still running at exit shows nothing: the banner and the markers may be gone.
+                if (generation == _generation && !_disposed)
                 {
                     Show(invalid);
                 }
@@ -123,6 +132,7 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        _disposed = true;
         _subscription?.Dispose();
         if (_watchesSettingsWindow)
         {

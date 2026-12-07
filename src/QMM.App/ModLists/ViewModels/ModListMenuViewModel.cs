@@ -166,7 +166,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(CurrentName));
     }
 
-    // Save wrote modprefs.json: the current list follows it. During "Save as" the list was just written with the
+    // Save wrote modprefs.json: the current list follows what was written, not edits staged while it was written (they
+    // stay unsaved, and the next Save brings them to the list too). During "Save as" the list was just written with the
     // same content, so it isn't written twice.
     // An event handler can't pass an exception on, so one that PersistAsync doesn't handle is logged here.
     private async void OnLoadOrderSaved(object? sender, EventArgs e)
@@ -175,7 +176,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         {
             await PersistAsync(() =>
             {
-                var list = Compose(CurrentName);
+                var list = _composer.Compose(CurrentName, _library.SavedActiveNames, _library.InstalledMods);
                 return _savingAs is { } saved && IsSameList(saved, list)
                     ? Task.CompletedTask
                     : _session.PutAsync(list, makeCurrent: true);

@@ -148,7 +148,7 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
             // while a question waits for the user.
             WorkshopCollectionExpansion expansion;
             IReadOnlySet<ulong> installed = new HashSet<ulong>();
-            using (_tracker.Begin("Adding items to the download queue"))
+            using (_tracker.Begin("Checking the Workshop IDs for collections"))
             {
                 expansion = await _expander.ExpandAsync(ids, cancellationToken);
                 if (expansion.Collections.Count > 0)
@@ -180,7 +180,7 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
 
             if (itemIds.Count > 0)
             {
-                using (_tracker.Begin("Adding items to the download queue"))
+                using (_tracker.Begin("Adding Workshop items to the download queue"))
                 {
                     var candidates = await _resolver.ResolveAsync(itemIds, cancellationToken);
                     rejected.AddRange(candidates.Rejected);

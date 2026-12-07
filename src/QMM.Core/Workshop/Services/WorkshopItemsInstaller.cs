@@ -107,8 +107,9 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
             await CleanUpAsync(source).ConfigureAwait(false);
             return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Failed, exception.Message, []);
         }
-        catch (OperationCanceledException)
+        catch
         {
+            // Cancelled, or an error the installer didn't expect: the copy goes, and the caller sees the exception.
             await CleanUpAsync(source).ConfigureAwait(false);
             throw;
         }

@@ -11,18 +11,20 @@ public sealed class BlockingGate : IDisposable
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(30);
 
     private readonly ManualResetEventSlim _open = new();
+    private int _waits;
 
     /// <summary>
     /// How many times the work reached <see cref="Wait" />.
     /// </summary>
-    public int Waits { get; private set; }
+    public int Waits => Volatile.Read(ref _waits);
 
     /// <summary>
     /// Blocks until the gate opens (at most 30 seconds, so a broken test can't hang the run).
     /// </summary>
     public void Wait()
     {
-        Waits++;
+        // The work under test runs on pool threads, maybe several at once.
+        Interlocked.Increment(ref _waits);
         _open.Wait(WaitLimit);
     }
 

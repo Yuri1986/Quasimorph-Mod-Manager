@@ -58,6 +58,9 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private Task _adds = Task.CompletedTask;
     private int _waitingAdds;
 
+    // Counts the closes, so an Add that finishes after its window closed doesn't leave its notice for the next window.
+    private int _closes;
+
     public WorkshopBrowserViewModel(
         IWorkshopWebViewFactory webViews,
         IWebViewEngineProbe engineProbe,
@@ -277,6 +280,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         // A new dictionary rather than Clear: an Add that came in before the close captured the old one and keeps using
         // it (AddItemAsync), while the next window's pages fill the new one.
         _required = [];
+        _closes++;
         if (WebView is not { } webView)
         {
             return;
@@ -376,7 +380,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         _waitingAdds++;
         IsBusy = true;
         // Captured now: an Add still waiting or running when the window closes keeps the pages' lists it came with.
-        var run = RunAfterAsync(_adds, id, url, _required);
+        var run = RunAfterAsync(_adds, id, url, _required, _closes);
 
         // The chain only orders the Adds: a failed one is the caller's to see, and the next one still runs.
         _adds = run;
@@ -387,13 +391,14 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         Task previous,
         ulong id,
         Uri? url,
-        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required)
+        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required,
+        int closes)
     {
         try
         {
             // Only waits for the previous Add: its failure was the previous caller's to see.
             await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            await AddOneItemAsync(id, url, required);
+            await AddOneItemAsync(id, url, required, closes);
         }
         finally
         {
@@ -405,7 +410,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private async Task AddOneItemAsync(
         ulong id,
         Uri? url,
-        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required)
+        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required,
+        int closes)
     {
         if (await _guard.EnsureAsync(Operation.AddFromWorkshop) != GuardDecision.Proceed)
         {
@@ -426,7 +432,11 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
             notice = string.IsNullOrEmpty(notice) ? added : $"{notice} {added}";
         }
 
-        Notice = notice;
+        // The window this Add came from closed meanwhile: its notice would greet the next window.
+        if (closes == _closes)
+        {
+            Notice = notice;
+        }
     }
 
     // The page's "– Queued" badge: takes the item off the queue.
@@ -535,10 +545,12 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         }
         else
         {
-            if (!e.IsSuccess)
+            // Only a navigation QMM allowed that failed: the view may show an error page instead of the item Page
+            // describes, and the toolbar's Add must not queue it. A link QMM cancelled (another site, steam:) also
+            // completes as failed on some engines (WebView2) while the page stays. The last address stays for the
+            // address bar.
+            if (!e.IsSuccess && e.Uri is { } failed && _policy.Decide(failed) == NavigationDecision.Load)
             {
-                // The view may show an error page instead of the item Page describes; the toolbar's Add must not queue
-                // it. The last address stays for the address bar.
                 Page = NoPage;
             }
 
