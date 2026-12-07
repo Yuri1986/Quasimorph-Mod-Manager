@@ -20,11 +20,6 @@
             <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Qmm.AccentBrush}" />
         </Style>
-        <!-- Save is grey "Saved" until something changes, then a filled accent "Save (n)". -->
-        <Style Selector="Button.save:disabled /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
-        </Style>
     </UserControl.Styles>
     <Border Background="{DynamicResource Qmm.PanelBrush}" BorderBrush="{DynamicResource Qmm.BorderBrush}"
             BorderThickness="0,1,0,0" Padding="16,8" MinHeight="48">
@@ -80,7 +75,7 @@
                                 Background="{DynamicResource Qmm.WarnBrush}" VerticalAlignment="Center"
                                 IsVisible="{Binding LogPane.ShowsProblemBadge}">
                             <TextBlock Text="{Binding LogPane.ProblemCount}" FontSize="10" FontWeight="Bold"
-                                       Foreground="#14110F" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Qmm.OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                        AutomationProperties.AutomationId="StatusBar.Log.ProblemCount" />
                         </Border>
                     </StackPanel>

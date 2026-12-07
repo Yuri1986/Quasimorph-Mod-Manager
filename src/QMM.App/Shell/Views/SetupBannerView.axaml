@@ -5,14 +5,14 @@
              x:DataType="vm:SetupBannerViewModel"
              IsVisible="{Binding IsVisible}"
              AutomationProperties.AutomationId="SetupBanner">
-    <Border Background="#FFF4CE" BorderBrush="#E8C35A" BorderThickness="0,0,0,1" Padding="12,6">
+    <Border Background="{DynamicResource Qmm.WarnBgBrush}" BorderBrush="{DynamicResource Qmm.WarnBrush}" BorderThickness="0,0,0,1" Padding="12,6">
         <DockPanel>
             <Button DockPanel.Dock="Right"
                     Content="Open settings"
                     Command="{Binding OpenSettingsCommand}"
                     AutomationProperties.AutomationId="SetupBanner.OpenSettings" />
             <TextBlock Text="{Binding Text}"
-                       Foreground="#3B2E00"
+                       Foreground="{DynamicResource Qmm.TextBrush}"
                        VerticalAlignment="Center"
                        TextWrapping="Wrap"
                        AutomationProperties.AutomationId="SetupBanner.Text" />

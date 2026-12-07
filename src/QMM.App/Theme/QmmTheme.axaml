@@ -90,4 +90,91 @@
         <Setter Property="FontFamily" Value="{DynamicResource Qmm.MonoFont}" />
         <Setter Property="FontSize" Value="12" />
     </Style>
+
+    <!-- The footer buttons of the Settings window and the first-run wizard. -->
+    <Style Selector="Button.footer">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- The buttons of a small dialog, such as Add by link or ID and the Player.log check. -->
+    <Style Selector="Button.dialog">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- A Save button is grey until something changes, then a filled accent "Save (n)" (the status bar, Settings). -->
+    <Style Selector="Button.save:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+    </Style>
+
+    <!-- A list of raised tiles: the download queue in the main window and in the Workshop browser. Each view sets the
+         gap between the tiles. -->
+    <Style Selector="ListBox.tiles ListBoxItem">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+    </Style>
+    <Style Selector="ListBox.tiles ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
+    </Style>
+
+    <!-- The setting editors of the Settings window and the first-run wizard: the name with its status mark, 34 px
+         fields, and the reason line. -->
+    <Style Selector="TextBlock.settingName">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.status">
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.status.ok">
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.OkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.status.warning">
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.WarnBrush}" />
+    </Style>
+    <Style Selector="TextBlock.status.invalid">
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.ErrBrush}" />
+    </Style>
+    <Style Selector="TextBlock.reason">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.reason.invalid">
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.ErrBrush}" />
+    </Style>
+    <Style Selector="TextBox.setting">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+    </Style>
+    <Style Selector="Button.field">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Margin" Value="6,0,0,0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- In a settings form (the Settings window and the first-run wizard carry the settingsForm class), disabled raised
+         and ghost buttons keep their outline instead of the default grey fill. -->
+    <Style Selector=":is(UserControl).settingsForm Button.raised:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Qmm.RaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource Qmm.MutedBrush}" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector=":is(UserControl).settingsForm Button.ghost:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Qmm.BorderBrush}" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
 </Styles>

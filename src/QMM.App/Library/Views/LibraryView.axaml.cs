@@ -9,9 +9,9 @@ using QMM.App.Library.ViewModels;
 namespace QMM.App.Library.Views;
 
 /// <summary>
-/// The Inactive and Active lists. Code-behind only wires input the bindings can't express: a double-click moves a row
-/// to the other list, and dragging a row in the Active list moves it in the load order. The main window sizes the two
-/// list columns (<see cref="InactiveColumn" />, <see cref="ActiveColumn" />) from the saved pane sizes.
+/// The Inactive and Active lists (each a <see cref="ModListView" />). Code-behind only wires input the bindings can't
+/// express: dragging a row in the Active list moves it in the load order. The main window sizes the two list columns
+/// (<see cref="InactiveColumn" />, <see cref="ActiveColumn" />) from the saved pane sizes.
 /// </summary>
 public partial class LibraryView : UserControl
 {
@@ -28,13 +28,12 @@ public partial class LibraryView : UserControl
     public LibraryView()
     {
         InitializeComponent();
-        InactiveList.AddHandler(DoubleTappedEvent, OnDoubleTapped);
-        ActiveList.AddHandler(DoubleTappedEvent, OnDoubleTapped);
-        ActiveList.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
-        ActiveList.AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
-        ActiveList.AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel, handledEventsToo: true);
-        ActiveList.AddHandler(DragDrop.DragOverEvent, OnDragOver);
-        ActiveList.AddHandler(DragDrop.DropEvent, OnDrop);
+        var rows = ActiveList.Rows;
+        rows.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        rows.AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        rows.AddHandler(PointerReleasedEvent, (_, _) => _pressed = null, RoutingStrategies.Tunnel, handledEventsToo: true);
+        rows.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        rows.AddHandler(DragDrop.DropEvent, OnDrop);
     }
 
     /// <summary>
@@ -52,18 +51,9 @@ public partial class LibraryView : UserControl
 
     private bool CanDrag => DataContext is LibraryViewModel { Active.IsFiltered: false };
 
-    private void OnDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (RowAt(e.Source) is { } row)
-        {
-            e.Handled = true;
-            row.ToggleActiveCommand.Execute(null);
-        }
-    }
-
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        var point = e.GetCurrentPoint(ActiveList);
+        var point = e.GetCurrentPoint(ActiveList.Rows);
         _pressed = point.Properties.IsLeftButtonPressed && CanDrag && RowAt(e.Source) is not null ? e : null;
         _pressedAt = point.Position;
     }
@@ -75,7 +65,7 @@ public partial class LibraryView : UserControl
             return;
         }
 
-        var delta = e.GetPosition(ActiveList) - _pressedAt;
+        var delta = e.GetPosition(ActiveList.Rows) - _pressedAt;
         if (Math.Abs(delta.X) < DragThreshold && Math.Abs(delta.Y) < DragThreshold)
         {
             return;

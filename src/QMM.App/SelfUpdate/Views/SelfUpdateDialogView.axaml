@@ -32,11 +32,11 @@
             <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}"
                          AutomationProperties.AutomationId="SelfUpdate.Progress" />
         </StackPanel>
-        <TextBlock DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#C42B1C"
+        <TextBlock DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Qmm.ErrBrush}"
                    IsVisible="{Binding HasError}" Text="{Binding Error}"
                    AutomationProperties.AutomationId="SelfUpdate.Error" />
         <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" FontWeight="SemiBold" Text="Release notes" />
-        <Border BorderThickness="1" BorderBrush="#808080" CornerRadius="3" Padding="8">
+        <Border BorderThickness="1" BorderBrush="{DynamicResource Qmm.BorderBrush}" CornerRadius="3" Padding="8">
             <ScrollViewer MinHeight="120" MaxHeight="300">
                 <SelectableTextBlock TextWrapping="Wrap" Text="{Binding ReleaseNotes}"
                                      AutomationProperties.AutomationId="SelfUpdate.ReleaseNotes" />

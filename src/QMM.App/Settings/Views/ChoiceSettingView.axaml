@@ -6,7 +6,6 @@
              x:DataType="vm:ChoiceSettingViewModel"
              AutomationProperties.AutomationId="{Binding AutomationId}">
     <UserControl.Styles>
-        <StyleInclude Source="avares://QMM/Settings/Views/SettingEditorStyles.axaml" />
         <!-- Joined buttons (Theme). -->
         <Style Selector="ListBox.segmented">
             <Setter Property="Background" Value="Transparent" />
