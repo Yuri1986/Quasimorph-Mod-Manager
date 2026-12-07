@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -17,6 +19,7 @@ public sealed class ForAFailedReload : IDisposable
     private readonly IConfigurationRoot _configuration = Substitute.For<IConfigurationRoot>();
     private readonly SettingsFileReader _reader;
     private readonly SettingsStore _store;
+    private readonly FakeLogger<SettingsStore> _logger = new();
 
     public ForAFailedReload()
     {
@@ -24,16 +27,26 @@ public sealed class ForAFailedReload : IDisposable
         _file.LoadAsync(default!).ReturnsForAnyArgs(new SettingsFile { LogRetentionDays = 7 });
         _configuration.When(configuration => configuration.Reload()).Throw(new InvalidOperationException("Reload failed."));
         _reader = new SettingsFileReader(_file, _paths);
-        _store = new SettingsStore(_file, _paths, _configuration, _reader);
+        _store = new SettingsStore(_file, _paths, _configuration, _reader, _logger);
     }
 
     public void Dispose() => _store.Dispose();
 
     [Test]
+    public async Task TheSaveStillSucceeds_AndTheFailureIsLoggedAsAnError()
+    {
+        await _store.UpdateAsync(file => file with { LogRetentionDays = 30 });
+
+        await _file.ReceivedWithAnyArgs(1).SaveAsync(default!, default!, default);
+        var errors = _logger.Collector.GetSnapshot().Where(record => record.Level == LogLevel.Error).ToList();
+        await Assert.That(errors.Count).IsEqualTo(1);
+        await Assert.That(errors[0].Exception).IsTypeOf<InvalidOperationException>();
+    }
+
+    [Test]
     public async Task TheNextReadTakesTheFileNotTheContentHandedOverForTheReload()
     {
-        await Assert.That(() => _store.UpdateAsync(file => file with { LogRetentionDays = 30 }))
-            .Throws<InvalidOperationException>();
+        await _store.UpdateAsync(file => file with { LogRetentionDays = 30 });
 
         var read = _reader.Read();
 

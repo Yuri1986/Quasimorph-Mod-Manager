@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Settings.Abstractions;
@@ -18,22 +19,26 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
     private readonly IAppDataPaths _paths;
     private readonly IConfigurationRoot _configuration;
     private readonly ISettingsFileReader _reader;
+    private readonly ILogger<SettingsStore> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     public SettingsStore(
         IJsonFileStore<SettingsFile> store,
         IAppDataPaths paths,
         IConfigurationRoot configuration,
-        ISettingsFileReader reader)
+        ISettingsFileReader reader,
+        ILogger<SettingsStore> logger)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(logger);
         _store = store;
         _paths = paths;
         _configuration = configuration;
         _reader = reader;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -67,6 +72,12 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
             try
             {
                 _configuration.Reload();
+            }
+            catch (Exception exception)
+            {
+                // The file is saved; a failed reload (or a throwing options listener it runs) must not make the save
+                // look failed. The new values apply at the next reload or start.
+                _logger.LogError(exception, "Settings were saved to {SettingsFile}, but applying them failed", _paths.SettingsFile);
             }
             finally
             {

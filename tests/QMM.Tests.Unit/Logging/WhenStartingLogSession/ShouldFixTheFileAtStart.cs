@@ -8,7 +8,7 @@ namespace QMM.Tests.Unit.Logging.WhenStartingLogSession;
 public class ShouldFixTheFileAtStart : LoggingTestBase
 {
     private LogSession Start() =>
-        new(Clock, SettingsMonitor, new LogTargetSelector(FileSystem, Paths, Probe), new LogFileNaming(), FileSystem);
+        new(Clock, SettingsMonitor, new LogTargetSelector(FileSystem, Paths, Probe, Location), new LogFileNaming(), FileSystem);
 
     [Test]
     public async Task NamedByTheStartTime()

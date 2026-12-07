@@ -23,6 +23,7 @@ using QMM.Core.ModUpdates.Services;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Services;
+using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
@@ -249,7 +250,7 @@ public sealed class MainWindowViewModelBuilder
     public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null, IStatusNotes? notes = null) => new(
         session ?? new ModListSession(ModLists, NullLogger<ModListSession>.Instance),
         new ModListComposer(),
-        new ModListFiles(FileSystem),
+        new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem)),
         library,
         library,
         Dialogs,

@@ -15,15 +15,18 @@ public sealed class LogTargetSelector : ILogTargetSelector
     private readonly IFileSystem _fileSystem;
     private readonly IAppDataPaths _paths;
     private readonly IWriteAccessProbe _probe;
+    private readonly IAppDataLocation _location;
 
-    public LogTargetSelector(IFileSystem fileSystem, IAppDataPaths paths, IWriteAccessProbe probe)
+    public LogTargetSelector(IFileSystem fileSystem, IAppDataPaths paths, IWriteAccessProbe probe, IAppDataLocation location)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(probe);
+        ArgumentNullException.ThrowIfNull(location);
         _fileSystem = fileSystem;
         _paths = paths;
         _probe = probe;
+        _location = location;
     }
 
     /// <inheritdoc />
@@ -64,5 +67,5 @@ public sealed class LogTargetSelector : ILogTargetSelector
         string.Equals(
             _fileSystem.Path.GetFullPath(first).TrimEnd(_fileSystem.Path.DirectorySeparatorChar),
             _fileSystem.Path.GetFullPath(second).TrimEnd(_fileSystem.Path.DirectorySeparatorChar),
-            StringComparison.Ordinal);
+            _location.PathComparison);
 }

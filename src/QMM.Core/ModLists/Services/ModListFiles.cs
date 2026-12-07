@@ -6,16 +6,20 @@ using System.Text.RegularExpressions;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Exceptions;
 using QMM.Core.ModLists.Models;
+using QMM.Core.Storage.Abstractions;
 
 namespace QMM.Core.ModLists.Services;
 
 /// <summary>
-/// <see cref="IModListFiles" /> as JSON (<see cref="ModListFile" />) through <see cref="IFileSystem" />.
+/// <see cref="IModListFiles" /> as JSON (<see cref="ModListFile" />) through <see cref="IFileSystem" />. Export goes
+/// through <see cref="IAtomicFileWriter" />, so a failed export never leaves a half-written file in place of the old one.
 /// </summary>
 public sealed partial class ModListFiles : IModListFiles
 {
     // A shared list is a few kilobytes; anything far larger isn't one.
     private const long MaxFileBytes = 1024 * 1024;
+
+    private const string TemporarySuffix = ".qmm-tmp-";
 
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
     {
@@ -24,11 +28,14 @@ public sealed partial class ModListFiles : IModListFiles
     };
 
     private readonly IFileSystem _fileSystem;
+    private readonly IAtomicFileWriter _writer;
 
-    public ModListFiles(IFileSystem fileSystem)
+    public ModListFiles(IFileSystem fileSystem, IAtomicFileWriter writer)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(writer);
         _fileSystem = fileSystem;
+        _writer = writer;
     }
 
     /// <inheritdoc />
@@ -40,7 +47,13 @@ public sealed partial class ModListFiles : IModListFiles
         var file = new ModListFile(ModListFile.FormatName, ModListFile.CurrentVersion, list.Name, list.Mods);
         try
         {
-            await _fileSystem.File.WriteAllTextAsync(path, JsonSerializer.Serialize(file, SerializerOptions), cancellationToken).ConfigureAwait(false);
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(file, SerializerOptions);
+            await _writer.WriteAsync(
+                    path,
+                    TemporarySuffix,
+                    (stream, token) => stream.WriteAsync(bytes, token).AsTask(),
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -77,6 +90,11 @@ public sealed partial class ModListFiles : IModListFiles
         if (file is null || file.Format != ModListFile.FormatName)
         {
             throw new ModListFileException($"{path} isn't a QMM mod list.");
+        }
+
+        if (file.Version < 1)
+        {
+            throw new ModListFileException($"{path} isn't a QMM mod list: its version isn't valid.");
         }
 
         if (file.Version > ModListFile.CurrentVersion)

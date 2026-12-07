@@ -53,6 +53,16 @@ public class ForChannelGithubSource
         await Assert.That(_feedsRead).IsEquivalentTo(["v1.0.1-dev.10", "v1.0.1-dev.9", "v1.0.1-dev.2"]);
     }
 
+    [Test]
+    public async Task TagsThatAreNoVersion_AreLeftOut()
+    {
+        Lists("vnext", "v1.0.1-dev.2", "nightly", "v1.0.0");
+
+        await Source(_ => true).GetReleaseFeed(_logger, null, "win-x64");
+
+        await Assert.That(_feedsRead).IsEquivalentTo(["v1.0.1-dev.2", "v1.0.0"]);
+    }
+
     private ChannelGithubSource Source(Func<string, bool> offers) =>
         new(Repository, accessToken: null, offers, new SemanticVersionComparer(), _downloader);
 

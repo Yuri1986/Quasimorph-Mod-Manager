@@ -80,6 +80,22 @@ public sealed class ForItemWithoutResultLine : SteamCmdTestBase
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AFolderThatCannotBeListed_DoesNotCount_AndFailsOnlyThatItem(bool accessDenied)
+    {
+        WriteItem(Silent, FakeClock.DefaultStart.AddSeconds(30));
+        FileSystem.EnumerateFilesFault = _ => accessDenied ? new UnauthorizedAccessException("denied") : new IOException("gone");
+        EnqueueRun(0);
+        EnqueueRun(0);
+
+        var result = await CreateClient().DownloadAsync([Silent], null, CancellationToken.None);
+
+        await Assert.That(result.Problem).IsNull();
+        await Assert.That(result.Items.Single().Error).IsEqualTo(SteamCmdClient.NoResultReason);
+    }
+
+    [Test]
     public async Task AnExplicitFailureLine_WinsOverAFreshFolder()
     {
         WriteItem(SteamCmdOutputSamples.Failed, FakeClock.DefaultStart.AddSeconds(30));

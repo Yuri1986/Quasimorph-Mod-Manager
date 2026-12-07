@@ -93,7 +93,9 @@ public sealed class SteamCmdProcess : ISteamCmdProcess
             _logger.LogDebug("SteamCMD exited with code {ExitCode}", exitCode);
         }
 
-        if (missingLibrary)
+        // A loader message counts only when the run failed: a run that exits with 0 has started, so a stray line
+        // that looks like the loader's (in a mod title, say) never stops the run's later batches.
+        if (missingLibrary && exitCode != 0)
         {
             _logger.LogWarning("SteamCMD can't start: system libraries are missing");
             return new SteamCmdRunResult(

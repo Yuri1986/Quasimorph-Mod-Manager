@@ -5,6 +5,7 @@ using NSubstitute;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -35,6 +36,11 @@ public abstract class LoggingTestBase
     protected IAppDataPaths Paths { get; } = Substitute.For<IAppDataPaths>();
 
     protected IWriteAccessProbe Probe { get; } = Substitute.For<IWriteAccessProbe>();
+
+    /// <summary>
+    /// How folder paths are compared (ordinal, like Linux, unless a test says otherwise).
+    /// </summary>
+    protected FixedAppDataLocation Location { get; set; } = new(Path.GetTempPath());
 
     protected QmmSettings Settings { get; set; } = new()
     {
