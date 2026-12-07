@@ -77,7 +77,7 @@ public sealed class TargetFolderSelector : ITargetFolderSelector
         }
 
         var candidate = name;
-        for (var number = 2; IsTakenByAnotherMod(candidate, manifest, mods, state); number++)
+        for (var number = 2; IsTakenByAnotherMod(candidate, source, manifest, mods, state); number++)
         {
             candidate = source.GetNumberedFolderName(name, number);
         }
@@ -87,6 +87,7 @@ public sealed class TargetFolderSelector : ITargetFolderSelector
 
     private bool IsTakenByAnotherMod(
         string folder,
+        IModSource source,
         ModManifest manifest,
         IReadOnlyList<InstalledMod> mods,
         IReadOnlyDictionary<string, ModStateEntry> state)
@@ -101,10 +102,10 @@ public sealed class TargetFolderSelector : ITargetFolderSelector
                 || state.ContainsKey(folder);
         }
 
-        // The same mod in that folder is reinstalled in place, keeping its user files, unless QMM updates it from
-        // another source (Workshop, GitHub; it isn't this source's mod, or it would have been tracked): installing
-        // over it would switch its source silently, so it counts as taken and the duplicate check asks.
+        // The same mod in that folder is reinstalled in place, keeping its user files, unless that would take
+        // automatic updates away: a source QMM can't update (an archive) over a folder it updates from the Workshop
+        // or GitHub. Then the name counts as taken and the duplicate check asks.
         return !string.Equals(existing.UniqueModName, manifest.UniqueModName, StringComparison.Ordinal)
-            || (state.TryGetValue(folder, out var entry) && entry.Source.IsUpdatable);
+            || (!source.Source.IsUpdatable && state.TryGetValue(folder, out var entry) && entry.Source.IsUpdatable);
     }
 }

@@ -302,7 +302,7 @@ An archive or an unpacked folder is extracted safely into staging, every mod ins
   - One mod root → install it.
   - Several → show a list with checkboxes (UniqueModName and relative path) and install the selected ones. One archive can hold a mod pack.
   - None → fail with "No modmanifest.json found in \<file>".
-- **Folder name:** the sanitized UniqueModName (for example `mods/NBKRedSpy_ShowHunger`). If that name is taken by a different mod, add a suffix (`-2`, `-3`, ...). A folder of that name holding the same mod is reinstalled in place, keeping user files, unless QMM tracks it with a `workshop` or `github` source: then the name counts as taken (the import goes to `-2`) and the duplicate prompt below decides, so the source never switches to `archive` without the warning.
+- **Folder name:** the sanitized UniqueModName (for example `mods/NBKRedSpy_ShowHunger`). If that name is taken by a different mod, add a suffix (`-2`, `-3`, ...). A folder of that name holding the same mod is reinstalled in place, keeping user files, unless QMM tracks it with a `workshop` or `github` source: then the name counts as taken (the import goes to `-2`) and the duplicate prompt below decides, so the source never switches to `archive` without the warning. This applies to archive imports only: an install from the Workshop or GitHub over such a folder (a mod pack's mod installed again from the queue, for example) is still reinstalled in place.
 - If the archive's UniqueModName belongs to a mod with a `workshop` or `github` source, the duplicate prompt warns that replacing it switches the source to `archive`, which can't be updated automatically.
 - Delete the staging folder afterwards, on success or failure.
 
