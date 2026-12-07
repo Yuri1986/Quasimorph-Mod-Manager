@@ -68,7 +68,7 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
             var lookup = await GetAsync<GitHubRelease>(path, name, $"{name} has no release tagged {tag}.", cancellationToken).ConfigureAwait(false);
             return lookup.Value is { Draft: false } release
                 ? GitHubReleaseLookup.Found(release)
-                : GitHubReleaseLookup.Failed(lookup.Error ?? NotFound($"{name} has no published release tagged {tag}."));
+                : GitHubReleaseLookup.Failed(lookup.Error ?? NothingPublished($"{name} has no published release tagged {tag}."));
         }
 
         if (!includePrerelease)
@@ -81,7 +81,7 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
         return !list.IsSuccess
             ? GitHubReleaseLookup.Failed(list.Error)
             : list.Releases.Count == 0
-                ? GitHubReleaseLookup.Failed(NotFound($"{name} has no published release."))
+                ? GitHubReleaseLookup.Failed(NothingPublished($"{name} has no published release."))
                 : GitHubReleaseLookup.Found(list.Releases[0]);
     }
 
@@ -120,6 +120,14 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
     }
 
     private static GitHubApiError NotFound(string message) => new(GitHubApiErrorKind.NotFound, message);
+
+    // GitHub answered, but with nothing QMM may install (a draft, an empty list): no request failed, so this is the
+    // only place that logs it.
+    private GitHubApiError NothingPublished(string message)
+    {
+        _logger.LogWarning("GitHub has no release to use: {Message}", message);
+        return NotFound(message);
+    }
 
     private async Task<Answer<T>> GetAsync<T>(string path, string name, string notFoundMessage, CancellationToken cancellationToken)
         where T : class
@@ -209,9 +217,13 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
     {
         try
         {
-            return JsonSerializer.Deserialize<T>(body, JsonOptions) is { } value
-                ? new Answer<T>(value, null)
-                : new Answer<T>(null, new GitHubApiError(GitHubApiErrorKind.InvalidResponse, $"GitHub sent an empty answer for {name}."));
+            if (JsonSerializer.Deserialize<T>(body, JsonOptions) is { } value)
+            {
+                return new Answer<T>(value, null);
+            }
+
+            _logger.LogWarning("GitHub sent an empty answer for {Repository}", name);
+            return new Answer<T>(null, new GitHubApiError(GitHubApiErrorKind.InvalidResponse, $"GitHub sent an empty answer for {name}."));
         }
         catch (JsonException exception)
         {
