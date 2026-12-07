@@ -1,6 +1,6 @@
 using System.Collections.Specialized;
 
-using QMM.App.Library.ViewModels;
+using QMM.App.Library.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.Core.Library.Models;
 
@@ -12,9 +12,9 @@ namespace QMM.App.WorkshopBrowser.Services;
 /// </summary>
 public sealed class LibraryInstalledWorkshopItems : IInstalledWorkshopItems, IDisposable
 {
-    private readonly LibraryViewModel _library;
+    private readonly ILibraryState _library;
 
-    public LibraryInstalledWorkshopItems(LibraryViewModel library)
+    public LibraryInstalledWorkshopItems(ILibraryState library)
     {
         _library = library;
         _library.Mods.CollectionChanged += OnModsChanged;

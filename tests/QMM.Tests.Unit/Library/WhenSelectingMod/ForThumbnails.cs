@@ -31,7 +31,7 @@ public class ForThumbnails : LibraryViewModelTestBase
         await library.RefreshCommand.ExecuteAsync(null);
 
         await Assert.That(_thumbnails.Requests).IsEmpty();
-        await Assert.That(library.HasSelectedThumbnail).IsFalse();
+        await Assert.That(library.Details.HasSelectedThumbnail).IsFalse();
     }
 
     [Test]
@@ -44,7 +44,7 @@ public class ForThumbnails : LibraryViewModelTestBase
         var request = _thumbnails.Requests.Single();
         await Assert.That(request.Path).IsEqualTo(Row(library, "B").Mod.ThumbnailPath);
         await Assert.That(request.Width).IsEqualTo(480);
-        await Assert.That(library.HasSelectedThumbnail).IsTrue().Because("no placeholder while it loads");
+        await Assert.That(library.Details.HasSelectedThumbnail).IsTrue().Because("no placeholder while it loads");
     }
 
     [Test]
@@ -55,8 +55,8 @@ public class ForThumbnails : LibraryViewModelTestBase
         library.Inactive.Select([Row(library, "C")]);
 
         await Assert.That(_thumbnails.Requests).IsEmpty();
-        await Assert.That(library.HasSelectedThumbnail).IsFalse();
-        await Assert.That(library.ThumbnailLoading.IsCompleted).IsTrue();
+        await Assert.That(library.Details.HasSelectedThumbnail).IsFalse();
+        await Assert.That(library.Details.ThumbnailLoading.IsCompleted).IsTrue();
     }
 
     [Test]
@@ -66,10 +66,10 @@ public class ForThumbnails : LibraryViewModelTestBase
         library.Inactive.Select([Row(library, "A")]);
 
         _thumbnails.Requests.Single().Complete(null);
-        await library.ThumbnailLoading;
+        await library.Details.ThumbnailLoading;
 
-        await Assert.That(library.SelectedThumbnail).IsNull();
-        await Assert.That(library.HasSelectedThumbnail).IsFalse();
+        await Assert.That(library.Details.SelectedThumbnail).IsNull();
+        await Assert.That(library.Details.HasSelectedThumbnail).IsFalse();
     }
 
     [Test]
@@ -92,14 +92,14 @@ public class ForThumbnails : LibraryViewModelTestBase
         var library = await Library();
         library.Inactive.Select([Row(library, "A")]);
         var first = _thumbnails.Requests.Single();
-        var firstLoad = library.ThumbnailLoading;
+        var firstLoad = library.Details.ThumbnailLoading;
         library.Inactive.Select([Row(library, "B")]);
 
         first.Complete(null);
         await firstLoad;
 
-        await Assert.That(library.HasSelectedThumbnail).IsTrue();
-        await Assert.That(library.ThumbnailLoading.IsCompleted).IsFalse();
+        await Assert.That(library.Details.HasSelectedThumbnail).IsTrue();
+        await Assert.That(library.Details.ThumbnailLoading.IsCompleted).IsFalse();
     }
 
     [Test]
@@ -108,7 +108,7 @@ public class ForThumbnails : LibraryViewModelTestBase
         var library = await Library();
         library.Inactive.Select([Row(library, "A")]);
         _thumbnails.Requests.Single().Complete(null);
-        await library.ThumbnailLoading;
+        await library.Details.ThumbnailLoading;
 
         await library.RefreshCommand.ExecuteAsync(null);
 

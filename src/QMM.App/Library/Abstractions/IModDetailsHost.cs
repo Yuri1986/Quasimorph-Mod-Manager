@@ -1,0 +1,27 @@
+using CommunityToolkit.Mvvm.Input;
+
+using QMM.App.Library.ViewModels;
+
+namespace QMM.App.Library.Abstractions;
+
+/// <summary>
+/// What the details panel needs from the library that shows it: the rows, the Remove of the current selection, and a
+/// scan after it removed a mod. The library view model implements it.
+/// </summary>
+public interface IModDetailsHost
+{
+    /// <summary>
+    /// Every row, in scan order.
+    /// </summary>
+    IReadOnlyList<ModRowViewModel> Mods { get; }
+
+    /// <summary>
+    /// The details panel's Remove and the Delete key: removes the selected mods of the list the selection is in.
+    /// </summary>
+    IAsyncRelayCommand RemoveSelectedCommand { get; }
+
+    /// <summary>
+    /// Scans the mods folder again after the details panel removed a mod; returns once the fresh library is shown.
+    /// </summary>
+    Task RescanAsync();
+}

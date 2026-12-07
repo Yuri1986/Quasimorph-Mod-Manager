@@ -245,6 +245,7 @@ public sealed class MainWindowViewModelBuilder
         new ModListComposer(),
         new ModListFiles(FileSystem),
         library,
+        library,
         Dialogs,
         FilePicker,
         new ModInputClassifier(new WorkshopUrls()),
@@ -260,6 +261,7 @@ public sealed class MainWindowViewModelBuilder
             AddToQueue,
             DownloadQueue,
             new QueueStatusResolver(new ModVersionComparer()),
+            library,
             library,
             Browser,
             notes,
@@ -307,33 +309,82 @@ public sealed class MainWindowViewModelBuilder
     /// <summary>
     /// Builds the library view model alone, with <paramref name="modUpdates" /> behind the rows' Update and Sync.
     /// </summary>
-    public LibraryViewModel BuildLibrary(ModUpdatesViewModel modUpdates) =>
-        new(
+    public LibraryViewModel BuildLibrary(ModUpdatesViewModel modUpdates)
+    {
+        var formatter = BuildFormatter();
+        var loadOrderService = new LoadOrderService(ModPrefs, new LoadOrderEditor(), NullLogger<LoadOrderService>.Instance);
+        var tracker = new OperationTracker();
+        return new(
             LibraryLoader,
-            new ModStatusResolver(UpdateStatuses, new ModVersionComparer()),
-            new ModProblemDetector(),
-            new LoadOrderService(ModPrefs, new LoadOrderEditor(), NullLogger<LoadOrderService>.Instance),
+            loadOrderService,
             new LoadOrderStaging(),
             new LoadOrderSorter(),
             new StagedLoadOrder(new LoadOrderStaging()),
-            PlayerLog,
-            new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System),
-            Thumbnails,
+            BuildRowDecorator(),
+            formatter,
+            BuildDetailsFactory(),
             Guard,
             Preflight,
-            new OperationTracker(),
+            tracker,
             Removal,
+            new ModListCleanUpWorkflow(
+                LibraryLoader,
+                loadOrderService,
+                Guard,
+                tracker,
+                Dialogs,
+                NullLogger<ModListCleanUpWorkflow>.Instance),
+            BuildPlayerLogCheck(),
             Dialogs,
             UpdateStatuses,
             RefreshRequests,
             modUpdates,
-            new ModPageLinks(new WorkshopUrls()),
-            Pages,
-            Folders,
-            new LogFileOpener(Shell, NullLogger<LogFileOpener>.Instance),
             Clock,
             Dispatcher,
             NullLogger<LibraryViewModel>.Instance);
+    }
+
+    /// <summary>
+    /// Builds the library's text formatter.
+    /// </summary>
+    public static ModDisplayFormatter BuildFormatter() => new(new ModSourceDetector(), TimeProvider.System);
+
+    /// <summary>
+    /// Builds the row decorator over <see cref="UpdateStatuses" />.
+    /// </summary>
+    public ModRowDecorator BuildRowDecorator() =>
+        new(
+            new ModStatusResolver(UpdateStatuses, new ModVersionComparer()),
+            new ModProblemDetector(),
+            UpdateStatuses,
+            BuildFormatter());
+
+    /// <summary>
+    /// Builds the details panel factory over <see cref="Thumbnails" />, <see cref="Pages" />, <see cref="Folders" />
+    /// and <see cref="Removal" />.
+    /// </summary>
+    public ModDetailsViewModelFactory BuildDetailsFactory() =>
+        new(
+            Thumbnails,
+            new ModPageLinks(new WorkshopUrls()),
+            Pages,
+            Folders,
+            Removal,
+            NullLogger<ModDetailsViewModel>.Instance);
+
+    /// <summary>
+    /// Builds the Player.log check over <see cref="PlayerLog" />, <see cref="Guard" />, <see cref="Preflight" /> and
+    /// <see cref="Dialogs" />.
+    /// </summary>
+    public PlayerLogCheckWorkflow BuildPlayerLogCheck() =>
+        new(
+            Guard,
+            Preflight,
+            PlayerLog,
+            Dialogs,
+            new LogFileOpener(Shell, NullLogger<LogFileOpener>.Instance),
+            BuildFormatter(),
+            NullLogger<PlayerLogCheckWorkflow>.Instance);
 
     /// <summary>
     /// Builds the log drawer over <see cref="LogFeed" />.

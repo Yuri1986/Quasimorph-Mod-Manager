@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.Import.Abstractions;
-using QMM.App.Library.ViewModels;
+using QMM.App.Library.Abstractions;
 
 namespace QMM.App.Import.ViewModels;
 
@@ -26,13 +26,13 @@ public sealed partial class ModImportViewModel : ObservableObject
     private readonly IModImportWorkflow _workflow;
     private readonly IFilePickerService _pickers;
     private readonly IFileSystem _fileSystem;
-    private readonly LibraryViewModel _library;
+    private readonly ILibraryCommands _library;
 
     public ModImportViewModel(
         IModImportWorkflow workflow,
         IFilePickerService pickers,
         IFileSystem fileSystem,
-        LibraryViewModel library)
+        ILibraryCommands library)
     {
         _workflow = workflow;
         _pickers = pickers;

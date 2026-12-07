@@ -23,7 +23,7 @@ public class ShouldRemoveTheOtherCopies
     private static Task Keep(LibraryViewModel library, string folder)
     {
         library.SelectedMod = library.Mods.Single(row => row.Folder == folder);
-        return library.KeepThisCopyCommand.ExecuteAsync(null);
+        return library.Details.KeepThisCopyCommand.ExecuteAsync(null);
     }
 
     [Test]

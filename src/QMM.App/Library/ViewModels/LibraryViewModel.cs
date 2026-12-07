@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 
-using Avalonia.Media.Imaging;
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -10,65 +8,53 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.Abstractions;
+using QMM.App.Library.Models;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Removal.Abstractions;
-using QMM.App.Shell.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
-using QMM.Core.LoadFailures.Abstractions;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.LoadOrder.Abstractions;
 using QMM.Core.ModPrefs.Exceptions;
 using QMM.Core.ModUpdates.Abstractions;
-using QMM.Core.ModUpdates.Models;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Models;
-using QMM.Core.Shell.Abstractions;
 using QMM.Core.Time.Abstractions;
 
 namespace QMM.App.Library.ViewModels;
 
 /// <summary>
-/// The main window's library: the installed mods split into the Inactive and the Active list, the details panel of the
-/// selected mod, and the staged load order that Save writes to <c>modprefs.json</c> and Restore drops. Filled by a scan
-/// at startup and by Refresh. Register it as a singleton (shared state, and it owns the selected mod's thumbnail).
+/// The main window's library: the installed mods split into the Inactive and the Active list, the selection (shown by
+/// the details panel, <see cref="Details" />), and the staged load order that Save writes to <c>modprefs.json</c> and
+/// Restore drops. Filled by a scan at startup and by Refresh. Register it as a singleton (shared state, and it owns the
+/// details panel, which owns the selected mod's thumbnail).
 /// </summary>
-public sealed partial class LibraryViewModel : ObservableObject, IModRowActions, IDisposable
+public sealed partial class LibraryViewModel
+    : ObservableObject, IModRowActions, IModDetailsHost, ILibraryState, ILibraryCommands, IDisposable
 {
     private const string NoModsText = "No mods installed yet. Use Add mod or Workshop to get some.";
     private const string AllActiveText = "Every installed mod is active.";
 
-    // The details panel shows the thumbnail with UniformToFill in a 172-pixel-high box as wide as the panel (at least
-    // 260 pixels, about 345 in the default 1280-pixel window, minus 32 of margins). UniformToFill scales a square or
-    // landscape image to the box's width, so decoding at 480 pixels keeps it sharp at the usual widths and at 125-150 %
-    // display scaling, without decoding a large Workshop preview at full size.
-    private const int ThumbnailWidth = 480;
-
     private readonly ILibraryLoader _loader;
-    private readonly IModStatusResolver _statusResolver;
-    private readonly IModProblemDetector _problemDetector;
     private readonly ILoadOrderService _loadOrderService;
     private readonly ILoadOrderStaging _staging;
     private readonly ILoadOrderSorter _sorter;
     private readonly IStagedLoadOrder _stagedOrder;
-    private readonly IPlayerLogReader _playerLog;
-    private readonly ILogFileOpener _logFiles;
+    private readonly IModRowDecorator _rowDecorator;
     private readonly IModDisplayFormatter _formatter;
-    private readonly IThumbnailLoader _thumbnails;
     private readonly IOperationGuard _guard;
     private readonly IOperationPreflight _preflight;
     private readonly IOperationTracker _tracker;
     private readonly IModRemovalWorkflow _removal;
+    private readonly IModListCleanUpWorkflow _cleanUp;
+    private readonly IPlayerLogCheckWorkflow _playerLogCheck;
     private readonly IDialogService _dialogs;
     private readonly IModUpdateStatusCache _updateStatuses;
     private readonly ILibraryRefreshRequests _refreshRequests;
     private readonly ModUpdatesViewModel _updates;
-    private readonly IModPageLinks _pageLinks;
-    private readonly IPageOpener _pages;
-    private readonly IFolderOpener _folders;
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<LibraryViewModel> _logger;
     private readonly DateTimeOffset _sessionStart;
@@ -78,88 +64,75 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     private bool _syncingSelection;
     private bool _rebuildingRows;
     private TaskCompletionSource? _pendingScan;
-    private CancellationTokenSource? _thumbnailLoad;
-    private string? _thumbnailFolder;
 
     public LibraryViewModel(
         ILibraryLoader loader,
-        IModStatusResolver statusResolver,
-        IModProblemDetector problemDetector,
         ILoadOrderService loadOrderService,
         ILoadOrderStaging staging,
         ILoadOrderSorter sorter,
         IStagedLoadOrder stagedOrder,
-        IPlayerLogReader playerLog,
+        IModRowDecorator rowDecorator,
         IModDisplayFormatter formatter,
-        IThumbnailLoader thumbnails,
+        IModDetailsViewModelFactory detailsFactory,
         IOperationGuard guard,
         IOperationPreflight preflight,
         IOperationTracker tracker,
         IModRemovalWorkflow removal,
+        IModListCleanUpWorkflow cleanUp,
+        IPlayerLogCheckWorkflow playerLogCheck,
         IDialogService dialogs,
         IModUpdateStatusCache updateStatuses,
         ILibraryRefreshRequests refreshRequests,
         ModUpdatesViewModel updates,
-        IModPageLinks pageLinks,
-        IPageOpener pages,
-        IFolderOpener folders,
-        ILogFileOpener logFiles,
         IClock clock,
         IUiDispatcher dispatcher,
         ILogger<LibraryViewModel> logger)
     {
+        ArgumentNullException.ThrowIfNull(loader);
+        ArgumentNullException.ThrowIfNull(loadOrderService);
+        ArgumentNullException.ThrowIfNull(staging);
+        ArgumentNullException.ThrowIfNull(sorter);
+        ArgumentNullException.ThrowIfNull(stagedOrder);
+        ArgumentNullException.ThrowIfNull(rowDecorator);
+        ArgumentNullException.ThrowIfNull(formatter);
+        ArgumentNullException.ThrowIfNull(detailsFactory);
+        ArgumentNullException.ThrowIfNull(guard);
+        ArgumentNullException.ThrowIfNull(preflight);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(removal);
+        ArgumentNullException.ThrowIfNull(cleanUp);
+        ArgumentNullException.ThrowIfNull(playerLogCheck);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(updateStatuses);
+        ArgumentNullException.ThrowIfNull(refreshRequests);
+        ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(logger);
         _loader = loader;
-        _statusResolver = statusResolver;
-        _problemDetector = problemDetector;
         _loadOrderService = loadOrderService;
         _staging = staging;
         _sorter = sorter;
         _stagedOrder = stagedOrder;
-        _playerLog = playerLog;
+        _rowDecorator = rowDecorator;
         _formatter = formatter;
-        _thumbnails = thumbnails;
         _guard = guard;
         _preflight = preflight;
         _tracker = tracker;
         _removal = removal;
+        _cleanUp = cleanUp;
+        _playerLogCheck = playerLogCheck;
         _dialogs = dialogs;
         _updateStatuses = updateStatuses;
         _refreshRequests = refreshRequests;
         _updates = updates;
-        _pageLinks = pageLinks;
-        _pages = pages;
-        _folders = folders;
-        _logFiles = logFiles;
         _dispatcher = dispatcher;
         _logger = logger;
         _sessionStart = clock.UtcNow;
 
         Inactive = new ModListViewModel(NoModsText);
         Active = new ModListViewModel("No mod is active. Select mods on the left and press ».");
-        RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsScanning);
-        SaveCommand = new AsyncRelayCommand(SaveChangesAsync, () => HasChanges);
-        RestoreCommand = new RelayCommand(_stagedOrder.Restore, () => HasChanges);
-        ActivateCommand = new AsyncRelayCommand(ActivateSelectedAsync);
-        DeactivateCommand = new AsyncRelayCommand(DeactivateSelectedAsync);
-        MoveUpCommand = new AsyncRelayCommand(() => SelectedMod is { } row ? MoveUpAsync(row) : Task.CompletedTask);
-        MoveDownCommand = new AsyncRelayCommand(() => SelectedMod is { } row ? MoveDownAsync(row) : Task.CompletedTask);
-        AutoSortCommand = new AsyncRelayCommand(AutoSortAsync);
-        CleanUpCommand = new AsyncRelayCommand(CleanUpAsync);
-        CheckLoadFailuresCommand = new AsyncRelayCommand(CheckLoadFailuresAsync);
-        SyncInactiveCommand = new AsyncRelayCommand(() => SyncAsync(Inactive), () => Inactive.SyncableCount > 0);
-        SyncActiveCommand = new AsyncRelayCommand(() => SyncAsync(Active), () => Active.SyncableCount > 0);
-        RemoveInactiveCommand = new AsyncRelayCommand(
-            () => RemoveRowsAsync(Inactive.SelectedInListOrder()),
-            () => Inactive.SelectedRows.Count > 0);
-        RemoveActiveCommand = new AsyncRelayCommand(
-            () => RemoveRowsAsync(Active.SelectedInListOrder()),
-            () => Active.SelectedRows.Count > 0);
-        RemoveSelectedCommand = new AsyncRelayCommand(RemoveSelectedAsync, () => HasSelectedMod);
-        OpenFolderCommand = new AsyncRelayCommand(OpenFolderAsync);
-        OpenWebPageCommand = new AsyncRelayCommand(OpenWebPageAsync);
-        OpenSteamPageCommand = new AsyncRelayCommand(OpenSteamPageAsync);
-        KeepThisCopyCommand = new AsyncRelayCommand(KeepThisCopyAsync);
+        Details = detailsFactory.Create(this);
 
         Inactive.SelectionChanged += OnInactiveSelectionChanged;
         Active.SelectionChanged += OnActiveSelectionChanged;
@@ -167,6 +140,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         _updateStatuses.Changed += OnUpdateStatusesChanged;
         _refreshRequests.Requested += OnRefreshRequested;
     }
+
+    /// <summary>
+    /// Raised after Save wrote the staged load order to <c>modprefs.json</c>.
+    /// </summary>
+    public event EventHandler? LoadOrderSaved;
 
     /// <summary>
     /// The installed mods the staged load order doesn't load, in scan order (mods without a manifest last).
@@ -179,6 +157,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     public ModListViewModel Active { get; }
 
     /// <summary>
+    /// The details panel, which shows <see cref="SelectedMod" />. The library owns (and disposes) it.
+    /// </summary>
+    public ModDetailsViewModel Details { get; }
+
+    /// <summary>
     /// Every row, in scan order.
     /// </summary>
     public ObservableCollection<ModRowViewModel> Mods { get; } = [];
@@ -187,51 +170,8 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     /// The mod shown in the details panel: the row selected last, in either list.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(
-        nameof(HasSelectedMod),
-        nameof(HasWebPage),
-        nameof(HasSteamPage),
-        nameof(HasDirectWebPage))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveSelectedCommand))]
     public partial ModRowViewModel? SelectedMod { get; set; }
-
-    /// <summary>
-    /// The selected mod's preview image, loaded off the UI thread after the selection changes; <see langword="null" />
-    /// while it loads and when there is none. The library owns (and disposes) it.
-    /// </summary>
-    [ObservableProperty]
-    public partial Bitmap? SelectedThumbnail { get; private set; }
-
-    /// <summary>
-    /// Whether the selected mod has a preview image to show: it has a <c>thumbnail.png</c> that could be read (or is
-    /// still loading), so the "No preview image" placeholder doesn't flash while it loads.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool HasSelectedThumbnail { get; private set; }
-
-    /// <summary>
-    /// The load of the selected mod's thumbnail; completes once it is shown or dropped. For tests.
-    /// </summary>
-    public Task ThumbnailLoading { get; private set; } = Task.CompletedTask;
-
-    /// <summary>
-    /// Whether the details panel shows a mod.
-    /// </summary>
-    public bool HasSelectedMod => SelectedMod is not null;
-
-    /// <summary>
-    /// Whether "Source page" applies: Workshop and GitHub mods.
-    /// </summary>
-    public bool HasWebPage => SelectedMod is { } row && _pageLinks.WebPage(row.Mod.Source) is not null;
-
-    /// <summary>
-    /// Whether "Source page" opens the web page directly: GitHub mods.
-    /// </summary>
-    public bool HasDirectWebPage => HasWebPage && !HasSteamPage;
-
-    /// <summary>
-    /// Whether "Source page" offers "Open in Steam": Workshop mods.
-    /// </summary>
-    public bool HasSteamPage => SelectedMod is { } row && _pageLinks.SteamClientPage(row.Mod.Source) is not null;
 
     /// <summary>
     /// Whether a scan is running.
@@ -303,99 +243,34 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     public bool HasNoMods => Mods.Count == 0;
 
     /// <summary>
-    /// Refresh: scans again, through the operation guard (the Scan operation). Staged edits are kept.
+    /// The mods of the last scan, in scan order.
     /// </summary>
-    public IAsyncRelayCommand RefreshCommand { get; }
+    public IReadOnlyList<InstalledMod> InstalledMods { get; private set; } = [];
 
     /// <summary>
-    /// Save: writes the staged load order (the Enable/disable and Reorder operations).
+    /// Whether the load order is known (modprefs.json was read at the last scan).
     /// </summary>
-    public IAsyncRelayCommand SaveCommand { get; }
+    public bool IsLoadOrderKnown => _stagedOrder.Staged is not null;
 
     /// <summary>
-    /// Restore: drops the staged edits.
+    /// The UniqueModNames of the Active list, in load order (staged).
     /// </summary>
-    public IRelayCommand RestoreCommand { get; }
+    public IReadOnlyList<string> ActiveNames => _stagedOrder.ActiveNames;
 
-    /// <summary>
-    /// »: activates the selected inactive mods, at the end of the load order (staged).
-    /// </summary>
-    public IAsyncRelayCommand ActivateCommand { get; }
+    /// <inheritdoc />
+    IReadOnlyList<ModRowViewModel> IModDetailsHost.Mods => Mods;
 
-    /// <summary>
-    /// «: deactivates the selected active mods (staged).
-    /// </summary>
-    public IAsyncRelayCommand DeactivateCommand { get; }
+    private bool CanRefresh => !IsScanning;
 
-    /// <summary>
-    /// ↑ and Alt+Up: moves the selected active mod up (staged).
-    /// </summary>
-    public IAsyncRelayCommand MoveUpCommand { get; }
+    private bool HasSelectedMod => SelectedMod is not null;
 
-    /// <summary>
-    /// ↓ and Alt+Down: moves the selected active mod down (staged).
-    /// </summary>
-    public IAsyncRelayCommand MoveDownCommand { get; }
+    private bool CanSyncInactive => Inactive.SyncableCount > 0;
 
-    /// <summary>
-    /// Auto-sort: puts every active mod after its dependencies (staged).
-    /// </summary>
-    public IAsyncRelayCommand AutoSortCommand { get; }
+    private bool CanSyncActive => Active.SyncableCount > 0;
 
-    /// <summary>
-    /// Clean up mod list: removes the entries for mods that aren't installed (the Clean up operation; written at once).
-    /// </summary>
-    public IAsyncRelayCommand CleanUpCommand { get; }
+    private bool CanRemoveInactive => Inactive.SelectedRows.Count > 0;
 
-    /// <summary>
-    /// Check Player.log: reads the load failures of the last game start (the load-failure panel operation).
-    /// </summary>
-    public IAsyncRelayCommand CheckLoadFailuresCommand { get; }
-
-    /// <summary>
-    /// The Inactive selection bar's Sync: reinstalls the selected unknown-baseline mods.
-    /// </summary>
-    public IAsyncRelayCommand SyncInactiveCommand { get; }
-
-    /// <summary>
-    /// The Active selection bar's Sync.
-    /// </summary>
-    public IAsyncRelayCommand SyncActiveCommand { get; }
-
-    /// <summary>
-    /// The Inactive selection bar's Remove: removes every selected inactive mod after one confirmation.
-    /// </summary>
-    public IAsyncRelayCommand RemoveInactiveCommand { get; }
-
-    /// <summary>
-    /// The Active selection bar's Remove.
-    /// </summary>
-    public IAsyncRelayCommand RemoveActiveCommand { get; }
-
-    /// <summary>
-    /// The details panel's Remove and the Delete key: removes the selected mods of the list the selection is in.
-    /// </summary>
-    public IAsyncRelayCommand RemoveSelectedCommand { get; }
-
-    /// <summary>
-    /// The details panel's "Open folder".
-    /// </summary>
-    public IAsyncRelayCommand OpenFolderCommand { get; }
-
-    /// <summary>
-    /// "Source page" (GitHub) or its "Open in browser" item (Workshop).
-    /// </summary>
-    public IAsyncRelayCommand OpenWebPageCommand { get; }
-
-    /// <summary>
-    /// "Source page" → "Open in Steam" (Workshop).
-    /// </summary>
-    public IAsyncRelayCommand OpenSteamPageCommand { get; }
-
-    /// <summary>
-    /// The duplicate warning's "Keep this copy": removes the other copies of the selected mod.
-    /// </summary>
-    public IAsyncRelayCommand KeepThisCopyCommand { get; }
+    private bool CanRemoveActive => Active.SelectedRows.Count > 0;
 
     /// <summary>
     /// The startup scan. Skipped silently when the Scan operation's settings are invalid, because the setup banner
@@ -413,30 +288,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         await ScanAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Raised after Save wrote the staged load order to <c>modprefs.json</c>.
-    /// </summary>
-    public event EventHandler? LoadOrderSaved;
-
-    /// <summary>
-    /// The mods of the last scan, in scan order.
-    /// </summary>
-    public IReadOnlyList<InstalledMod> InstalledMods { get; private set; } = [];
-
-    /// <summary>
-    /// Whether the load order is known (modprefs.json was read at the last scan).
-    /// </summary>
-    public bool IsLoadOrderKnown => _stagedOrder.Staged is not null;
-
-    /// <summary>
-    /// The UniqueModNames of the Active list, in load order (staged).
-    /// </summary>
-    public IReadOnlyList<string> ActiveNames => _stagedOrder.ActiveNames;
-
-    /// <summary>
-    /// Stages exactly <paramref name="activeOrder" /> as the Active list (loading a named mod list); installed mods it
-    /// doesn't name become inactive. Returns whether it was staged (the load order must be known; see the guard).
-    /// </summary>
+    /// <inheritdoc />
     public async Task<bool> StageActiveOrderAsync(IReadOnlyList<string> activeOrder)
     {
         ArgumentNullException.ThrowIfNull(activeOrder);
@@ -466,9 +318,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Saves the staged load order when there are changes. Returns whether nothing is left unsaved.
-    /// </summary>
+    /// <inheritdoc />
     public async Task<bool> SaveChangesAsync()
     {
         if (!HasChanges)
@@ -563,8 +413,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         }
     }
 
+    /// <inheritdoc />
+    Task IModDetailsHost.RescanAsync() => ScanAsync(CancellationToken.None);
+
     /// <summary>
-    /// Releases the selected mod's thumbnail and stops listening.
+    /// Releases the details panel (and with it the selected mod's thumbnail) and stops listening.
     /// </summary>
     public void Dispose()
     {
@@ -574,97 +427,22 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         _updateStatuses.Changed -= OnUpdateStatusesChanged;
         _refreshRequests.Requested -= OnRefreshRequested;
         ClearMods();
-        ShowThumbnail(null);
+        Details.Dispose();
     }
 
     partial void OnSelectedModChanged(ModRowViewModel? value)
     {
-        RemoveSelectedCommand.NotifyCanExecuteChanged();
         if (value is not null)
         {
             _seenFolders.Add(value.Folder);
             value.IsNew = false;
         }
 
-        // A rescan replaces the rows; Show puts the thumbnail of the re-selected row back once it is done.
+        // A rescan replaces the rows; Show puts the re-selected row in the details panel once it is done.
         if (!_rebuildingRows)
         {
-            ShowThumbnail(value);
+            Details.Show(value);
         }
-    }
-
-    // Shows the thumbnail of row: the bitmap of the same folder stays until the new one arrives (a rescan reloads it
-    // without a blank frame); any other bitmap goes at once. The load of the previous selection is cancelled, and a
-    // bitmap that arrives after the selection moved on is disposed.
-    private void ShowThumbnail(ModRowViewModel? row)
-    {
-        // Cleared first: a cancelled load checks this field to see that it is no longer the current one.
-        var previousLoad = _thumbnailLoad;
-        _thumbnailLoad = null;
-        previousLoad?.Cancel();
-        var path = row?.Mod.ThumbnailPath;
-        if (path is null || row!.Folder != _thumbnailFolder)
-        {
-            ReplaceThumbnail(null);
-            HasSelectedThumbnail = path is not null;
-        }
-
-        _thumbnailFolder = path is null ? null : row!.Folder;
-        if (path is null)
-        {
-            ThumbnailLoading = Task.CompletedTask;
-            return;
-        }
-
-        var load = new CancellationTokenSource();
-        _thumbnailLoad = load;
-        ThumbnailLoading = LoadThumbnailAsync(path, load);
-    }
-
-    private async Task LoadThumbnailAsync(string path, CancellationTokenSource load)
-    {
-        try
-        {
-            var bitmap = await _thumbnails.LoadAsync(path, ThumbnailWidth, load.Token);
-            if (load != _thumbnailLoad)
-            {
-                // The selection moved on while the image was decoded.
-                bitmap?.Dispose();
-                return;
-            }
-
-            ReplaceThumbnail(bitmap);
-            HasSelectedThumbnail = bitmap is not null;
-        }
-        catch (OperationCanceledException)
-        {
-            // The selection moved on before the image was decoded.
-        }
-        catch (Exception exception)
-        {
-            // The loader reports unreadable files itself; anything else must not leave a blank box.
-            _logger.LogWarning(exception, "Couldn't show the preview image {ThumbnailPath}", path);
-            if (load == _thumbnailLoad)
-            {
-                HasSelectedThumbnail = false;
-            }
-        }
-        finally
-        {
-            if (_thumbnailLoad == load)
-            {
-                _thumbnailLoad = null;
-            }
-
-            load.Dispose();
-        }
-    }
-
-    private void ReplaceThumbnail(Bitmap? bitmap)
-    {
-        var previous = SelectedThumbnail;
-        SelectedThumbnail = bitmap;
-        previous?.Dispose();
     }
 
     // Selecting in one list clears the other, so the column buttons and Delete act on one list.
@@ -717,6 +495,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     private void OnRefreshRequested(object? sender, EventArgs e) =>
         _dispatcher.Post(() => _ = ScanAsync(CancellationToken.None));
 
+    /// <summary>
+    /// Refresh: scans again, through the operation guard (the Scan operation). Staged edits are kept.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
         if (await _guard.EnsureAsync(Operation.Scan) == GuardDecision.Proceed)
@@ -724,6 +506,18 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             await ScanAsync(CancellationToken.None);
         }
     }
+
+    /// <summary>
+    /// Save: writes the staged load order (the Enable/disable and Reorder operations).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(HasChanges))]
+    private async Task SaveAsync() => await SaveChangesAsync();
+
+    /// <summary>
+    /// Restore: drops the staged edits.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(HasChanges))]
+    private void Restore() => _stagedOrder.Restore();
 
     // The load order must be known to stage edits; otherwise the guard says what is missing and a scan reads it.
     private async Task<bool> EnsureLoadOrderKnownAsync()
@@ -741,7 +535,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         return _stagedOrder.Staged is not null;
     }
 
-    private async Task ActivateSelectedAsync()
+    /// <summary>
+    /// »: activates the selected inactive mods, at the end of the load order (staged).
+    /// </summary>
+    [RelayCommand]
+    private async Task ActivateAsync()
     {
         var rows = Targets(Inactive, active: false);
         if (rows.Count == 0 || !await EnsureLoadOrderKnownAsync())
@@ -754,7 +552,11 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         SelectedMod = rows[^1];
     }
 
-    private async Task DeactivateSelectedAsync()
+    /// <summary>
+    /// «: deactivates the selected active mods (staged).
+    /// </summary>
+    [RelayCommand]
+    private async Task DeactivateAsync()
     {
         var rows = Targets(Active, active: true);
         if (rows.Count == 0 || !await EnsureLoadOrderKnownAsync())
@@ -782,6 +584,18 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     private static List<string> Names(IEnumerable<ModRowViewModel> rows) =>
         [.. rows.Select(row => row.Mod.UniqueModName).OfType<string>().Distinct(StringComparer.Ordinal)];
 
+    /// <summary>
+    /// ↑ and Alt+Up: moves the selected active mod up (staged).
+    /// </summary>
+    [RelayCommand]
+    private Task MoveUpAsync() => SelectedMod is { } row ? MoveUpAsync(row) : Task.CompletedTask;
+
+    /// <summary>
+    /// ↓ and Alt+Down: moves the selected active mod down (staged).
+    /// </summary>
+    [RelayCommand]
+    private Task MoveDownAsync() => SelectedMod is { } row ? MoveDownAsync(row) : Task.CompletedTask;
+
     private Task MoveByAsync(ModRowViewModel row, int offset)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -794,6 +608,10 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Auto-sort: puts every active mod after its dependencies (staged).
+    /// </summary>
+    [RelayCommand]
     private async Task AutoSortAsync()
     {
         if (!await EnsureLoadOrderKnownAsync() || _stagedOrder.ToSave() is not { } current)
@@ -827,89 +645,34 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         }
     }
 
+    /// <summary>
+    /// Clean up mod list: removes the entries for mods that aren't installed (the Clean up operation; written at once).
+    /// Runs like a scan, so scans requested meanwhile wait for it.
+    /// </summary>
+    [RelayCommand]
     private async Task CleanUpAsync()
     {
-        if (HasChanges)
-        {
-            await _dialogs.ShowMessageAsync(
-                "Clean up mod list",
-                "Save or restore your changes to the Active list first: Clean up writes modprefs.json at once.");
-            return;
-        }
-
-        if (await _guard.EnsureAsync(Operation.CleanUpModList) != GuardDecision.Proceed || IsScanning)
+        if (!await _cleanUp.CanStartAsync(HasChanges) || IsScanning)
         {
             return;
         }
 
-        await RunExclusiveAsync(CleanUpOnceAsync);
+        await RunExclusiveAsync(() => _cleanUp.CleanUpAsync(snapshot => Show(snapshot, keepChanges: false)));
     }
 
-    private async Task CleanUpOnceAsync()
-    {
-        try
-        {
-            using (_tracker.Begin("Cleaning up the mod list"))
-            {
-                var snapshot = await _loader.LoadAsync();
-                if (snapshot.Mods.Count == 0)
-                {
-                    // A missing or unplugged mods folder would otherwise empty the whole load order.
-                    Show(snapshot, keepChanges: false);
-                    await _dialogs.ShowErrorAsync(
-                        "Can't clean up the mod list",
-                        "No mods were found in the mods folder, so the mod list was left as it is.");
-                    return;
-                }
-
-                var result = await _loadOrderService.CleanUpAsync(snapshot.Mods);
-                Show(snapshot with { LoadOrder = result.LoadOrder ?? snapshot.LoadOrder }, keepChanges: false);
-                if (result.LoadOrder is not null)
-                {
-                    await _dialogs.ShowMessageAsync(
-                        "Clean up mod list",
-                        result.Removed.Count == 0
-                            ? "Every entry in the mod list belongs to an installed mod. Nothing was changed."
-                            : $"Removed {result.Removed.Count} entries for mods that aren't installed: {string.Join(", ", result.Removed)}.");
-                }
-            }
-        }
-        catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogError(exception, "Cleaning up the mod list failed");
-            await _dialogs.ShowErrorAsync("Can't clean up the mod list", exception.Message);
-        }
-    }
-
+    /// <summary>
+    /// Check Player.log: reads the load failures of the last game start (the load-failure panel operation); the
+    /// dialog's "Show mod" selects that mod.
+    /// </summary>
+    [RelayCommand]
     private async Task CheckLoadFailuresAsync()
     {
-        if (await _guard.EnsureAsync(Operation.LoadFailurePanel) != GuardDecision.Proceed)
+        var folder = await _playerLogCheck.CheckAsync(Mods, report =>
         {
-            return;
-        }
-
-        PlayerLogReport? report;
-        try
-        {
-            report = await _playerLog.ReadAsync();
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogError(exception, "Couldn't read Player.log");
-            await _dialogs.ShowErrorAsync("Can't read Player.log", exception.Message);
-            return;
-        }
-
-        _loadFailures = report;
-        ShowStagedOrder();
-        if (report is null)
-        {
-            await _dialogs.ShowMessageAsync(
-                "Load failures",
-                "The game data folder has no Player.log yet. Start the game once, then check again.");
-        }
-        else if (await _dialogs.ShowDialogAsync(new PlayerLogCheckViewModel(report, Mods, _logFiles, _formatter)) is { } folder
-            && Mods.FirstOrDefault(row => row.Folder == folder) is { } shown)
+            _loadFailures = report;
+            ShowStagedOrder();
+        });
+        if (folder is not null && Mods.FirstOrDefault(row => row.Folder == folder) is { } shown)
         {
             ShowMod(shown);
         }
@@ -923,12 +686,40 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         SelectedMod = row;
     }
 
+    /// <summary>
+    /// The Inactive selection bar's Sync: reinstalls the selected unknown-baseline mods.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSyncInactive))]
+    private Task SyncInactiveAsync() => SyncAsync(Inactive);
+
+    /// <summary>
+    /// The Active selection bar's Sync.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSyncActive))]
+    private Task SyncActiveAsync() => SyncAsync(Active);
+
     private Task SyncAsync(ModListViewModel list)
     {
         var mods = list.SelectedInListOrder().Where(row => row.CanSync).Select(row => row.Mod).ToList();
         return mods.Count == 0 ? Task.CompletedTask : _updates.SyncAsync(mods);
     }
 
+    /// <summary>
+    /// The Inactive selection bar's Remove: removes every selected inactive mod after one confirmation.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRemoveInactive))]
+    private Task RemoveInactiveAsync() => RemoveRowsAsync(Inactive.SelectedInListOrder());
+
+    /// <summary>
+    /// The Active selection bar's Remove.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRemoveActive))]
+    private Task RemoveActiveAsync() => RemoveRowsAsync(Active.SelectedInListOrder());
+
+    /// <summary>
+    /// The details panel's Remove and the Delete key: removes the selected mods of the list the selection is in.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(HasSelectedMod))]
     private Task RemoveSelectedAsync()
     {
         var rows = Inactive.SelectedRows.Count > 0 ? Inactive.SelectedInListOrder()
@@ -946,45 +737,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             await ScanAsync(CancellationToken.None);
         }
     }
-
-    // Removes the other copies one by one through the removal workflow, which guards, confirms and reports each.
-    private async Task KeepThisCopyAsync()
-    {
-        if (SelectedMod is not { Mod.UniqueModName: { } name } keep)
-        {
-            return;
-        }
-
-        var others = Mods.Where(row => row != keep && row.Mod.UniqueModName == name).Select(row => row.Mod).ToList();
-        var removed = 0;
-        foreach (var mod in others)
-        {
-            if (!await _removal.RemoveAsync(mod))
-            {
-                break;
-            }
-
-            removed++;
-        }
-
-        if (removed > 0)
-        {
-            await ScanAsync(CancellationToken.None);
-        }
-    }
-
-    private Task OpenFolderAsync() =>
-        SelectedMod is { } row ? _folders.OpenAsync(row.Mod.FolderPath, "the mod's folder") : Task.CompletedTask;
-
-    private Task OpenWebPageAsync() =>
-        SelectedMod is { } row && _pageLinks.WebPage(row.Mod.Source) is { } page
-            ? _pages.OpenAsync(page, "the mod's page")
-            : Task.CompletedTask;
-
-    private Task OpenSteamPageAsync() =>
-        SelectedMod is { } row && _pageLinks.SteamClientPage(row.Mod.Source) is { } page
-            ? _pages.OpenAsync(page, "the mod's page in Steam")
-            : Task.CompletedTask;
 
     // A scan requested while another scan or Clean up runs waits for one more scan after it: several requests during
     // one run share that scan, and each caller returns once it has finished, so it sees the fresh library.
@@ -1045,7 +797,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             using (_tracker.Begin("Scanning mods"))
             {
                 snapshot = await _loader.LoadAsync(cancellationToken);
-                loadFailures = await ReadLoadFailuresQuietlyAsync(cancellationToken);
+                loadFailures = await _playerLogCheck.ReadQuietlyAsync(cancellationToken);
             }
 
             _loadFailures = loadFailures;
@@ -1065,25 +817,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         }
     }
 
-    // A scan reads Player.log when the load-failure panel's settings are valid, without a dialog otherwise.
-    private async Task<PlayerLogReport?> ReadLoadFailuresQuietlyAsync(CancellationToken cancellationToken)
-    {
-        if (!(await _preflight.CheckAsync(Operation.LoadFailurePanel, cancellationToken)).CanStart)
-        {
-            return null;
-        }
-
-        try
-        {
-            return await _playerLog.ReadAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(exception, "Couldn't read Player.log; load failures aren't shown");
-            return null;
-        }
-    }
-
     // New rows for a fresh scan; the selection moves to the new row of the same folder.
     private void Show(LibrarySnapshot snapshot, bool keepChanges)
     {
@@ -1100,7 +833,7 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
             _rebuildingRows = false;
         }
 
-        ShowThumbnail(SelectedMod);
+        Details.Show(SelectedMod);
         OnPropertyChanged(nameof(HasNoMods));
     }
 
@@ -1133,23 +866,9 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
     // Puts every row in its list for the staged load order and refreshes statuses and warnings.
     private void ShowStagedOrder()
     {
-        var active = _stagedOrder.ActiveNames;
-        var position = active.Select((name, index) => (name, index))
-            .ToDictionary(item => item.name, item => item.index + 1, StringComparer.Ordinal);
-        foreach (var row in Mods)
-        {
-            var status = _statusResolver.Resolve(row.Mod, _stagedOrder.Staged);
-            var place = row.Mod.UniqueModName is { } name && position.TryGetValue(name, out var found) ? found : (int?)null;
-            row.SetLoadState(place is not null, place, status, _formatter.FormatStatus(status));
-            var failure = _loadFailures?.Failures.FirstOrDefault(item => IsSameFolder(item.Folder, row.Folder));
-            row.SetLoadFailure(failure is null ? null : _formatter.FormatLoadFailure(failure, _loadFailures!.LoggedAt));
-            row.SetBanWarning(
-                row.Mod.Source is WorkshopModSource && _updateStatuses.Get(row.Folder) is { Kind: RemoteModVersionKind.Banned } ban
-                    ? _formatter.FormatBan(ban.BanReason)
-                    : null);
-        }
-
-        ShowProblems();
+        _rowDecorator.Decorate(
+            Mods,
+            new ModRowDecoration(_stagedOrder.Staged, _stagedOrder.ActiveNames, InstalledMods, _scanProblems, _loadFailures));
         Active.SetRows([.. Mods.Where(row => row.IsActive).OrderBy(row => row.LoadPosition)]);
         Inactive.SetRows([.. Mods.Where(row => !row.IsActive).OrderBy(row => row.CanBeActive ? 0 : 1)]);
         OnPropertyChanged(nameof(InactiveSummary));
@@ -1161,19 +880,6 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
         OnPropertyChanged(nameof(UpdateCount));
         OnPropertyChanged(nameof(HasUpdates));
         NotifySelectionCommands();
-    }
-
-    // The scan's problems, re-checked against the staged load order (a missing dependency depends on who is active).
-    private void ShowProblems()
-    {
-        var problems = _stagedOrder.Staged is { } staged ? _problemDetector.Detect(InstalledMods, staged) : _scanProblems;
-        foreach (var row in Mods)
-        {
-            var mine = problems.Where(problem => problem.Folders.Contains(row.Folder, StringComparer.Ordinal)).ToList();
-            row.SetProblems(
-                mine.Count == 0 ? null : string.Join("\n", mine.Select(_formatter.FormatProblem)),
-                mine.Any(problem => problem.Kind == ModProblemKind.DuplicateUniqueModName));
-        }
     }
 
     private ModRowViewModel CreateRow(InstalledMod mod) =>
@@ -1204,7 +910,4 @@ public sealed partial class LibraryViewModel : ObservableObject, IModRowActions,
 
         Mods.Clear();
     }
-
-    private static bool IsSameFolder(string left, string right) =>
-        string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }
