@@ -1,5 +1,6 @@
 using QMM.App.Dialogs.Services;
 using QMM.App.ModLists.Services;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Services;
 using QMM.Core.Library.Services;
 using QMM.Core.ModLists.Models;
@@ -20,9 +21,9 @@ public class ForMissingModsOffer
         new ModListComposer(),
         _dialogs,
         new ShortListFormatter(),
-        new ModInputClassifier(new WorkshopUrls(new QueryStringReader())),
+        new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
         _queue,
-        new ModPageLinks(new WorkshopUrls(new QueryStringReader())));
+        new ModPageLinks(new WorkshopAddresses()));
 
     [Test]
     public async Task NothingMissing_AsksNothing()
