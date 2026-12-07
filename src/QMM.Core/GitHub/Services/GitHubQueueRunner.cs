@@ -69,7 +69,12 @@ public sealed class GitHubQueueRunner : IGitHubQueueRunner
                     break;
                 default:
                     var error = outcome.Error ?? string.Empty;
-                    _logger.LogWarning("GitHub entry {QueueItem} failed: {Error}", name, error);
+                    // The release installer logged the failure where it happened.
+                    if (_logger.IsEnabled(LogLevel.Debug))
+                    {
+                        _logger.LogDebug("GitHub entry {QueueItem} failed: {Error}", name, error);
+                    }
+
                     failures.Add(new InstallFailure(entry.DisplayTitle, error));
                     await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
                     break;

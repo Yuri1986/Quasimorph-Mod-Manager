@@ -32,7 +32,7 @@ public class ForUsersWithoutGitHub
             ? _answers.Dequeue()()
             : new HttpResponseMessage(HttpStatusCode.InternalServerError));
         var client = new GitHubReleaseClient(
-            new HttpRequestTimeout(new StubHttpClientFactory(_handler)),
+            new HttpRequestTimeout(new StubHttpClientFactory(_handler), TimeProvider.System),
             new InMemoryGitHubResponseCache(),
             new FakeGitHubTokenStore(),
             new GitHubApiOptions(),

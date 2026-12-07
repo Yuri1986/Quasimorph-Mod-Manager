@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.Logging.Models;
 using QMM.Core.Logging.Services;
 
 namespace QMM.Tests.Unit.Shell.WhenOpeningLogDrawer;
@@ -26,7 +27,7 @@ public class ForProblemBadge : LogPaneTestBase
         Builder.LogFeed.Add(Entry("warning", LogLevel.Warning));
         Builder.LogFeed.Add(Entry("error", LogLevel.Error));
 
-        for (var i = 0; i < LogFeed.Capacity - 1; i++)
+        for (var i = 0; i < LogFeedLimits.Capacity - 1; i++)
         {
             Builder.LogFeed.Add(Entry($"Entry {i}"));
         }

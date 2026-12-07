@@ -1,3 +1,4 @@
+using QMM.Core.Logging.Models;
 using QMM.Core.Logging.Services;
 
 namespace QMM.Tests.Unit.Shell.WhenShowingLogPane;
@@ -20,14 +21,14 @@ public class ForNewEntry : LogPaneTestBase
     {
         using var pane = Pane();
 
-        for (var i = 0; i < LogFeed.Capacity + 3; i++)
+        for (var i = 0; i < LogFeedLimits.Capacity + 3; i++)
         {
             Builder.LogFeed.Add(Entry($"Entry {i}"));
         }
 
-        await Assert.That(pane.Entries.Count).IsEqualTo(LogFeed.Capacity);
+        await Assert.That(pane.Entries.Count).IsEqualTo(LogFeedLimits.Capacity);
         await Assert.That(pane.Entries[^1].Message).IsEqualTo("Entry 3");
-        await Assert.That(pane.Entries[0].Message).IsEqualTo($"Entry {LogFeed.Capacity + 2}");
+        await Assert.That(pane.Entries[0].Message).IsEqualTo($"Entry {LogFeedLimits.Capacity + 2}");
     }
 
     [Test]

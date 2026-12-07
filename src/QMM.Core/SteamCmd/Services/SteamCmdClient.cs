@@ -6,7 +6,6 @@ using Microsoft.Extensions.Options;
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.SteamCmd.Models;
-using QMM.Core.Time.Abstractions;
 
 namespace QMM.Core.SteamCmd.Services;
 
@@ -28,7 +27,6 @@ public sealed class SteamCmdClient : ISteamCmdClient
     private readonly ISteamCmdProcess _steamCmd;
     private readonly ISteamCmdOutputParser _parser;
     private readonly ISteamCmdDownloadFolderProbe _folderProbe;
-    private readonly IClock _clock;
     private readonly TimeProvider _time;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly SteamCmdOptions _options;
@@ -38,7 +36,6 @@ public sealed class SteamCmdClient : ISteamCmdClient
         ISteamCmdProcess steamCmd,
         ISteamCmdOutputParser parser,
         ISteamCmdDownloadFolderProbe folderProbe,
-        IClock clock,
         TimeProvider time,
         IOptionsMonitor<QmmSettings> settings,
         SteamCmdOptions options,
@@ -47,7 +44,6 @@ public sealed class SteamCmdClient : ISteamCmdClient
         ArgumentNullException.ThrowIfNull(steamCmd);
         ArgumentNullException.ThrowIfNull(parser);
         ArgumentNullException.ThrowIfNull(folderProbe);
-        ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(options);
@@ -55,7 +51,6 @@ public sealed class SteamCmdClient : ISteamCmdClient
         _steamCmd = steamCmd;
         _parser = parser;
         _folderProbe = folderProbe;
-        _clock = clock;
         _time = time;
         _settings = settings;
         _options = options;
@@ -151,7 +146,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         Action<string> onLine,
         CancellationToken cancellationToken)
     {
-        var started = _clock.UtcNow;
+        var started = _time.GetUtcNow();
         var run = await _steamCmd.RunAsync(folder, BuildArguments(batch), onLine, cancellationToken).ConfigureAwait(false);
         AcceptWrittenFolders(folder, batch, results, started);
 
@@ -168,7 +163,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
                     string.Join(", ", retry));
             }
 
-            started = _clock.UtcNow;
+            started = _time.GetUtcNow();
             run = await _steamCmd.RunAsync(folder, BuildArguments(retry), onLine, cancellationToken).ConfigureAwait(false);
             AcceptWrittenFolders(folder, retry, results, started);
         }

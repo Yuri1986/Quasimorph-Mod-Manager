@@ -51,10 +51,13 @@ public static class CompositionRoot
         services.AddQmmWorkshopApi();
         services.AddQmmWorkshopRequirements();
         services.AddQmmLibrary();
+        services.AddQmmModPrefs();
         services.AddQmmLoadOrder();
+        services.AddQmmLoadFailures();
         services.AddQmmModLists();
         services.AddQmmInstallation();
         services.AddQmmImport();
+        services.AddQmmWorkshop();
         services.AddQmmQueue();
         services.AddQmmPlatformSecrets();
         services.AddQmmGitHubTestApi(options.GitHubApi);

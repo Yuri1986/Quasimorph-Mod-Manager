@@ -5,6 +5,7 @@ using Avalonia.Themes.Fluent;
 
 using QMM.App.Theme.Abstractions;
 using QMM.App.Theme.Models;
+using QMM.App.Theme.Views;
 using QMM.Core.Settings.Models;
 
 namespace QMM.App.Theme.Services;

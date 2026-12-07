@@ -418,6 +418,11 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             }
         }
 
+        foreach (var error in missing)
+        {
+            _logger.LogWarning("Couldn't update a mod from {Repository} {Tag}: {Error}", name, recorded.Tag, error);
+        }
+
         return InstallRootsAsync(name, recorded.Tag, plan, labelErrors, missing, progress, cancellationToken);
     }
 

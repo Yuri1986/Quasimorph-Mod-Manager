@@ -142,14 +142,11 @@ public sealed partial class ModListViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Whether <paramref name="row" /> matches <paramref name="search" />: its title, UniqueModName or source (which
-    /// holds the Workshop ID) contains it, ignoring case.
-    /// </summary>
-    public static bool Matches(ModRowViewModel row, string search)
+    // Whether the row matches the search text: its title, UniqueModName or source (which holds the Workshop ID)
+    // contains it, ignoring case.
+    private bool MatchesSearch(ModRowViewModel row)
     {
-        ArgumentNullException.ThrowIfNull(row);
-        var text = search?.Trim() ?? string.Empty;
+        var text = SearchText?.Trim() ?? string.Empty;
         return text.Length == 0
             || row.Title.Contains(text, StringComparison.CurrentCultureIgnoreCase)
             || row.UniqueModName.Contains(text, StringComparison.CurrentCultureIgnoreCase)
@@ -184,7 +181,7 @@ public sealed partial class ModListViewModel : ObservableObject
         try
         {
             var selected = SelectedRows.ToList();
-            var wanted = _all.Where(row => Matches(row, SearchText)).ToList();
+            var wanted = _all.Where(MatchesSearch).ToList();
             var isWanted = wanted.ToHashSet();
             for (var index = Rows.Count - 1; index >= 0; index--)
             {

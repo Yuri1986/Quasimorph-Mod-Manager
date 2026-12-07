@@ -15,6 +15,7 @@ public sealed class StatusNotes : IStatusNotes
 
     public StatusNotes(IUiDispatcher dispatcher)
     {
+        ArgumentNullException.ThrowIfNull(dispatcher);
         _dispatcher = dispatcher;
         Notes = new ReadOnlyObservableCollection<string>(_notes);
     }

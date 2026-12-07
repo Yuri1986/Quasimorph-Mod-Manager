@@ -22,6 +22,7 @@ public sealed class VelopackUpdateManager : IVelopackUpdateManager
     /// </summary>
     public VelopackUpdateManager(IVelopackUpdateSourceFactory sources, ILogger<VelopackUpdateManager> logger)
     {
+        ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(logger);
         _sources = sources;
         try

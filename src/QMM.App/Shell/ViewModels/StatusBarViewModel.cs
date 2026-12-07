@@ -48,6 +48,12 @@ public sealed class StatusBarViewModel
         OperationMarkersViewModel markers)
     {
         ArgumentNullException.ThrowIfNull(notes);
+        ArgumentNullException.ThrowIfNull(modUpdates);
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logPane);
+        ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(markers);
         _game = game;
         _dialogs = dialogs;

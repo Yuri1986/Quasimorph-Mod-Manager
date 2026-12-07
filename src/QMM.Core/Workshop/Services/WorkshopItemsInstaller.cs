@@ -105,7 +105,7 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
         {
             _logger.LogError(exception, "Couldn't install Workshop item {WorkshopId}", request.Id);
             await CleanUpAsync(source).ConfigureAwait(false);
-            return Failed(request, title, exception.Message);
+            return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Failed, exception.Message, []);
         }
         catch (OperationCanceledException)
         {

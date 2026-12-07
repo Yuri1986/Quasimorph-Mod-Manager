@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 
 using QMM.Core.DesktopIntegration.Abstractions;
+using QMM.Core.DesktopIntegration.Models;
 
 namespace QMM.Core.DesktopIntegration.Services;
 
@@ -11,16 +12,6 @@ namespace QMM.Core.DesktopIntegration.Services;
 /// </summary>
 public sealed class DesktopEntryFormatter : IDesktopEntryFormatter
 {
-    /// <summary>
-    /// The entry's file name, and the icon's name in the icon theme.
-    /// </summary>
-    public const string Id = "quasimorph-mod-manager";
-
-    /// <summary>
-    /// The key that marks an entry QMM wrote.
-    /// </summary>
-    public const string ManagedKey = "X-QMM-Managed";
-
     /// <inheritdoc />
     public string Format(string executable, bool hasIcon)
     {
@@ -36,12 +27,12 @@ public sealed class DesktopEntryFormatter : IDesktopEntryFormatter
         entry.Append(CultureInfo.InvariantCulture, $"Exec={QuoteExec(executable)}\n");
         if (hasIcon)
         {
-            entry.Append(CultureInfo.InvariantCulture, $"Icon={Id}\n");
+            entry.Append(CultureInfo.InvariantCulture, $"Icon={DesktopEntryNames.Id}\n");
         }
 
         entry.Append("Terminal=false\n");
         entry.Append("Categories=Game;Utility;\n");
-        entry.Append(CultureInfo.InvariantCulture, $"{ManagedKey}=true\n");
+        entry.Append(CultureInfo.InvariantCulture, $"{DesktopEntryNames.ManagedKey}=true\n");
         return entry.ToString();
     }
 

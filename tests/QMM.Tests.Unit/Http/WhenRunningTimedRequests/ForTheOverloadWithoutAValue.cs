@@ -14,7 +14,7 @@ public class ForTheOverloadWithoutAValue
     public async Task ARequestInTime_RunsOnAFreshNamedClientWithoutItsOwnTimeout()
     {
         var factory = new StubHttpClientFactory(new StubHttpMessageHandler());
-        var runner = new HttpRequestTimeout(factory);
+        var runner = new HttpRequestTimeout(factory, TimeProvider.System);
         TimeSpan? clientTimeout = null;
 
         await runner.RunAsync(
@@ -33,7 +33,7 @@ public class ForTheOverloadWithoutAValue
     [Test]
     public async Task ACancellationTheCallerDidNotAskFor_IsATimeout()
     {
-        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()));
+        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()), TimeProvider.System);
 
         var exception = await Assert.ThrowsAsync<HttpRequestTimedOutException>(() => runner.RunAsync(
             TimeSpan.FromSeconds(30),
@@ -46,7 +46,7 @@ public class ForTheOverloadWithoutAValue
     [Test]
     public async Task OtherFailures_PassThroughUnchanged()
     {
-        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()));
+        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()), TimeProvider.System);
 
         await Assert.ThrowsAsync<HttpRequestException>(() => runner.RunAsync(
             TimeSpan.FromSeconds(30),

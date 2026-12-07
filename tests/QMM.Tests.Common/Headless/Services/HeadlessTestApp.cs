@@ -1,6 +1,6 @@
 using Avalonia;
 
-using QMM.App.Theme;
+using QMM.App.Theme.Views;
 
 namespace QMM.Tests.Common.Headless.Services;
 

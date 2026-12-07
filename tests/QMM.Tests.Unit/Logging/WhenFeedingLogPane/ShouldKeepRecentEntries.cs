@@ -14,16 +14,16 @@ public class ShouldKeepRecentEntries
     public async Task UpToTheCapacity_OldestFirst()
     {
         var feed = new LogFeed();
-        for (var i = 0; i < LogFeed.Capacity + 5; i++)
+        for (var i = 0; i < LogFeedLimits.Capacity + 5; i++)
         {
             feed.Add(Entry(i));
         }
 
         var recent = feed.GetRecent();
 
-        await Assert.That(recent.Count).IsEqualTo(LogFeed.Capacity);
+        await Assert.That(recent.Count).IsEqualTo(LogFeedLimits.Capacity);
         await Assert.That(recent[0].Message).IsEqualTo("Entry 5");
-        await Assert.That(recent[^1].Message).IsEqualTo($"Entry {LogFeed.Capacity + 4}");
+        await Assert.That(recent[^1].Message).IsEqualTo($"Entry {LogFeedLimits.Capacity + 4}");
     }
 
     [Test]

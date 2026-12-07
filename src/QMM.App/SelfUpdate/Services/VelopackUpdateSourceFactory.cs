@@ -41,6 +41,9 @@ public sealed class VelopackUpdateSourceFactory : IVelopackUpdateSourceFactory
         ILogger<VelopackUpdateSourceFactory> logger)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(token);
+        ArgumentNullException.ThrowIfNull(channels);
+        ArgumentNullException.ThrowIfNull(versions);
         ArgumentNullException.ThrowIfNull(logger);
         _token = token;
         _channels = channels;

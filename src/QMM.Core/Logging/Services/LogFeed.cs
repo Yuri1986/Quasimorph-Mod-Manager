@@ -4,17 +4,12 @@ using QMM.Core.Logging.Models;
 namespace QMM.Core.Logging.Services;
 
 /// <summary>
-/// <see cref="ILogFeed" /> that keeps the last <see cref="Capacity" /> entries in memory. Register it as a singleton
-/// (shared state) behind both interfaces.
+/// <see cref="ILogFeed" /> that keeps the last <see cref="LogFeedLimits.Capacity" /> entries in memory. Register it as a
+/// singleton (shared state) behind both interfaces.
 /// </summary>
 public sealed class LogFeed : ILogFeed, ILogFeedWriter
 {
-    /// <summary>
-    /// How many entries <see cref="GetRecent" /> keeps.
-    /// </summary>
-    public const int Capacity = 1000;
-
-    private readonly Queue<LogFeedEntry> _entries = new(Capacity);
+    private readonly Queue<LogFeedEntry> _entries = new(LogFeedLimits.Capacity);
     private readonly Lock _lock = new();
 
     /// <inheritdoc />
@@ -35,7 +30,7 @@ public sealed class LogFeed : ILogFeed, ILogFeedWriter
         ArgumentNullException.ThrowIfNull(entry);
         lock (_lock)
         {
-            if (_entries.Count == Capacity)
+            if (_entries.Count == LogFeedLimits.Capacity)
             {
                 _entries.Dequeue();
             }

@@ -12,7 +12,7 @@ public class ForAnInfiniteTimeout
     [Test]
     public async Task TheRequestsTokenIsNeverCancelledByTheTimeout()
     {
-        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()));
+        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()), TimeProvider.System);
         var answer = new TaskCompletionSource<int>();
         CancellationToken requestToken = default;
 
@@ -33,7 +33,7 @@ public class ForAnInfiniteTimeout
     [Test]
     public async Task ACallersCancellation_StaysACancellation()
     {
-        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()));
+        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()), TimeProvider.System);
         using var cancellation = new CancellationTokenSource();
 
         var running = runner.RunAsync(

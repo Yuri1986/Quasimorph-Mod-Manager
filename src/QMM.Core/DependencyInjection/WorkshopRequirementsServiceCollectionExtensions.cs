@@ -19,9 +19,9 @@ public static class WorkshopRequirementsServiceCollectionExtensions
     public static IServiceCollection AddQmmWorkshopRequirements(this IServiceCollection services)
     {
         services.AddSingleton(new WorkshopRequirementsOptions());
-        // Singleton: an HTTP client (CLAUDE.md); its IHttpRequestTimeout creates a factory client per request.
-        services.AddSingleton<IWorkshopRequiredItemsClient, WorkshopRequiredItemsClient>();
-        // Transient: no state, nothing to dispose.
+        // Transient: no state, nothing to dispose; the client's IHttpRequestTimeout creates a factory client per
+        // request, and the pooled handlers live in the singleton IHttpClientFactory.
+        services.AddTransient<IWorkshopRequiredItemsClient, WorkshopRequiredItemsClient>();
         services.AddTransient<IWorkshopRequiredItemsPageParser, WorkshopRequiredItemsPageParser>();
         services.AddTransient<IWorkshopRequiredItemsResolver, WorkshopRequiredItemsResolver>();
         return services;

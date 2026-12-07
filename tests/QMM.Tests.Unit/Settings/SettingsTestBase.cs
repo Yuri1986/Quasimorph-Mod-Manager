@@ -9,6 +9,8 @@ using QMM.Core.DependencyInjection;
 using QMM.Core.Host.Abstractions;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.Time.Abstractions;
+using QMM.Core.Workshop.Abstractions;
+using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.Host.Services;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Time.Services;
@@ -90,6 +92,7 @@ public abstract class SettingsTestBase
         services.AddQmmCore();
         services.AddQmmAppData(null);
         services.AddQmmSettings(settingArguments);
+        services.AddTransient<IWorkshopUrls, WorkshopUrls>();
         services.AddSingleton<IFileSystem>(FileSystem);
         services.AddSingleton<IClock>(new FakeClock());
         services.AddSingleton<ISystemEnvironment>(Environment);

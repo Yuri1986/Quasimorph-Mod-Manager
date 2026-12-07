@@ -29,7 +29,7 @@ public class ForSteamCmdBusyRetries : ValidatorTestBase
     [Test]
     public async Task TheDefault_IsValid()
     {
-        var settings = new QmmSettings { SteamCmdBusyRetries = SettingsDefaults.SteamCmdBusyRetries };
+        var settings = new QmmSettings { SteamCmdBusyRetries = SettingDefaultValues.SteamCmdBusyRetries };
 
         await Assert.That(Validate(SettingKey.SteamCmdBusyRetries, settings).IsValid).IsTrue();
     }

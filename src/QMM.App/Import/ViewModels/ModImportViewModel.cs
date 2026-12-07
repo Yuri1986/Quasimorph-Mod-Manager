@@ -34,6 +34,10 @@ public sealed partial class ModImportViewModel : ObservableObject
         IFileSystem fileSystem,
         ILibraryCommands library)
     {
+        ArgumentNullException.ThrowIfNull(workflow);
+        ArgumentNullException.ThrowIfNull(pickers);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(library);
         _workflow = workflow;
         _pickers = pickers;
         _fileSystem = fileSystem;

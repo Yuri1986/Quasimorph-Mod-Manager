@@ -70,13 +70,4 @@ public class ForMenuCommand : LibraryViewModelTestBase
             .IsEqualTo("3348894966 Double Backpack Size,blvcknwh1te_QM_MCM_IngameMenu,3469678797 Mod Configuration Menu,ShowHunger");
         await Assert.That(library.HasChanges).IsFalse();
     }
-
-    [Test]
-    public async Task ItIsTheMenuItemsCommand()
-    {
-        var viewModel = Builder.Build();
-
-        await Assert.That(viewModel.ModsMenu.AutoSortLoadOrderCommand).IsSameReferenceAs(viewModel.Library.AutoSortCommand);
-        await Assert.That(viewModel.ModsMenu.CleanUpModListCommand).IsSameReferenceAs(viewModel.Library.CleanUpCommand);
-    }
 }

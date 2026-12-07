@@ -17,18 +17,11 @@ public sealed class GameMenuViewModel
     {
         ArgumentNullException.ThrowIfNull(markers);
         ArgumentNullException.ThrowIfNull(game);
-        LaunchGameCommand = new AsyncRelayCommand(game.LaunchGameAsync);
         OpenModsFolderCommand = new AsyncRelayCommand(game.OpenModsFolderAsync);
         OpenGameDataFolderCommand = new AsyncRelayCommand(game.OpenGameDataFolderAsync);
-        LaunchGameMarker = markers[Operation.Launch];
         OpenModsFolderMarker = markers[Operation.OpenModsFolder];
         OpenGameDataFolderMarker = markers[Operation.OpenGameDataFolder];
     }
-
-    /// <summary>
-    /// Game → Launch game.
-    /// </summary>
-    public ICommand LaunchGameCommand { get; }
 
     /// <summary>
     /// Game → Open mods folder.
@@ -39,11 +32,6 @@ public sealed class GameMenuViewModel
     /// Game → Open game data folder.
     /// </summary>
     public ICommand OpenGameDataFolderCommand { get; }
-
-    /// <summary>
-    /// The marker of <see cref="LaunchGameCommand" />.
-    /// </summary>
-    public OperationMarkerViewModel LaunchGameMarker { get; }
 
     /// <summary>
     /// The marker of <see cref="OpenModsFolderCommand" />.

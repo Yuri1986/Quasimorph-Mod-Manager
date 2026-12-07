@@ -59,6 +59,14 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
         IClock clock)
     {
         ArgumentNullException.ThrowIfNull(feed);
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(clipboard);
+        ArgumentNullException.ThrowIfNull(picker);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logSession);
+        ArgumentNullException.ThrowIfNull(folders);
+        ArgumentNullException.ThrowIfNull(clock);
         _feed = feed;
         _dispatcher = dispatcher;
         _clipboard = clipboard;
@@ -170,7 +178,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
             _shown.Insert(0, row);
         }
 
-        while (_all.Count > LogFeed.Capacity)
+        while (_all.Count > LogFeedLimits.Capacity)
         {
             // Shown rows are newest first, so the oldest entry, when shown, is the last row.
             var oldest = _all[0];

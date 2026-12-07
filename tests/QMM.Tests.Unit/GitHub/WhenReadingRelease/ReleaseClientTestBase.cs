@@ -24,7 +24,7 @@ public abstract class ReleaseClientTestBase
             ? _answers.Dequeue()(request)
             : new HttpResponseMessage(HttpStatusCode.InternalServerError));
         Client = new GitHubReleaseClient(
-            new HttpRequestTimeout(new StubHttpClientFactory(Handler)),
+            new HttpRequestTimeout(new StubHttpClientFactory(Handler), TimeProvider.System),
             Cache,
             Token,
             new GitHubApiOptions(),

@@ -19,6 +19,8 @@ public sealed partial class ModUpdatesViewModel : ObservableObject
 
     public ModUpdatesViewModel(IModUpdateWorkflow workflow, IUiDispatcher dispatcher)
     {
+        ArgumentNullException.ThrowIfNull(workflow);
+        ArgumentNullException.ThrowIfNull(dispatcher);
         _workflow = workflow;
         _dispatcher = dispatcher;
         CheckCommand = new AsyncRelayCommand(() => RunAsync(progress => _workflow.CheckAsync(progress)), () => !IsBusy);

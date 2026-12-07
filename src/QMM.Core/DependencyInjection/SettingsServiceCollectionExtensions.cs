@@ -51,8 +51,6 @@ public static class SettingsServiceCollectionExtensions
         services.AddTransient<IWriteAccessProbe, WriteAccessProbe>();
         services.AddTransient<ISettingsValidationService, SettingsValidationService>();
         services.AddTransient<IMissingFolderCreator, MissingFolderCreator>();
-        // Replaced by the protected token storage in F17.
-        services.AddTransient<IGitHubTokenStatus, UnsetGitHubTokenStatus>();
         AddValidators(services);
         return services;
     }

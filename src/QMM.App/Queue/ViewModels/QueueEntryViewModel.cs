@@ -19,6 +19,8 @@ public sealed class QueueEntryViewModel
         IAsyncRelayCommand<QueueEntryViewModel> openPageCommand)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(removeCommand);
+        ArgumentNullException.ThrowIfNull(openPageCommand);
         Entry = entry;
         Status = status;
         RemoveCommand = removeCommand;

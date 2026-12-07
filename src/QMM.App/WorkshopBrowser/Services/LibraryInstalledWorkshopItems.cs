@@ -16,6 +16,7 @@ public sealed class LibraryInstalledWorkshopItems : IInstalledWorkshopItems, IDi
 
     public LibraryInstalledWorkshopItems(ILibraryState library)
     {
+        ArgumentNullException.ThrowIfNull(library);
         _library = library;
         _library.ModsChanged += OnModsChanged;
     }

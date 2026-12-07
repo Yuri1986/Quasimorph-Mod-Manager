@@ -154,7 +154,9 @@ public sealed class ModInstaller : IModInstaller
         var missing = FindMissingDependencies(manifest, mods, replaced);
         if (missing.Count > 0)
         {
-            warnings.Add($"{title} needs mods that aren't installed: {string.Join(", ", missing)}.");
+            var missingList = string.Join(", ", missing);
+            _logger.LogWarning("{Mod} needs mods that aren't installed: {MissingMods}", title, missingList);
+            warnings.Add($"{title} needs mods that aren't installed: {missingList}.");
         }
 
         // Step 9: the source's clean-up, only once the state is recorded.
@@ -163,7 +165,7 @@ public sealed class ModInstaller : IModInstaller
             await CleanUpSourceAsync(source).ConfigureAwait(false);
         }
 
-        LogInstalled(manifest.UniqueModName, target, warnings);
+        LogInstalled(manifest.UniqueModName, target);
         return new ModInstallResult(
             ModInstallStatus.Installed,
             target.Folder,
@@ -278,7 +280,8 @@ public sealed class ModInstaller : IModInstaller
         return [.. manifest.Dependencies.Where(dependency => !provided.Contains(dependency)).Distinct()];
     }
 
-    private void LogInstalled(string uniqueModName, TargetFolder target, List<string> warnings)
+    // Each warning was logged where it was added, so they aren't logged again here.
+    private void LogInstalled(string uniqueModName, TargetFolder target)
     {
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -287,11 +290,6 @@ public sealed class ModInstaller : IModInstaller
                 uniqueModName,
                 target.Folder,
                 target.Reason);
-        }
-
-        foreach (var warning in warnings)
-        {
-            _logger.LogWarning("{InstallWarning}", warning);
         }
     }
 
@@ -347,6 +345,9 @@ public sealed class ModInstaller : IModInstaller
                 CancellationToken.None).ConfigureAwait(false);
             if (!written)
             {
+                _logger.LogWarning(
+                    "{UniqueModName} isn't in the game's load order: the Game data folder isn't set",
+                    uniqueModName);
                 warnings.Add(
                     $"{title} isn't in the game's load order because the Game data folder isn't set. Set it in Settings.");
             }

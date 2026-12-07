@@ -76,4 +76,12 @@ public class ForMenuCommand : LibraryViewModelTestBase
 
         await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
     }
+
+    [Test]
+    public async Task ItIsTheMenuItemsCommand()
+    {
+        var viewModel = Builder.Build();
+
+        await Assert.That(viewModel.ModsMenu.CleanUpModListCommand).IsSameReferenceAs(viewModel.Library.CleanUpCommand);
+    }
 }

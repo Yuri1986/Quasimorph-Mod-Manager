@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using QMM.Core.DependencyInjection;
+using QMM.Core.Workshop.Abstractions;
+using QMM.Core.Workshop.Services;
 using QMM.Platform.Shared.DependencyInjection;
 
 namespace QMM.Tests.Integration.Settings;
@@ -29,6 +31,7 @@ public abstract class OnDiskSettingsTestBase : IDisposable
         services.AddQmmPlatform();
         services.AddQmmAppData(AppData);
         services.AddQmmSettings([]);
+        services.AddTransient<IWorkshopUrls, WorkshopUrls>();
         services.AddQmmSteamCmdPlatform();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }

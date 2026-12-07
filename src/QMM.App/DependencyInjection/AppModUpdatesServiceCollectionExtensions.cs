@@ -4,25 +4,22 @@ using QMM.App.ModUpdates.Abstractions;
 using QMM.App.ModUpdates.Services;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.ModUpdates.Views;
-using QMM.App.Startup.Abstractions;
-using QMM.App.Startup.Services;
 using QMM.Core.GitHub.Abstractions;
 
 namespace QMM.App.DependencyInjection;
 
 /// <summary>
-/// Registers mod updates' UI half and the startup sequence (F18): the workflow, the update dialog, the commands
-/// behind Mods → Check for mod updates / Update all / Sync all unknown and the rows' Update and Sync, and the startup
-/// sequence.
+/// Registers mod updates' UI half (F18): the workflow, the update dialog and the commands behind Mods → Check for mod
+/// updates / Update all / Sync all unknown and the rows' Update and Sync.
 /// </summary>
 public static class AppModUpdatesServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IModUpdateWorkflow" />, <see cref="IModUpdatePrompt" />, <see cref="IGitHubRateLimitPrompt" />,
     /// both dialogs' views,
-    /// <see cref="ModUpdatesViewModel" />, <see cref="UpdateStripViewModel" /> (also as <see cref="IUpdateStrip" />) and <see cref="IStartupSequence" />. Needs <c>AddQmmModUpdates</c>,
-    /// <c>AddQmmLibrary</c>, <c>AddQmmDialogs</c>, <c>AddQmmOperationGuard</c>, <c>AddQmmAppShell</c>,
-    /// <c>AddQmmLibraryView</c> and <c>AddQmmAppSelfUpdate</c> (the <see cref="IStartupSelfUpdateCheck" />).
+    /// <see cref="ModUpdatesViewModel" /> and <see cref="UpdateStripViewModel" /> (also as <see cref="IUpdateStrip" />).
+    /// Needs <c>AddQmmModUpdates</c>, <c>AddQmmLibrary</c>, <c>AddQmmDialogs</c>, <c>AddQmmOperationGuard</c>,
+    /// <c>AddQmmAppShell</c> and <c>AddQmmLibraryView</c>.
     /// </summary>
     public static IServiceCollection AddQmmAppModUpdates(this IServiceCollection services)
     {
@@ -37,7 +34,6 @@ public static class AppModUpdatesServiceCollectionExtensions
         services.AddQmmView<ModUpdatesDialogViewModel, ModUpdatesDialogView>();
         services.AddTransient<IGitHubRateLimitPrompt, DialogGitHubRateLimitPrompt>();
         services.AddQmmView<GitHubRateLimitDialogViewModel, GitHubRateLimitDialogView>();
-        services.AddTransient<IStartupSequence, StartupSequence>();
         return services;
     }
 }

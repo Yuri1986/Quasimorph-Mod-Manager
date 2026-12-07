@@ -1,6 +1,7 @@
 using System.IO.Abstractions.TestingHelpers;
 
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -37,6 +38,8 @@ public class ForEntries
     private readonly IImportPreparer _preparer = Substitute.For<IImportPreparer>();
     private readonly IModInstaller _installer = Substitute.For<IModInstaller>();
     private readonly List<IModSource> _installed = [];
+    private readonly FakeLogger<GitHubReleaseInstaller> _installerLog = new();
+    private readonly FakeLogger<GitHubQueueRunner> _runnerLog = new();
     private readonly GitHubQueueRunner _runner;
     private int _stagingCount;
 
@@ -54,8 +57,8 @@ public class ForEntries
                 _installer,
                 new MockFileSystem(),
                 new FixedAppDataLocation(Path.GetTempPath()),
-                NullLogger<GitHubReleaseInstaller>.Instance),
-            NullLogger<GitHubQueueRunner>.Instance);
+                _installerLog),
+            _runnerLog);
         _staging.CreateFolder().Returns(_ => Path.Combine(Root, $"download{++_stagingCount}"));
         _installer.InstallAsync(Arg.Any<IModSource>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
@@ -280,6 +283,21 @@ public class ForEntries
 
         await Assert.That(result.Failures.Single().Error).IsEqualTo("The mods folder is read-only.");
         await Assert.That(_queue.Entries.Single().Error).IsEqualTo("The mods folder is read-only.");
+    }
+
+    [Test]
+    public async Task AFailedInstall_IsLoggedOnce_ByTheReleaseInstaller()
+    {
+        _queue.With(Entry());
+        Release(new GitHubReleaseBuilder().Assets("Mod-1.0.zip"));
+        _installer.InstallAsync(Arg.Any<IModSource>(), Arg.Any<CancellationToken>()).ThrowsAsync(new ModInstallException("The mods folder is read-only."));
+
+        await _runner.RunAsync();
+
+        var installerProblems = _installerLog.Collector.GetSnapshot().Where(record => record.Level >= LogLevel.Warning);
+        var runnerProblems = _runnerLog.Collector.GetSnapshot().Where(record => record.Level >= LogLevel.Warning);
+        await Assert.That(installerProblems.Single().Level).IsEqualTo(LogLevel.Error);
+        await Assert.That(runnerProblems).IsEmpty();
     }
 
     [Test]

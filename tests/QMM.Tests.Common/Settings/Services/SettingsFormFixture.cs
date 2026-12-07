@@ -27,6 +27,8 @@ using QMM.Core.Host.Abstractions;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.Time.Abstractions;
+using QMM.Core.Workshop.Abstractions;
+using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.DesktopIntegration.Services;
 using QMM.Tests.Common.Dialogs.Services;
@@ -224,6 +226,7 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddQmmCore();
         services.AddQmmAppData(null);
         services.AddQmmSettings([]);
+        services.AddTransient<IWorkshopUrls, WorkshopUrls>();
         services.AddSingleton<IFileSystem>(FileSystem);
         services.AddSingleton<IClock>(new FakeClock());
         services.AddSingleton<ISystemEnvironment>(new FakeSystemEnvironment());
