@@ -119,6 +119,26 @@ public sealed class ForValidation : IDisposable
     }
 
     [Test]
+    public async Task CreateFolderValidatesFirst_AndDoesNothingWhenTheFolderIsNoLongerOffered()
+    {
+        var game = _fixture.CreateGameFolder(withMods: false);
+        var window = _fixture.CreateSettingsWindow();
+        var mods = (FolderSettingViewModel)window.Editors.Single(editor => editor.Key == SettingKey.ModsFolder);
+        TextEditor(window, SettingKey.GameFolder).Text = game;
+        _fixture.Debouncer.Elapse();
+        var offeredBefore = mods.CanCreateFolder;
+
+        mods.Text = "relative/mods";
+        mods.CreateFolderCommand.Execute(null);
+
+        await Assert.That(offeredBefore).IsTrue();
+        await Assert.That(mods.CanCreateFolder).IsFalse();
+        await Assert.That(mods.IsValid).IsFalse();
+        await Assert.That(_fixture.Dialogs.Shown).IsEmpty();
+        await Assert.That(_fixture.FileSystem.Directory.Exists(Path.Combine(game, "mods"))).IsFalse();
+    }
+
+    [Test]
     public async Task ClosingTheWindowDropsAWaitingValidation()
     {
         var window = _fixture.CreateSettingsWindow();

@@ -15,8 +15,7 @@ public interface IDebouncer
     /// <summary>
     /// Runs the waiting action now, if there is one.
     /// </summary>
-    /// <returns>Whether an action ran.</returns>
-    bool Flush();
+    void Flush();
 
     /// <summary>
     /// Drops the waiting action, if there is one.

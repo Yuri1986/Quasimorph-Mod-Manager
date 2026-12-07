@@ -19,22 +19,20 @@ public static class GameDetectionServiceCollectionExtensions
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmGameDetection(this IServiceCollection services)
     {
+        services.AddPerOs<IGameLocator>(typeof(WindowsGameLocator), typeof(LinuxGameLocator), ServiceLifetime.Transient);
+        services.AddPerOs<IGameDataLocator>(
+            typeof(WindowsGameDataLocator),
+            typeof(LinuxGameDataLocator),
+            ServiceLifetime.Transient);
+
         if (OperatingSystem.IsWindows())
         {
             services.AddTransient<IRegistryReader, WindowsRegistryReader>();
             services.AddTransient<IDriveEnumerator, FixedDriveEnumerator>();
-            services.AddTransient<IGameLocator, WindowsGameLocator>();
-            services.AddTransient<IGameDataLocator, WindowsGameDataLocator>();
         }
         else if (OperatingSystem.IsLinux())
         {
             services.AddTransient<IHeroicGogLibrary, HeroicGogLibrary>();
-            services.AddTransient<IGameLocator, LinuxGameLocator>();
-            services.AddTransient<IGameDataLocator, LinuxGameDataLocator>();
-        }
-        else
-        {
-            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
         }
 
         return services;

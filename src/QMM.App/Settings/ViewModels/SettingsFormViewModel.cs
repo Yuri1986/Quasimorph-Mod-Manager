@@ -12,7 +12,7 @@ namespace QMM.App.Settings.ViewModels;
 /// Base of the Settings window and the first-run wizard: applies every editor to a copy of the effective settings,
 /// validates that draft whenever a value changes, and saves only what the user changed. The validators touch the file
 /// system, so typing in a text box validates once typing pauses (<see cref="ValidationDelay" />); a picked value, leaving
-/// the box, and every action that reads the result (saving, "Create folder", Open, moving between wizard steps)
+/// the box or pressing Enter in it, and every action that reads the result (saving, "Create folder", Open, moving between wizard steps)
 /// validate at once.
 /// </summary>
 public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
@@ -237,9 +237,16 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         }
     }
 
+    // The offer may still be waiting for typing to pause: validate first, so a folder that is no longer offered (the
+    // box changed since) isn't created.
     private async Task CreateFolderAsync(FolderSettingViewModel folder)
     {
         FlushValidation();
+        if (!folder.CanCreateFolder)
+        {
+            return;
+        }
+
         var result = _services.FolderCreator.CreateFolder(Draft, folder.Key);
         if (!result.IsValid)
         {

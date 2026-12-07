@@ -17,7 +17,8 @@
 
   <ItemGroup>
     <!-- Golden screenshots, one per OS (see Support/Services/GoldenScreenshot.cs). -->
-    <None Include="**\Goldens\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Update, not Include: an explicit Include glob skips the default bin/obj excludes and copied the output into itself. -->
+    <None Update="**\Goldens\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

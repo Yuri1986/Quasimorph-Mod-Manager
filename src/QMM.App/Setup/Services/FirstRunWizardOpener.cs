@@ -53,31 +53,33 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
             return;
         }
 
+        // The handle frees the gate even when the clean-up below throws, so the wizard can always open again.
         var finished = false;
-        FirstRunWizardViewModel? wizard = null;
-        try
+        using (open)
         {
-            wizard = _createViewModel();
-            await wizard.DetectAsync();
-            finished = await _dialogs.ShowDialogAsync(wizard);
-            if (_logger.IsEnabled(LogLevel.Information))
+            FirstRunWizardViewModel? wizard = null;
+            try
             {
-                _logger.LogInformation("First-run wizard closed: {Outcome}", finished ? "finished" : "skipped");
+                wizard = _createViewModel();
+                await wizard.DetectAsync();
+                finished = await _dialogs.ShowDialogAsync(wizard);
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("First-run wizard closed: {Outcome}", finished ? "finished" : "skipped");
+                }
             }
-        }
-        finally
-        {
-            // The look step previews without saving; show the saved look again (unchanged when it was saved). First,
-            // so the unsaved look doesn't stay on screen while a stopped SteamCMD run is awaited below.
-            _appearance.EndPreview();
-
-            // A SteamCMD download or check stopped by the close is reported before anything else happens.
-            if (wizard is not null)
+            finally
             {
-                await wizard.OnWindowClosedAsync();
-            }
+                // The look step previews without saving; show the saved look again (unchanged when it was saved).
+                // First, so the unsaved look doesn't stay on screen while a stopped SteamCMD run is awaited below.
+                _appearance.EndPreview();
 
-            open.Dispose();
+                // A SteamCMD download or check stopped by the close is reported before anything else happens.
+                if (wizard is not null)
+                {
+                    await wizard.OnWindowClosedAsync();
+                }
+            }
         }
 
         // Awaited, so the startup sequence goes on to the update checks only after the library has scanned.

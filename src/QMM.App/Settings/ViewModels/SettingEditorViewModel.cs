@@ -148,7 +148,7 @@ public abstract partial class SettingEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Ends the edit: raises <see cref="EditCommitted" />. The view calls it when the box loses focus.
+    /// Ends the edit: raises <see cref="EditCommitted" />. The view calls it when the box loses focus or gets Enter.
     /// </summary>
     public void CommitEdit() => EditCommitted?.Invoke(this, EventArgs.Empty);
 

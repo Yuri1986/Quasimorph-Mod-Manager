@@ -19,13 +19,17 @@ public static class PlatformSteamCmdServiceCollectionExtensions
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmSteamCmdPlatform(this IServiceCollection services)
     {
+        services.AddPerOs<IExecutableFileMarker>(
+            typeof(WindowsExecutableFileMarker),
+            typeof(LinuxExecutableFileMarker),
+            ServiceLifetime.Transient);
+
         if (OperatingSystem.IsWindows())
         {
             services.AddSingleton(new SteamCmdPlatform(
                 "steamcmd.exe",
                 new Uri("https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip"),
                 MissingLibraryHint: null));
-            services.AddTransient<IExecutableFileMarker, WindowsExecutableFileMarker>();
         }
         else if (OperatingSystem.IsLinux())
         {
@@ -33,7 +37,6 @@ public static class PlatformSteamCmdServiceCollectionExtensions
                 "steamcmd.sh",
                 new Uri("https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz"),
                 "SteamCMD needs 32-bit libraries. Install lib32gcc-s1 on Debian or Ubuntu, or glibc.i686 and libstdc++.i686 on Fedora, then try again."));
-            services.AddTransient<IExecutableFileMarker, LinuxExecutableFileMarker>();
         }
         else
         {

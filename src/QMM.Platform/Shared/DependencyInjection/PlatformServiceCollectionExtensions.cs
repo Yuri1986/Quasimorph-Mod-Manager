@@ -31,19 +31,15 @@ public static class PlatformServiceCollectionExtensions
         services.AddTransient<IProcessRunner, SystemProcessRunner>();
         services.AddTransient<IProcessStarter, SystemProcessStarter>();
 
-        if (OperatingSystem.IsWindows())
-        {
-            services.AddTransient<IAppDataLocation, WindowsAppDataLocation>();
-        }
-        else if (OperatingSystem.IsLinux())
+        services.AddPerOs<IAppDataLocation>(
+            typeof(WindowsAppDataLocation),
+            typeof(LinuxAppDataLocation),
+            ServiceLifetime.Transient);
+
+        if (OperatingSystem.IsLinux())
         {
             services.AddTransient<IXdgDirectories, XdgDirectories>();
             services.AddTransient<IRunningAppImage, RunningAppImage>();
-            services.AddTransient<IAppDataLocation, LinuxAppDataLocation>();
-        }
-        else
-        {
-            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
         }
 
         return services;
