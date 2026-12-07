@@ -82,7 +82,8 @@ The setting "QMM update channel" replaces "Include QMM pre-releases":
   post-release verification. For a stable release it deletes the release and tag of every release candidate and
   developer build below it; for a release candidate it deletes nothing.
 - **Weekly health** runs the package, licence and Steam markup checks on that tag;
-  CodeQL and the link check stay on `main`, whose code and docs the Security tab and repository page show. The
+  CodeQL and the link check stay on `main`, whose code and docs the Security tab and repository page show (since
+  2026-12-07 CodeQL also scans the release's tag, and Health fails while a fix on `main` is not released yet). The
   reusable workflows take a `ref` input for this.
 - Post-release verification updates from the previous release of the same kind (`scripts/ci/previous-release.sh`).
 
