@@ -23,5 +23,5 @@ public sealed class ModListsStartupStep : IStartupStep
     public bool RunsAfterFirstRunWizard => false;
 
     /// <inheritdoc />
-    public Task RunAsync(CancellationToken cancellationToken = default) => _modLists.LoadAsync();
+    public Task RunAsync(CancellationToken cancellationToken = default) => _modLists.LoadAsync(cancellationToken);
 }

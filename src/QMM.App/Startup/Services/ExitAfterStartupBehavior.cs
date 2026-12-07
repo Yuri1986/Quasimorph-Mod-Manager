@@ -1,7 +1,7 @@
 using Avalonia.Controls;
-using Avalonia.Threading;
 
 using QMM.App.Lifetime.Abstractions;
+using QMM.App.Threading.Abstractions;
 
 namespace QMM.App.Startup.Services;
 
@@ -11,11 +11,14 @@ namespace QMM.App.Startup.Services;
 public sealed class ExitAfterStartupBehavior
 {
     private readonly IApplicationLifetimeService _lifetime;
+    private readonly IUiDispatcher _dispatcher;
 
-    public ExitAfterStartupBehavior(IApplicationLifetimeService lifetime)
+    public ExitAfterStartupBehavior(IApplicationLifetimeService lifetime, IUiDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(lifetime);
+        ArgumentNullException.ThrowIfNull(dispatcher);
         _lifetime = lifetime;
+        _dispatcher = dispatcher;
     }
 
     /// <summary>
@@ -24,6 +27,6 @@ public sealed class ExitAfterStartupBehavior
     public void Attach(Window window)
     {
         ArgumentNullException.ThrowIfNull(window);
-        window.Opened += (_, _) => Dispatcher.UIThread.Post(() => _lifetime.Shutdown(), DispatcherPriority.Background);
+        window.Opened += (_, _) => _dispatcher.PostBackground(() => _lifetime.Shutdown());
     }
 }

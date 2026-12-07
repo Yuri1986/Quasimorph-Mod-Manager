@@ -23,6 +23,9 @@ public sealed class QueuedUiDispatcher : IUiDispatcher
     }
 
     /// <inheritdoc />
+    public void PostBackground(Action action) => Post(action);
+
+    /// <inheritdoc />
     public Task<T> InvokeAsync<T>(Func<Task<T>> action)
     {
         ArgumentNullException.ThrowIfNull(action);

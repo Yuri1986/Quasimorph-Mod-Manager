@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using QMM.App.Operations.Abstractions;
@@ -13,12 +14,15 @@ namespace QMM.App.Operations.Services;
 
 /// <summary>
 /// <see cref="ISetupStatusMonitor" /> that validates the required settings once per refresh and derives the banner and
-/// every marker from that result. Register it as a singleton (it holds a change subscription).
+/// every marker from that result. The validators touch the file system, so they run on the thread pool and the result
+/// is shown through <see cref="IUiDispatcher" />; a refresh superseded by a later one shows nothing. Register it as a
+/// singleton (it holds a change subscription).
 /// </summary>
 public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
 {
     private IDisposable? _subscription;
     private bool _watchesSettingsWindow;
+    private int _generation;
 
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IOperationPreflight _preflight;
@@ -28,6 +32,7 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
     private readonly OperationMarkersViewModel _markers;
     private readonly ISettingsWindowOpener _settingsWindow;
     private readonly IUiDispatcher _dispatcher;
+    private readonly ILogger<SetupStatusMonitor> _logger;
 
     public SetupStatusMonitor(
         IOptionsMonitor<QmmSettings> settings,
@@ -37,7 +42,8 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
         SetupBannerViewModel banner,
         OperationMarkersViewModel markers,
         ISettingsWindowOpener settingsWindow,
-        IUiDispatcher dispatcher)
+        IUiDispatcher dispatcher,
+        ILogger<SetupStatusMonitor> logger)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(preflight);
@@ -47,6 +53,7 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
         ArgumentNullException.ThrowIfNull(markers);
         ArgumentNullException.ThrowIfNull(settingsWindow);
         ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(logger);
         _settings = settings;
         _preflight = preflight;
         _catalogue = catalogue;
@@ -55,7 +62,13 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
         _markers = markers;
         _settingsWindow = settingsWindow;
         _dispatcher = dispatcher;
+        _logger = logger;
     }
+
+    /// <summary>
+    /// The latest refresh: completes once its result is shown (or it was superseded or failed). It never faults.
+    /// </summary>
+    public Task Refreshed { get; private set; } = Task.CompletedTask;
 
     /// <inheritdoc />
     public void Start()
@@ -69,10 +82,33 @@ public sealed class SetupStatusMonitor : ISetupStatusMonitor, IDisposable
         }
     }
 
-    // Computes the banner and markers now, on the UI thread.
-    private void Refresh()
+    // Starts a refresh; called on the UI thread.
+    private void Refresh() => Refreshed = RefreshAsync(++_generation);
+
+    private async Task RefreshAsync(int generation)
     {
-        var invalid = _preflight.CheckRequiredSettings();
+        try
+        {
+            var invalid = await Task.Run(_preflight.CheckRequiredSettings);
+            await _dispatcher.InvokeAsync(() =>
+            {
+                if (generation == _generation)
+                {
+                    Show(invalid);
+                }
+
+                return Task.CompletedTask;
+            });
+        }
+        catch (Exception exception)
+        {
+            // The banner keeps what it showed; the next settings change tries again.
+            _logger.LogError(exception, "Couldn't check the required settings");
+        }
+    }
+
+    private void Show(IReadOnlyList<SettingValidationResult> invalid)
+    {
         _banner.Update([.. invalid.Select(result => _validation.GetDisplayName(result.Key))]);
 
         foreach (var marker in _markers.All)

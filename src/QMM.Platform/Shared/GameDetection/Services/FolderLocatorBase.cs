@@ -9,7 +9,8 @@ namespace QMM.Platform.Shared.GameDetection.Services;
 
 /// <summary>
 /// Runs a locator's sources in order and keeps the proposed folders that exist, without duplicates. A source that
-/// throws is logged as one warning and contributes nothing, so detection never surfaces an exception to the user.
+/// throws is logged as one warning and contributes nothing, so detection never surfaces an exception to the user. The
+/// sources run on the thread pool, never on the caller's thread.
 /// </summary>
 public abstract class FolderLocatorBase
 {
@@ -48,6 +49,15 @@ public abstract class FolderLocatorBase
     {
         ArgumentNullException.ThrowIfNull(sources);
 
+        // Many sources are synchronous (registry reads, Directory.Exists on every fixed drive), so the whole run goes
+        // to the thread pool: the caller is often the UI thread, waiting to show the first-run wizard.
+        return await Task.Run(() => CollectOnPoolAsync(sources, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<DetectedFolder>> CollectOnPoolAsync(
+        IEnumerable<CandidateSource> sources,
+        CancellationToken cancellationToken)
+    {
         var seen = new HashSet<string>(PathComparer);
         var found = new List<DetectedFolder>();
         foreach (var source in sources)

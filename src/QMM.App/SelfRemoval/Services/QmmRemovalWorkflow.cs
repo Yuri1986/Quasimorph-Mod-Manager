@@ -5,13 +5,15 @@ using QMM.App.Lifetime.Abstractions;
 using QMM.App.SelfRemoval.Abstractions;
 using QMM.App.SelfRemoval.ViewModels;
 using QMM.Core.SelfRemoval.Abstractions;
+using QMM.Core.SelfRemoval.Exceptions;
 using QMM.Core.SelfRemoval.Models;
 
 namespace QMM.App.SelfRemoval.Services;
 
 /// <summary>
 /// <see cref="IQmmRemovalWorkflow" />: the installer's uninstaller on Windows (after a confirmation), the removal
-/// dialog on Linux, and an explanation for a portable copy, which has nothing to uninstall.
+/// dialog on Linux, and an explanation for a portable copy, which has nothing to uninstall. A Linux removal that got
+/// past the desktop entries but couldn't delete everything says what remains and still closes QMM.
 /// </summary>
 public sealed class QmmRemovalWorkflow : IQmmRemovalWorkflow
 {
@@ -95,8 +97,19 @@ public sealed class QmmRemovalWorkflow : IQmmRemovalWorkflow
             return;
         }
 
-        if (!await TryRemoveAsync(request, "Can't remove QMM"))
+        try
         {
+            if (!await TryRemoveAsync(request, "Can't remove QMM"))
+            {
+                return;
+            }
+        }
+        catch (QmmRemovalIncompleteException exception)
+        {
+            // The entries are gone and the data may be half deleted, so QMM doesn't go on running on it.
+            _logger.LogError(exception, "QMM was only partly removed");
+            await _dialogs.ShowErrorAsync("QMM was only partly removed", $"{exception.Message}\n\nQMM closes now.");
+            _lifetime.Shutdown();
             return;
         }
 
@@ -119,7 +132,7 @@ public sealed class QmmRemovalWorkflow : IQmmRemovalWorkflow
             await _removal.RemoveAsync(request);
             return true;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is (IOException and not QmmRemovalIncompleteException) or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Couldn't remove QMM");
             await _dialogs.ShowErrorAsync(failureTitle, exception.Message);

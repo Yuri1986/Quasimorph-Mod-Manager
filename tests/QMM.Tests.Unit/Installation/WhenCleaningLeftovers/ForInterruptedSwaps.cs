@@ -1,3 +1,5 @@
+using QMM.Tests.Common.Threading.Services;
+
 namespace QMM.Tests.Unit.Installation.WhenCleaningLeftovers;
 
 /// <summary>
@@ -51,5 +53,18 @@ public class ForInterruptedSwaps : InstallTestBase
 
         await Assert.That(result.DeletedCopies).IsEmpty();
         await Assert.That(result.Failures).IsEmpty();
+    }
+
+    [Test]
+    public async Task TheFolderWork_RunsOffTheCallersThread()
+    {
+        Pipeline.InstallManually("ModA.qmm-old", "ModA");
+        using var gate = new BlockingGate();
+        FileSystem.BeforeDirectoryExists = _ => gate.Wait();
+
+        var returned = await gate.ReturnsWhileClosedAsync(() => Pipeline.Cleaner.CleanAsync(Pipeline.ModsFolder));
+
+        await Assert.That(returned).IsTrue();
+        await Assert.That(FileSystem.Directory.Exists(ModPath("ModA"))).IsTrue();
     }
 }

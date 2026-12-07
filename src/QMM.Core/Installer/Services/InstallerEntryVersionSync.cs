@@ -38,19 +38,16 @@ public sealed class InstallerEntryVersionSync : IInstallerEntryVersionSync
     /// <inheritdoc />
     public void Sync()
     {
-        if (_installedCopy.Find() is null)
-        {
-            return;
-        }
-
+        // Finding the entry reads the registry too, so everything is inside the try: this runs at startup.
         var current = _version.InformationalVersion;
-        if (_registry.GetString(InstalledCopy.UninstallKey, "DisplayVersion") == current)
-        {
-            return;
-        }
-
         try
         {
+            if (_installedCopy.Find() is null
+                || _registry.GetString(InstalledCopy.UninstallKey, "DisplayVersion") == current)
+            {
+                return;
+            }
+
             _registry.SetString(InstalledCopy.UninstallKey, "DisplayVersion", current);
             if (_logger.IsEnabled(LogLevel.Information))
             {

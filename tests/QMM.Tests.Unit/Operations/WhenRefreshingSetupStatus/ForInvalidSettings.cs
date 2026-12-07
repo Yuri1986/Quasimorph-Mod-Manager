@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using NSubstitute;
@@ -24,7 +25,7 @@ public class ForInvalidSettings : OperationsTestBase
         Settings.OnChange(Arg.Do<Action<QmmSettings, string?>>(listener => _onChange = listener))
             .Returns(Substitute.For<IDisposable>());
         return new SetupStatusMonitor(Settings, Preflight, Catalogue, Validation, _banner, _markers,
-            _settingsWindow, new ImmediateUiDispatcher());
+            _settingsWindow, new ImmediateUiDispatcher(), NullLogger<SetupStatusMonitor>.Instance);
     }
 
     [Test]
@@ -35,6 +36,7 @@ public class ForInvalidSettings : OperationsTestBase
         using var monitor = CreateMonitor();
 
         monitor.Start();
+        await monitor.Refreshed;
 
         await Assert.That(_banner.Text)
             .IsEqualTo("Setup incomplete: Name of GameDataFolder, Name of SteamCmdFolder.");
@@ -47,6 +49,7 @@ public class ForInvalidSettings : OperationsTestBase
         using var monitor = CreateMonitor();
 
         monitor.Start();
+        await monitor.Refreshed;
 
         var marked = _markers.All.Where(marker => marker.HasWarning).Select(marker => marker.Operation);
         await Assert.That(marked).IsEquivalentTo(
@@ -62,10 +65,12 @@ public class ForInvalidSettings : OperationsTestBase
     {
         using var monitor = CreateMonitor();
         monitor.Start();
+        await monitor.Refreshed;
         await Assert.That(_banner.IsVisible).IsFalse();
 
         Invalidate(SettingKey.ModsFolder, "Mods folder: not set");
         _onChange!(Current, null);
+        await monitor.Refreshed;
 
         await Assert.That(_banner.IsVisible).IsTrue();
         await Assert.That(_markers[Operation.Install].HasWarning).IsTrue();
@@ -77,9 +82,11 @@ public class ForInvalidSettings : OperationsTestBase
         Invalidate(SettingKey.GameFolder, "Game folder: not set");
         using var monitor = CreateMonitor();
         monitor.Start();
+        await monitor.Refreshed;
 
         CreateValidSetup();
         _onChange!(Current, null);
+        await monitor.Refreshed;
 
         await Assert.That(_banner.IsVisible).IsFalse();
         await Assert.That(_markers.All.Any(marker => marker.HasWarning)).IsFalse();
@@ -92,10 +99,12 @@ public class ForInvalidSettings : OperationsTestBase
         Invalidate(SettingKey.ModsFolder, "Mods folder: <game folder>/mods doesn't exist");
         using var monitor = CreateMonitor();
         monitor.Start();
+        await monitor.Refreshed;
         await Assert.That(_banner.IsVisible).IsTrue();
 
         CreateValidSetup();
         _settingsWindow.Close();
+        await monitor.Refreshed;
 
         await Assert.That(_banner.IsVisible).IsFalse();
         await Assert.That(_markers.All.Any(marker => marker.HasWarning)).IsFalse();
@@ -106,10 +115,12 @@ public class ForInvalidSettings : OperationsTestBase
     {
         var monitor = CreateMonitor();
         monitor.Start();
+        await monitor.Refreshed;
         monitor.Dispose();
 
         Invalidate(SettingKey.ModsFolder, "Mods folder: not set");
         _settingsWindow.Close();
+        await monitor.Refreshed;
 
         await Assert.That(_banner.IsVisible).IsFalse();
     }
@@ -120,8 +131,9 @@ public class ForInvalidSettings : OperationsTestBase
         var subscription = Substitute.For<IDisposable>();
         Settings.OnChange(Arg.Any<Action<QmmSettings, string?>>()).Returns(subscription);
         var monitor = new SetupStatusMonitor(Settings, Preflight, Catalogue, Validation, _banner, _markers,
-            _settingsWindow, new ImmediateUiDispatcher());
+            _settingsWindow, new ImmediateUiDispatcher(), NullLogger<SetupStatusMonitor>.Instance);
         monitor.Start();
+        await monitor.Refreshed;
 
         monitor.Dispose();
 

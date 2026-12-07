@@ -8,6 +8,7 @@ using QMM.Core.DesktopIntegration.Abstractions;
 using QMM.Core.DesktopIntegration.Models;
 using QMM.Core.Host.Abstractions;
 using QMM.Core.SelfRemoval.Abstractions;
+using QMM.Core.SelfRemoval.Exceptions;
 using QMM.Core.SelfRemoval.Models;
 
 namespace QMM.Platform.Linux.SelfRemoval.Services;
@@ -15,7 +16,9 @@ namespace QMM.Platform.Linux.SelfRemoval.Services;
 /// <summary>
 /// <see cref="IQmmRemoval" /> on Linux, where nothing was installed: removes QMM's application-menu entry and desktop
 /// shortcut, then, if asked, the default <c>&lt;AppData&gt;</c> folder and the AppImage file (<c>$APPIMAGE</c>). A
-/// running AppImage can be deleted: its mount stays until QMM exits. The tar.gz folder is left to the user.
+/// running AppImage can be deleted: its mount stays until QMM exits. The tar.gz folder is left to the user. The deletes
+/// run on the thread pool; once the entries are gone, a delete that fails doesn't stop the next, and
+/// <see cref="QmmRemovalIncompleteException" /> names what remains.
 /// </summary>
 [UnsupportedOSPlatform("windows")]
 public sealed class LinuxQmmRemoval : IQmmRemoval
@@ -68,10 +71,18 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
 
         await _desktopIntegration.ApplyAsync(DesktopIntegrationState.None, cancellationToken).ConfigureAwait(false);
 
-        if (request.DeleteData && options.DataFolder is { } dataFolder && _fileSystem.Directory.Exists(dataFolder))
+        // The entries are gone now. Each delete below runs on the pool (a recursive delete of <AppData> can take a
+        // while), and one that fails doesn't stop the next: the user is told what remains.
+        var remaining = new List<string>();
+        Exception? firstFailure = null;
+        if (request.DeleteData && options.DataFolder is { } dataFolder)
         {
-            _fileSystem.Directory.Delete(dataFolder, recursive: true);
-            if (_logger.IsEnabled(LogLevel.Information))
+            if (await TryDeleteAsync(dataFolder, DeleteDataFolder, cancellationToken).ConfigureAwait(false) is { } failure)
+            {
+                remaining.Add(dataFolder);
+                firstFailure = failure;
+            }
+            else if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("Deleted QMM's data folder {Folder}", dataFolder);
             }
@@ -79,11 +90,46 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
 
         if (request.DeleteAppImage && options.AppImageFile is { } appImage)
         {
-            _fileSystem.File.Delete(appImage);
-            if (_logger.IsEnabled(LogLevel.Information))
+            if (await TryDeleteAsync(appImage, _fileSystem.File.Delete, cancellationToken).ConfigureAwait(false) is { } failure)
+            {
+                remaining.Add(appImage);
+                firstFailure ??= failure;
+            }
+            else if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("Deleted the AppImage {File}", appImage);
             }
+        }
+
+        if (firstFailure is not null)
+        {
+            throw new QmmRemovalIncompleteException(
+                $"QMM's desktop entries are gone, but not everything could be deleted ({firstFailure.Message}). "
+                + $"Delete what remains yourself:\n{string.Join('\n', remaining)}",
+                firstFailure);
+        }
+    }
+
+    // Runs delete on the pool after checking the token; returns its I/O failure, or null when it went through.
+    private static async Task<Exception?> TryDeleteAsync(string path, Action<string> delete, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            await Task.Run(() => delete(path), cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return exception;
+        }
+    }
+
+    private void DeleteDataFolder(string folder)
+    {
+        if (_fileSystem.Directory.Exists(folder))
+        {
+            _fileSystem.Directory.Delete(folder, recursive: true);
         }
     }
 

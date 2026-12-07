@@ -32,6 +32,14 @@ public sealed class InstallLeftoverCleaner : IInstallLeftoverCleaner
     public async Task<LeftoverCleanupResult> CleanAsync(string modsFolder, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modsFolder);
+
+        // The folder work is synchronous (listing, recursive deletes, moves), so all of it runs on the thread pool, off
+        // the caller's (UI) thread.
+        return await Task.Run(() => CleanOnPoolAsync(modsFolder, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<LeftoverCleanupResult> CleanOnPoolAsync(string modsFolder, CancellationToken cancellationToken)
+    {
         var deleted = new List<string>();
         var trashed = new List<string>();
         var restored = new List<string>();
@@ -41,9 +49,7 @@ public sealed class InstallLeftoverCleaner : IInstallLeftoverCleaner
             return new LeftoverCleanupResult(deleted, trashed, restored, failures);
         }
 
-        // The folder work is synchronous (listing, recursive deletes), so it runs on the thread pool, off the caller's
-        // (UI) thread.
-        var leftovers = await Task.Run(() => FindLeftovers(modsFolder), CancellationToken.None).ConfigureAwait(false);
+        var leftovers = FindLeftovers(modsFolder);
         foreach (var name in leftovers)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -52,7 +58,7 @@ public sealed class InstallLeftoverCleaner : IInstallLeftoverCleaner
             {
                 if (name.EndsWith(SwapSuffixes.Copy, StringComparison.OrdinalIgnoreCase))
                 {
-                    await Task.Run(() => _fileSystem.Directory.Delete(path, recursive: true), CancellationToken.None).ConfigureAwait(false);
+                    _fileSystem.Directory.Delete(path, recursive: true);
                     deleted.Add(name);
                     continue;
                 }

@@ -4,7 +4,7 @@ using System.IO.Abstractions;
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Library.Models;
 
-namespace QMM.Core.Workshop.Models;
+namespace QMM.Core.Workshop.Services;
 
 /// <summary>
 /// One Workshop item that SteamCMD downloaded, handed to the installer (spec "Install path", steps 3, 6 and 9). It is
@@ -91,14 +91,24 @@ public sealed class WorkshopItemSource : IModSource
         string.Create(CultureInfo.InvariantCulture, $"{folderName} ({number})");
 
     /// <inheritdoc />
-    public Task CleanUpAsync(CancellationToken cancellationToken)
+    public async Task CleanUpAsync(CancellationToken cancellationToken)
     {
-        if (IsInsideSteamCmdFolder() && _fileSystem.Directory.Exists(SourceFolder))
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!IsInsideSteamCmdFolder())
         {
-            _fileSystem.Directory.Delete(SourceFolder, recursive: true);
+            return;
         }
 
-        return Task.CompletedTask;
+        // A recursive delete is synchronous, so it runs on the thread pool, off the caller's (UI) thread.
+        await Task.Run(
+            () =>
+            {
+                if (_fileSystem.Directory.Exists(SourceFolder))
+                {
+                    _fileSystem.Directory.Delete(SourceFolder, recursive: true);
+                }
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private bool IsInsideSteamCmdFolder()

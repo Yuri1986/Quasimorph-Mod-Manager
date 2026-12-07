@@ -7,8 +7,8 @@ namespace QMM.App.Operations.Abstractions;
 public interface ISetupStatusMonitor
 {
     /// <summary>
-    /// Computes the banner and markers now, then follows settings changes until disposed. Call it once, on the UI
-    /// thread.
+    /// Starts computing the banner and markers (the validation runs on the thread pool), then follows settings changes
+    /// until disposed. Call it once, on the UI thread.
     /// </summary>
     void Start();
 }

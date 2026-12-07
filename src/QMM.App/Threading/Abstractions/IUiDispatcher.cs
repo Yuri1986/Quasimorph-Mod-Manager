@@ -11,6 +11,12 @@ public interface IUiDispatcher
     void Post(Action action);
 
     /// <summary>
+    /// Queues <paramref name="action" /> to run on the UI thread at background priority, once the input and rendering
+    /// already due are done (after a window's first frame, for example).
+    /// </summary>
+    void PostBackground(Action action);
+
+    /// <summary>
     /// Runs <paramref name="action" /> on the UI thread and completes with its result: at once when called on the UI
     /// thread, otherwise queued there. Its exception comes back through the returned task.
     /// </summary>

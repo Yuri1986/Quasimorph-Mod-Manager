@@ -76,8 +76,20 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     private string TargetPath => _appImage.FilePath ?? _executable.Path;
 
     /// <inheritdoc />
-    public DesktopIntegrationState GetState() =>
-        new(ReadOurEntry(MenuEntryPath) is not null, ReadOurEntry(DesktopShortcutPath) is not null);
+    public DesktopIntegrationState GetState()
+    {
+        // The paths themselves need the home folder and user-dirs.dirs, which may be missing or unreadable: then no
+        // entry counts as existing, so the Settings window and the wizard still open.
+        try
+        {
+            return new(ReadOurEntry(MenuEntryPath) is not null, ReadOurEntry(DesktopShortcutPath) is not null);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(exception, "Couldn't read which desktop entries QMM has");
+            return DesktopIntegrationState.None;
+        }
+    }
 
     /// <inheritdoc />
     public async Task ApplyAsync(DesktopIntegrationState wanted, CancellationToken cancellationToken = default)

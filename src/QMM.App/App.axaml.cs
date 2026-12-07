@@ -49,9 +49,16 @@ public partial class App : Application
 
             // One handler runs every startup step in a fixed order; the coordinator logs a failing step and goes on,
             // so these handlers never throw.
+            // Exit cancels the steps still running before it disposes the services they use.
             var startup = services.GetRequiredService<IStartupCoordinator>();
-            window.Opened += async (_, _) => await startup.RunAsync();
-            desktop.Exit += (_, _) => services.Dispose();
+            var exiting = new CancellationTokenSource();
+            window.Opened += async (_, _) => await startup.RunAsync(exiting.Token);
+            desktop.Exit += (_, _) =>
+            {
+                exiting.Cancel();
+                services.Dispose();
+                exiting.Dispose();
+            };
 
             if (_options.ExitAfterStartup)
             {

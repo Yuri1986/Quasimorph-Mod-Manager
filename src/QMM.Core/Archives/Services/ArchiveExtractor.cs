@@ -61,14 +61,21 @@ public sealed class ArchiveExtractor : IArchiveExtractor
             () => new ArchiveExtractionException($"{name} would extract to more than {_limits.MaxTotalSizeText}, so it was rejected."));
         try
         {
-            if (IsZip(archivePath))
-            {
-                await ExtractZipAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                await ExtractTarGzAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
-            }
+            // Opening a zip reads its whole central directory synchronously, so the extraction runs on the thread pool,
+            // off the caller's (UI) thread.
+            await Task.Run(
+                async () =>
+                {
+                    if (IsZip(archivePath))
+                    {
+                        await ExtractZipAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await ExtractTarGzAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
+                    }
+                },
+                cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidDataException exception)
         {

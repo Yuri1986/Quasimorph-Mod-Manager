@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.App.SelfRemoval.Services;
 using QMM.App.SelfRemoval.ViewModels;
+using QMM.Core.SelfRemoval.Exceptions;
 using QMM.Core.SelfRemoval.Models;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Lifetime.Services;
@@ -71,6 +72,25 @@ public class ForLinuxCopy
 
         await Assert.That(_dialogs.Shown[1].Title).IsEqualTo("Can't remove QMM");
         await Assert.That(_lifetime.ShutdownCalls).IsEmpty();
+    }
+
+    [Test]
+    public async Task APartialRemoval_SaysWhatRemains_AndQmmStillCloses()
+    {
+        _removal.Failure = new QmmRemovalIncompleteException(
+            "QMM's desktop entries are gone, but not everything could be deleted (busy). Delete what remains yourself:\n<data folder>");
+        _dialogs.AnswerDialog<RemoveQmmDialogViewModel>(dialog =>
+        {
+            dialog.DeleteData = true;
+            dialog.RemoveCommand.Execute(null);
+            return dialog.Result;
+        });
+
+        await Create().RunAsync();
+
+        await Assert.That(_dialogs.Shown[1].Title).IsEqualTo("QMM was only partly removed");
+        await Assert.That(_dialogs.Shown[1].Message!).Contains("Delete what remains yourself:\n<data folder>");
+        await Assert.That(_lifetime.ShutdownCalls).IsEquivalentTo([0]);
     }
 
     private QmmRemovalWorkflow Create() =>

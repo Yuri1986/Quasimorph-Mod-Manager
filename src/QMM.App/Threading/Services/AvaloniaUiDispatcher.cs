@@ -13,6 +13,9 @@ public sealed class AvaloniaUiDispatcher : IUiDispatcher
     public void Post(Action action) => Dispatcher.UIThread.Post(action);
 
     /// <inheritdoc />
+    public void PostBackground(Action action) => Dispatcher.UIThread.Post(action, DispatcherPriority.Background);
+
+    /// <inheritdoc />
     public Task<T> InvokeAsync<T>(Func<Task<T>> action)
     {
         ArgumentNullException.ThrowIfNull(action);

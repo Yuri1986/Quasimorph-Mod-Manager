@@ -135,9 +135,9 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Reads the saved lists (once, when the main window opens); a problem with the file becomes a status-bar note.
     /// </summary>
-    public async Task LoadAsync()
+    public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
-        await _session.LoadAsync();
+        await _session.LoadAsync(cancellationToken);
         if (_session.Problem is { } problem)
         {
             _notes.Add(problem);
