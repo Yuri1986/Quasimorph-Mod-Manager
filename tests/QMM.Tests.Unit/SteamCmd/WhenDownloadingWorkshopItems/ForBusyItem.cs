@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Models;
+using QMM.Tests.Unit.Support.Time.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
 
@@ -172,7 +173,7 @@ public sealed class ForBusyItem : SteamCmdTestBase
         await Assert.That(download.IsCompleted).IsFalse();
         await Assert.That(Time.DueTimes).IsEquivalentTo([TimeSpan.FromSeconds(15)]);
         Time.Advance(Options.BusyRetryDelay);
-        var result = await download;
+        var result = await download.WaitAsync(RecordingTimeProvider.FailAfter);
         await Assert.That(result.Items.Single().IsSuccess).IsTrue();
     }
 
@@ -187,8 +188,48 @@ public sealed class ForBusyItem : SteamCmdTestBase
 
         await cancellation.CancelAsync();
 
-        await Assert.That(() => download).Throws<OperationCanceledException>();
+        await Assert.That(() => download.WaitAsync(RecordingTimeProvider.FailAfter)).Throws<OperationCanceledException>();
         await Assert.That(Runner.Requests.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task CancellingDuringTheRetryRun_StopsAtOnce()
+    {
+        EnqueueRun(0, Busy(Item));
+        EnqueueRun(0, Busy(Item));
+        Runner.EnqueueUntilCancelled(out var retryStarted);
+        using var cancellation = new CancellationTokenSource();
+        var download = CreateClient().DownloadAsync([Item], null, cancellation.Token);
+        await Time.WaitForTimerAsync();
+        Time.Advance(Options.BusyRetryDelay);
+        await retryStarted.WaitAsync(RecordingTimeProvider.FailAfter);
+        await Assert.That(download.IsCompleted).IsFalse().Because("the retry run is still running");
+
+        await cancellation.CancelAsync();
+
+        await Assert.That(() => download.WaitAsync(RecordingTimeProvider.FailAfter)).Throws<OperationCanceledException>();
+        await Assert.That(Runner.Requests.Count).IsEqualTo(3);
+        await Assert.That(Time.DueTimes).IsEquivalentTo([Options.BusyRetryDelay]);
+    }
+
+    [Test]
+    [Arguments(-1)]
+    [Arguments(-15_000)]
+    public async Task ANegativePause_CountsAsNone(int milliseconds)
+    {
+        EnqueueRun(0, Busy(Item));
+        EnqueueRun(0, Busy(Item));
+        EnqueueRun(0, Success(Item));
+        var options = Options with { BusyRetryDelay = TimeSpan.FromMilliseconds(milliseconds) };
+
+        // The fakes are synchronous and a zero pause needs no timer, so the download has ended when the call returns.
+        var download = CreateClient(options).DownloadAsync([Item], null, CancellationToken.None);
+
+        await Assert.That(download.IsCompleted).IsTrue();
+        var result = await download;
+        await Assert.That(result.Items.Single().IsSuccess).IsTrue();
+        await Assert.That(Runner.Requests.Count).IsEqualTo(3);
+        await Assert.That(Time.DueTimes).IsEmpty();
     }
 
     [Test]

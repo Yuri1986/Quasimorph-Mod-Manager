@@ -1,3 +1,5 @@
+using TUnit.Assertions.Enums;
+
 namespace QMM.Tests.Unit.Library.WhenCoordinatingScans;
 
 /// <summary>
@@ -20,13 +22,13 @@ public class ForScanningState : LibraryScanCoordinatorTestBase
         followUp.Complete(Snapshot("B"));
         var secondFollowUp = await Loader.StartedAsync(2);
         await Assert.That(Coordinator.IsScanning).IsTrue();
-        await Assert.That(ScanningChanges).IsEquivalentTo([true]);
+        await Assert.That(ScanningChanges).IsEquivalentTo([true], CollectionOrdering.Matching);
 
         secondFollowUp.Complete(Snapshot("C"));
-        await Task.WhenAll(first, second, third);
+        await Released(Task.WhenAll(first, second, third));
 
         await Assert.That(Coordinator.IsScanning).IsFalse();
-        await Assert.That(ScanningChanges).IsEquivalentTo([true, false]);
+        await Assert.That(ScanningChanges).IsEquivalentTo([true, false], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -34,11 +36,11 @@ public class ForScanningState : LibraryScanCoordinatorTestBase
     {
         var first = Coordinator.ScanAsync();
         (await Loader.StartedAsync(0)).Complete(Snapshot("A"));
-        await first;
+        await Released(first);
         var second = Coordinator.ScanAsync();
         (await Loader.StartedAsync(1)).Complete(Snapshot("B"));
-        await second;
+        await Released(second);
 
-        await Assert.That(ScanningChanges).IsEquivalentTo([true, false, true, false]);
+        await Assert.That(ScanningChanges).IsEquivalentTo([true, false, true, false], CollectionOrdering.Matching);
     }
 }

@@ -91,7 +91,7 @@ Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each 
 | **Mods folder** | derived: `<game>/mods`, matched case-insensitively; can be overridden | exists and is writable; offer to create it if missing | scan, install, update, remove |
 | **Game data folder** | yes (see below) | contains `modprefs.json` or `Player.log` | enable/disable, load order, auto-sort, load-failure panel |
 | **SteamCMD folder** | `<AppData>/steamcmd`, bootstrapped by QMM | contains a working SteamCMD (`steamcmd.exe` / `steamcmd.sh`) | add, update, download queue |
-| Retries when Steam is busy | `1` | a whole number from 0 (no retry) to 5 | — |
+| Retries when Steam is busy | `1` | a whole number from 0 (no retry) to 5 | add, update, download queue |
 | **Game process names** | `Quasimorph.exe`, `Quasimorph` | not empty | the "game running" guard |
 | **Launch command** | Windows: the game executable; Linux: empty | optional | "Launch game" only |
 | Mod folder naming | `"<id> <Title>"`, or `"<id>"` | — | new installs only |

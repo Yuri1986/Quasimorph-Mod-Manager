@@ -1,5 +1,7 @@
 using QMM.App.Dialogs.Models;
 
+using TUnit.Assertions.Enums;
+
 namespace QMM.Tests.Unit.Library.WhenCoordinatingScans;
 
 /// <summary>
@@ -16,8 +18,8 @@ public class ForFailures : LibraryScanCoordinatorTestBase
 
         scan.Fail(new IOException("The device is not ready."));
         (await Loader.StartedAsync(1)).Complete(Snapshot("B"));
-        await first;
-        await second;
+        await Released(first);
+        await Released(second);
 
         var dialog = Builder.Dialogs.Shown.Single();
         await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
@@ -37,8 +39,8 @@ public class ForFailures : LibraryScanCoordinatorTestBase
         scan.Complete(Snapshot("A"));
 
         (await Loader.StartedAsync(1)).Fail(new IOException("The device is not ready."));
-        await first;
-        await second;
+        await Released(first);
+        await Released(second);
 
         await Assert.That(Builder.Dialogs.Shown.Count).IsEqualTo(1);
         await Assert.That(ErrorLogCount).IsEqualTo(1);
@@ -59,13 +61,13 @@ public class ForFailures : LibraryScanCoordinatorTestBase
         var third = Coordinator.ScanAsync();
 
         followUp.Fail(new OperationCanceledException());
-        await second;
-        await third;
+        await Released(second);
+        await Released(third);
 
-        await Assert.That(async () => await first).Throws<OperationCanceledException>();
+        await Assert.That(async () => await Released(first)).Throws<OperationCanceledException>();
         await Assert.That(Loader.Loads.Count).IsEqualTo(2);
         await Assert.That(Coordinator.IsScanning).IsFalse();
-        await Assert.That(ScanningChanges).IsEquivalentTo([true, false]);
+        await Assert.That(ScanningChanges).IsEquivalentTo([true, false], CollectionOrdering.Matching);
         await Assert.That(Builder.Dialogs.Shown).IsEmpty();
         await Assert.That(ErrorLogCount).IsEqualTo(0);
     }
@@ -84,9 +86,9 @@ public class ForFailures : LibraryScanCoordinatorTestBase
         await Assert.That(followUp.Token.CanBeCanceled).IsFalse();
         await Assert.That(second.IsCompleted).IsFalse();
         followUp.Complete(Snapshot("B"));
-        await second;
+        await Released(second);
 
-        await Assert.That(async () => await first).Throws<OperationCanceledException>();
+        await Assert.That(async () => await Released(first)).Throws<OperationCanceledException>();
         await Assert.That(ShownFolders()).IsEqualTo("B");
         await Assert.That(Builder.Dialogs.Shown).IsEmpty().Because("a cancelled scan isn't an error");
         await Assert.That(Coordinator.IsScanning).IsFalse();

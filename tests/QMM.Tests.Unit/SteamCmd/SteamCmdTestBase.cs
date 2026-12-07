@@ -76,7 +76,7 @@ public abstract class SteamCmdTestBase
 
     protected FakeClock Clock { get; } = new();
 
-    protected SignallingTimeProvider Time { get; } = new();
+    protected RecordingTimeProvider Time { get; } = new();
 
     protected FakeLogger<SteamCmdClient> ClientLogger { get; } = new();
 

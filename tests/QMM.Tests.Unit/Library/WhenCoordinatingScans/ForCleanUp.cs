@@ -1,3 +1,5 @@
+using TUnit.Assertions.Enums;
+
 namespace QMM.Tests.Unit.Library.WhenCoordinatingScans;
 
 /// <summary>
@@ -18,8 +20,8 @@ public class ForCleanUp : LibraryScanCoordinatorTestBase
         var followUp = await Loader.StartedAsync(0);
         await Assert.That(requests.Count(request => request.IsCompleted)).IsEqualTo(0);
         followUp.Complete(Snapshot("A"));
-        await cleanUp;
-        await Task.WhenAll(requests);
+        await Released(cleanUp);
+        await Released(Task.WhenAll(requests));
 
         await Assert.That(Loader.Loads.Count).IsEqualTo(1);
         await Assert.That(ShownFolders()).IsEqualTo("A");
@@ -32,6 +34,6 @@ public class ForCleanUp : LibraryScanCoordinatorTestBase
         await Coordinator.RunExclusiveAsync(() => Task.CompletedTask);
 
         await Assert.That(Loader.Loads.Count).IsEqualTo(0);
-        await Assert.That(ScanningChanges).IsEquivalentTo([true, false]);
+        await Assert.That(ScanningChanges).IsEquivalentTo([true, false], CollectionOrdering.Matching);
     }
 }

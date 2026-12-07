@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using QMM.Core.Settings.Models;
-using QMM.Core.Settings.Services;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.Time.Abstractions;
@@ -15,9 +14,9 @@ namespace QMM.Core.SteamCmd.Services;
 /// <see cref="ISteamCmdClient" />: anonymous SteamCMD runs of at most <see cref="SteamCmdOptions.MaxItemsPerRun" />
 /// items, each followed by one more run for the items that failed (a fresh SteamCMD fails its first download), and then
 /// by up to <see cref="QmmSettings.SteamCmdBusyRetries" /> runs, each after <see cref="SteamCmdOptions.BusyRetryDelay" />,
-/// for the items Steam still answered with "Busy". The English result lines are the main signal, and a downloaded item's folder is the path SteamCMD reported. An item
-/// without any result line still counts as downloaded when its download folder was written during the run
-/// (<see cref="ISteamCmdDownloadFolderProbe" />); otherwise it has failed.
+/// for the items Steam still answered with "Busy". The English result lines are the main signal, and a downloaded
+/// item's folder is the path SteamCMD reported. An item without any result line still counts as downloaded when its
+/// download folder was written during the run (<see cref="ISteamCmdDownloadFolderProbe" />); otherwise it has failed.
 /// </summary>
 public sealed class SteamCmdClient : ISteamCmdClient
 {
@@ -106,8 +105,8 @@ public sealed class SteamCmdClient : ISteamCmdClient
         // Read once, so every batch uses the same value; an invalid value (the validator shows it) is kept in range.
         var busyRetries = Math.Clamp(
             settings.SteamCmdBusyRetries,
-            SteamCmdBusyRetriesValidator.Minimum,
-            SteamCmdBusyRetriesValidator.Maximum);
+            SteamCmdOptions.MinimumBusyRetries,
+            SteamCmdOptions.MaximumBusyRetries);
         var batches = requested.Chunk(Math.Max(1, _options.MaxItemsPerRun)).ToList();
         SteamCmdProblem? problem = null;
         var done = 0;
@@ -188,7 +187,8 @@ public sealed class SteamCmdClient : ISteamCmdClient
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        var delay = _options.BusyRetryDelay;
+        // A negative pause would make Task.Delay throw (or, at -1 ms, wait forever): it counts as none.
+        var delay = _options.BusyRetryDelay < TimeSpan.Zero ? TimeSpan.Zero : _options.BusyRetryDelay;
         var seconds = (int)Math.Ceiling(delay.TotalSeconds);
         for (var attempt = 1; attempt <= retries; attempt++)
         {

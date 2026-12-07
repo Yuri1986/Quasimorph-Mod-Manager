@@ -24,7 +24,8 @@ namespace QMM.App.Library.ViewModels;
 /// The main window's library: the installed mods split into the Inactive and the Active list, the selection (shown by
 /// the details panel, <see cref="Details" />), and the staged load order that Save writes to <c>modprefs.json</c> and
 /// Restore drops. Filled by a scan at startup and by Refresh. Register it as a singleton (shared state, and it owns the
-/// details panel, which owns the selected mod's thumbnail).
+/// scan coordinator, which listens to refresh requests until disposed, and the details panel, which owns the selected
+/// mod's thumbnail).
 /// </summary>
 public sealed partial class LibraryViewModel
     : ObservableObject, IModRowActions, IModDetailsHost, ILibraryState, ILibraryCommands, IDisposable

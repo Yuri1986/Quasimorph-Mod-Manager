@@ -1,24 +1,16 @@
 using System.Globalization;
 
 using QMM.Core.Settings.Models;
+using QMM.Core.SteamCmd.Models;
 
 namespace QMM.Core.Settings.Services;
 
 /// <summary>
-/// Retries after Steam answered "Busy": 0 (off) to 5.
+/// Retries after Steam answered "Busy": <see cref="SteamCmdOptions.MinimumBusyRetries" /> (off) to
+/// <see cref="SteamCmdOptions.MaximumBusyRetries" />.
 /// </summary>
 public sealed class SteamCmdBusyRetriesValidator : SettingValidatorBase
 {
-    /// <summary>
-    /// No retry.
-    /// </summary>
-    public const int Minimum = 0;
-
-    /// <summary>
-    /// The most retries.
-    /// </summary>
-    public const int Maximum = 5;
-
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.SteamCmdBusyRetries;
 
@@ -31,8 +23,10 @@ public sealed class SteamCmdBusyRetriesValidator : SettingValidatorBase
         ArgumentNullException.ThrowIfNull(settings);
 
         var retries = settings.SteamCmdBusyRetries;
-        return retries is >= Minimum and <= Maximum
+        const int minimum = SteamCmdOptions.MinimumBusyRetries;
+        const int maximum = SteamCmdOptions.MaximumBusyRetries;
+        return retries is >= minimum and <= maximum
             ? Valid()
-            : Invalid(string.Create(CultureInfo.InvariantCulture, $"{retries} is outside {Minimum} to {Maximum}"));
+            : Invalid(string.Create(CultureInfo.InvariantCulture, $"{retries} is outside {minimum} to {maximum}"));
     }
 }
