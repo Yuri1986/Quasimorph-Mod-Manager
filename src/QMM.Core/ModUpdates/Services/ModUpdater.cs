@@ -182,6 +182,13 @@ public sealed class ModUpdater : IModUpdater
             var recordedTitle = outcome.Status == InstallOutcomeStatus.Installed && outcome.UpdatedTitles is { Count: > 0 } updated
                 ? string.Join(", ", updated)
                 : title;
+            // A group that failed only partly still changed folders: its updated mods count, so the library is
+            // refreshed, while the group stays failed.
+            if (outcome.Status == InstallOutcomeStatus.Failed && outcome.UpdatedTitles is { Count: > 0 } partly)
+            {
+                run.Updated.Add(string.Join(", ", partly));
+            }
+
             Record(run, key, recordedTitle, true, outcome.Status, outcome.Error, outcome.Warnings);
         }
     }

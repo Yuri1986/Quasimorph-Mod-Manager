@@ -166,7 +166,7 @@ public class ForGitHubModPacksWithTheRealInstaller : InstallTestBase
 
         var result = await _updater.UpdateAsync(await ModsAsync("ModA", "ModB"));
 
-        await Assert.That(result.Updated).IsEmpty();
+        await Assert.That(result.Updated).IsEquivalentTo(["ModB title"]);
         await Assert.That(result.Failures.Single().Error).IsEqualTo("ModA title: the release no longer contains this mod.");
         await Assert.That(await UniqueModNameIn("ModA")).IsEqualTo("ModA");
         await Assert.That(VersionIn("ModA")).IsEqualTo("1.1");
