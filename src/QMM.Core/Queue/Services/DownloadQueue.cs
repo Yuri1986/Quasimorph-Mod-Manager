@@ -130,7 +130,7 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         return ChangeAsync(
             current => current.Any(entry => entry.Key == key)
                 ? [.. current.Select(entry => entry.Key == key ? entry with { Error = error } : entry)]
-                : current,
+                : null,
             cancellationToken);
     }
 
@@ -141,17 +141,17 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         return ChangeAsync(
             current => current.Any(entry => entry.Key == key)
                 ? [.. current.Select(entry => entry.Key == key ? entry with { Error = null } : entry)]
-                : current,
+                : null,
             cancellationToken);
     }
 
     /// <inheritdoc />
     public void Dispose() => _lock.Dispose();
 
-    // A change that returns the same list changes nothing: it isn't saved, and Changed is raised only for the read
-    // that it started.
+    // A change that returns null changes nothing: it isn't saved, and Changed is raised only for the read that it
+    // started. Every other answer is saved, also an equal list, so a save that failed is tried again.
     private async Task ChangeAsync(
-        Func<IReadOnlyList<QueueEntry>, IReadOnlyList<QueueEntry>> change,
+        Func<IReadOnlyList<QueueEntry>, IReadOnlyList<QueueEntry>?> change,
         CancellationToken cancellationToken)
     {
         bool raise;
@@ -164,10 +164,9 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
                 await LoadCoreAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            var current = _entries;
-            var changed = change(current);
-            raise = read || !ReferenceEquals(changed, current);
-            if (!ReferenceEquals(changed, current))
+            var changed = change(_entries);
+            raise = read || changed is not null;
+            if (changed is not null)
             {
                 Volatile.Write(ref _entries, changed);
                 await SaveAsync().ConfigureAwait(false);

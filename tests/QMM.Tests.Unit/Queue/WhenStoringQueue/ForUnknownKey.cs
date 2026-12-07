@@ -36,4 +36,19 @@ public class ForUnknownKey : QueueTestBase
         await Assert.That(raised).IsEqualTo(1);
         await Assert.That(queue.Entries).IsEquivalentTo([Entry(1)]);
     }
+
+    [Test]
+    public async Task ClearingAnEmptyQueue_StillSavesAndRaisesChanged()
+    {
+        using var queue = CreateQueue();
+        await queue.ClearAsync();
+        FileSystem.File.Delete(QueueFile);
+        var raised = 0;
+        queue.Changed += (_, _) => raised++;
+
+        await queue.ClearAsync();
+
+        await Assert.That(raised).IsEqualTo(1);
+        await Assert.That(FileSystem.File.Exists(QueueFile)).IsTrue();
+    }
 }
