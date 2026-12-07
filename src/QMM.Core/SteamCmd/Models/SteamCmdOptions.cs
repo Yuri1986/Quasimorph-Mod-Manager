@@ -29,4 +29,10 @@ public sealed record SteamCmdOptions
     /// that run (coarse file system timestamps).
     /// </summary>
     public TimeSpan DownloadFolderTimeTolerance { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>
+    /// The pause before downloading an item again that Steam answered with "Busy" (a temporary state on Steam's side,
+    /// which an immediate second run often hits again).
+    /// </summary>
+    public TimeSpan BusyRetryDelay { get; init; } = TimeSpan.FromSeconds(15);
 }

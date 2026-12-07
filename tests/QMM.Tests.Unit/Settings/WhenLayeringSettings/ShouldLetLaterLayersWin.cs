@@ -20,6 +20,7 @@ public class ShouldLetLaterLayersWin : SettingsTestBase
         await Assert.That(settings.GameDataFolder).IsNull();
         await Assert.That(settings.LaunchCommand).IsNull();
         await Assert.That(settings.SteamCmdFolder).IsEqualTo(FileSystem.Path.Combine(AppData, "steamcmd"));
+        await Assert.That(settings.SteamCmdBusyRetries).IsEqualTo(1);
         await Assert.That(settings.GameProcessNames).IsEquivalentTo(["Quasimorph.exe", "Quasimorph"]);
         await Assert.That(settings.ModFolderNaming).IsEqualTo(ModFolderNaming.IdAndTitle);
         await Assert.That(settings.CheckQmmUpdatesOnStartup).IsTrue();

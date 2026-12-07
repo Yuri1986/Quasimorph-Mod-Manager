@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using QMM.Core.Settings.Models;
+using QMM.Core.Settings.Services;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.Time.Abstractions;
@@ -12,8 +13,9 @@ namespace QMM.Core.SteamCmd.Services;
 
 /// <summary>
 /// <see cref="ISteamCmdClient" />: anonymous SteamCMD runs of at most <see cref="SteamCmdOptions.MaxItemsPerRun" />
-/// items, each followed by one more run for the items that failed (a fresh SteamCMD fails its first download). The
-/// English result lines are the main signal, and a downloaded item's folder is the path SteamCMD reported. An item
+/// items, each followed by one more run for the items that failed (a fresh SteamCMD fails its first download), and then
+/// by up to <see cref="QmmSettings.SteamCmdBusyRetries" /> runs, each after <see cref="SteamCmdOptions.BusyRetryDelay" />,
+/// for the items Steam still answered with "Busy". The English result lines are the main signal, and a downloaded item's folder is the path SteamCMD reported. An item
 /// without any result line still counts as downloaded when its download folder was written during the run
 /// (<see cref="ISteamCmdDownloadFolderProbe" />); otherwise it has failed.
 /// </summary>
@@ -28,6 +30,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
     private readonly ISteamCmdOutputParser _parser;
     private readonly ISteamCmdDownloadFolderProbe _folderProbe;
     private readonly IClock _clock;
+    private readonly TimeProvider _time;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly SteamCmdOptions _options;
     private readonly ILogger<SteamCmdClient> _logger;
@@ -37,6 +40,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         ISteamCmdOutputParser parser,
         ISteamCmdDownloadFolderProbe folderProbe,
         IClock clock,
+        TimeProvider time,
         IOptionsMonitor<QmmSettings> settings,
         SteamCmdOptions options,
         ILogger<SteamCmdClient> logger)
@@ -45,6 +49,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         ArgumentNullException.ThrowIfNull(parser);
         ArgumentNullException.ThrowIfNull(folderProbe);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
@@ -52,6 +57,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         _parser = parser;
         _folderProbe = folderProbe;
         _clock = clock;
+        _time = time;
         _settings = settings;
         _options = options;
         _logger = logger;
@@ -71,7 +77,8 @@ public sealed class SteamCmdClient : ISteamCmdClient
             return new SteamCmdDownloadResult([], null);
         }
 
-        var folder = _settings.CurrentValue.SteamCmdFolder;
+        var settings = _settings.CurrentValue;
+        var folder = settings.SteamCmdFolder;
         if (string.IsNullOrWhiteSpace(folder))
         {
             var notSet = new SteamCmdProblem("SteamCMD folder: not set");
@@ -96,6 +103,11 @@ public sealed class SteamCmdClient : ISteamCmdClient
                 string.Join(", ", requested));
         }
 
+        // Read once, so every batch uses the same value; an invalid value (the validator shows it) is kept in range.
+        var busyRetries = Math.Clamp(
+            settings.SteamCmdBusyRetries,
+            SteamCmdBusyRetriesValidator.Minimum,
+            SteamCmdBusyRetriesValidator.Maximum);
         var batches = requested.Chunk(Math.Max(1, _options.MaxItemsPerRun)).ToList();
         SteamCmdProblem? problem = null;
         var done = 0;
@@ -109,6 +121,9 @@ public sealed class SteamCmdClient : ISteamCmdClient
             }
 
             problem = await DownloadBatchAsync(folder, batch, results, OnLine, cancellationToken).ConfigureAwait(false);
+            problem ??= await RetryBusyItemsAsync(folder, batch, results, OnLine, busyRetries, progress, cancellationToken)
+                .ConfigureAwait(false);
+
             done += batch.Length;
             if (problem is not null)
             {
@@ -160,6 +175,57 @@ public sealed class SteamCmdClient : ISteamCmdClient
         }
 
         return run.Problem;
+    }
+
+    // Steam's "Busy" is temporary, but an immediate second run (the one above) often hits it again. The items still busy
+    // are downloaded again after a pause, up to the configured number of times. Returns SteamCMD's problem, if any.
+    private async Task<SteamCmdProblem?> RetryBusyItemsAsync(
+        string folder,
+        ulong[] batch,
+        Dictionary<ulong, SteamCmdItemResult> results,
+        Action<string> onLine,
+        int retries,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        var delay = _options.BusyRetryDelay;
+        var seconds = (int)Math.Ceiling(delay.TotalSeconds);
+        for (var attempt = 1; attempt <= retries; attempt++)
+        {
+            var busy = batch.Where(id => results.TryGetValue(id, out var result) && result.IsBusy).ToList();
+            if (busy.Count == 0)
+            {
+                return null;
+            }
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "Steam was busy with Workshop item(s) {Ids}; trying again in {Seconds} s (attempt {Attempt} of {Retries})",
+                    string.Join(", ", busy),
+                    seconds,
+                    attempt,
+                    retries);
+            }
+
+            progress?.Report(string.Create(
+                CultureInfo.InvariantCulture,
+                $"Steam is busy; trying again in {seconds} s (attempt {attempt} of {retries})"));
+            await Task.Delay(delay, _time, cancellationToken).ConfigureAwait(false);
+            progress?.Report(string.Create(
+                CultureInfo.InvariantCulture,
+                $"Downloading {busy.Count} Workshop item(s) again with SteamCMD (attempt {attempt} of {retries})"));
+
+            // A run that prints nothing for an item leaves its "Busy" in place (so the folder fallback doesn't apply, as
+            // for the run above): it counts as still busy.
+            var run = await _steamCmd.RunAsync(folder, BuildArguments(busy), onLine, cancellationToken).ConfigureAwait(false);
+            if (run.Problem is not null)
+            {
+                return run.Problem;
+            }
+        }
+
+        return null;
     }
 
     // Items with no result line at all (lost output, a crash after writing) count as downloaded when SteamCMD wrote

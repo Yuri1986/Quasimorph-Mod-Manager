@@ -88,6 +88,7 @@ public sealed class StartupLogWriter : IStartupLogWriter
         (SettingKey.ModsFolder, settings.ModsFolder ?? string.Empty),
         (SettingKey.GameDataFolder, settings.GameDataFolder ?? string.Empty),
         (SettingKey.SteamCmdFolder, settings.SteamCmdFolder ?? string.Empty),
+        (SettingKey.SteamCmdBusyRetries, Format(settings.SteamCmdBusyRetries)),
         (SettingKey.GameProcessNames, string.Join(", ", settings.GameProcessNames)),
         (SettingKey.LaunchCommand, settings.LaunchCommand ?? string.Empty),
         (SettingKey.ModFolderNaming, settings.ModFolderNaming.ToString()),

@@ -56,6 +56,13 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
         ModsFolder(),
         GameDataFolder(),
         SteamCmdFolder(),
+        Number(
+            SettingKey.SteamCmdBusyRetries,
+            s => s.SteamCmdBusyRetries,
+            (s, value) => s.SteamCmdBusyRetries = (int)value,
+            (f, value) => f with { SteamCmdBusyRetries = (int)value },
+            int.MinValue,
+            int.MaxValue),
         Text(
             SettingKey.GameProcessNames,
             s => string.Join(", ", s.GameProcessNames),

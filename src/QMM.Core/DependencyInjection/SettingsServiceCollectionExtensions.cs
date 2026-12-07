@@ -55,6 +55,7 @@ public static class SettingsServiceCollectionExtensions
         services.AddTransient<ISettingValidator, ModsFolderValidator>();
         services.AddTransient<ISettingValidator, GameDataFolderValidator>();
         services.AddTransient<ISettingValidator, SteamCmdFolderValidator>();
+        services.AddTransient<ISettingValidator, SteamCmdBusyRetriesValidator>();
         services.AddTransient<ISettingValidator, GameProcessNamesValidator>();
         services.AddTransient<ISettingValidator, WorkshopStartPageValidator>();
         services.AddTransient<ISettingValidator, LogFolderValidator>();
