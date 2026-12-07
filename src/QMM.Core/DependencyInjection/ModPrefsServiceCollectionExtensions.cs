@@ -12,10 +12,11 @@ namespace QMM.Core.DependencyInjection;
 public static class ModPrefsServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IModPrefsStore" />.
+    /// Adds <see cref="IModPrefsStore" /> and <see cref="IModPrefsBackup" />.
     /// </summary>
     public static IServiceCollection AddQmmModPrefs(this IServiceCollection services)
     {
+        services.AddTransient<IModPrefsBackup, ModPrefsBackup>();
         // Singleton: it owns the lock that serializes modprefs.json writes (a disposable).
         services.AddSingleton<IModPrefsStore, ModPrefsStore>();
         return services;

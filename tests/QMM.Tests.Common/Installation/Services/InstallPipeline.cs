@@ -58,7 +58,7 @@ public sealed class InstallPipeline : IDisposable
         var fileFinder = new CaseInsensitiveFileFinder(fileSystem);
         var manifestReader = new ModManifestReader(fileSystem, fileFinder, new ModManifestParser());
         StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), [], NullLogger<JsonFileStore<ModStateDocument>>.Instance), paths, location, NullLogger<ModStateStore>.Instance);
-        ModPrefs = new ModPrefsStore(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), Settings, NullLogger<ModPrefsStore>.Instance);
+        ModPrefs = new ModPrefsStore(fileSystem, new AtomicFileWriter(fileSystem), new ModPrefsBackup(fileSystem, Clock, new FreePathFinder(fileSystem), NullLogger<ModPrefsBackup>.Instance), Settings, NullLogger<ModPrefsStore>.Instance);
         Scanner = new ModScanner(fileSystem, manifestReader, fileFinder, new ModSourceDetector(), StateStore, NullLogger<ModScanner>.Instance);
         var scanner = Scanner;
         var modsFolderResolver = new ModsFolderResolver(fileSystem);

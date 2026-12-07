@@ -212,6 +212,11 @@ public sealed class FakeFileSystem : MockFileSystem
             return EnumerateDirectoriesFault?.Invoke(path) is { } fault ? throw fault : base.EnumerateDirectories(path);
         }
 
+        public override IEnumerable<string> EnumerateFiles(string path, string searchPattern)
+        {
+            return EnumerateFilesFault?.Invoke(path) is { } fault ? throw fault : base.EnumerateFiles(path, searchPattern);
+        }
+
         public override IEnumerable<string> EnumerateFiles(string path, string searchPattern, SearchOption searchOption)
         {
             return EnumerateFilesFault?.Invoke(path) is { } fault ? throw fault : base.EnumerateFiles(path, searchPattern, searchOption);

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO.Abstractions;
 using System.Text;
 using System.Text.Json;
@@ -13,13 +12,12 @@ using QMM.Core.ModPrefs.Abstractions;
 using QMM.Core.ModPrefs.Exceptions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Storage.Abstractions;
-using QMM.Core.Time.Abstractions;
 
 namespace QMM.Core.ModPrefs.Services;
 
 /// <summary>
 /// <see cref="IModPrefsStore" /> on <see cref="IFileSystem" />. The file is handled as a <see cref="JsonObject" />, so
-/// keys QMM doesn't know survive a write. Backups are named <c>modprefs.json.qmm-&lt;yyyyMMdd-HHmmss&gt;.bak</c> (UTC).
+/// keys QMM doesn't know survive a write. An existing file is backed up first (<see cref="IModPrefsBackup" />).
 /// Singleton: it owns the lock that serializes writes (a disposable).
 /// </summary>
 public sealed class ModPrefsStore : IModPrefsStore, IDisposable
@@ -29,45 +27,34 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
     /// </summary>
     public const string FileName = QuasimorphGame.ModPrefsFileName;
 
-    /// <summary>
-    /// How many backups are kept.
-    /// </summary>
-    public const int BackupsKept = 10;
-
     private const string OrderKey = "Order";
     private const string DisabledKey = "Disabled";
-    private const string BackupPrefix = FileName + ".qmm-";
-    private const string BackupSuffix = ".bak";
     private const string TemporarySuffix = ".qmm-tmp-";
 
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
     private readonly IFileSystem _fileSystem;
-    private readonly IClock _clock;
     private readonly IAtomicFileWriter _writer;
-    private readonly IFreePathFinder _freePathFinder;
+    private readonly IModPrefsBackup _backup;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly ILogger<ModPrefsStore> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     public ModPrefsStore(
         IFileSystem fileSystem,
-        IClock clock,
         IAtomicFileWriter writer,
-        IFreePathFinder freePathFinder,
+        IModPrefsBackup backup,
         IOptionsMonitor<QmmSettings> settings,
         ILogger<ModPrefsStore> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(writer);
-        ArgumentNullException.ThrowIfNull(freePathFinder);
+        ArgumentNullException.ThrowIfNull(backup);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
-        _clock = clock;
         _writer = writer;
-        _freePathFinder = freePathFinder;
+        _backup = backup;
         _settings = settings;
         _logger = logger;
     }
@@ -117,7 +104,7 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
             document[DisabledKey] = ToArray(changed.Disabled);
             if (_fileSystem.File.Exists(path))
             {
-                Backup(path);
+                _backup.Create(path);
             }
 
             await WriteAtomicallyAsync(path, document, cancellationToken).ConfigureAwait(false);
@@ -199,50 +186,6 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
         }
 
         return values;
-    }
-
-    private void Backup(string path)
-    {
-        var folder = _fileSystem.Path.GetDirectoryName(path)!;
-        var stamp = _clock.UtcNow.UtcDateTime.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-        var backupPath = _freePathFinder.Find(attempt => _fileSystem.Path.Combine(
-            folder,
-            attempt == 0
-                ? $"{BackupPrefix}{stamp}{BackupSuffix}"
-                : string.Create(CultureInfo.InvariantCulture, $"{BackupPrefix}{stamp}_{attempt}{BackupSuffix}")));
-
-        _fileSystem.File.Copy(path, backupPath);
-        PruneBackups(folder);
-    }
-
-    // The new backup exists, so stale ones that can't be listed or deleted (locked) never stop the write.
-    private void PruneBackups(string folder)
-    {
-        List<string> stale;
-        try
-        {
-            stale = [.. _fileSystem.Directory.EnumerateFiles(folder, $"{BackupPrefix}*{BackupSuffix}")
-                .Where(file => _fileSystem.Path.GetFileName(file).StartsWith(BackupPrefix, StringComparison.Ordinal))
-                .Order(StringComparer.Ordinal)
-                .SkipLast(BackupsKept)];
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(exception, "Couldn't list the backups of modprefs.json in {GameDataFolder}", folder);
-            return;
-        }
-
-        foreach (var file in stale)
-        {
-            try
-            {
-                _fileSystem.File.Delete(file);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                _logger.LogWarning(exception, "Couldn't remove the old backup {BackupPath}", file);
-            }
-        }
     }
 
     private async Task WriteAtomicallyAsync(string path, JsonObject document, CancellationToken cancellationToken)

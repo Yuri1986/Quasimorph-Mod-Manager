@@ -60,7 +60,7 @@ public class ForExistingFile : InstallTestBase
     public async Task AStaleBackupThatCantBeDeleted_DoesntStopTheWrite()
     {
         Pipeline.WriteModPrefs(Original);
-        for (var i = 0; i < ModPrefsStore.BackupsKept; i++)
+        for (var i = 0; i < ModPrefsBackup.BackupsKept; i++)
         {
             FileSystem.File.WriteAllText(
                 FileSystem.Path.Combine(Pipeline.GameDataFolder, $"modprefs.json.qmm-20250101-0000{i:00}.bak"),
