@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO.Abstractions;
 
+using Microsoft.Extensions.Logging;
+
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Storage.Abstractions;
 using QMM.Core.Time.Abstractions;
@@ -17,17 +19,25 @@ public sealed class AppDataTrashFallback : ITrashFallback
     private readonly IClock _clock;
     private readonly IAppDataPaths _paths;
     private readonly IFreePathFinder _freePathFinder;
+    private readonly ILogger<AppDataTrashFallback> _logger;
 
-    public AppDataTrashFallback(IFileSystem fileSystem, IClock clock, IAppDataPaths paths, IFreePathFinder freePathFinder)
+    public AppDataTrashFallback(
+        IFileSystem fileSystem,
+        IClock clock,
+        IAppDataPaths paths,
+        IFreePathFinder freePathFinder,
+        ILogger<AppDataTrashFallback> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(freePathFinder);
+        ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _clock = clock;
         _paths = paths;
         _freePathFinder = freePathFinder;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -107,7 +117,7 @@ public sealed class AppDataTrashFallback : ITrashFallback
         }
         catch (OperationCanceledException)
         {
-            _fileSystem.Directory.Delete(timestampFolder, recursive: true);
+            RemovePartialCopy(timestampFolder);
             throw;
         }
 
@@ -118,6 +128,19 @@ public sealed class AppDataTrashFallback : ITrashFallback
         else
         {
             _fileSystem.File.Delete(source);
+        }
+    }
+
+    // Runs while a cancellation propagates: a failure here is logged, so it can't replace the cancellation.
+    private void RemovePartialCopy(string timestampFolder)
+    {
+        try
+        {
+            _fileSystem.Directory.Delete(timestampFolder, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(exception, "Couldn't remove the partial copy in {TrashFolder}", timestampFolder);
         }
     }
 

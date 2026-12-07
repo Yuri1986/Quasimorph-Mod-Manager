@@ -67,14 +67,16 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
         }
         finally
         {
+            // The look step previews without saving; show the saved look again (unchanged when it was saved). First,
+            // so the unsaved look doesn't stay on screen while a stopped SteamCMD run is awaited below.
+            _appearance.EndPreview();
+
             // A SteamCMD download or check stopped by the close is reported before anything else happens.
             if (wizard is not null)
             {
                 await wizard.OnWindowClosedAsync();
             }
 
-            // The look step previews without saving; show the saved look again (unchanged when it was saved).
-            _appearance.EndPreview();
             open.Dispose();
         }
 

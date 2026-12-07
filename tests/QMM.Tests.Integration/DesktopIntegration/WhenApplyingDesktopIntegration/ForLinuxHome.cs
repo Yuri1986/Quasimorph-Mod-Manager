@@ -167,7 +167,7 @@ public sealed class ForLinuxHome : IDisposable
         icon.OpenPng().Returns(_ => new MemoryStream(IconBytes));
         return new LinuxDesktopIntegration(
             new FileSystem(),
-            _environment,
+            new RunningAppImage(_environment),
             new XdgDirectories(_environment),
             _processes,
             icon,

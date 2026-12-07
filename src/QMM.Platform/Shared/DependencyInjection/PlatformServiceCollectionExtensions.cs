@@ -20,7 +20,8 @@ public static class PlatformServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the real file system, environment, process runner and starter, the OS's default app-data location, and on
-    /// Linux the XDG base directories. All are transient: they hold no state and nothing to dispose.
+    /// Linux the XDG base directories and the running AppImage. All are transient: they hold no state and nothing to
+    /// dispose.
     /// </summary>
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatform(this IServiceCollection services)
@@ -37,6 +38,7 @@ public static class PlatformServiceCollectionExtensions
         else if (OperatingSystem.IsLinux())
         {
             services.AddTransient<IXdgDirectories, XdgDirectories>();
+            services.AddTransient<IRunningAppImage, RunningAppImage>();
             services.AddTransient<IAppDataLocation, LinuxAppDataLocation>();
         }
         else

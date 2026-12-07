@@ -28,7 +28,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
         | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
 
     private readonly IFileSystem _fileSystem;
-    private readonly ISystemEnvironment _environment;
+    private readonly IRunningAppImage _appImage;
     private readonly IXdgDirectories _xdg;
     private readonly IProcessRunner _processes;
     private readonly IApplicationIcon _icon;
@@ -38,7 +38,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
 
     public LinuxDesktopIntegration(
         IFileSystem fileSystem,
-        ISystemEnvironment environment,
+        IRunningAppImage appImage,
         IXdgDirectories xdg,
         IProcessRunner processes,
         IApplicationIcon icon,
@@ -47,7 +47,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
         ILogger<LinuxDesktopIntegration> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(appImage);
         ArgumentNullException.ThrowIfNull(xdg);
         ArgumentNullException.ThrowIfNull(processes);
         ArgumentNullException.ThrowIfNull(icon);
@@ -55,7 +55,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
         ArgumentNullException.ThrowIfNull(formatter);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
-        _environment = environment;
+        _appImage = appImage;
         _xdg = xdg;
         _processes = processes;
         _icon = icon;
@@ -73,7 +73,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
 
     private string DesktopShortcutPath => Path.Combine(DesktopFolder(), FileName);
 
-    private string TargetPath => Absolute(_environment.GetEnvironmentVariable("APPIMAGE")) ?? _executable.Path;
+    private string TargetPath => _appImage.FilePath ?? _executable.Path;
 
     /// <inheritdoc />
     public DesktopIntegrationState GetState() =>
@@ -128,9 +128,6 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
             _logger.LogWarning(exception, "Couldn't update QMM's desktop entries");
         }
     }
-
-    private static string? Absolute(string? path) =>
-        !string.IsNullOrEmpty(path) && Path.IsPathFullyQualified(path) ? path : null;
 
     // The entry's text when the file exists and QMM wrote it, otherwise null.
     private string? ReadOurEntry(string path)

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Testing;
+
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
 using QMM.Core.Storage.Services;
@@ -38,7 +40,12 @@ public abstract class TrashTestBase
 
     protected AppDataPaths Paths { get; }
 
-    protected AppDataTrashFallback Fallback => new(FileSystem, Clock, Paths, new FreePathFinder(FileSystem));
+    protected AppDataTrashFallback Fallback => new(FileSystem, Clock, Paths, new FreePathFinder(FileSystem), FallbackLogger);
+
+    /// <summary>
+    /// What <see cref="Fallback" /> logged.
+    /// </summary>
+    protected FakeLogger<AppDataTrashFallback> FallbackLogger { get; } = new();
 
     /// <summary>
     /// Creates <c>mods/&lt;name&gt;</c> with a manifest and a nested file, and returns its path.

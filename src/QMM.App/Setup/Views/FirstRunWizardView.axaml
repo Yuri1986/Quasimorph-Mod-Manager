@@ -31,8 +31,11 @@
             <Setter Property="Background" Value="{DynamicResource Qmm.WarnBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Qmm.WarnBrush}" />
         </Style>
-        <Style Selector="Border.stepDot.done TextBlock, Border.stepDot.problem TextBlock">
+        <Style Selector="Border.stepDot.done TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Qmm.OnAccentBrush}" />
+        </Style>
+        <Style Selector="Border.stepDot.problem TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Qmm.OnWarnBrush}" />
         </Style>
         <Style Selector="Border.stepRow.current">
             <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />

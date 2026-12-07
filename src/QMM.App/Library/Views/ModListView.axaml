@@ -104,7 +104,8 @@
         </Border>
         <Border Grid.Row="1" Classes="listFrame">
             <Panel>
-                <!-- The library view wires double-click, and dragging rows in the list that AllowsReorder. -->
+                <!-- This view wires double-click on a row; the library view wires dragging rows in the list that
+                     AllowsReorder. -->
                 <ListBox x:Name="ModRows" Classes="mods" ItemsSource="{Binding Rows}"
                          SelectionMode="Multiple" SelectedItems="{Binding SelectedRows}"
                          AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.List'}">
@@ -129,18 +130,29 @@
                                   ToolTip.Tip="{Binding Folder}">
                                 <Grid.ContextMenu>
                                     <ContextMenu>
+                                        <!-- The menu holds the items of both lists. A hidden item is also disabled, so its
+                                             access key can't run it. -->
                                         <MenuItem Header="_Activate" InputGesture="Enter"
-                                                  Command="{Binding ToggleActiveCommand}"
-                                                  IsEnabled="{Binding CanBeActive}" IsVisible="{Binding !IsActive}"
-                                                  AutomationProperties.AutomationId="Library.Mod.Activate" />
+                                                  Command="{Binding ToggleActiveCommand}" IsVisible="{Binding !IsActive}"
+                                                  AutomationProperties.AutomationId="Library.Mod.Activate">
+                                            <MenuItem.IsEnabled>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                    <Binding Path="CanBeActive" />
+                                                    <Binding Path="!IsActive" />
+                                                </MultiBinding>
+                                            </MenuItem.IsEnabled>
+                                        </MenuItem>
                                         <MenuItem Header="_Deactivate" InputGesture="Enter"
                                                   Command="{Binding ToggleActiveCommand}" IsVisible="{Binding IsActive}"
+                                                  IsEnabled="{Binding IsActive}"
                                                   AutomationProperties.AutomationId="Library.Mod.Deactivate" />
                                         <MenuItem Header="Move _up" InputGesture="Alt+Up"
                                                   Command="{Binding MoveUpCommand}" IsVisible="{Binding IsActive}"
+                                                  IsEnabled="{Binding IsActive}"
                                                   AutomationProperties.AutomationId="Library.Mod.MoveUp" />
                                         <MenuItem Header="Move _down" InputGesture="Alt+Down"
                                                   Command="{Binding MoveDownCommand}" IsVisible="{Binding IsActive}"
+                                                  IsEnabled="{Binding IsActive}"
                                                   AutomationProperties.AutomationId="Library.Mod.MoveDown" />
                                         <MenuItem Header="_Update" Command="{Binding UpdateCommand}"
                                                   IsVisible="{Binding CanUpdate}"

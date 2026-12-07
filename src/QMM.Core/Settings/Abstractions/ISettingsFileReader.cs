@@ -24,4 +24,10 @@ public interface ISettingsFileReader
     /// that follows a save needs no file access.
     /// </summary>
     void UseSaved(SettingsFile saved);
+
+    /// <summary>
+    /// Drops the content <see cref="UseSaved" /> handed over if no <see cref="Read" /> has taken it, so a reload that
+    /// failed before reading can't make a later reload return it.
+    /// </summary>
+    void ForgetSaved();
 }
