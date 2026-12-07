@@ -41,7 +41,7 @@ public class ForUsersWithoutGitHub
             client,
             new FixedVersionProvider("0.1.0"),
             new SemanticVersionComparer(),
-            new UpdateChannelPolicy(new SemanticVersionComparer()),
+            new UpdateChannelPolicy(),
             new RecordingShellLauncher(),
             NullLogger<NotifyOnlySelfUpdateService>.Instance);
     }

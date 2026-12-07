@@ -11,7 +11,6 @@ using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.SelfUpdate.Services;
 using QMM.Core.Settings.Models;
-using QMM.Core.Versioning.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Lifetime.Services;
 using QMM.Tests.Common.Settings.Services;
@@ -67,7 +66,7 @@ public abstract class WorkflowTestBase
                 new ImmediateUiDispatcher(),
                 Settings,
                 new FixedVersionProvider(RunningVersion),
-                new UpdateChannelPolicy(new SemanticVersionComparer()),
+                new UpdateChannelPolicy(),
                 new ExclusiveGate(),
                 NullLogger<SelfUpdateWorkflow>.Instance);
 

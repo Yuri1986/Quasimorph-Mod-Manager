@@ -20,7 +20,7 @@ public class ForNoUpdateFeed
     public async Task UsesGitHub_AndLogsNoWarning()
     {
         var logger = new FakeLogger<VelopackUpdateSourceFactory>();
-        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default, Substitute.For<IGitHubTokenStore>(), new UpdateChannelPolicy(new SemanticVersionComparer()), new SemanticVersionComparer(), logger);
+        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default, Substitute.For<IGitHubTokenStore>(), new UpdateChannelPolicy(), new SemanticVersionComparer(), logger);
 
         var source = factory.Create(QmmUpdateChannel.Stable);
 

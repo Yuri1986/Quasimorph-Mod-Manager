@@ -1,22 +1,15 @@
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.Settings.Models;
-using QMM.Core.Versioning.Abstractions;
+using QMM.Core.Versioning.Models;
 
 namespace QMM.Core.SelfUpdate.Services;
 
 /// <summary>
-/// <see cref="IUpdateChannelPolicy" /> on the first identifier of a version's pre-release label.
+/// <see cref="IUpdateChannelPolicy" /> on the first identifier of a version's pre-release label
+/// (<see cref="SemanticVersion.PreRelease" />).
 /// </summary>
 public sealed class UpdateChannelPolicy : IUpdateChannelPolicy
 {
-    private readonly ISemanticVersionComparer _versions;
-
-    public UpdateChannelPolicy(ISemanticVersionComparer versions)
-    {
-        ArgumentNullException.ThrowIfNull(versions);
-        _versions = versions;
-    }
-
     /// <inheritdoc />
     public QmmUpdateChannel Resolve(QmmUpdateChannel setting, string runningVersion)
     {
@@ -38,27 +31,15 @@ public sealed class UpdateChannelPolicy : IUpdateChannelPolicy
         _ => false,
     };
 
-    private ReleaseKind KindOf(string version)
-    {
-        if (!_versions.TryCompare(version, version, out _))
-        {
-            return ReleaseKind.NotAVersion;
-        }
-
-        if (!_versions.IsPreRelease(version))
-        {
-            return ReleaseKind.Stable;
-        }
-
-        var withoutBuild = version.Split('+')[0];
-        var label = withoutBuild[(withoutBuild.IndexOf('-', StringComparison.Ordinal) + 1)..].Split('.')[0];
-        return label switch
+    private static ReleaseKind KindOf(string version) =>
+        !SemanticVersion.TryParse(version, out var parsed) ? ReleaseKind.NotAVersion
+        : !parsed.IsPreRelease ? ReleaseKind.Stable
+        : parsed.PreRelease[0] switch
         {
             "rc" => ReleaseKind.ReleaseCandidate,
             "dev" => ReleaseKind.Developer,
             _ => ReleaseKind.OtherPreRelease,
         };
-    }
 
     private enum ReleaseKind
     {

@@ -20,7 +20,7 @@ public class ForUrlFeed
     [Arguments("https://example.org/qmm/feed")]
     public async Task UsesAWebSource(string url)
     {
-        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default with { UpdateFeed = url }, Substitute.For<IGitHubTokenStore>(), new UpdateChannelPolicy(new SemanticVersionComparer()), new SemanticVersionComparer(), new FakeLogger<VelopackUpdateSourceFactory>());
+        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default with { UpdateFeed = url }, Substitute.For<IGitHubTokenStore>(), new UpdateChannelPolicy(), new SemanticVersionComparer(), new FakeLogger<VelopackUpdateSourceFactory>());
 
         var source = factory.Create(QmmUpdateChannel.Stable);
 

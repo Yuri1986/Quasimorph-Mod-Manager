@@ -1,12 +1,11 @@
 using QMM.Core.SelfUpdate.Services;
 using QMM.Core.Settings.Models;
-using QMM.Core.Versioning.Services;
 
 namespace QMM.Tests.Unit.SelfUpdate.WhenChoosingTheUpdateChannel;
 
 public class ForReleaseKinds
 {
-    private readonly UpdateChannelPolicy _policy = new(new SemanticVersionComparer());
+    private readonly UpdateChannelPolicy _policy = new();
 
     [Test]
     [Arguments(QmmUpdateChannel.Stable, "v1.2.3", true)]

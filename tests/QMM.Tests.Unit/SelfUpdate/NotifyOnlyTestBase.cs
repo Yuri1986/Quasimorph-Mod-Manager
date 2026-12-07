@@ -26,7 +26,7 @@ public abstract class NotifyOnlyTestBase
             Releases,
             new FixedVersionProvider(Running),
             new SemanticVersionComparer(),
-            new UpdateChannelPolicy(new SemanticVersionComparer()),
+            new UpdateChannelPolicy(),
             Shell,
             NullLogger<NotifyOnlySelfUpdateService>.Instance);
     }
