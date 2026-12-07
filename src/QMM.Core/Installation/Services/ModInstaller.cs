@@ -112,14 +112,7 @@ public sealed class ModInstaller : IModInstaller
             source, manifest, title, target, otherMods, others, cancellationToken).ConfigureAwait(false);
         if (resolution == DuplicateResolution.Cancel)
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation(
-                    "Cancelled installing {UniqueModName}: it duplicates {OtherFolders}",
-                    manifest.UniqueModName,
-                    others);
-            }
-
+            LogCancelled(manifest.UniqueModName, others);
             return ModInstallResult.Cancelled(target.Folder, manifest.UniqueModName, target.Reason);
         }
 
@@ -143,12 +136,7 @@ public sealed class ModInstaller : IModInstaller
 
         // Step 8: dependencies.
         var missing = _dependencyChecker.FindMissing(manifest, mods, bookkeeping.ReplacedFolders);
-        if (missing.Count > 0)
-        {
-            var missingList = string.Join(", ", missing);
-            _logger.LogWarning("{Mod} needs mods that aren't installed: {MissingMods}", title, missingList);
-            warnings.Add($"{title} needs mods that aren't installed: {missingList}.");
-        }
+        WarnAboutMissing(title, missing, warnings);
 
         // Step 9: the source's clean-up, only once the state is recorded.
         if (bookkeeping.Recorded)
@@ -167,6 +155,24 @@ public sealed class ModInstaller : IModInstaller
             bookkeeping.AddedToLoadOrder,
             missing,
             warnings);
+    }
+
+    private void LogCancelled(string uniqueModName, List<string> others)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Cancelled installing {UniqueModName}: it duplicates {OtherFolders}", uniqueModName, others);
+        }
+    }
+
+    private void WarnAboutMissing(string title, IReadOnlyList<string> missing, List<string> warnings)
+    {
+        if (missing.Count > 0)
+        {
+            var missingList = string.Join(", ", missing);
+            _logger.LogWarning("{Mod} needs mods that aren't installed: {MissingMods}", title, missingList);
+            warnings.Add($"{title} needs mods that aren't installed: {missingList}.");
+        }
     }
 
     // Step 1: the mods folder must exist.

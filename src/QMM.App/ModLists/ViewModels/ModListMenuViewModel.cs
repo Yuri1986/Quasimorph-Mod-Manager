@@ -202,20 +202,27 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var name = await _dialogs.ShowDialogAsync(new SaveModListViewModel(
-            [.. _session.Lists.Select(list => list.Name)],
-            _session.Current is null ? DefaultName : string.Empty));
-        if (name is null)
+        if (await AskNameAsync() is not { } name)
         {
             return;
         }
 
         var list = Compose(name);
-        if (!await PersistAsync(() => _session.PutAsync(list, makeCurrent: true)))
+        if (await PersistAsync(() => _session.PutAsync(list, makeCurrent: true)))
         {
-            return;
+            await SaveChangesForAsync(list);
         }
+    }
 
+    // The new list's name; the box starts with the default name only while no list is current.
+    private Task<string?> AskNameAsync() =>
+        _dialogs.ShowDialogAsync(new SaveModListViewModel(
+            [.. _session.Lists.Select(list => list.Name)],
+            _session.Current is null ? DefaultName : string.Empty));
+
+    // Saves the staged load order while the list just saved is remembered as the one being saved.
+    private async Task SaveChangesForAsync(ModList list)
+    {
         _savingAs = list;
         try
         {

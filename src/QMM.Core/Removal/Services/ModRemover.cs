@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Library.Abstractions;
+using QMM.Core.Library.Models;
 using QMM.Core.ModPrefs.Abstractions;
 using QMM.Core.ModPrefs.Exceptions;
 using QMM.Core.ModUpdates.Abstractions;
@@ -73,11 +74,8 @@ public sealed class ModRemover : IModRemover
         }
 
         var modsFolder = _modsFolderResolver.ResolveExisting(_settings.CurrentValue);
-
         var mods = await _scanner.ScanAsync(modsFolder, cancellationToken).ConfigureAwait(false);
-        var mod = mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, StringComparison.Ordinal))
-            ?? mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, _folderComparison))
-            ?? throw new DirectoryNotFoundException($"{folder} isn't in the mods folder {modsFolder}.");
+        var mod = Find(mods, folder, modsFolder);
 
         cancellationToken.ThrowIfCancellationRequested();
         var trash = await _trash.MoveToTrashAsync(mod.FolderPath, cancellationToken).ConfigureAwait(false);
@@ -89,6 +87,20 @@ public sealed class ModRemover : IModRemover
         // The folder is gone, so what the last update check found for it no longer applies.
         _updateStatuses.Remove(mod.Folder);
         var warnings = new List<string>();
+        await ForgetStateAsync(mod, warnings).ConfigureAwait(false);
+        var loadOrderUpdated = await RemoveFromLoadOrderAsync(mod, mods, warnings).ConfigureAwait(false);
+        return new ModRemovalResult(mod.Folder, mod.UniqueModName, trash, loadOrderUpdated, warnings);
+    }
+
+    // By its exact name first, else the way the OS compares paths.
+    private InstalledMod Find(IReadOnlyList<InstalledMod> mods, string folder, string modsFolder) =>
+        mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, StringComparison.Ordinal))
+        ?? mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, _folderComparison))
+        ?? throw new DirectoryNotFoundException($"{folder} isn't in the mods folder {modsFolder}.");
+
+    // The mod is already gone, so a failure here is a warning.
+    private async Task ForgetStateAsync(InstalledMod mod, List<string> warnings)
+    {
         try
         {
             await _stateStore.RemoveAsync(mod.Folder, CancellationToken.None).ConfigureAwait(false);
@@ -98,30 +110,34 @@ public sealed class ModRemover : IModRemover
             _logger.LogError(exception, "Couldn't remove {ModFolder} from state.json", mod.Folder);
             warnings.Add($"QMM couldn't forget {mod.Folder}: {exception.Message}");
         }
+    }
 
+    // The load order keeps a name another folder still provides. A failure here is a warning.
+    private async Task<bool> RemoveFromLoadOrderAsync(InstalledMod mod, IReadOnlyList<InstalledMod> mods, List<string> warnings)
+    {
         var name = mod.UniqueModName;
         var stillProvided = name is not null && mods.Any(other =>
             !ReferenceEquals(other, mod) && string.Equals(other.UniqueModName, name, StringComparison.Ordinal));
-        var loadOrderUpdated = false;
-        if (name is not null && !stillProvided)
+        if (name is null || stillProvided)
         {
-            try
-            {
-                loadOrderUpdated = await _modPrefs.UpdateAsync(
-                    prefs => prefs with
-                    {
-                        Order = [.. prefs.Order.Where(entry => !string.Equals(entry, name, StringComparison.Ordinal))],
-                        Disabled = [.. prefs.Disabled.Where(entry => !string.Equals(entry, name, StringComparison.Ordinal))],
-                    },
-                    CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
-            {
-                _logger.LogError(exception, "Couldn't remove {UniqueModName} from the load order", name);
-                warnings.Add($"{name} is still listed in the game's modprefs.json: {exception.Message}");
-            }
+            return false;
         }
 
-        return new ModRemovalResult(mod.Folder, name, trash, loadOrderUpdated, warnings);
+        try
+        {
+            return await _modPrefs.UpdateAsync(
+                prefs => prefs with
+                {
+                    Order = [.. prefs.Order.Where(entry => !string.Equals(entry, name, StringComparison.Ordinal))],
+                    Disabled = [.. prefs.Disabled.Where(entry => !string.Equals(entry, name, StringComparison.Ordinal))],
+                },
+                CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
+        {
+            _logger.LogError(exception, "Couldn't remove {UniqueModName} from the load order", name);
+            warnings.Add($"{name} is still listed in the game's modprefs.json: {exception.Message}");
+            return false;
+        }
     }
 }

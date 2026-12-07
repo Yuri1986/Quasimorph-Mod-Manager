@@ -75,8 +75,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         var folder = settings.SteamCmdFolder;
         if (string.IsNullOrWhiteSpace(folder))
         {
-            var notSet = new SteamCmdProblem("SteamCMD folder: not set");
-            return new SteamCmdDownloadResult([.. requested.Select(id => new SteamCmdItemResult(id, null, notSet.Message))], notSet);
+            return FolderNotSet(requested);
         }
 
         var results = new Dictionary<ulong, SteamCmdItemResult>();
@@ -97,11 +96,8 @@ public sealed class SteamCmdClient : ISteamCmdClient
                 string.Join(", ", requested));
         }
 
-        // Read once, so every batch uses the same value; an invalid value (the validator shows it) is kept in range.
-        var busyRetries = Math.Clamp(
-            settings.SteamCmdBusyRetries,
-            SteamCmdOptions.MinimumBusyRetries,
-            SteamCmdOptions.MaximumBusyRetries);
+        // Read once, so every batch uses the same value.
+        var busyRetries = BusyRetries(settings);
         var batches = requested.Chunk(Math.Max(1, _options.MaxItemsPerRun)).ToList();
         SteamCmdProblem? problem = null;
         var done = 0;
@@ -126,6 +122,28 @@ public sealed class SteamCmdClient : ISteamCmdClient
             }
         }
 
+        return Collect(requested, results, problem);
+    }
+
+    private static SteamCmdDownloadResult FolderNotSet(List<ulong> requested)
+    {
+        var notSet = new SteamCmdProblem("SteamCMD folder: not set");
+        return new SteamCmdDownloadResult([.. requested.Select(id => new SteamCmdItemResult(id, null, notSet.Message))], notSet);
+    }
+
+    // An invalid value (the validator shows it) is kept in range.
+    private static int BusyRetries(QmmSettings settings) => Math.Clamp(
+        settings.SteamCmdBusyRetries,
+        SteamCmdOptions.MinimumBusyRetries,
+        SteamCmdOptions.MaximumBusyRetries);
+
+    // One result per requested item, in the order asked; an item SteamCMD said nothing about gets SteamCMD's problem
+    // or the generic reason. Each failure is logged.
+    private SteamCmdDownloadResult Collect(
+        List<ulong> requested,
+        Dictionary<ulong, SteamCmdItemResult> results,
+        SteamCmdProblem? problem)
+    {
         var missingReason = problem?.FullText ?? NoResultReason;
         var items = requested
             .Select(id => results.TryGetValue(id, out var result) ? result : new SteamCmdItemResult(id, null, missingReason))

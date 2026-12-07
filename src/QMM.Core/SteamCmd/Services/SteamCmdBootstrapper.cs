@@ -69,27 +69,7 @@ public sealed class SteamCmdBootstrapper : ISteamCmdBootstrapper
         var archive = _fileSystem.Path.Combine(folder, "qmm-download-" + _fileSystem.Path.GetFileName(_platform.ArchiveUri.AbsolutePath));
         try
         {
-            _fileSystem.Directory.CreateDirectory(folder);
-
-            progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Downloading, null));
-            await _downloader.DownloadAsync(
-                    archive,
-                    new StageProgress(progress, SteamCmdBootstrapStage.Downloading),
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Verifying, null));
-            await _verifier.VerifyAsync(archive, _platform.ExecutableName, cancellationToken).ConfigureAwait(false);
-
-            progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Extracting, null));
-            var executables = await _extractor.ExtractAsync(archive, folder, cancellationToken).ConfigureAwait(false);
-
-            // The verifier has checked that the archive holds the executable at its top level.
-            var executable = _fileSystem.Path.Combine(folder, _platform.ExecutableName);
-            foreach (var path in executables.Append(executable).Distinct(StringComparer.Ordinal))
-            {
-                _executableMarker.MarkExecutable(path);
-            }
+            await InstallArchiveAsync(folder, archive, progress, cancellationToken).ConfigureAwait(false);
         }
         catch (HttpRequestException exception)
         {
@@ -111,6 +91,45 @@ public sealed class SteamCmdBootstrapper : ISteamCmdBootstrapper
             DeleteArchive(archive);
         }
 
+        return await FirstUpdateAsync(folder, progress, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Download, verify and extract the archive into the folder, then make its executables executable.
+    private async Task InstallArchiveAsync(
+        string folder,
+        string archive,
+        IProgress<SteamCmdBootstrapProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        _fileSystem.Directory.CreateDirectory(folder);
+
+        progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Downloading, null));
+        await _downloader.DownloadAsync(
+                archive,
+                new StageProgress(progress, SteamCmdBootstrapStage.Downloading),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Verifying, null));
+        await _verifier.VerifyAsync(archive, _platform.ExecutableName, cancellationToken).ConfigureAwait(false);
+
+        progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Extracting, null));
+        var executables = await _extractor.ExtractAsync(archive, folder, cancellationToken).ConfigureAwait(false);
+
+        // The verifier has checked that the archive holds the executable at its top level.
+        var executable = _fileSystem.Path.Combine(folder, _platform.ExecutableName);
+        foreach (var path in executables.Append(executable).Distinct(StringComparer.Ordinal))
+        {
+            _executableMarker.MarkExecutable(path);
+        }
+    }
+
+    // SteamCMD's first run updates it; only then is it ready.
+    private async Task<SteamCmdBootstrapResult> FirstUpdateAsync(
+        string folder,
+        IProgress<SteamCmdBootstrapProgress>? progress,
+        CancellationToken cancellationToken)
+    {
         progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Updating, null));
         var run = await _selfUpdater.UpdateAsync(folder, cancellationToken).ConfigureAwait(false);
         if (run.Problem is not null)
