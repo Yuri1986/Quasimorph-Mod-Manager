@@ -1,8 +1,8 @@
-name: Weekly health
+name: Health
 
-# Group 4 of the CI groups (plan 131, ADR 0011): problems that come from outside QMM's own changes, checked once a week
-# instead of on every pull request. Each check that fails on a scheduled run opens its own issue (or comments on the
-# open one) and closes it when it is green again (scripts/ci/report-issue.sh).
+# Group 4 of the CI groups (plan 131, ADR 0011): problems that come from outside QMM's own changes, checked every day
+# (ADR 0017; weekly until 2026-12-07) instead of on every pull request. Each check that fails on a scheduled run opens
+# its own issue (or comments on the open one) and closes it when it is green again (scripts/ci/report-issue.sh).
 # - CodeQL: C#, the Workshop page script (JavaScript) and the workflows themselves (actions). Results in the Security
 #   tab. The C# database is built on Windows, where every project builds; the Linux code is compiled there too.
 # - Vulnerable NuGet packages, direct and transitive, restored on Windows and Linux.
@@ -12,10 +12,10 @@ name: Weekly health
 # The package, licence and Steam markup checks test the newest published release of any kind (ADR 0013,
 # scripts/ci/latest-release.sh), what users actually run; CodeQL and the links check main, whose code and docs the
 # Security tab and the repository page show.
-# Started every Monday by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
-# docs/releasing.md); GitHub's own cron is not used. Scheduled runs are named "Weekly health (scheduled)", which is how
-# the Steam markup skip streak finds them in the history.
-run-name: ${{ inputs.scheduled && 'Weekly health (scheduled)' || 'Weekly health' }}
+# Started every day by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
+# docs/releasing.md); GitHub's own cron is not used. Scheduled runs are named "Health (scheduled)", which is how the
+# Steam markup skip streak and the watchdog (watchdog.yml, ADR 0017) find them in the history.
+run-name: ${{ inputs.scheduled && 'Health (scheduled)' || 'Health' }}
 
 on:
   workflow_dispatch:
@@ -192,19 +192,19 @@ jobs:
             elif [ "$result" = "failure" ]; then scripts/ci/report-issue.sh failure "$title" "$body"
             fi
           }
-          report "$CODEQL" "Weekly health: CodeQL failed" "The CodeQL analysis failed to run: $RUN_URL. Findings themselves are in the Security tab."
-          report "$PACKAGES" "Weekly health: vulnerable NuGet packages" "A direct or transitive NuGet package has a known vulnerability: $RUN_URL. Update it in Directory.Packages.props."
-          report "$LICENSES" "Weekly health: package licence not allowed" "A shipped package has a licence outside .github/license-allowlist.json: $RUN_URL."
-          report "$LINKS" "Weekly health: broken links in the docs" "Some links in the README or docs are broken: $RUN_URL."
+          report "$CODEQL" "Health: CodeQL failed" "The CodeQL analysis failed to run: $RUN_URL. Findings themselves are in the Security tab."
+          report "$PACKAGES" "Health: vulnerable NuGet packages" "A direct or transitive NuGet package has a known vulnerability: $RUN_URL. Update it in Directory.Packages.props."
+          report "$LICENSES" "Health: package licence not allowed" "A shipped package has a licence outside .github/license-allowlist.json: $RUN_URL."
+          report "$LINKS" "Health: broken links in the docs" "Some links in the README or docs are broken: $RUN_URL."
 
   # CLAUDE.md "UI testing" layer 3: the Workshop script's assertions against the real Steam pages. A scheduled failure
   # opens one issue (or comments on the open one), so a Steam markup change is noticed before users report missing
   # badges. The log also prints the markup the script depends on (WhenRefreshingFixtures), to compare the fixtures.
   # When Steam rate-limits the runner, the detail page check skips instead of failing; three scheduled skips in a row
-  # open a separate issue (issue 20), so a throttled runner can't hide a markup change week after week. The streak is
+  # open a separate issue (issue 20), so a throttled runner can't hide a markup change day after day. The streak is
   # read from earlier runs' step results through the Actions API, so it needs no cache, variable or extra token.
   steam-markup-check:
-    name: Weekly Steam markup check
+    name: Steam markup check
     needs: target
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -213,9 +213,9 @@ jobs:
       contents: read
       issues: write
     env:
-      MARKUP_JOB: Weekly Steam markup check
+      MARKUP_JOB: Steam markup check
       SKIP_STEP: Rate limited (detail page check skipped)
-      SKIP_ISSUE_TITLE: "Steam markup check skipped 3 weeks in a row: Steam rate-limits the runner"
+      SKIP_ISSUE_TITLE: "Steam markup check skipped 3 runs in a row: Steam rate-limits the runner"
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
@@ -255,7 +255,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="Steam Workshop markup changed: the page script's checks failed"
-          body="The weekly Steam markup check failed: $RUN_URL
+          body="The Steam markup check failed: $RUN_URL
 
           Assets/workshop.js may need new selectors (badges, Subscribe hiding or Required items). The toolbar Add to queue keeps working. Compare the live pages with the fixtures in tests/QMM.Tests.WebScript/Fixtures/."
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
@@ -302,7 +302,7 @@ jobs:
           fi
           streak=1
           for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/health.yml/runs?event=workflow_dispatch&status=completed&per_page=100" \
-                         --jq "[.workflow_runs[] | select(.display_title == \"Weekly health (scheduled)\" and .id != $GITHUB_RUN_ID)][:40][] | .id"); do
+                         --jq "[.workflow_runs[] | select(.display_title == \"Health (scheduled)\" and .id != $GITHUB_RUN_ID)][:40][] | .id"); do
             step=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
               --jq ".jobs[] | select(.name == env.MARKUP_JOB and (.conclusion == \"success\" or .conclusion == \"failure\")) | ([.steps[] | select(.name == env.SKIP_STEP) | .conclusion][0] // \"none\")")
             [ -z "$step" ] && continue
@@ -312,9 +312,9 @@ jobs:
           done
           echo "Scheduled skips in a row: $streak"
           if [ "$streak" -ge 3 ]; then
-            body="The weekly Steam markup check skipped its detail page test 3 times in a row, because Steam answered with its \"too many requests\" page every time. The latest run: $RUN_URL
+            body="The Steam markup check skipped its detail page test 3 times in a row, because Steam answered with its \"too many requests\" page every time. The latest run: $RUN_URL
 
-          While the runner stays throttled, a Steam markup change to the detail page (Subscribe button, Required items) goes unnoticed. Run it by hand (Actions, Weekly health, Run workflow) or check the page in the app. This issue closes itself after the next scheduled run that isn't rate limited."
+          While the runner stays throttled, a Steam markup change to the detail page (Subscribe button, Required items) goes unnoticed. Run it by hand (Actions, Health, Run workflow) or check the page in the app. This issue closes itself after the next scheduled run that isn't rate limited."
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$SKIP_ISSUE_TITLE" --body "$body"
           fi
 

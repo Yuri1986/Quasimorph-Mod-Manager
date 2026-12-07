@@ -102,7 +102,7 @@ jobs:
       - name: Build
         run: dotnet build QMM.slnx
       # AllowNoTests: projects without Live tests select nothing, which is fine here. The Steam markup tests run in
-      # the weekly health group (health.yml).
+      # the daily health group (health.yml).
       - name: Live tests
         run: dotnet test --solution QMM.slnx --no-build --treenode-filter "/*/*/*/*[(Category=Live)&(Category!=SteamMarkup)]" -p:AllowNoTests=true
 

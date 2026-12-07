@@ -125,36 +125,41 @@ failed"; the next green run closes it. For a developer build before the night: A
 4. After its post-release verification the run deletes every `1.0.0-rc.N` and `1.0.0-dev.N` release and tag (History
    and clean-up). The next merge publishes `1.0.1-dev.1`, or `QMM_NEXT_VERSION`'s version if that is set higher.
 
-## Nightly and weekly runs: the external scheduler
+## Nightly and health runs: the external scheduler
 
 GitHub's own cron is not used, because its runs started hours late or not at all (ADR 0012). An external scheduler
-(cron-job.org) starts both workflows through the API with `scheduled: true`; their runs show up as "Nightly (scheduled)"
-and "Weekly health (scheduled)".
+(Zeplo, ADR 0017) starts both workflows every day through the API with `scheduled: true`; their runs show up as
+"Nightly (scheduled)" and "Health (scheduled)".
 
 1. **Token:** GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token. Repository access:
    only this repository. Permissions: Actions, read and write (Metadata read-only is added by itself). Expiration: the
    longest offered. Keep it only in the scheduler.
-2. **Jobs** on cron-job.org (time zone UTC; off the full hour, when GitHub is busiest):
+2. **Schedules** in Zeplo, in one queue (cron in UTC; off the full hour, when GitHub is busiest):
 
-   | Job | Schedule | URL |
+   | Schedule | Cron | URL |
    | --- | --- | --- |
-   | Nightly | every day, 02:17 | `https://api.github.com/repos/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/nightly.yml/dispatches` |
-   | Weekly health | Mondays, 04:23 | `https://api.github.com/repos/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/health.yml/dispatches` |
+   | Nightly | `17 2 * * *` | `https://api.github.com/repos/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/nightly.yml/dispatches` |
+   | Health | `23 4 * * *` | `https://api.github.com/repos/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/health.yml/dispatches` |
 
    Both: method `POST`; headers `Accept: application/vnd.github+json`, `Authorization: Bearer <token>`,
    `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json`; body
-   `{"ref":"main","inputs":{"scheduled":"true"}}`. Turn on the e-mail notification for failed executions. GitHub
-   answers a good call with 204 (or 200).
-3. **Check:** "Test run" in cron-job.org starts a real run; it appears under Actions with "(scheduled)" in its name.
-4. **When the token expires** the calls fail with 401 and cron-job.org e-mails you: generate a new token and paste it
-   into both jobs.
+   `{"ref":"main","inputs":{"scheduled":"true"}}`. GitHub answers a good call with 204 (or 200). The URL must end in
+   `/dispatches`; any other path gets 404. Zeplo's web UI can't edit a schedule (only pause or delete it): to change
+   one, create the new one, then delete the old one.
+3. **Check:** after saving, "Next run" shows the next time in the future; a request sent by hand with the same URL,
+   headers and body starts a real run, which appears under Actions with "(scheduled)" in its name.
+4. **When the token expires** the calls fail with 401: generate a new token and paste it into both schedules.
+5. **Watchdog:** `watchdog.yml` checks every 6 hours and after every push to main. When either workflow has had no
+   scheduled run for 48 hours it opens the issue "Nightly (scheduled): no run for 48 hours" or "Health (scheduled):
+   no run for 48 hours", and closes it once a scheduled run starts again. The issue lists what each HTTP status in the
+   scheduler's log means.
 
 ## What the scheduled runs test
 
 Nightly tests `main` and publishes it as the next developer build when everything passes (above), so the **newest
 published release of any kind** (stable, RC or developer build; `scripts/ci/latest-release.sh`) is always one it, or
 the Release workflow, tested in full. When `main` is already that release, a scheduled run skips, unless the last
-one was red. Weekly health checks that
+one was red. Health checks that
 newest release's packages (vulnerabilities, licences) and its Workshop script against Steam; CodeQL and the link check run on
 `main`. Before the first release they test `main`.
 

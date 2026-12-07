@@ -59,8 +59,8 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 │  └─ decisions/                    short ADRs for notable choices
 ├─ scripts/                         cleanup.ps1/.sh, test-linux.ps1/.sh, install-git-hooks.ps1/.sh
 ├─ .github/workflows/               CI groups (ADR 0011, 0013): build.yml (PR, push to main), nightly.yml (also
-│                                   publishes the developer build), release.yml, health.yml (weekly), post-release.yml, full-suite.yml
-│                                   (on demand); reusable: e2e.yml, packages.yml, linux-docker.yml
+│                                   publishes the developer build), release.yml, health.yml (daily), post-release.yml, full-suite.yml
+│                                   (on demand), watchdog.yml (ADR 0017); reusable: e2e.yml, packages.yml, linux-docker.yml
 ├─ CLAUDE.md                        short: engineering rules + pointer to docs/spec.md
 ├─ QMM.slnx  QMM.slnx.DotSettings
 ├─ Directory.Build.props  Directory.Packages.props  global.json
@@ -211,7 +211,7 @@ UI is tested in four layers, cheapest first. View model and headless tests cover
 
 1. **View model tests** (unit, TUnit): commands, guard dialogs, wizard state, queue logic, update-dialog selection. MVVM makes this the main layer. Dialogs go through an `IDialogService`, so they're asserted, not shown.
 2. **Headless Avalonia tests** (`QMM.Tests.UI`, TUnit + `Avalonia.Headless`): real views and bindings rendered without a display. Simulate clicks and keystrokes, and assert on the visual tree. Avalonia's official adapters exist only for xUnit and NUnit, so write a small TUnit helper around `HeadlessUnitTestSession` (start the session once per assembly and dispatch each test onto its UI thread). Add Skia-rendered screenshot comparisons for a few key screens, with golden images per OS and a pixel tolerance. The native web view can't run headless, so these tests use a fake `IWorkshopWebView`.
-3. **Workshop script tests** (`QMM.Tests.WebScript`, Playwright for .NET): load `Assets/workshop.js` into real Chromium and WebKit pages built from **trimmed snapshots** of Steam's hub, browse and detail pages (structure only, no third-party descriptions or images, so the repository doesn't redistribute Steam content). Assert on the badges, the hidden Subscribe buttons, the MutationObserver re-run, and the posted messages. A **weekly live job** runs the same assertions against the real Steam pages and opens a GitHub issue when Steam's markup changes.
+3. **Workshop script tests** (`QMM.Tests.WebScript`, Playwright for .NET): load `Assets/workshop.js` into real Chromium and WebKit pages built from **trimmed snapshots** of Steam's hub, browse and detail pages (structure only, no third-party descriptions or images, so the repository doesn't redistribute Steam content). Assert on the badges, the hidden Subscribe buttons, the MutationObserver re-run, and the posted messages. A **daily live job** runs the same assertions against the real Steam pages and opens a GitHub issue when Steam's markup changes.
 4. **End-to-end with a real window** (`QMM.Tests.E2E`, Appium, which Avalonia's docs recommend for this): five or so critical flows on Windows, nightly, not on every pull request: first-run wizard, add by ID and install into a temp game folder, enable/disable, open the browser and queue a mod from the real Workshop. Linux gets no Appium layer (its desktop automation is poor); instead a small C# AT-SPI2 client drives the same AutomationIds in a real X window (Xvfb): the nightly Linux confirmation flows (Wine prefix, fake Heroic installs, guard, trash, SteamCMD) and the AppImage self-update in the package tests (`docs/decisions/0010-linux-e2e-over-at-spi.md`). Layers 1–3 run on Linux natively on pull requests and in Docker nightly.
 
 Give every interactive control an `AutomationProperties.AutomationId`. Layers 2 and 4 use it to find controls, and it also helps accessibility.
