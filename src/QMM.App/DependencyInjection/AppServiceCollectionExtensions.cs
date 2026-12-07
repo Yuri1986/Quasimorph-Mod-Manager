@@ -38,6 +38,7 @@ public static class AppServiceCollectionExtensions
         services.AddSingleton<LogPaneViewModel>();
         services.AddTransient<IStartupStatusNotes, StartupStatusNotes>();
         services.AddTransient<IClipboardService, AvaloniaClipboardService>();
+        services.AddTransient<ILogExporter, LogExporter>();
 
         services.AddTransient<FileMenuViewModel>();
         services.AddTransient<ModsMenuViewModel>();

@@ -428,7 +428,13 @@ public sealed class MainWindowViewModelBuilder
     /// Builds the log drawer over <see cref="LogFeed" />.
     /// </summary>
     public LogPaneViewModel BuildLogPane() =>
-        new(LogFeed, Dispatcher, Clipboard, FilePicker, FileSystem, Dialogs, LogSession, Folders, Clock);
+        new(LogFeed, Dispatcher, BuildLogExporter(), Dialogs, LogSession, Folders);
+
+    /// <summary>
+    /// Builds the log drawer's Copy and Export over <see cref="Clipboard" />, <see cref="FilePicker" /> and
+    /// <see cref="FileSystem" />.
+    /// </summary>
+    public LogExporter BuildLogExporter() => new(Clipboard, FilePicker, FileSystem, Dialogs, Clock);
 
     /// <summary>
     /// Builds the view model. Each call creates new notes, banner, log pane and library.
