@@ -83,7 +83,7 @@ public sealed class RequiredItemsOffer : IRequiredItemsOffer
         var inputs = missing
             .Select(item => new ClassifiedInput(Text(item.Id), ModInputKind.Workshop, WorkshopId: item.Id))
             .ToList();
-        return await _addWorkflow.AddInputsAsync(inputs, cancellationToken);
+        return (await _addWorkflow.AddInputsAsync(inputs, cancellationToken)).Notice;
     }
 
     // "Better Inventory needs", "A and B need", "A, B and 3 more mods need".

@@ -44,11 +44,7 @@ public sealed class ScriptedAddToQueueWorkflow : IAddToQueueWorkflow
     }
 
     /// <inheritdoc />
-    public async Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default) =>
-        (await AddInputsWithEntriesAsync(inputs, cancellationToken)).Notice;
-
-    /// <inheritdoc />
-    public Task<AddInputsResult> AddInputsWithEntriesAsync(
+    public Task<AddInputsResult> AddInputsAsync(
         IReadOnlyList<ClassifiedInput> inputs,
         CancellationToken cancellationToken = default)
     {

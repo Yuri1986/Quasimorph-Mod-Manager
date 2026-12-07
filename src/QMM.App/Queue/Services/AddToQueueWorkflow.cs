@@ -120,16 +120,12 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
             return null;
         }
 
-        var added = await AddInputsWithEntriesAsync(inputs, cancellationToken);
+        var added = await AddInputsAsync(inputs, cancellationToken);
         return new AddToQueueResult(added.Notice, dialog.DownloadNow, added.AddedWorkshopEntries);
     }
 
     /// <inheritdoc />
-    public async Task<string> AddInputsAsync(IReadOnlyList<ClassifiedInput> inputs, CancellationToken cancellationToken = default) =>
-        (await AddInputsWithEntriesAsync(inputs, cancellationToken)).Notice;
-
-    /// <inheritdoc />
-    public async Task<AddInputsResult> AddInputsWithEntriesAsync(
+    public async Task<AddInputsResult> AddInputsAsync(
         IReadOnlyList<ClassifiedInput> inputs,
         CancellationToken cancellationToken = default)
     {

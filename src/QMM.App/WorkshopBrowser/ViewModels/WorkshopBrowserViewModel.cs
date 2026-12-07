@@ -419,7 +419,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         }
 
         var text = url?.AbsoluteUri ?? id.ToString(CultureInfo.InvariantCulture);
-        var result = await _addWorkflow.AddInputsWithEntriesAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
+        var result = await _addWorkflow.AddInputsAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
         var notice = result.Notice;
 
         // A page seen in this window gives the list; a tile's item or a collection's items are read over HTTP. An

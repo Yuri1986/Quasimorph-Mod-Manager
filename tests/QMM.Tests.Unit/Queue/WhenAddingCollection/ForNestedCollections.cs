@@ -28,7 +28,7 @@ public class ForNestedCollections : AddToQueueWorkflowTestBase
     {
         Dialogs.Answer(AddToQueueWorkflow.AddAllButton);
 
-        var notice = await Workflow.AddInputsAsync([Input(100)]);
+        var notice = (await Workflow.AddInputsAsync([Input(100)])).Notice;
 
         await Assert.That(QueuedIds).IsEquivalentTo([11UL], CollectionOrdering.Matching);
         var notAdded = Dialogs.Shown[^1];
