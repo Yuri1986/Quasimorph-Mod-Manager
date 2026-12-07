@@ -20,6 +20,7 @@ public class ForItemWithRequiredItems
     {
         var services = new ServiceCollection();
         services.AddQmmCore();
+        services.AddQmmWorkshop();
         services.AddQmmWorkshopRequirements();
         using var provider = services.BuildServiceProvider();
 

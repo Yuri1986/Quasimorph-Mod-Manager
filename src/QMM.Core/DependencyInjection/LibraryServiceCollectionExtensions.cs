@@ -8,7 +8,7 @@ namespace QMM.Core.DependencyInjection;
 /// <summary>
 /// Registers the library core (F09): manifest parser and reader, source detection, state store, scanner, sanitizer and problem
 /// detector; and the library loader and status resolver (F14). Needs <c>AddQmmCore()</c>, <c>AddQmmAppData()</c>,
-/// <c>AddQmmSettings()</c>, <c>AddQmmModUpdates()</c> (for the status resolver), the modprefs store and an
+/// <c>AddQmmSettings()</c>, <c>AddQmmModUpdates()</c> (for the status resolver), <c>AddQmmModPrefs()</c> and an
 /// <c>IFileSystem</c>.
 /// </summary>
 public static class LibraryServiceCollectionExtensions

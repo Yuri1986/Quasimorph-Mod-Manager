@@ -55,26 +55,36 @@ public sealed class ArchiveExtractor : IArchiveExtractor
             throw new ArchiveExtractionException($"{name} isn't a .zip, .tar.gz or .tgz archive.");
         }
 
-        _fileSystem.Directory.CreateDirectory(destinationFolder);
         var budget = new ByteBudget(
             _limits.MaxTotalBytes,
             () => new ArchiveExtractionException($"{name} would extract to more than {_limits.MaxTotalSizeText}, so it was rejected."));
+        // Set once the destination exists: an error creating it reaches the caller as it is, like before extracting.
+        var created = false;
         try
         {
-            if (IsZip(archivePath))
-            {
-                await ExtractZipAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                await ExtractTarGzAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
-            }
+            // Creating the folder can wait on a slow drive, and opening a zip reads its whole central directory
+            // synchronously, so both run on the thread pool, off the caller's (UI) thread.
+            await Task.Run(
+                async () =>
+                {
+                    _fileSystem.Directory.CreateDirectory(destinationFolder);
+                    created = true;
+                    if (IsZip(archivePath))
+                    {
+                        await ExtractZipAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await ExtractTarGzAsync(archivePath, destinationFolder, name, budget, cancellationToken).ConfigureAwait(false);
+                    }
+                },
+                cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidDataException exception)
+        catch (InvalidDataException exception) when (created)
         {
             throw new ArchiveExtractionException($"{name} is damaged or isn't a valid archive: {exception.Message}", exception);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (created && exception is IOException or UnauthorizedAccessException)
         {
             throw new ArchiveExtractionException($"{name} couldn't be extracted: {exception.Message}", exception);
         }

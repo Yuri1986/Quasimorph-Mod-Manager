@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
@@ -24,11 +24,11 @@ public abstract class ReleaseClientTestBase
             ? _answers.Dequeue()(request)
             : new HttpResponseMessage(HttpStatusCode.InternalServerError));
         Client = new GitHubReleaseClient(
-            new HttpRequestTimeout(new StubHttpClientFactory(Handler)),
+            new HttpRequestTimeout(new StubHttpClientFactory(Handler), TimeProvider.System),
             Cache,
             Token,
             new GitHubApiOptions(),
-            NullLogger<GitHubReleaseClient>.Instance);
+            Logger);
     }
 
     protected StubHttpMessageHandler Handler { get; }
@@ -36,6 +36,8 @@ public abstract class ReleaseClientTestBase
     protected InMemoryGitHubResponseCache Cache { get; } = new();
 
     protected FakeGitHubTokenStore Token { get; } = new();
+
+    protected FakeLogger<GitHubReleaseClient> Logger { get; } = new();
 
     protected GitHubReleaseClient Client { get; }
 

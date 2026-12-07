@@ -1,4 +1,5 @@
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
 
@@ -20,6 +21,7 @@ public class ForGitHubMods
 {
     private readonly LibraryFixture _fixture = new();
     private readonly IGitHubReleaseInstaller _gitHub = Substitute.For<IGitHubReleaseInstaller>();
+    private readonly FakeLogger<ModUpdater> _log = new();
     private readonly ModUpdater _updater;
 
     public ForGitHubMods()
@@ -29,7 +31,7 @@ public class ForGitHubMods
             new WorkshopInstallPlanner(),
             Substitute.For<IWorkshopItemsInstaller>(),
             _gitHub,
-            NullLogger<ModUpdater>.Instance);
+            _log);
         _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(new GitHubInstallOutcome(InstallOutcomeStatus.Installed, ["Mod"], null, ["a warning"], "v2"));
     }
@@ -83,6 +85,17 @@ public class ForGitHubMods
         var result = await _updater.UpdateAsync([Mod("ModA", "Repo")]);
 
         await Assert.That(result.Failures.Single().Error).IsEqualTo("GitHub rate limit reached, try again after 14:05.");
+    }
+
+    [Test]
+    public async Task AFailedRelease_IsNotLoggedAgain_AsTheInstallerLoggedIt()
+    {
+        _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(GitHubInstallOutcome.Failed("No asset matched."));
+
+        await _updater.UpdateAsync([Mod("ModA", "Pack")]);
+
+        await Assert.That(_log.Collector.GetSnapshot().Where(record => record.Level >= LogLevel.Warning)).IsEmpty();
     }
 
     [Test]

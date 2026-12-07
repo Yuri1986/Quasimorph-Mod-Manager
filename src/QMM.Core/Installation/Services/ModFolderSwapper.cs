@@ -160,7 +160,7 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _logger.LogError(exception, "Couldn't read {OldPath} for user files to keep in {ModPath}", oldPath, targetPath);
+            _logger.LogWarning(exception, "Couldn't read {OldPath} for user files to keep in {ModPath}", oldPath, targetPath);
             return new ModFolderSwapResult(restored, exception.Message);
         }
 

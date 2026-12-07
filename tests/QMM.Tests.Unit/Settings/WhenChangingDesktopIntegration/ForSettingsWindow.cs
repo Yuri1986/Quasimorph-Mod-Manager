@@ -50,7 +50,7 @@ public sealed class ForSettingsWindow : IDisposable
     }
 
     [Test]
-    public async Task WhenApplyingFails_TheWindowStaysOpen()
+    public async Task WhenApplyingFails_TheErrorIsShown_AndTheWindowClosesAsSaved()
     {
         _fixture.Desktop.IsAvailable = true;
         _fixture.Desktop.Failure = new UnauthorizedAccessException("Access denied.");
@@ -61,7 +61,22 @@ public sealed class ForSettingsWindow : IDisposable
 
         await ((IAsyncRelayCommand)window.SaveCommand).ExecuteAsync(null);
 
-        await Assert.That(closed).IsFalse();
+        await Assert.That(closed).IsTrue();
+        await Assert.That(window.Result).IsEqualTo(SettingsWindowResult.Saved);
         await Assert.That(_fixture.Dialogs.Shown.Single().Title).IsEqualTo("Can't change the desktop entries");
+    }
+
+    [Test]
+    public async Task ASwitchAlone_ShowsSaveInTheAccentColour()
+    {
+        _fixture.Desktop.IsAvailable = true;
+        var window = _fixture.CreateSettingsWindow();
+        await Assert.That(window.HasUnsavedChanges).IsFalse();
+
+        window.DesktopIntegration.DesktopShortcut = true;
+
+        await Assert.That(window.HasChanges).IsFalse();
+        await Assert.That(window.HasUnsavedChanges).IsTrue();
+        await Assert.That(window.SaveText).IsEqualTo("Save (1)");
     }
 }

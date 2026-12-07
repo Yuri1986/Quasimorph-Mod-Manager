@@ -81,6 +81,25 @@ public sealed class FakeFileSystem : MockFileSystem
     }
 
     /// <summary>
+    /// When set, runs with the path before every <c>Directory.Exists</c> (to block it, for example).
+    /// </summary>
+    public Action<string?>? BeforeDirectoryExists
+    {
+        get => _directory!.BeforeExists;
+        set => _directory!.BeforeExists = value;
+    }
+
+    /// <summary>
+    /// When set, runs with the path before every <c>Directory.CreateDirectory</c> (to block it or make it throw, for
+    /// example).
+    /// </summary>
+    public Action<string>? BeforeCreateDirectory
+    {
+        get => _directory!.BeforeCreate;
+        set => _directory!.BeforeCreate = value;
+    }
+
+    /// <summary>
     /// When set, every recursive or filtered <c>Directory.EnumerateFiles</c> for which it returns an exception throws it
     /// instead of listing.
     /// </summary>
@@ -171,6 +190,22 @@ public sealed class FakeFileSystem : MockFileSystem
         public Func<string, Exception?>? EnumerateFilesFault { get; set; }
 
         public Func<string, Exception?>? EnumerateDirectoriesFault { get; set; }
+
+        public Action<string?>? BeforeExists { get; set; }
+
+        public Action<string>? BeforeCreate { get; set; }
+
+        public override IDirectoryInfo CreateDirectory(string path)
+        {
+            BeforeCreate?.Invoke(path);
+            return base.CreateDirectory(path);
+        }
+
+        public override bool Exists(string? path)
+        {
+            BeforeExists?.Invoke(path);
+            return base.Exists(path);
+        }
 
         public override IEnumerable<string> EnumerateDirectories(string path)
         {

@@ -1,7 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using NSubstitute;
+
 using QMM.Core.DependencyInjection;
 using QMM.Core.Logging.Abstractions;
+using QMM.Core.Settings.Abstractions;
+using QMM.Core.Workshop.Abstractions;
+using QMM.Core.Workshop.Services;
 using QMM.Platform.Shared.DependencyInjection;
 
 namespace QMM.Tests.Integration.Logging.WhenStartingWithSecretSettings;
@@ -25,6 +30,8 @@ public class ShouldNotWriteTheSecret : OnDiskLoggingTestBase
         services.AddQmmPlatform();
         services.AddQmmAppData(appData);
         services.AddQmmSettings([$"--GitHubToken={Secret}"]);
+        services.AddTransient<IWorkshopUrls, WorkshopUrls>();
+        services.AddSingleton(Substitute.For<IGitHubTokenStatus>());
         services.AddQmmSteamCmdPlatform();
         services.AddQmmLogging();
         services.AddQmmPlatformLogging();

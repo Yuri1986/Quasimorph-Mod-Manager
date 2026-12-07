@@ -29,21 +29,9 @@ public sealed class ModDisplayFormatter : IModDisplayFormatter
     {
         ArgumentNullException.ThrowIfNull(mod);
 
-        if (!string.IsNullOrWhiteSpace(mod.State?.Title))
-        {
-            return mod.State.Title;
-        }
-
-        if (_sourceDetector.GetWorkshopIdFromFolderName(mod.Folder) is { } id)
-        {
-            var rest = mod.Folder[id.ToString(CultureInfo.InvariantCulture).Length..].Trim();
-            if (rest.Length > 0)
-            {
-                return rest;
-            }
-        }
-
-        return mod.Folder;
+        return !string.IsNullOrWhiteSpace(mod.State?.Title)
+            ? mod.State.Title
+            : _sourceDetector.GetTitleFromFolderName(mod.Folder) is { Length: > 0 } title ? title : mod.Folder;
     }
 
     /// <inheritdoc />

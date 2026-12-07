@@ -16,6 +16,11 @@ public sealed class FakeRegistryReader : IRegistryReader
     public Exception? Fault { get; set; }
 
     /// <summary>
+    /// When set, runs before every read (to block it, for example).
+    /// </summary>
+    public Action? BeforeRead { get; set; }
+
+    /// <summary>
     /// Sets the string value <paramref name="valueName" /> of <c>HKLM\<paramref name="subKey" /></c>.
     /// </summary>
     public FakeRegistryReader WithValue(string subKey, string valueName, string value)
@@ -25,6 +30,9 @@ public sealed class FakeRegistryReader : IRegistryReader
     }
 
     /// <inheritdoc />
-    public string? GetLocalMachineString(string subKey, string valueName) =>
-        Fault is { } fault ? throw fault : _values.GetValueOrDefault((subKey, valueName));
+    public string? GetLocalMachineString(string subKey, string valueName)
+    {
+        BeforeRead?.Invoke();
+        return Fault is { } fault ? throw fault : _values.GetValueOrDefault((subKey, valueName));
+    }
 }

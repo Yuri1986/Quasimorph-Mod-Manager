@@ -1,0 +1,49 @@
+using System.Net;
+
+using Microsoft.Extensions.Logging;
+
+using QMM.Tests.Common.GitHub.Services;
+
+namespace QMM.Tests.Unit.GitHub.WhenReadingRelease;
+
+/// <summary>
+/// A lookup that fails although no request failed (a draft, an empty list, an empty answer) is logged here, once, as a
+/// warning: its callers only pass the error on.
+/// </summary>
+public class ForAnswersWithNothingToInstall : ReleaseClientTestBase
+{
+    [Test]
+    public async Task ADraftTag_IsLoggedOnce()
+    {
+        Answer(HttpStatusCode.OK, new GitHubReleaseBuilder().Tag("v2").Draft().ToJson());
+
+        var lookup = await Client.GetReleaseAsync("o", "r", "v2", includePrerelease: false);
+
+        await Assert.That(lookup.IsSuccess).IsFalse();
+        await Assert.That(Warnings()).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task AnEmptyReleaseList_IsLoggedOnce()
+    {
+        Answer(HttpStatusCode.OK, "[]");
+
+        var lookup = await Client.GetReleaseAsync("o", "r", null, includePrerelease: true);
+
+        await Assert.That(lookup.IsSuccess).IsFalse();
+        await Assert.That(Warnings()).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task AnEmptyAnswer_IsLoggedOnce()
+    {
+        Answer(HttpStatusCode.OK, "null");
+
+        var lookup = await Client.GetReleaseAsync("o", "r", null, includePrerelease: false);
+
+        await Assert.That(lookup.IsSuccess).IsFalse();
+        await Assert.That(Warnings()).IsEqualTo(1);
+    }
+
+    private int Warnings() => Logger.Collector.GetSnapshot().Count(entry => entry.Level == LogLevel.Warning);
+}

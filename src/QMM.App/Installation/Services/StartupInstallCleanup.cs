@@ -11,7 +11,8 @@ using QMM.Core.Settings.Models;
 namespace QMM.App.Installation.Services;
 
 /// <summary>
-/// <see cref="IStartupInstallCleanup" /> on <see cref="IInstallLeftoverCleaner" /> and the mods folder setting.
+/// <see cref="IStartupInstallCleanup" /> on <see cref="IInstallLeftoverCleaner" /> and the mods folder setting. All of
+/// its file work, the check that the mods folder exists included, runs on the thread pool, off the UI thread.
 /// </summary>
 public sealed class StartupInstallCleanup : IStartupInstallCleanup
 {
@@ -41,7 +42,10 @@ public sealed class StartupInstallCleanup : IStartupInstallCleanup
     }
 
     /// <inheritdoc />
-    public async Task RunAsync(CancellationToken cancellationToken = default)
+    public Task RunAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(() => CleanAsync(cancellationToken), cancellationToken);
+
+    private async Task CleanAsync(CancellationToken cancellationToken)
     {
         try
         {

@@ -29,6 +29,8 @@ public sealed partial class DesktopIntegrationViewModel : ObservableObject
         ILogger<DesktopIntegrationViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(integration);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logger);
         _integration = integration;
         _dialogs = dialogs;
         _logger = logger;

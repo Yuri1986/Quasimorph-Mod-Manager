@@ -31,6 +31,12 @@ public interface IStagedLoadOrder
     IReadOnlyList<string> ActiveNames { get; }
 
     /// <summary>
+    /// The Active list of the load order in <c>modprefs.json</c> at the last scan or save: the UniqueModNames the game
+    /// loads now, in load order.
+    /// </summary>
+    IReadOnlyList<string> SavedActiveNames { get; }
+
+    /// <summary>
     /// How many mods Save would change.
     /// </summary>
     int ChangeCount { get; }
@@ -58,9 +64,11 @@ public interface IStagedLoadOrder
     ModLoadOrder? ToSave();
 
     /// <summary>
-    /// After Save: <paramref name="written" /> is both the file's and the staged load order.
+    /// After Save: <paramref name="written" /> is the file's load order, and also the staged one unless the staged load
+    /// order changed since <paramref name="basis" /> (the <see cref="Staged" /> instance the save was taken from); such
+    /// edits stay staged.
     /// </summary>
-    void MarkSaved(ModLoadOrder written);
+    void MarkSaved(ModLoadOrder written, ModLoadOrder basis);
 
     /// <summary>
     /// Restore: drops the staged edits.

@@ -280,7 +280,6 @@ public class ForCommands
         var main = _builder.Build();
 
         await Assert.That(main.ModsMenu.AddByIdCommand).IsSameReferenceAs(main.Queue.AddByIdCommand);
-        await Assert.That(main.ModsMenu.ShowDownloadQueueCommand).IsSameReferenceAs(main.Queue.DownloadCommand);
 
         main.ModsMenu.OpenWorkshopBrowserCommand.Execute(null);
         await Assert.That(_builder.Browser.Shows).IsEqualTo(1);

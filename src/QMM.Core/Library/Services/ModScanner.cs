@@ -78,14 +78,39 @@ public sealed class ModScanner : IModScanner
                 continue;
             }
 
+            ManifestReadResult manifest;
+            string? thumbnail;
+            try
+            {
+                manifest = await ReadManifestAsync(folderPath, cancellationToken).ConfigureAwait(false);
+                thumbnail = _fileFinder.Find(folderPath, ThumbnailFileName);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // One folder that can't be listed, or that was deleted during the scan, never fails the whole scan.
+                if (!_fileSystem.Directory.Exists(folderPath))
+                {
+                    if (_logger.IsEnabled(LogLevel.Debug))
+                    {
+                        _logger.LogDebug("Mod folder {ModFolder} disappeared during the scan; skipped", folderPath);
+                    }
+
+                    continue;
+                }
+
+                _logger.LogWarning(exception, "Couldn't read the mod folder {ModFolder}", folderPath);
+                manifest = new ManifestReadResult(ManifestStatus.Invalid, null, $"modmanifest.json couldn't be read: {exception.Message}");
+                thumbnail = null;
+            }
+
             var entry = state.GetValueOrDefault(folder);
             mods.Add(new InstalledMod(
                 folder,
                 folderPath,
-                await ReadManifestAsync(folderPath, cancellationToken).ConfigureAwait(false),
+                manifest,
                 _sourceDetector.Detect(folder, entry),
                 entry,
-                _fileFinder.Find(folderPath, ThumbnailFileName)));
+                thumbnail));
         }
 
         mods.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Folder, right.Folder));

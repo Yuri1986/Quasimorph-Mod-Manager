@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -109,6 +110,7 @@ public sealed partial class LibraryViewModel
         _updateStatuses.Changed += OnUpdateStatusesChanged;
         _scans.IsScanningChanged += OnIsScanningChanged;
         _mods.CollectionChanged += OnModsCollectionChanged;
+        _updates.PropertyChanged += OnUpdatesPropertyChanged;
     }
 
     /// <summary>
@@ -229,13 +231,16 @@ public sealed partial class LibraryViewModel
     /// </summary>
     public IReadOnlyList<string> ActiveNames => _stagedOrder.ActiveNames;
 
+    /// <inheritdoc />
+    public IReadOnlyList<string> SavedActiveNames => _stagedOrder.SavedActiveNames;
+
     private bool CanRefresh => !IsScanning;
 
     private bool HasSelectedMod => SelectedMod is not null;
 
-    private bool CanSyncInactive => Inactive.SyncableCount > 0;
+    private bool CanSyncInactive => Inactive.SyncableCount > 0 && !_updates.IsBusy;
 
-    private bool CanSyncActive => Active.SyncableCount > 0;
+    private bool CanSyncActive => Active.SyncableCount > 0 && !_updates.IsBusy;
 
     private bool CanRemoveInactive => Inactive.SelectedRows.Count > 0;
 
@@ -362,6 +367,7 @@ public sealed partial class LibraryViewModel
         _stagedOrder.Changed -= OnStagedOrderChanged;
         _updateStatuses.Changed -= OnUpdateStatusesChanged;
         _scans.IsScanningChanged -= OnIsScanningChanged;
+        _updates.PropertyChanged -= OnUpdatesPropertyChanged;
         _scans.Dispose();
         ClearMods();
         _mods.CollectionChanged -= OnModsCollectionChanged;
@@ -569,7 +575,13 @@ public sealed partial class LibraryViewModel
             return;
         }
 
-        await _scans.RunExclusiveAsync(() => _cleanUp.CleanUpAsync(snapshot => Show(snapshot, keepChanges: false)));
+        // The report is shown after the clean-up, so Refresh and the scans requested meanwhile don't wait for the dialog.
+        ModListCleanUpReport? report = null;
+        await _scans.RunExclusiveAsync(async () => report = await _cleanUp.CleanUpAsync(snapshot => Show(snapshot, keepChanges: false)));
+        if (report is not null)
+        {
+            await _cleanUp.ShowReportAsync(report);
+        }
     }
 
     /// <summary>
@@ -733,7 +745,26 @@ public sealed partial class LibraryViewModel
             this)
         {
             IsNew = mod.State?.InstalledAt >= _sessionStart && !_seenFolders.Contains(mod.Folder),
+            AreUpdatesRunning = _updates.IsBusy,
         };
+
+    // Update and Sync (the rows' and the selection bars') are disabled while an update command runs, which would
+    // ignore them.
+    private void OnUpdatesPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ModUpdatesViewModel.IsBusy))
+        {
+            return;
+        }
+
+        foreach (var row in _mods)
+        {
+            row.AreUpdatesRunning = _updates.IsBusy;
+        }
+
+        SyncInactiveCommand.NotifyCanExecuteChanged();
+        SyncActiveCommand.NotifyCanExecuteChanged();
+    }
 
     private void ClearMods()
     {

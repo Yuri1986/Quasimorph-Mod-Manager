@@ -9,7 +9,7 @@ namespace QMM.Core.Import.Services;
 
 /// <summary>
 /// <see cref="IModRootFinder" /> on <see cref="IFileSystem" /> and the manifest parser. Folders are visited in ordinal
-/// order, and links to folders are not followed.
+/// order, and links to folders are not followed. The search runs on the thread pool.
 /// </summary>
 public sealed class ModRootFinder : IModRootFinder
 {
@@ -29,7 +29,9 @@ public sealed class ModRootFinder : IModRootFinder
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
         var found = new List<FoundModRoot>();
-        await VisitAsync(folder, folder, found, cancellationToken).ConfigureAwait(false);
+
+        // Listing folders is synchronous, so the search runs on the thread pool, off the caller's (UI) thread.
+        await Task.Run(() => VisitAsync(folder, folder, found, cancellationToken), cancellationToken).ConfigureAwait(false);
         return [.. found.OrderBy(root => root.RelativePath, StringComparer.Ordinal)];
     }
 

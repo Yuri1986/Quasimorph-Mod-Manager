@@ -25,7 +25,7 @@ public class ForHttpAnswers
 
     private static WorkshopRequiredItemsClient Client(StubHttpMessageHandler http) =>
         new(
-            new HttpRequestTimeout(new StubHttpClientFactory(http)),
+            new HttpRequestTimeout(new StubHttpClientFactory(http), TimeProvider.System),
             new WorkshopRequiredItemsPageParser(),
             new WorkshopUrls(),
             Options,
@@ -83,7 +83,7 @@ public class ForHttpAnswers
         parser.Parse(Arg.Any<ulong>(), Arg.Any<string>()).Returns(_ => throw new RegexMatchTimeoutException());
         var logger = new FakeLogger<WorkshopRequiredItemsClient>();
         var http = new StubHttpMessageHandler(_ => Html("""<a id="SubscribeItemBtn"></a>"""));
-        var client = new WorkshopRequiredItemsClient(new HttpRequestTimeout(new StubHttpClientFactory(http)), parser, new WorkshopUrls(), Options, logger);
+        var client = new WorkshopRequiredItemsClient(new HttpRequestTimeout(new StubHttpClientFactory(http), TimeProvider.System), parser, new WorkshopUrls(), Options, logger);
 
         var lookup = await client.GetAsync(Id);
 

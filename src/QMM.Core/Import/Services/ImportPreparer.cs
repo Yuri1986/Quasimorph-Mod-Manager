@@ -19,7 +19,8 @@ namespace QMM.Core.Import.Services;
 /// <summary>
 /// <see cref="IImportPreparer" />: a staging folder from <see cref="IStagingArea" />, extraction by
 /// <see cref="IArchiveExtractor" /> or a capped copy, then <see cref="IModRootFinder" />. Every failure deletes the
-/// staging folder before it is reported.
+/// staging folder before it is reported. The file work (checks, the staging folder, hashing, copying) runs on the
+/// thread pool, off the caller's (UI) thread.
 /// </summary>
 public sealed class ImportPreparer : IImportPreparer
 {
@@ -66,6 +67,20 @@ public sealed class ImportPreparer : IImportPreparer
     public async Task<ImportPackage> PrepareArchiveAsync(string archivePath, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(archivePath);
+        return await Task.Run(() => PrepareArchiveOnPoolAsync(archivePath, cancellationToken), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<ImportPackage> PrepareFolderAsync(string folderPath, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folderPath);
+        return await Task.Run(() => PrepareFolderOnPoolAsync(folderPath, cancellationToken), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<ImportPackage> PrepareArchiveOnPoolAsync(string archivePath, CancellationToken cancellationToken)
+    {
         var name = _fileSystem.Path.GetFileName(archivePath);
         EnsureImportable(archivePath, name);
         return await PrepareAsync(name, async staging =>
@@ -101,10 +116,8 @@ public sealed class ImportPreparer : IImportPreparer
         }
     }
 
-    /// <inheritdoc />
-    public async Task<ImportPackage> PrepareFolderAsync(string folderPath, CancellationToken cancellationToken = default)
+    private async Task<ImportPackage> PrepareFolderOnPoolAsync(string folderPath, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(folderPath);
         var source = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(folderPath));
         if (!_fileSystem.Directory.Exists(source))
         {

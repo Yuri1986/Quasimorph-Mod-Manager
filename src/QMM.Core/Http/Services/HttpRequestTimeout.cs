@@ -5,17 +5,21 @@ using QMM.Core.Http.Models;
 namespace QMM.Core.Http.Services;
 
 /// <summary>
-/// <see cref="IHttpRequestTimeout" /> with a linked <see cref="CancellationTokenSource" />. The client's own timeout is
-/// switched off, so HttpClient's 100 s default can't blur a timeout and a cancellation together.
+/// <see cref="IHttpRequestTimeout" /> with a <see cref="CancellationTokenSource" /> timed by <see cref="TimeProvider" />,
+/// linked to the caller's token. The client's own timeout is switched off, so HttpClient's 100 s default can't blur a
+/// timeout and a cancellation together.
 /// </summary>
 public sealed class HttpRequestTimeout : IHttpRequestTimeout
 {
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly TimeProvider _time;
 
-    public HttpRequestTimeout(IHttpClientFactory httpClientFactory)
+    public HttpRequestTimeout(IHttpClientFactory httpClientFactory, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(time);
         _httpClientFactory = httpClientFactory;
+        _time = time;
     }
 
     /// <inheritdoc />
@@ -26,13 +30,13 @@ public sealed class HttpRequestTimeout : IHttpRequestTimeout
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutSource.CancelAfter(timeout);
+        using var timeoutSource = new CancellationTokenSource(timeout, _time);
+        using var linkedSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
         try
         {
             using var client = _httpClientFactory.CreateClient(HttpClientNames.Default);
             client.Timeout = Timeout.InfiniteTimeSpan;
-            return await request(client, timeoutSource.Token).ConfigureAwait(false);
+            return await request(client, linkedSource.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {

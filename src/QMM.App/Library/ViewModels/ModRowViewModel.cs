@@ -25,8 +25,8 @@ public sealed partial class ModRowViewModel : ObservableObject
         ToggleActiveCommand = new AsyncRelayCommand(() => actions.ToggleActiveAsync(this));
         MoveUpCommand = new AsyncRelayCommand(() => actions.MoveUpAsync(this));
         MoveDownCommand = new AsyncRelayCommand(() => actions.MoveDownAsync(this));
-        UpdateCommand = new AsyncRelayCommand(() => actions.UpdateAsync(this), () => CanUpdate);
-        SyncCommand = new AsyncRelayCommand(() => actions.SyncAsync(this), () => CanSync);
+        UpdateCommand = new AsyncRelayCommand(() => actions.UpdateAsync(this), () => CanUpdate && !AreUpdatesRunning);
+        SyncCommand = new AsyncRelayCommand(() => actions.SyncAsync(this), () => CanSync && !AreUpdatesRunning);
         RemoveCommand = new AsyncRelayCommand(() => actions.RemoveAsync(this));
     }
 
@@ -87,6 +87,14 @@ public sealed partial class ModRowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanUpdate), nameof(CanSync))]
     [NotifyCanExecuteChangedFor(nameof(UpdateCommand), nameof(SyncCommand))]
     public partial ModStatus Status { get; private set; }
+
+    /// <summary>
+    /// Whether an update command (a check, an update or a sync) is running; Update and Sync are disabled until it has
+    /// finished. The library sets it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UpdateCommand), nameof(SyncCommand))]
+    public partial bool AreUpdatesRunning { get; set; }
 
     /// <summary>
     /// Whether a newer version can be installed.

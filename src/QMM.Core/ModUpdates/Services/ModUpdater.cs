@@ -219,7 +219,13 @@ public sealed class ModUpdater : IModUpdater
                 run.Report(key, title, isGitHub, ModUpdateItemStage.Cancelled);
                 break;
             default:
-                Fail(run, key, title, isGitHub, error ?? string.Empty);
+                // The Workshop and GitHub installers logged the failure where it happened.
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.LogDebug("Couldn't update {Mod}: {Error}", title, error);
+                }
+
+                Report(run, key, title, isGitHub, error ?? string.Empty);
                 break;
         }
     }
@@ -227,6 +233,11 @@ public sealed class ModUpdater : IModUpdater
     private void Fail(RunState run, string key, string title, bool isGitHub, string error)
     {
         _logger.LogWarning("Couldn't update {Mod}: {Error}", title, error);
+        Report(run, key, title, isGitHub, error);
+    }
+
+    private static void Report(RunState run, string key, string title, bool isGitHub, string error)
+    {
         run.Failures.Add(new InstallFailure(title, error));
         run.Report(key, title, isGitHub, ModUpdateItemStage.Failed, error);
     }

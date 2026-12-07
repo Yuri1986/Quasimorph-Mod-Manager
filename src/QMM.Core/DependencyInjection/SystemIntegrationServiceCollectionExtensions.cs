@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using QMM.Core.GameProcess.Abstractions;
 using QMM.Core.GameProcess.Services;
@@ -21,7 +20,7 @@ public static class SystemIntegrationServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="ITrash" /> with the <c>&lt;AppData&gt;/trash</c> fallback, the game-process matcher and
-    /// <see cref="IShellLauncher" />.
+    /// <see cref="IShellLauncher" /> with the <see cref="IEarlyExitWatcher" /> it shares with the game launcher.
     /// </summary>
     public static IServiceCollection AddQmmSystemIntegration(this IServiceCollection services)
     {
@@ -30,8 +29,8 @@ public static class SystemIntegrationServiceCollectionExtensions
         services.AddTransient<IGameProcessMatcher, GameProcessMatcher>();
         services.AddSingleton(ShellLauncherOptions.Default);
         services.AddTransient<IShellLauncher, ShellLauncher>();
-        // Shared with the other launcher; TryAdd keeps a single registration when both are added.
-        services.TryAddTransient<IEarlyExitWatcher, EarlyExitWatcher>();
+        // Shared by both launchers (the shell launcher here and the game launcher in AddQmmGameLaunch).
+        services.AddTransient<IEarlyExitWatcher, EarlyExitWatcher>();
         return services;
     }
 }

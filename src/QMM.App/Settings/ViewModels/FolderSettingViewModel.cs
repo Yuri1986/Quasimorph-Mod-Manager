@@ -40,6 +40,7 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
         Func<CancellationToken, Task<IReadOnlyList<DetectedFolder>>>? detector)
         : base(key, displayName, accessor)
     {
+        ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(folders);
         _picker = picker;
         _openCommand = new AsyncRelayCommand(

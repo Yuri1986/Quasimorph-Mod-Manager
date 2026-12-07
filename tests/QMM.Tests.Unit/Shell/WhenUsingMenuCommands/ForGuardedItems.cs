@@ -54,11 +54,11 @@ public class ForGuardedItems
     {
         var viewModel = Builder.Build();
 
-        await Assert.That(viewModel.ModsMenu.ShowDownloadQueueMarker)
-            .IsSameReferenceAs(Builder.Markers[Operation.DownloadQueue]);
-        await Assert.That(viewModel.ModsMenu.AutoSortLoadOrderMarker)
-            .IsSameReferenceAs(Builder.Markers[Operation.Reorder]);
-        await Assert.That(viewModel.GameMenu.LaunchGameMarker).IsSameReferenceAs(Builder.Markers[Operation.Launch]);
+        await Assert.That(viewModel.ModsMenu.UpdateAllMarker).IsSameReferenceAs(Builder.Markers[Operation.Update]);
+        await Assert.That(viewModel.ModsMenu.CleanUpModListMarker)
+            .IsSameReferenceAs(Builder.Markers[Operation.CleanUpModList]);
+        await Assert.That(viewModel.GameMenu.OpenModsFolderMarker)
+            .IsSameReferenceAs(Builder.Markers[Operation.OpenModsFolder]);
     }
 
     [Test]

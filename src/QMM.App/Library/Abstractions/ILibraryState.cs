@@ -41,4 +41,10 @@ public interface ILibraryState
     /// The UniqueModNames of the Active list, in load order (staged).
     /// </summary>
     IReadOnlyList<string> ActiveNames { get; }
+
+    /// <summary>
+    /// The UniqueModNames of the Active list as <c>modprefs.json</c> holds it since the last scan or save, in load order.
+    /// After a Save it differs from <see cref="ActiveNames" /> only by edits staged while the file was written.
+    /// </summary>
+    IReadOnlyList<string> SavedActiveNames { get; }
 }

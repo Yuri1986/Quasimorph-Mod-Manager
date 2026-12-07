@@ -77,6 +77,19 @@ public class ForArchives : ImportWorkflowTestBase
     }
 
     [Test]
+    public async Task TheError_IsShownAfterTheImportStoppedBeingTracked()
+    {
+        var path = Import.WriteArchive("NotAMod.zip", new TestArchive().File("readme.txt", "hi").ToZip());
+        var busyAtDialog = true;
+        Dialogs.Showing = _ => busyAtDialog = Tracker.IsBusy;
+
+        _ = await Workflow.ImportArchiveAsync(path);
+
+        await Assert.That(Dialogs.Shown).Count().IsEqualTo(1);
+        await Assert.That(busyAtDialog).IsFalse();
+    }
+
+    [Test]
     public async Task RefusedGuard_DoesNothing()
     {
         Guard.Decision = GuardDecision.Refused;

@@ -42,6 +42,20 @@ public class ForSaving : ModListMenuTestBase
     }
 
     [Test]
+    public async Task AnEditStagedWhileSaving_StaysOutOfTheCurrentList()
+    {
+        await Menu(List("Default", SavedActive));
+        await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
+        Builder.ModPrefs.DuringNextUpdate = () => Row(Library, "3348894966 Double Backpack Size").ToggleActiveCommand.Execute(null);
+
+        await Library.SaveCommand.ExecuteAsync(null);
+
+        await Assert.That(Library.HasChanges).IsTrue();
+        await Assert.That(Library.ActiveNames).DoesNotContain("DoubleBackpackSize");
+        await Assert.That(StoredNames("Default")).IsEquivalentTo([.. SavedActive, "ShowHunger"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task SaveAs_AddsTheListAndSavesToTheGame()
     {
         var menu = await Menu(List("Default", SavedActive));

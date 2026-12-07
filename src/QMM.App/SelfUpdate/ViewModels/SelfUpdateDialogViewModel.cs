@@ -55,6 +55,10 @@ public sealed partial class SelfUpdateDialogViewModel : DialogViewModel<SelfUpda
         ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(offer);
+        ArgumentNullException.ThrowIfNull(update);
+        ArgumentNullException.ThrowIfNull(tracker);
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(logger);
         Offer = offer;
         _update = update;
         _tracker = tracker;

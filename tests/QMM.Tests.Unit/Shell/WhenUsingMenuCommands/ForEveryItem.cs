@@ -18,13 +18,14 @@ public class ForEveryItem
     [Test]
     public async Task TheBuiltItemsAreAvailable()
     {
-        // Exit (F06); Settings, the three Game items, Open log folder and About (F08); Refresh
-        // (F14); Auto-sort load order and Clean up mod list (F15); Add from archive and Add folder (F16); Add by ID/URL
-        // and Download queue (F13); Open Workshop browser (F19); Check for mod updates, Update all and Sync all unknown
-        // (F18); Check for QMM updates (F22); Remove QMM from this computer (ADR 0014).
+        // Exit (F06); Settings, Open mods folder, Open game data folder, Open log folder and About (F08); Clean up mod
+        // list (F15); Add from archive and Add folder (F16); Add by ID/URL (F13); Open Workshop browser (F19); Check for
+        // mod updates, Update all and Sync all unknown (F18); Check for QMM updates (F22); Remove QMM from this computer
+        // (ADR 0014). Refresh, Auto-sort, Download and Launch game are buttons of the status bar, the library and the
+        // download strip, not menu items.
         var available = AllMenuCommands().ToList();
 
-        await Assert.That(available.Count).IsEqualTo(20);
+        await Assert.That(available.Count).IsEqualTo(16);
         await Assert.That(available.All(command => command.CanExecute(null))).IsTrue();
     }
 }

@@ -26,7 +26,7 @@ public class ShouldLetLaterLayersWin : SettingsTestBase
         await Assert.That(settings.CheckQmmUpdatesOnStartup).IsTrue();
         await Assert.That(settings.CheckModUpdatesOnStartup).IsTrue();
         await Assert.That(settings.QmmUpdateChannel).IsEqualTo(QmmUpdateChannel.Stable);
-        await Assert.That(settings.WorkshopStartPage).IsEqualTo(SettingsDefaults.WorkshopBrowseUrl);
+        await Assert.That(settings.WorkshopStartPage).IsEqualTo(SettingDefaultValues.WorkshopBrowseUrl);
         await Assert.That(settings.LogFolder).IsEqualTo(FileSystem.Path.Combine(AppData, "logs"));
         await Assert.That(settings.LogFileSizeLimitBytes).IsEqualTo(10485760);
         await Assert.That(settings.LogRetentionDays).IsEqualTo(14);

@@ -33,6 +33,16 @@ public class ForFreePathFinder
         await Assert.That(path).IsEqualTo(Candidate(2));
     }
 
+    [Test]
+    public async Task ASequenceThatNeverChanges_GivesUpWithAnIOException()
+    {
+        _fileSystem.File.WriteAllText(Candidate(0), "taken");
+
+        var exception = await Assert.That(() => new FreePathFinder(_fileSystem).Find(_ => Candidate(0))).Throws<IOException>();
+
+        await Assert.That(exception!.Message).Contains(Candidate(0));
+    }
+
     private string Candidate(int attempt) =>
         _fileSystem.Path.Combine(_folder, attempt == 0 ? "stamp" : $"stamp_{attempt}");
 }

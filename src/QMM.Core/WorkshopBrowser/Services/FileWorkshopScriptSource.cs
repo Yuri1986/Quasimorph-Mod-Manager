@@ -23,6 +23,8 @@ public sealed class FileWorkshopScriptSource : IWorkshopScriptSource
     private readonly IWorkshopScriptVersionReader _versions;
     private readonly ILogger<FileWorkshopScriptSource> _logger;
     private string? _lastLogged;
+    private string? _lastBundledReadError;
+    private string? _lastCopyReadError;
 
     public FileWorkshopScriptSource(
         IFileSystem fileSystem,
@@ -47,9 +49,11 @@ public sealed class FileWorkshopScriptSource : IWorkshopScriptSource
     public async Task<string?> ReadAsync(CancellationToken cancellationToken = default)
     {
         var bundledPath = _location.Path;
-        var bundled = await TryReadAsync(bundledPath, cancellationToken).ConfigureAwait(false);
+        var (bundled, bundledError) = await TryReadAsync(bundledPath, cancellationToken).ConfigureAwait(false);
+        LogReadError(ref _lastBundledReadError, bundledPath, bundledError);
         var copyPath = _paths.WorkshopScriptFile;
-        var copy = await TryReadAsync(copyPath, cancellationToken).ConfigureAwait(false);
+        var (copy, copyError) = await TryReadAsync(copyPath, cancellationToken).ConfigureAwait(false);
+        LogReadError(ref _lastCopyReadError, copyPath, copyError);
         var bundledVersion = bundled is null ? null : _versions.ReadVersion(bundled);
         if (copy is null)
         {
@@ -105,18 +109,34 @@ public sealed class FileWorkshopScriptSource : IWorkshopScriptSource
         return copy;
     }
 
-    private bool ShouldLog(string choice) => Interlocked.Exchange(ref _lastLogged, choice) != choice;
+    private bool ShouldLog(string choice) => ShouldLog(ref _lastLogged, choice);
 
-    private async Task<string?> TryReadAsync(string path, CancellationToken cancellationToken)
+    private static bool ShouldLog(ref string? last, string? choice) => Interlocked.Exchange(ref last, choice) != choice;
+
+    // A file that exists but can't be read is logged once per path until it reads again or fails differently; a
+    // missing file is normal (the copy usually doesn't exist) and is left to the choice logged above.
+    private void LogReadError(ref string? last, string path, Exception? error)
+    {
+        if (ShouldLog(ref last, error is null ? null : $"{error.GetType().FullName}:{error.Message}") && error is not null)
+        {
+            _logger.LogWarning(error, "Couldn't read the Workshop page script {ScriptPath}", path);
+        }
+    }
+
+    private async Task<(string? Script, Exception? Error)> TryReadAsync(string path, CancellationToken cancellationToken)
     {
         try
         {
             var script = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-            return string.IsNullOrWhiteSpace(script) ? null : script;
+            return (string.IsNullOrWhiteSpace(script) ? null : script, null);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return (null, null);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return null;
+            return (null, exception);
         }
     }
 }

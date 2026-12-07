@@ -58,6 +58,11 @@ public sealed class FakeWorkshopWebView : IWorkshopWebView
     /// </summary>
     public bool IsDisposed { get; private set; }
 
+    /// <summary>
+    /// Whether a cancelled navigation completes as a failure, as WebView2 reports it; by default it doesn't complete.
+    /// </summary>
+    public bool CompletesCancelledAsFailed { get; set; }
+
     /// <inheritdoc />
     public void Navigate(Uri uri) => Follow(uri);
 
@@ -72,6 +77,11 @@ public sealed class FakeWorkshopWebView : IWorkshopWebView
         NavigationStarting?.Invoke(this, request);
         if (request.Cancel)
         {
+            if (CompletesCancelledAsFailed)
+            {
+                NavigationCompleted?.Invoke(this, new WorkshopNavigatedEventArgs(uri, false));
+            }
+
             return false;
         }
 

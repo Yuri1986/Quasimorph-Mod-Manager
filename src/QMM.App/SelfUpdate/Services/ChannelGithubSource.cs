@@ -60,7 +60,9 @@ public sealed class ChannelGithubSource : GithubSource
         var json = await Downloader.DownloadString(uri.ToString(), GetRequestHeaders("application/vnd.github.v3+json"));
         var listed = JsonSerializer.Deserialize<List<ListedRelease>>(json) ?? [];
         var offered = listed.Where(release => !release.Draft && release.PublishedAt is not null
-            && release.TagName is { } tag && _offers(tag)).ToList();
+            && release.TagName is { } tag && _offers(tag)
+            // A tag that isn't a version can't be ordered (a comparer answering 0 for it would be inconsistent).
+            && _versions.TryCompare(tag, tag, out _)).ToList();
         offered.Sort((left, right) => _versions.TryCompare(right.TagName!, left.TagName!, out var result) ? result : 0);
         return [.. offered.Take(Candidates).Select(release => new GithubRelease
         {

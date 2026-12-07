@@ -103,4 +103,33 @@ public class ForSteps
 
         await Assert.That(_workflow.Calls).IsEquivalentTo(["CheckOnStartup"]);
     }
+
+    [Test]
+    public async Task AfterExit_NothingNewStarts()
+    {
+        using var exiting = new CancellationTokenSource();
+        await exiting.CancelAsync();
+
+        await Assert.That(() => _sequence.RunAsync(exiting.Token)).Throws<OperationCanceledException>();
+
+        await Assert.That(_steps).IsEmpty();
+        await Assert.That(_workflow.Calls).IsEmpty();
+    }
+
+    [Test]
+    public async Task AnExitDuringTheFirstRunCheck_StopsTheStagesAfterIt()
+    {
+        using var exiting = new CancellationTokenSource();
+        _firstRun.RunAsync().Returns(async _ =>
+        {
+            _steps.Add("settings");
+            await exiting.CancelAsync();
+        });
+        _steps.Clear();
+
+        await Assert.That(() => _sequence.RunAsync(exiting.Token)).Throws<OperationCanceledException>();
+
+        await Assert.That(_steps).IsEquivalentTo(["installer-entry", "desktop-entries", "settings"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(_workflow.Calls).IsEmpty();
+    }
 }

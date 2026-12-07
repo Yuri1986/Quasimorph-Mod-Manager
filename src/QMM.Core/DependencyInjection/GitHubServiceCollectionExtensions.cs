@@ -16,15 +16,15 @@ namespace QMM.Core.DependencyInjection;
 public static class GitHubServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the release client and its answer cache, the asset selector, the downloader, the token store (which
-    /// replaces the settings' placeholder <see cref="IGitHubTokenStatus" />), the queue candidate resolver, the
+    /// Adds the release client and its answer cache, the asset selector, the downloader, the token store (also
+    /// as the <see cref="IGitHubTokenStatus" /> the startup log reads), the queue candidate resolver, the
     /// release installer and the queue runner.
     /// </summary>
     public static IServiceCollection AddQmmGitHub(this IServiceCollection services)
     {
         services.TryAddSingleton(new GitHubApiOptions());
         services.AddTransient<IGitHubTokenStore, GitHubTokenStore>();
-        services.Replace(ServiceDescriptor.Transient<IGitHubTokenStatus, GitHubTokenStore>());
+        services.AddTransient<IGitHubTokenStatus, GitHubTokenStore>();
         // Singleton: it holds the cached answers and the lock that serializes github-cache.json writes (a disposable).
         services.AddSingleton<IGitHubResponseCache, GitHubResponseCache>();
         // Singleton: an API client (CLAUDE.md); its IHttpRequestTimeout creates a factory client per request.

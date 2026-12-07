@@ -144,35 +144,43 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
         var addedWorkshop = new List<QueueEntry>();
         if (ids.Count > 0)
         {
-            using (_tracker.Begin("Adding items to the download queue"))
+            // The collection questions are asked between the two tracked steps, so the busy indicator doesn't run
+            // while a question waits for the user.
+            WorkshopCollectionExpansion expansion;
+            IReadOnlySet<ulong> installed = new HashSet<ulong>();
+            using (_tracker.Begin("Checking the Workshop IDs for collections"))
             {
-                var expansion = await _expander.ExpandAsync(ids, cancellationToken);
-                var itemIds = new List<ulong>(expansion.ItemIds);
-                var collectionNotices = new List<string>();
+                expansion = await _expander.ExpandAsync(ids, cancellationToken);
                 if (expansion.Collections.Count > 0)
                 {
-                    var installed = await InstalledWorkshopIdsAsync(cancellationToken);
-                    foreach (var collection in expansion.Collections)
-                    {
-                        var chosen = await ChooseAsync(collection, installed);
-                        if (chosen is null)
-                        {
-                            collectionNotices.Add($"Collection {Id(collection.Id)} wasn't added.");
-                            continue;
-                        }
+                    installed = await InstalledWorkshopIdsAsync(cancellationToken);
+                }
+            }
 
-                        itemIds.AddRange(chosen);
-                        rejected.AddRange(collection.NestedCollectionIds.Select(nested => new RejectedInput(
-                            Id(nested),
-                            string.Format(CultureInfo.InvariantCulture, NestedCollectionReason, Id(collection.Id)))));
-                        if (chosen.Count == 0)
-                        {
-                            collectionNotices.Add($"Every item of collection {Id(collection.Id)} is already installed.");
-                        }
-                    }
+            var itemIds = new List<ulong>(expansion.ItemIds);
+            var collectionNotices = new List<string>();
+            foreach (var collection in expansion.Collections)
+            {
+                var chosen = await ChooseAsync(collection, installed);
+                if (chosen is null)
+                {
+                    collectionNotices.Add($"Collection {Id(collection.Id)} wasn't added.");
+                    continue;
                 }
 
-                if (itemIds.Count > 0)
+                itemIds.AddRange(chosen);
+                rejected.AddRange(collection.NestedCollectionIds.Select(nested => new RejectedInput(
+                    Id(nested),
+                    string.Format(CultureInfo.InvariantCulture, NestedCollectionReason, Id(collection.Id)))));
+                if (chosen.Count == 0)
+                {
+                    collectionNotices.Add($"Every item of collection {Id(collection.Id)} is already installed.");
+                }
+            }
+
+            if (itemIds.Count > 0)
+            {
+                using (_tracker.Begin("Adding Workshop items to the download queue"))
                 {
                     var candidates = await _resolver.ResolveAsync(itemIds, cancellationToken);
                     rejected.AddRange(candidates.Rejected);
@@ -185,12 +193,12 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
                         notices.Add(candidates.Warning);
                     }
                 }
+            }
 
-                notices.AddRange(collectionNotices);
-                if (expansion.Warning is not null)
-                {
-                    notices.Add(expansion.Warning);
-                }
+            notices.AddRange(collectionNotices);
+            if (expansion.Warning is not null)
+            {
+                notices.Add(expansion.Warning);
             }
         }
 

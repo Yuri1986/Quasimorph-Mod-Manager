@@ -22,7 +22,7 @@ public class ForFixturePages
     private static WorkshopRequiredItemsClient Client(string html) =>
         new(
             new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler(_ =>
-                new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(html, Encoding.UTF8, "text/html") }))),
+                new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(html, Encoding.UTF8, "text/html") })), TimeProvider.System),
             new WorkshopRequiredItemsPageParser(),
             new WorkshopUrls(),
             new WorkshopRequirementsOptions(),

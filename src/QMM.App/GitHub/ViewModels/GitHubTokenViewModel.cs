@@ -59,24 +59,29 @@ public sealed partial class GitHubTokenViewModel : ObservableObject
     /// Stores <see cref="NewToken" /> and empties the box.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanSet))]
-    private Task SetAsync() => ChangeAsync(() => _store.Set(NewToken), "The GitHub token was set");
+    private Task SetAsync() => ChangeAsync(
+        () => _store.Set(NewToken),
+        () => _logger.LogInformation("The GitHub token was set"));
 
     /// <summary>
     /// Deletes the stored token.
     /// </summary>
     [RelayCommand(CanExecute = nameof(IsSet))]
-    private Task ClearAsync() => ChangeAsync(_store.Clear, "The GitHub token was cleared");
+    private Task ClearAsync() => ChangeAsync(
+        _store.Clear,
+        () => _logger.LogInformation("The GitHub token was cleared"));
 
     private bool CanSet() => !string.IsNullOrWhiteSpace(NewToken);
 
-    private async Task ChangeAsync(Action change, string done)
+    // logDone writes the entry for a change that worked: a fixed message per change, so the template stays constant.
+    private async Task ChangeAsync(Action change, Action logDone)
     {
         try
         {
             change();
             if (_logger.IsEnabled(LogLevel.Information))
             {
-                _logger.LogInformation("{TokenChange}", done);
+                logDone();
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

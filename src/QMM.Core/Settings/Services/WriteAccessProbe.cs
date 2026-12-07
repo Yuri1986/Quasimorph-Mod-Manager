@@ -26,16 +26,23 @@ public sealed class WriteAccessProbe : IWriteAccessProbe
         try
         {
             _fileSystem.File.WriteAllBytes(probe, []);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        // The write proved the folder writable; a probe file that can't be deleted (a virus scanner holding it, say)
+        // doesn't change that.
+        try
+        {
             _fileSystem.File.Delete(probe);
-            return true;
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return false;
+            // Only litter.
         }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
+
+        return true;
     }
 }

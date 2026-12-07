@@ -1,6 +1,7 @@
 using QMM.Core.ModLists.Exceptions;
 using QMM.Core.ModLists.Models;
 using QMM.Core.ModLists.Services;
+using QMM.Core.Storage.Services;
 using QMM.Tests.Common.Storage.Services;
 
 namespace QMM.Tests.Unit.ModLists.WhenExportingAndImporting;
@@ -21,7 +22,7 @@ public class ForModListFile
         _path = _fileSystem.Path.Combine(folder, "list.json");
     }
 
-    private ModListFiles Files() => new(_fileSystem);
+    private ModListFiles Files() => new(_fileSystem, new AtomicFileWriter(_fileSystem));
 
     private void Write(string json) => _fileSystem.File.WriteAllText(_path, json);
 
@@ -45,6 +46,9 @@ public class ForModListFile
     [Arguments("{\"format\":\"something-else\",\"version\":1,\"name\":\"A\",\"mods\":[]}", "isn't a QMM mod list")]
     [Arguments("{\"format\":\"qmm-mod-list\",\"version\":2,\"name\":\"A\",\"mods\":[]}", "newer QMM")]
     [Arguments("{\"format\":\"qmm-mod-list\",\"version\":1,\"name\":\" \",\"mods\":[]}", "no list name")]
+    [Arguments("{\"format\":\"qmm-mod-list\",\"version\":0,\"name\":\"A\",\"mods\":[]}", "version isn't valid")]
+    [Arguments("{\"format\":\"qmm-mod-list\",\"version\":-1,\"name\":\"A\",\"mods\":[]}", "version isn't valid")]
+    [Arguments("{\"format\":\"qmm-mod-list\",\"name\":\"A\",\"mods\":[]}", "version isn't valid")]
     public async Task AFileThatIsntAList_IsRefused_AndLeftAlone(string json, string reason)
     {
         Write(json);
@@ -53,6 +57,20 @@ public class ForModListFile
 
         await Assert.That(exception!.Message).Contains(reason);
         await Assert.That(await _fileSystem.File.ReadAllTextAsync(_path)).IsEqualTo(json);
+    }
+
+    [Test]
+    public async Task AFailedExport_LeavesTheOldFileWhole_AndNoTemporaryFile()
+    {
+        Write("old content");
+        _fileSystem.MoveFault = (_, destination) => destination == _path ? new IOException("Disk full") : null;
+
+        var exception = await Assert.That(() => Files().ExportAsync(_path, new ModList("Testing", [new("A")])))
+            .Throws<ModListFileException>();
+
+        await Assert.That(exception!.Message).Contains("Disk full");
+        await Assert.That(await _fileSystem.File.ReadAllTextAsync(_path)).IsEqualTo("old content");
+        await Assert.That(_fileSystem.Directory.GetFiles(_fileSystem.Path.GetDirectoryName(_path)!)).IsEquivalentTo([_path]);
     }
 
     [Test]

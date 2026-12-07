@@ -53,8 +53,15 @@ public sealed class ModListSession : IModListSession, IDisposable
             return;
         }
 
-        // Every caller awaits the same read; a read that failed or was cancelled is started again by the next call.
-        var load = _loadTask ??= LoadCoreAsync(cancellationToken);
+        // Every caller awaits the same read; a read that failed is started again by the next call, also when nobody
+        // was waiting for it any more. The read runs without any caller's token, so one caller that stops waiting
+        // doesn't cancel the read the others wait for.
+        if (_loadTask is { IsCompleted: true, IsCompletedSuccessfully: false })
+        {
+            _loadTask = null;
+        }
+
+        var load = _loadTask ??= LoadCoreAsync(CancellationToken.None);
         try
         {
             await load.WaitAsync(cancellationToken);

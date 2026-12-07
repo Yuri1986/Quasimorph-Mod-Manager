@@ -20,11 +20,10 @@ public class ForFileAndGameItems
         var builder = new MainWindowViewModelBuilder();
         var game = builder.Build().GameMenu;
 
-        game.LaunchGameCommand.Execute(null);
         game.OpenModsFolderCommand.Execute(null);
         game.OpenGameDataFolderCommand.Execute(null);
 
         await Assert.That(builder.Game.Calls)
-            .IsEquivalentTo(["LaunchGameAsync", "OpenModsFolderAsync", "OpenGameDataFolderAsync"]);
+            .IsEquivalentTo(["OpenModsFolderAsync", "OpenGameDataFolderAsync"]);
     }
 }

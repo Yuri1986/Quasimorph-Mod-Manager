@@ -42,10 +42,20 @@ public sealed class SteamCmdDownloadFolderProbe : ISteamCmdDownloadFolderProbe
 
         // Some file systems store times coarsely (FAT: 2 s), so a small tolerance keeps a fresh download from looking old.
         var threshold = notBefore.UtcDateTime - _options.DownloadFolderTimeTolerance;
-        var newest = _fileSystem.Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
-            .Select(file => _fileSystem.File.GetLastWriteTimeUtc(file))
-            .DefaultIfEmpty(DateTime.MinValue)
-            .Max();
+        DateTime newest;
+        try
+        {
+            newest = _fileSystem.Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+                .Select(file => _fileSystem.File.GetLastWriteTimeUtc(file))
+                .DefaultIfEmpty(DateTime.MinValue)
+                .Max();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A folder that can't be read (or changes while it is listed) proves nothing: the item has no result.
+            return null;
+        }
+
         return newest != DateTime.MinValue && newest >= threshold ? folder : null;
     }
 }

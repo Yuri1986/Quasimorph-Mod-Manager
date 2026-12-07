@@ -20,6 +20,18 @@ public sealed class RecordingTimeProvider : FakeTimeProvider
     private readonly List<RecordedTimer> _timers = [];
     private readonly Lock _lock = new();
 
+    public RecordingTimeProvider()
+    {
+    }
+
+    /// <summary>
+    /// Starts at <paramref name="start" /> instead of <see cref="FakeTimeProvider" />'s default.
+    /// </summary>
+    public RecordingTimeProvider(DateTimeOffset start)
+        : base(start)
+    {
+    }
+
     /// <summary>
     /// The due time of every timer created so far, in order.
     /// </summary>

@@ -16,6 +16,7 @@ public class ForTitles
     [Arguments("3348894966", "3348894966")]
     [Arguments("MCM", "MCM")]
     [Arguments("12345 Short id", "12345 Short id")]
+    [Arguments("000123456 Name", "Name")]
     public async Task WithoutState_TheFolderNameIsUsedWithoutItsWorkshopId(string folder, string expected)
     {
         var mod = _fixture.Mod(folder, "Mod");

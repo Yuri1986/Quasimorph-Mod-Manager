@@ -31,6 +31,19 @@ public class ForMenuCommand : LibraryViewModelTestBase
     }
 
     [Test]
+    public async Task TheReport_IsShownAfterTheCleanUpStoppedRunning()
+    {
+        var library = await RefreshedLibrary(WithStaleEntries());
+        var scanningAtDialog = true;
+        Builder.Dialogs.Showing = _ => scanningAtDialog = library.IsScanning;
+
+        await library.CleanUpCommand.ExecuteAsync(null);
+
+        await Assert.That(Builder.Dialogs.Shown).Count().IsEqualTo(1);
+        await Assert.That(scanningAtDialog).IsFalse();
+    }
+
+    [Test]
     public async Task NothingToRemove_SaysSo()
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());
@@ -62,5 +75,13 @@ public class ForMenuCommand : LibraryViewModelTestBase
         await library.CleanUpCommand.ExecuteAsync(null);
 
         await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task ItIsTheMenuItemsCommand()
+    {
+        var viewModel = Builder.Build();
+
+        await Assert.That(viewModel.ModsMenu.CleanUpModListCommand).IsSameReferenceAs(viewModel.Library.CleanUpCommand);
     }
 }

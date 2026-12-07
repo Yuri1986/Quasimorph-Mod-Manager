@@ -14,8 +14,6 @@ using QMM.Core.Time.Abstractions;
 using QMM.Core.Time.Services;
 using QMM.Core.Versioning.Abstractions;
 using QMM.Core.Versioning.Services;
-using QMM.Core.Workshop.Abstractions;
-using QMM.Core.Workshop.Services;
 
 namespace QMM.Core.DependencyInjection;
 
@@ -26,7 +24,7 @@ public static class CoreServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the clock, the time provider, version, user agent, named HTTP client with the per-request timeout, the
-    /// Steam Community addresses, the JSON file store and the shared file helpers (atomic writer, free-name finder,
+    /// JSON file store and the shared file helpers (atomic writer, free-name finder,
     /// case-insensitive file finder, limited stream copier).
     /// </summary>
     public static IServiceCollection AddQmmCore(this IServiceCollection services)
@@ -43,7 +41,6 @@ public static class CoreServiceCollectionExtensions
         services.AddTransient<ILimitedStreamCopier, LimitedStreamCopier>();
         services.AddTransient(typeof(IJsonFileStore<>), typeof(JsonFileStore<>));
         services.AddTransient<IHttpRequestTimeout, HttpRequestTimeout>();
-        services.AddTransient<IWorkshopUrls, WorkshopUrls>();
         services.AddHttpClient(HttpClientNames.Default)
             .ConfigureHttpClient((provider, client) => AddUserAgent(client.DefaultRequestHeaders.UserAgent, provider));
         return services;

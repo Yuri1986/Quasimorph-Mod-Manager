@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.App.Dialogs.Models;
+using QMM.App.Library.Models;
 using QMM.App.Library.Services;
 using QMM.App.Operations.Models;
 using QMM.Core.Library.Models;
@@ -13,8 +14,8 @@ using QMM.Tests.Common.Shell.Services;
 namespace QMM.Tests.Unit.Library.WhenCleaningUpModList;
 
 /// <summary>
-/// The Clean up workflow on its own: it refuses with unsaved edits, passes the guard, shows the fresh library before
-/// it reports, and shows errors instead of throwing.
+/// The Clean up workflow on its own: it refuses with unsaved edits, passes the guard, shows the fresh library, and
+/// returns what to report (errors included, instead of throwing) without showing a dialog while it runs.
 /// </summary>
 public class ForWorkflow
 {
@@ -22,12 +23,14 @@ public class ForWorkflow
     private readonly LibraryFixture _fixture = new();
     private readonly List<LibrarySnapshot> _shown = [];
 
+    private readonly OperationTracker _tracker = new();
+
     private ModListCleanUpWorkflow CreateWorkflow() =>
         new(
             _builder.LibraryLoader,
             new LoadOrderService(_builder.ModPrefs, new LoadOrderEditor(), NullLogger<LoadOrderService>.Instance),
             _builder.Guard,
-            new OperationTracker(),
+            _tracker,
             _builder.Dialogs,
             NullLogger<ModListCleanUpWorkflow>.Instance);
 
@@ -60,22 +63,25 @@ public class ForWorkflow
     }
 
     [Test]
-    public async Task TheCleanedLoadOrder_IsShownBeforeTheReport()
+    public async Task TheCleanedLoadOrder_IsShown_AndTheReportIsLeftToTheCaller()
     {
         UseStaleEntries();
-        var dialogsWhenShown = -1;
+        var workflow = CreateWorkflow();
 
-        await CreateWorkflow().CleanUpAsync(snapshot =>
-        {
-            _shown.Add(snapshot);
-            dialogsWhenShown = _builder.Dialogs.Shown.Count;
-        });
+        var report = await workflow.CleanUpAsync(_shown.Add);
 
-        await Assert.That(dialogsWhenShown).IsEqualTo(0);
+        await Assert.That(_builder.Dialogs.Shown).IsEmpty();
+        await Assert.That(_tracker.IsBusy).IsFalse();
         await Assert.That(_shown.Single().LoadOrder!.Order).IsEquivalentTo(["A", "B"]);
         await Assert.That(_builder.ModPrefs.Current!.Order).IsEquivalentTo(["A", "B"]);
-        await Assert.That(_builder.Dialogs.Shown.Single().Message)
-            .IsEqualTo("Removed 2 entries for mods that aren't installed: Gone, Old.");
+        await Assert.That(report).IsEqualTo(new ModListCleanUpReport(false, "Removed 2 entries for mods that aren't installed: Gone, Old."));
+
+        await workflow.ShowReportAsync(report!);
+
+        var dialog = _builder.Dialogs.Shown.Single();
+        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Information);
+        await Assert.That(dialog.Title).IsEqualTo("Clean up mod list");
+        await Assert.That(dialog.Message).IsEqualTo("Removed 2 entries for mods that aren't installed: Gone, Old.");
     }
 
     [Test]
@@ -84,19 +90,22 @@ public class ForWorkflow
         UseStaleEntries();
         _builder.LibraryLoader.Snapshot = LibrarySnapshot.Empty;
 
-        await CreateWorkflow().CleanUpAsync(_shown.Add);
+        var report = await CreateWorkflow().CleanUpAsync(_shown.Add);
 
         await Assert.That(_shown.Single().Mods).IsEmpty();
         await Assert.That(_builder.ModPrefs.WriteCount).IsEqualTo(0);
-        await Assert.That(_builder.Dialogs.Shown.Single().Kind).IsEqualTo(DialogKind.Error);
+        await Assert.That(report!.IsError).IsTrue();
+        await Assert.That(_builder.Dialogs.Shown).IsEmpty();
     }
 
     [Test]
-    public async Task AFailedScan_IsShownAsAnError()
+    public async Task AFailedScan_IsReportedAsAnError()
     {
         _builder.LibraryLoader.Failure = new IOException("disk gone");
+        var workflow = CreateWorkflow();
 
-        await CreateWorkflow().CleanUpAsync(_shown.Add);
+        var report = await workflow.CleanUpAsync(_shown.Add);
+        await workflow.ShowReportAsync(report!);
 
         await Assert.That(_shown).IsEmpty();
         var dialog = _builder.Dialogs.Shown.Single();

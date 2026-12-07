@@ -17,9 +17,10 @@ public static class WorkshopApiServiceCollectionExtensions
     public static IServiceCollection AddQmmWorkshopApi(this IServiceCollection services)
     {
         services.AddSingleton(new WorkshopApiOptions());
-        // Singletons: API clients (CLAUDE.md); the transport's IHttpRequestTimeout creates a factory client per request.
-        services.AddSingleton<IWorkshopApiTransport, SteamWebApiTransport>();
-        services.AddSingleton<IWorkshopApiClient, WorkshopApiClient>();
+        // Transient: no state, nothing to dispose; the transport's IHttpRequestTimeout creates a factory client per
+        // request, and the pooled handlers live in the singleton IHttpClientFactory.
+        services.AddTransient<IWorkshopApiTransport, SteamWebApiTransport>();
+        services.AddTransient<IWorkshopApiClient, WorkshopApiClient>();
         return services;
     }
 }

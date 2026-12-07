@@ -9,6 +9,11 @@ namespace QMM.Core.Storage.Services;
 /// </summary>
 public sealed class FreePathFinder : IFreePathFinder
 {
+    /// <summary>
+    /// How many paths are tried before giving up, so a sequence that never changes can't loop forever.
+    /// </summary>
+    public const int MaxAttempts = 10_000;
+
     private readonly IFileSystem _fileSystem;
 
     public FreePathFinder(IFileSystem fileSystem)
@@ -21,13 +26,16 @@ public sealed class FreePathFinder : IFreePathFinder
     public string Find(Func<int, string> pathForAttempt)
     {
         ArgumentNullException.ThrowIfNull(pathForAttempt);
-        for (var attempt = 0; ; attempt++)
+        string? path = null;
+        for (var attempt = 0; attempt < MaxAttempts; attempt++)
         {
-            var path = pathForAttempt(attempt);
+            path = pathForAttempt(attempt);
             if (!_fileSystem.File.Exists(path) && !_fileSystem.Directory.Exists(path))
             {
                 return path;
             }
         }
+
+        throw new IOException($"No free name was found after {MaxAttempts} tries; the last one was {path}.");
     }
 }

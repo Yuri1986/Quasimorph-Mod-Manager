@@ -28,6 +28,11 @@ public abstract class WorkshopApiTestBase
     /// </summary>
     protected virtual TimeSpan RequestTimeout => TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// The options' most IDs per call.
+    /// </summary>
+    protected virtual int MaxBatchSize => 100;
+
     protected StubHttpMessageHandler Handler { get; private set; } = new();
 
     protected StubHttpClientFactory Factory { get; private set; } = new(new StubHttpMessageHandler());
@@ -47,8 +52,9 @@ public abstract class WorkshopApiTestBase
             BaseAddress = new Uri("https://steam.test/"),
             Timeout = RequestTimeout,
             RetryDelay = TimeSpan.Zero,
+            MaxBatchSize = MaxBatchSize,
         };
-        var transport = new SteamWebApiTransport(new HttpRequestTimeout(Factory), options, TimeProvider.System, NullLogger<SteamWebApiTransport>.Instance);
+        var transport = new SteamWebApiTransport(new HttpRequestTimeout(Factory, TimeProvider.System), options, TimeProvider.System, NullLogger<SteamWebApiTransport>.Instance);
         return new WorkshopApiClient(transport, options, NullLogger<WorkshopApiClient>.Instance);
     }
 

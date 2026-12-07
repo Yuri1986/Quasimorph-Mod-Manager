@@ -9,8 +9,10 @@ using QMM.App.Dialogs.ViewModels;
 using QMM.App.Game.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.ModUpdates.ViewModels;
+using QMM.App.Operations.ViewModels;
 using QMM.App.Queue.ViewModels;
 using QMM.App.Shell.Abstractions;
+using QMM.Core.Operations.Models;
 
 namespace QMM.App.Shell.ViewModels;
 
@@ -42,9 +44,17 @@ public sealed class StatusBarViewModel
         IGameActions game,
         IDialogService dialogs,
         LogPaneViewModel logPane,
-        DownloadQueueViewModel queue)
+        DownloadQueueViewModel queue,
+        OperationMarkersViewModel markers)
     {
         ArgumentNullException.ThrowIfNull(notes);
+        ArgumentNullException.ThrowIfNull(modUpdates);
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(logPane);
+        ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(markers);
         _game = game;
         _dialogs = dialogs;
         Notes = notes.Notes;
@@ -52,6 +62,7 @@ public sealed class StatusBarViewModel
         Library = library;
         LogPane = logPane;
         Queue = queue;
+        LaunchGameMarker = markers[Operation.Launch];
         LaunchGameCommand = new AsyncRelayCommand(LaunchGameAsync);
     }
 
@@ -79,6 +90,11 @@ public sealed class StatusBarViewModel
     /// The download strip, for the Downloads button (shown while downloading; hides or shows the strip).
     /// </summary>
     public DownloadQueueViewModel Queue { get; }
+
+    /// <summary>
+    /// The marker of <see cref="LaunchGameCommand" />: its tooltip says why the Launch operation's settings are invalid.
+    /// </summary>
+    public OperationMarkerViewModel LaunchGameMarker { get; }
 
     /// <summary>
     /// Launch game. With unsaved changes it first asks whether to save them.

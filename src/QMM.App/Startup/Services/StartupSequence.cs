@@ -60,10 +60,15 @@ public sealed class StartupSequence : IStartupSequence
     /// <inheritdoc />
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
+        // Each stage checks the token first: once QMM exits, nothing new starts on services being disposed.
+        cancellationToken.ThrowIfCancellationRequested();
         _installerEntry.Sync();
         await _desktopIntegration.RefreshAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         await _firstRun.RunAsync();
+        cancellationToken.ThrowIfCancellationRequested();
         await _updatedTo.ShowAsync();
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!_settings.CurrentValue.CheckQmmUpdatesOnStartup)
         {
@@ -81,6 +86,7 @@ public sealed class StartupSequence : IStartupSequence
             return;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         await _modUpdates.CheckOnStartupAsync(cancellationToken);
     }
 }

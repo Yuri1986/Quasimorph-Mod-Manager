@@ -14,6 +14,13 @@ public interface IModSourceDetector
     ulong? GetWorkshopIdFromFolderName(string folder);
 
     /// <summary>
+    /// Returns what follows the Workshop ID at the start of <paramref name="folder" /> (the title of
+    /// <c>"&lt;id&gt; &lt;Title&gt;"</c>, trimmed; empty for a plain <c>"&lt;id&gt;"</c>), or <see langword="null" />
+    /// when the folder name doesn't start with an ID (see <see cref="GetWorkshopIdFromFolderName" />).
+    /// </summary>
+    string? GetTitleFromFolderName(string folder);
+
+    /// <summary>
     /// Returns the source recorded in <paramref name="state" /> when there is one; otherwise a Workshop source when
     /// the folder name starts with an ID; otherwise <see cref="ManualModSource" />.
     /// </summary>

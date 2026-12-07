@@ -29,7 +29,7 @@ public abstract class SteamCmdTestBase
         Settings.CurrentValue = new QmmSettings
         {
             SteamCmdFolder = Folder,
-            SteamCmdBusyRetries = SettingsDefaults.SteamCmdBusyRetries,
+            SteamCmdBusyRetries = SettingDefaultValues.SteamCmdBusyRetries,
         };
     }
 
@@ -74,9 +74,8 @@ public abstract class SteamCmdTestBase
         new SteamCmdMissingLibraryDetector(),
         NullLogger<SteamCmdProcess>.Instance);
 
-    protected FakeClock Clock { get; } = new();
-
-    protected RecordingTimeProvider Time { get; } = new();
+    // Starts at FakeClock.DefaultStart, the time the tests' folder write times are relative to.
+    protected RecordingTimeProvider Time { get; } = new(FakeClock.DefaultStart);
 
     protected FakeLogger<SteamCmdClient> ClientLogger { get; } = new();
 
@@ -84,7 +83,6 @@ public abstract class SteamCmdTestBase
         CreateProcess(),
         new SteamCmdOutputParser(),
         new SteamCmdDownloadFolderProbe(FileSystem, options ?? Options),
-        Clock,
         Time,
         Settings,
         options ?? Options,
@@ -94,7 +92,7 @@ public abstract class SteamCmdTestBase
         FileSystem,
         Platform,
         new SteamCmdArchiveDownloader(
-            new HttpRequestTimeout(new StubHttpClientFactory(Http)),
+            new HttpRequestTimeout(new StubHttpClientFactory(Http), TimeProvider.System),
             new LimitedStreamCopier(FileSystem),
             FileSystem,
             Platform,

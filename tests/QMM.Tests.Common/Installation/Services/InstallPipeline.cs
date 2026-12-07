@@ -1,5 +1,6 @@
 using System.IO.Abstractions;
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.Core.AppData.Models;
@@ -23,11 +24,12 @@ namespace QMM.Tests.Common.Installation.Services;
 /// <summary>
 /// The real install pipeline (installer, remover, leftover cleaner, state and <c>modprefs.json</c> stores) on any
 /// <see cref="IFileSystem" />, with a game folder, a game data folder, an <c>&lt;AppData&gt;</c> folder and a staging
-/// folder under the given root. The system trash deletes what it is given and records it.
+/// folder under the given root. The system trash deletes what it is given and records it. The installer logs to
+/// the logger passed to the constructor, when one is given.
 /// </summary>
 public sealed class InstallPipeline : IDisposable
 {
-    public InstallPipeline(IFileSystem fileSystem, string root)
+    public InstallPipeline(IFileSystem fileSystem, string root, ILogger<ModInstaller>? installerLogger = null)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         FileSystem = fileSystem;
@@ -70,7 +72,7 @@ public sealed class InstallPipeline : IDisposable
             trash,
             ModPrefs,
             location,
-            NullLogger<ModInstaller>.Instance);
+            installerLogger ?? NullLogger<ModInstaller>.Instance);
         Remover = new ModRemover(fileSystem, Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, UpdateStatuses, location, NullLogger<ModRemover>.Instance);
         Cleaner = new InstallLeftoverCleaner(fileSystem, trash, NullLogger<InstallLeftoverCleaner>.Instance);
     }

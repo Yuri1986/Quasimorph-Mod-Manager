@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging.Testing;
+
+using QMM.Core.Installation.Services;
 using QMM.Tests.Common.Installation.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -10,8 +13,16 @@ public abstract class InstallTestBase : IDisposable
 {
     protected InstallTestBase()
     {
-        Pipeline = new InstallPipeline(FileSystem, FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-install"));
+        Pipeline = new InstallPipeline(
+            FileSystem,
+            FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-install"),
+            InstallerLog);
     }
+
+    /// <summary>
+    /// What the installer logged.
+    /// </summary>
+    protected FakeLogger<ModInstaller> InstallerLog { get; } = new();
 
     protected FakeFileSystem FileSystem { get; } = new();
 

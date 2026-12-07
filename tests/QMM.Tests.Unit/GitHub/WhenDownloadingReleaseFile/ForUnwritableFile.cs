@@ -28,7 +28,7 @@ public class ForUnwritableFile
         fileSystem.CreateFault = path => path == file ? new UnauthorizedAccessException("Access to the path is denied.") : null;
         var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) });
         var downloader = new GitHubDownloader(
-            new HttpRequestTimeout(new StubHttpClientFactory(handler)),
+            new HttpRequestTimeout(new StubHttpClientFactory(handler), TimeProvider.System),
             fileSystem,
             new LimitedStreamCopier(fileSystem),
             Substitute.For<IGitHubTokenStore>(),

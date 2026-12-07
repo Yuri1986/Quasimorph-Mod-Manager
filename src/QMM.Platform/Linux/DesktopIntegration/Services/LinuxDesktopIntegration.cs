@@ -22,7 +22,7 @@ namespace QMM.Platform.Linux.DesktopIntegration.Services;
 [UnsupportedOSPlatform("windows")]
 public sealed class LinuxDesktopIntegration : IDesktopIntegration
 {
-    private const string FileName = DesktopEntryFormatter.Id + ".desktop";
+    private const string FileName = DesktopEntryNames.Id + ".desktop";
 
     private const UnixFileMode EntryMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
         | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
@@ -69,15 +69,27 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
 
     private string MenuEntryPath => Path.Combine(_xdg.DataHome, "applications", FileName);
 
-    private string IconPath => Path.Combine(_xdg.DataHome, "icons", "hicolor", "512x512", "apps", DesktopEntryFormatter.Id + ".png");
+    private string IconPath => Path.Combine(_xdg.DataHome, "icons", "hicolor", "512x512", "apps", DesktopEntryNames.Id + ".png");
 
     private string DesktopShortcutPath => Path.Combine(DesktopFolder(), FileName);
 
     private string TargetPath => _appImage.FilePath ?? _executable.Path;
 
     /// <inheritdoc />
-    public DesktopIntegrationState GetState() =>
-        new(ReadOurEntry(MenuEntryPath) is not null, ReadOurEntry(DesktopShortcutPath) is not null);
+    public DesktopIntegrationState GetState()
+    {
+        // The paths themselves need the home folder and user-dirs.dirs, which may be missing or unreadable: then no
+        // entry counts as existing, so the Settings window and the wizard still open.
+        try
+        {
+            return new(ReadOurEntry(MenuEntryPath) is not null, ReadOurEntry(DesktopShortcutPath) is not null);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(exception, "Couldn't read which desktop entries QMM has");
+            return DesktopIntegrationState.None;
+        }
+    }
 
     /// <inheritdoc />
     public async Task ApplyAsync(DesktopIntegrationState wanted, CancellationToken cancellationToken = default)
@@ -140,7 +152,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
             }
 
             var text = _fileSystem.File.ReadAllText(path);
-            return text.Contains(DesktopEntryFormatter.ManagedKey + "=true", StringComparison.Ordinal) ? text : null;
+            return text.Contains(DesktopEntryNames.ManagedKey + "=true", StringComparison.Ordinal) ? text : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

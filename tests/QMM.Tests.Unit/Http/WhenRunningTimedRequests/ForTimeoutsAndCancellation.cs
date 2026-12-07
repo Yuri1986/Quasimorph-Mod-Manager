@@ -1,5 +1,7 @@
 using System.Net;
 
+using Microsoft.Extensions.Time.Testing;
+
 using QMM.Core.Http.Exceptions;
 using QMM.Core.Http.Models;
 using QMM.Core.Http.Services;
@@ -23,7 +25,7 @@ public class ForTimeoutsAndCancellation
     public async Task ARequestInTime_ReturnsItsValue_OnAFreshNamedClientWithoutItsOwnTimeout()
     {
         var factory = new StubHttpClientFactory(new StubHttpMessageHandler());
-        var runner = new HttpRequestTimeout(factory);
+        var runner = new HttpRequestTimeout(factory, TimeProvider.System);
         TimeSpan? clientTimeout = null;
 
         var status = await runner.RunAsync(
@@ -44,7 +46,7 @@ public class ForTimeoutsAndCancellation
     [Test]
     public async Task ARequestPastItsTimeout_ThrowsTheTimeoutException()
     {
-        var runner = new HttpRequestTimeout(new StubHttpClientFactory(Hanging()));
+        var runner = new HttpRequestTimeout(new StubHttpClientFactory(Hanging()), TimeProvider.System);
 
         var exception = await Assert.ThrowsAsync<HttpRequestTimedOutException>(() => runner.RunAsync(
             TimeSpan.FromMilliseconds(50),
@@ -55,9 +57,26 @@ public class ForTimeoutsAndCancellation
     }
 
     [Test]
+    public async Task TheTimeout_IsTimedByTheTimeProvider()
+    {
+        var time = new FakeTimeProvider();
+        var runner = new HttpRequestTimeout(new StubHttpClientFactory(Hanging()), time);
+
+        var request = runner.RunAsync(
+            TimeSpan.FromSeconds(30),
+            (client, token) => client.GetAsync(Address, token),
+            CancellationToken.None);
+        var stillRunning = !request.IsCompleted;
+        time.Advance(TimeSpan.FromSeconds(30));
+
+        await Assert.ThrowsAsync<HttpRequestTimedOutException>(() => request);
+        await Assert.That(stillRunning).IsTrue();
+    }
+
+    [Test]
     public async Task ACallersCancellation_StaysACancellation()
     {
-        var runner = new HttpRequestTimeout(new StubHttpClientFactory(Hanging()));
+        var runner = new HttpRequestTimeout(new StubHttpClientFactory(Hanging()), TimeProvider.System);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
 
         var exception = await Assert.ThrowsAsync<OperationCanceledException>(() => runner.RunAsync(
@@ -71,7 +90,7 @@ public class ForTimeoutsAndCancellation
     [Test]
     public async Task OtherFailures_PassThroughUnchanged()
     {
-        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()));
+        var runner = new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler()), TimeProvider.System);
 
         await Assert.ThrowsAsync<HttpRequestException>(() => runner.RunAsync(
             TimeSpan.FromSeconds(30),

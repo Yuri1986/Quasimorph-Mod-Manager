@@ -13,7 +13,8 @@ public static class LoggingServiceCollectionExtensions
 {
     /// <summary>
     /// Adds file naming, folder selection, the run's log session, retention cleanup, the log feed and the startup
-    /// entries. Needs <c>AddQmmCore</c>, <c>AddQmmAppData</c>, <c>AddQmmSettings</c> and an <c>IRuntimeInfo</c>.
+    /// entries. Needs <c>AddQmmCore</c>, <c>AddQmmAppData</c>, <c>AddQmmSettings</c>, an <c>IRuntimeInfo</c> and an
+    /// <c>IGitHubTokenStatus</c> (<c>AddQmmGitHub</c>).
     /// </summary>
     public static IServiceCollection AddQmmLogging(this IServiceCollection services)
     {

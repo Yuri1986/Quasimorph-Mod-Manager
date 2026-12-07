@@ -38,6 +38,9 @@ public sealed class RecordingUiDispatcher : IUiDispatcher
     }
 
     /// <inheritdoc />
+    public void PostBackground(Action action) => Post(action);
+
+    /// <inheritdoc />
     public async Task<T> InvokeAsync<T>(Func<Task<T>> action)
     {
         ArgumentNullException.ThrowIfNull(action);

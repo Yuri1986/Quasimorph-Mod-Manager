@@ -18,6 +18,8 @@ public sealed partial class SettingsSectionViewModel : ObservableObject
         IReadOnlyList<SettingEditorViewModel> trailingEditors,
         Action<SettingsSectionViewModel> pick)
     {
+        ArgumentNullException.ThrowIfNull(editors);
+        ArgumentNullException.ThrowIfNull(trailingEditors);
         ArgumentNullException.ThrowIfNull(pick);
         Id = id;
         Label = label;

@@ -27,7 +27,7 @@ public class ForAcceptanceTestRepository
         services.AddSingleton<IFileSystem, FileSystem>();
         await using var provider = services.BuildServiceProvider();
         var client = new GitHubReleaseClient(
-            new HttpRequestTimeout(provider.GetRequiredService<IHttpClientFactory>()),
+            new HttpRequestTimeout(provider.GetRequiredService<IHttpClientFactory>(), TimeProvider.System),
             new InMemoryGitHubResponseCache(),
             new FakeGitHubTokenStore(),
             new GitHubApiOptions(),

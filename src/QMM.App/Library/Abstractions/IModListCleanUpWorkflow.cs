@@ -1,3 +1,4 @@
+using QMM.App.Library.Models;
 using QMM.Core.Library.Models;
 
 namespace QMM.App.Library.Abstractions;
@@ -15,9 +16,17 @@ public interface IModListCleanUpWorkflow
     Task<bool> CanStartAsync(bool hasUnsavedChanges);
 
     /// <summary>
-    /// Scans the mods folder, removes the entries of mods that aren't installed, hands the fresh library to
-    /// <paramref name="show" /> and then reports what was removed. An empty scan removes nothing (a missing or unplugged
-    /// mods folder would otherwise empty the whole load order).
+    /// Scans the mods folder, removes the entries of mods that aren't installed and hands the fresh library to
+    /// <paramref name="show" />. An empty scan removes nothing (a missing or unplugged mods folder would otherwise empty
+    /// the whole load order). It shows no dialog, so the caller can show the report with <see cref="ShowReportAsync" />
+    /// once the clean-up no longer counts as running.
     /// </summary>
-    Task CleanUpAsync(Action<LibrarySnapshot> show);
+    /// <returns>What to report: what was removed, or why nothing was; <see langword="null" /> when there is nothing to
+    /// report (the game data folder isn't set).</returns>
+    Task<ModListCleanUpReport?> CleanUpAsync(Action<LibrarySnapshot> show);
+
+    /// <summary>
+    /// Shows what <see cref="CleanUpAsync" /> reported.
+    /// </summary>
+    Task ShowReportAsync(ModListCleanUpReport report);
 }

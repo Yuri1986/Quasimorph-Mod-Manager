@@ -1,4 +1,4 @@
-// qmm-workshop-script: 2
+// qmm-workshop-script: 3
 // QMM Workshop page script (spec "In-page badges", "Required items").
 //
 // QMM runs this file in the Workshop browser after each completed navigation and after each History API address
@@ -62,7 +62,8 @@
   var drawing = false;
   var timer = null;
   var observer = null;
-  var noTilesReported = false;
+  // The address the 'notiles' message was posted for: once per page, also across History API page changes.
+  var noTilesReportedFor = null;
   var lastRequired = null;
 
   function post(message) {
@@ -399,12 +400,13 @@
     } catch (e) {
       // A broken selector must never break the page.
     } finally {
-      if (observer) {
-        // Drop the mutations this draw caused, so it doesn't trigger itself.
-        observer.takeRecords();
-      }
-
+      // The mutations queued during the draw: its own are skipped, so it doesn't trigger itself, but Steam's (tiles
+      // added meanwhile) still schedule the next draw.
+      var pending = observer ? observer.takeRecords() : [];
       drawing = false;
+      if (pending.length) {
+        onMutations(pending);
+      }
     }
   }
 
@@ -440,14 +442,21 @@
     }
   }
 
-  function checkTiles() {
+  // The check runs for the address it was scheduled on: after a History API change the new address schedules its own,
+  // so the previous address's timer doesn't report the new page before its tiles had their time.
+  function scheduleTileCheck() {
+    var scheduledFor = location.href;
+    setTimeout(function () { checkTiles(scheduledFor); }, NO_TILES_AFTER_MS);
+  }
+
+  function checkTiles(scheduledFor) {
     var mode = pageMode();
-    if (noTilesReported || (mode !== 'browse' && mode !== 'hub')) {
+    if (scheduledFor !== location.href || noTilesReportedFor === location.href || (mode !== 'browse' && mode !== 'hub')) {
       return;
     }
 
     if (!document.querySelector('[data-qmm-tile]')) {
-      noTilesReported = true;
+      noTilesReportedFor = location.href;
       post({ type: 'notiles', url: location.href });
     }
   }
@@ -467,7 +476,7 @@
     refresh: function () {
       lastRequired = null;
       draw();
-      setTimeout(checkTiles, NO_TILES_AFTER_MS);
+      scheduleTileCheck();
     }
   };
 
@@ -475,7 +484,7 @@
     draw();
     observer = new MutationObserver(onMutations);
     observer.observe(document.body, { childList: true, subtree: true });
-    setTimeout(checkTiles, NO_TILES_AFTER_MS);
+    scheduleTileCheck();
   }
 
   if (document.body) {

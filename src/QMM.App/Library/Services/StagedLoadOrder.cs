@@ -33,6 +33,9 @@ public sealed class StagedLoadOrder : IStagedLoadOrder
     public IReadOnlyList<string> ActiveNames { get; private set; } = [];
 
     /// <inheritdoc />
+    public IReadOnlyList<string> SavedActiveNames { get; private set; } = [];
+
+    /// <inheritdoc />
     public int ChangeCount { get; private set; }
 
     /// <inheritdoc />
@@ -68,12 +71,20 @@ public sealed class StagedLoadOrder : IStagedLoadOrder
     public ModLoadOrder? ToSave() => Staged is null ? null : _staging.Normalize(Staged, Installed);
 
     /// <inheritdoc />
-    public void MarkSaved(ModLoadOrder written)
+    public void MarkSaved(ModLoadOrder written, ModLoadOrder basis)
     {
         ArgumentNullException.ThrowIfNull(written);
+        ArgumentNullException.ThrowIfNull(basis);
 
         _saved = written;
-        Staged = written;
+
+        // An edit that changes anything replaces the staged instance, so a different instance means edits came in while
+        // the file was written: they stay staged, counted against the order just written.
+        if (ReferenceEquals(Staged, basis))
+        {
+            Staged = written;
+        }
+
         Recalculate();
     }
 
@@ -87,6 +98,7 @@ public sealed class StagedLoadOrder : IStagedLoadOrder
     private void Recalculate()
     {
         ActiveNames = Staged is null ? [] : _staging.ActiveNames(Staged, Installed);
+        SavedActiveNames = _saved is null ? [] : _staging.ActiveNames(_saved, Installed);
         ChangeCount = _saved is null || Staged is null ? 0 : _staging.CountChanges(_saved, Staged, Installed);
         Changed?.Invoke(this, EventArgs.Empty);
     }

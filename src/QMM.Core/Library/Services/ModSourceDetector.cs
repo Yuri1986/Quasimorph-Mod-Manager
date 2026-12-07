@@ -24,6 +24,16 @@ public sealed partial class ModSourceDetector : IModSourceDetector
     }
 
     /// <inheritdoc />
+    public string? GetTitleFromFolderName(string folder)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+
+        // The match's own length, not that of the parsed ID: leading zeros ("000123456 Name") stay out of the title.
+        var match = WorkshopIdPrefix().Match(folder);
+        return match.Success ? folder[match.Length..].Trim() : null;
+    }
+
+    /// <inheritdoc />
     public ModSource Detect(string folder, ModStateEntry? state)
     {
         ArgumentNullException.ThrowIfNull(folder);

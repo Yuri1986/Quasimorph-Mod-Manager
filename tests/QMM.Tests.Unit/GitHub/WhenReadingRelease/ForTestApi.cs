@@ -24,7 +24,7 @@ public sealed class ForTestApi : IDisposable
     public void Dispose() => _handler.Dispose();
 
     private GitHubReleaseClient CreateClient(Uri baseAddress) => new(
-        new HttpRequestTimeout(new StubHttpClientFactory(_handler)),
+        new HttpRequestTimeout(new StubHttpClientFactory(_handler), TimeProvider.System),
         new InMemoryGitHubResponseCache(),
         new FakeGitHubTokenStore(),
         new GitHubApiOptions { BaseAddress = baseAddress },

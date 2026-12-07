@@ -14,6 +14,10 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
 {
     private const int SteamOk = 1;
 
+    // The Unix times DateTimeOffset can represent (0001-01-01 to 9999-12-31).
+    private const long MinUnixSeconds = -62_135_596_800;
+    private const long MaxUnixSeconds = 253_402_300_799;
+
     private readonly IWorkshopApiTransport _transport;
     private readonly WorkshopApiOptions _options;
     private readonly ILogger<WorkshopApiClient> _logger;
@@ -64,7 +68,7 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
             cancellationToken).ConfigureAwait(false);
     }
 
-    // Posts the distinct IDs in batches of MaxBatchSize and maps each ID to its entry in Steam's answer (or to null).
+    // Posts the distinct IDs in batches of MaxBatchSize (at least 1) and maps each ID to its entry in Steam's answer (or to null).
     // The first failed or rejected batch fails the whole lookup.
     private async Task<WorkshopApiResult<IReadOnlyList<TLookup>>> LookUpInBatchesAsync<TResponse, TEntry, TLookup>(
         IEnumerable<ulong> ids,
@@ -79,7 +83,7 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
         where TEntry : class
     {
         var lookups = new List<TLookup>();
-        foreach (var batch in ids.Distinct().Chunk(_options.MaxBatchSize))
+        foreach (var batch in ids.Distinct().Chunk(Math.Max(1, _options.MaxBatchSize)))
         {
             var result = await _transport.PostAsync<SteamResponseEnvelope<TResponse>>(
                     path,
@@ -181,7 +185,7 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
         var details = new WorkshopItemDetails(
             id,
             entry.Title ?? string.Empty,
-            DateTimeOffset.FromUnixTimeSeconds(entry.TimeUpdated));
+            DateTimeOffset.FromUnixTimeSeconds(UpdateTimeOf(id, entry.TimeUpdated)));
         if (entry.Banned)
         {
             _logger.LogWarning("Workshop item {WorkshopId} is banned on Steam: {BanReason}", id, entry.BanReason);
@@ -190,5 +194,20 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
         }
 
         return new(id, WorkshopItemStatus.Ok, details, entry.ConsumerAppId);
+    }
+
+    // A time outside what DateTimeOffset can hold is clamped to its range, so one garbage entry never fails the lookup.
+    private long UpdateTimeOf(ulong id, long timeUpdated)
+    {
+        var clamped = Math.Clamp(timeUpdated, MinUnixSeconds, MaxUnixSeconds);
+        if (clamped != timeUpdated)
+        {
+            _logger.LogWarning(
+                "Workshop item {WorkshopId} has an update time out of range ({TimeUpdated}); clamped",
+                id,
+                timeUpdated);
+        }
+
+        return clamped;
     }
 }
