@@ -265,9 +265,9 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
 
         Summary =
         [
-            Row("GameFolder", "Game folder", GameFolder, "Not set", WizardStep.Game, isOptional: false),
-            Row("ModsFolder", "Mods folder", ModsFolder, "Not set", WizardStep.Game, isOptional: false),
-            Row("GameDataFolder", "Game data folder", GameDataFolder, "Not set", WizardStep.Game, isOptional: false),
+            FolderRow("GameFolder", "Game folder", GameFolder),
+            FolderRow("ModsFolder", "Mods folder", ModsFolder),
+            FolderRow("GameDataFolder", "Game data folder", GameDataFolder),
             new WizardSummaryRowViewModel(
                 "SteamCmd",
                 "SteamCMD",
@@ -290,18 +290,13 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
         OnPropertyChanged(nameof(ReadyText));
     }
 
-    private WizardSummaryRowViewModel Row(
-        string id,
-        string label,
-        FolderSettingViewModel folder,
-        string missing,
-        WizardStep step,
-        bool isOptional)
+    // A required folder of the Game step.
+    private WizardSummaryRowViewModel FolderRow(string id, string label, FolderSettingViewModel folder)
     {
         var value = string.IsNullOrWhiteSpace(folder.Text)
-            ? folder.IsValid ? "Inside the game folder" : missing
+            ? folder.IsValid ? "Inside the game folder" : "Not set"
             : folder.Text;
-        return new WizardSummaryRowViewModel(id, label, value, folder.IsValid, isOptional, () => GoTo(step));
+        return new WizardSummaryRowViewModel(id, label, value, folder.IsValid, isOptional: false, () => GoTo(WizardStep.Game));
     }
 
     private void PreviewLook()

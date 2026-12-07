@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using Microsoft.Extensions.Logging;
 
 using QMM.Core.Archives.Models;
@@ -56,39 +58,39 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var input in inputs)
         {
-            if (input.GitHub is not { } reference || !seen.Add($"{reference.Owner}/{reference.Repository}"))
+            if (input.GitHub is not { } reference || !seen.Add(reference.FullName))
             {
                 continue;
             }
 
-            var (entry, reason) = await ResolveOneAsync(reference, cancellationToken).ConfigureAwait(false);
-            if (entry is not null)
+            var resolution = await ResolveOneAsync(reference, cancellationToken).ConfigureAwait(false);
+            if (resolution.IsResolved)
             {
-                entries.Add(entry);
+                entries.Add(resolution.Entry);
             }
             else
             {
-                rejected.Add(new RejectedInput(input.Text, reason!));
+                rejected.Add(new RejectedInput(input.Text, resolution.Reason));
             }
         }
 
         return new GitHubQueueCandidates(entries, rejected);
     }
 
-    private async Task<(QueueEntry? Entry, string? Reason)> ResolveOneAsync(GitHubRepositoryReference reference, CancellationToken cancellationToken)
+    private async Task<Resolution> ResolveOneAsync(GitHubRepositoryReference reference, CancellationToken cancellationToken)
     {
-        var name = $"{reference.Owner}/{reference.Repository}";
+        var name = reference.FullName;
         var lookup = await _client.GetReleaseAsync(reference.Owner, reference.Repository, reference.Tag, includePrerelease: false, cancellationToken).ConfigureAwait(false);
         if (!lookup.IsSuccess)
         {
-            return (null, lookup.Error.Message);
+            return new Resolution(null, lookup.Error.Message);
         }
 
         var release = lookup.Release;
         var choice = await _chooser.ChooseAsync(name, reference.Repository, release, assetPattern: null).ConfigureAwait(false);
         if (!choice.IsChosen)
         {
-            return (null, choice.Status == GitHubTargetChoiceStatus.NoAssetChosen ? NoAssetChosenReason : NoArchiveReason);
+            return new Resolution(null, choice.Status == GitHubTargetChoiceStatus.NoAssetChosen ? NoAssetChosenReason : NoArchiveReason);
         }
 
         var target = choice.Target;
@@ -112,6 +114,16 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
             release.PublishedAt,
             IncludePrerelease: false,
             Pinned: reference.Tag is not null);
-        return (new QueueEntry(source, reference.Repository, release.PublishedAt, _clock.UtcNow, AssetName: assetName), null);
+        return new Resolution(new QueueEntry(source, reference.Repository, release.PublishedAt, _clock.UtcNow, AssetName: assetName), null);
+    }
+
+    /// <summary>
+    /// One repository's queue entry, or why it has none: exactly one of the two is set.
+    /// </summary>
+    private sealed record Resolution(QueueEntry? Entry, string? Reason)
+    {
+        [MemberNotNullWhen(true, nameof(Entry))]
+        [MemberNotNullWhen(false, nameof(Reason))]
+        public bool IsResolved => Entry is not null;
     }
 }

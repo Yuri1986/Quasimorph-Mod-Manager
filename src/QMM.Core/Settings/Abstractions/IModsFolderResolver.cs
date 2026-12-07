@@ -13,4 +13,10 @@ public interface IModsFolderResolver
     /// folder is set.
     /// </summary>
     string? Resolve(QmmSettings settings);
+
+    /// <summary>
+    /// Returns the mods folder as <see cref="Resolve" /> does, when it is set and exists.
+    /// </summary>
+    /// <exception cref="DirectoryNotFoundException">Neither folder is set, or the mods folder doesn't exist.</exception>
+    string ResolveExisting(QmmSettings settings);
 }

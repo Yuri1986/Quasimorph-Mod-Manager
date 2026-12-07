@@ -25,9 +25,9 @@ public sealed class RecordingDialogService : IDialogService
     public Action<RecordedDialog>? Showing { get; set; }
 
     /// <summary>
-    /// Queues the answer to the next dialog: the button text for an error, <see langword="true" /> or
-    /// <see langword="false" /> for a confirmation, the result for a custom dialog. Without a queued answer an error
-    /// returns <see langword="null" />, a confirmation <see langword="false" /> and a custom dialog its default.
+    /// Queues the answer to the next dialog: the button text or the value for a choice, <see langword="true" /> or
+    /// <see langword="false" /> for a confirmation, the result for a custom dialog. Without a queued answer a choice
+    /// returns its last (cancel) value, a confirmation <see langword="false" /> and a custom dialog its default.
     /// </summary>
     public RecordingDialogService Answer(object? answer)
     {
@@ -55,13 +55,31 @@ public sealed class RecordingDialogService : IDialogService
     }
 
     /// <inheritdoc />
-    public Task ShowErrorAsync(string title, string message) => ShowErrorAsync(title, message, [DialogTexts.CloseButton]);
+    public Task ShowErrorAsync(string title, string message)
+    {
+        Record(new RecordedDialog(DialogKind.Error, title, message, [DialogTexts.CloseButton], null));
+        _ = NextAnswer();
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
-    public Task<string?> ShowErrorAsync(string title, string message, IReadOnlyList<string> buttons)
+    /// <remarks>
+    /// The recorded dialog carries the <see cref="MessageDialogViewModel" /> that would be shown. The queued answer may
+    /// be a choice's value or its button text; anything else answers the last (cancel) choice.
+    /// </remarks>
+    public Task<TChoice> ChooseAsync<TChoice>(
+        DialogKind kind,
+        string title,
+        string message,
+        IReadOnlyList<DialogChoice<TChoice>> choices)
     {
-        Record(new RecordedDialog(DialogKind.Error, title, message, buttons, null));
-        return Task.FromResult(NextAnswer() as string);
+        ArgumentNullException.ThrowIfNull(choices);
+        var texts = choices.Select(choice => choice.Text).ToList();
+        Record(new RecordedDialog(kind, title, message, texts, new MessageDialogViewModel(kind, title, message, texts)));
+        var answer = NextAnswer();
+        var chosen = choices.FirstOrDefault(choice => answer is string text ? choice.Text == text : Equals(choice.Value, answer))
+            ?? choices[^1];
+        return Task.FromResult(chosen.Value);
     }
 
     /// <inheritdoc />

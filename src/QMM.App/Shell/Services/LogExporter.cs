@@ -54,8 +54,9 @@ public sealed class LogExporter : ILogExporter
     }
 
     /// <inheritdoc />
-    public async Task ExportAsync(string text)
+    public async Task ExportAsync(Func<string> text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         if (await _picker.SaveFileAsync("Export log", ExportFileName(), ExportFilters) is not { } path)
         {
             return;
@@ -63,7 +64,7 @@ public sealed class LogExporter : ILogExporter
 
         try
         {
-            await _fileSystem.File.WriteAllTextAsync(path, text + Environment.NewLine);
+            await _fileSystem.File.WriteAllTextAsync(path, text() + Environment.NewLine);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

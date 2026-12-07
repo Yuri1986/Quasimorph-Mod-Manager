@@ -64,24 +64,7 @@ public sealed class RequiredItemsCheck : IRequiredItemsCheck
             }
         }
 
-        var unknown = 0;
-        if (toFetch.Count > 0)
-        {
-            using (_tracker.Begin(toFetch.Count == 1 ? "Checking required items" : $"Checking required items of {toFetch.Count} mods"))
-            {
-                foreach (var lookup in await _resolver.ResolveAsync(toFetch, cancellationToken))
-                {
-                    if (lookup.Status == WorkshopRequiredItemsStatus.Found)
-                    {
-                        requiredBy[lookup.Id] = lookup.Items;
-                    }
-                    else
-                    {
-                        unknown++;
-                    }
-                }
-            }
-        }
+        var unknown = toFetch.Count > 0 ? await FetchAsync(toFetch, requiredBy, cancellationToken) : 0;
 
         var addedIds = entries.Select(entry => entry.WorkshopId!.Value).ToHashSet();
         var needing = entries
@@ -103,16 +86,46 @@ public sealed class RequiredItemsCheck : IRequiredItemsCheck
 
         if (unknown > 0)
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("The required items of {UnknownCount} added Workshop items are unknown", unknown);
-            }
-
-            notices.Add(unknown == 1
-                ? "Couldn't check one mod's required items; its Workshop page lists them."
-                : $"Couldn't check the required items of {unknown} mods; their Workshop pages list them.");
+            notices.Add(UnknownNotice(unknown));
         }
 
         return notices.Count == 0 ? null : string.Join(" ", notices);
+    }
+
+    // Reads the required items of the mods whose detail page wasn't seen into requiredBy; returns how many stay unknown.
+    private async Task<int> FetchAsync(
+        List<ulong> toFetch,
+        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> requiredBy,
+        CancellationToken cancellationToken)
+    {
+        var unknown = 0;
+        using (_tracker.Begin(toFetch.Count == 1 ? "Checking required items" : $"Checking required items of {toFetch.Count} mods"))
+        {
+            foreach (var lookup in await _resolver.ResolveAsync(toFetch, cancellationToken))
+            {
+                if (lookup.Status == WorkshopRequiredItemsStatus.Found)
+                {
+                    requiredBy[lookup.Id] = lookup.Items;
+                }
+                else
+                {
+                    unknown++;
+                }
+            }
+        }
+
+        return unknown;
+    }
+
+    private string UnknownNotice(int unknown)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("The required items of {UnknownCount} added Workshop items are unknown", unknown);
+        }
+
+        return unknown == 1
+            ? "Couldn't check one mod's required items; its Workshop page lists them."
+            : $"Couldn't check the required items of {unknown} mods; their Workshop pages list them.";
     }
 }

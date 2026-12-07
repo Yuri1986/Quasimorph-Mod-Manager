@@ -61,7 +61,6 @@ public class ForChoiceDownloadAndExtraction
         ImportPackage? handed = null;
 
         var outcome = await _fetcher.FetchAndInstallAsync(
-            "owner/repo",
             Source,
             _release,
             null,
@@ -92,7 +91,7 @@ public class ForChoiceDownloadAndExtraction
         _chooser.ChooseAsync("owner/repo", "repo", _release, "Mod-*.zip")
             .Returns(new GitHubTargetChoice(GitHubTargetChoiceStatus.NoAssetChosen, null, null));
 
-        var outcome = await _fetcher.FetchAndInstallAsync("owner/repo", Source, _release, null, Installed, null, CancellationToken.None);
+        var outcome = await _fetcher.FetchAndInstallAsync(Source, _release, null, Installed, null, CancellationToken.None);
 
         await Assert.That(outcome.Status).IsEqualTo(InstallOutcomeStatus.Cancelled);
         await Assert.That(outcome.Tag).IsEqualTo("v2");
@@ -105,7 +104,7 @@ public class ForChoiceDownloadAndExtraction
         _downloader.DownloadAsync(Arg.Any<Uri>(), Arg.Any<string>(), Arg.Any<IProgress<GitHubDownloadProgress>?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new GitHubDownloadException("The download failed."));
 
-        var outcome = await _fetcher.FetchAndInstallAsync("owner/repo", Source, _release, "ModA", Installed, null, CancellationToken.None);
+        var outcome = await _fetcher.FetchAndInstallAsync(Source, _release, "ModA", Installed, null, CancellationToken.None);
 
         await Assert.That(outcome.Status).IsEqualTo(InstallOutcomeStatus.Failed);
         await Assert.That(outcome.Error).IsEqualTo("ModA: The download failed.");
@@ -120,7 +119,7 @@ public class ForChoiceDownloadAndExtraction
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ModImportException("No modmanifest.json.", ModImportFailure.NoManifest));
 
-        var outcome = await _fetcher.FetchAndInstallAsync("owner/repo", Source, _release, null, Installed, null, CancellationToken.None);
+        var outcome = await _fetcher.FetchAndInstallAsync(Source, _release, null, Installed, null, CancellationToken.None);
 
         await Assert.That(outcome.Error).IsEqualTo(GitHubReleasePackageFetcher.NeedsBuildingReason);
     }

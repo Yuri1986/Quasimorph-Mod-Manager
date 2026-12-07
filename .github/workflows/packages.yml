@@ -350,7 +350,7 @@ jobs:
           $version = (& $env:INSTALLED_APP --version | Out-String).Trim()
           if ($version -ne $env:NEW_VERSION) { throw "After the update, --version printed '$version', expected '$env:NEW_VERSION'" }
           "Installed copy is now $version"
-          # The restarted copy rewrote the entry's version (InstallerEntryVersionSync); Velopack added no shortcut or entry.
+          # The restarted copy rewrote the entry's version (WindowsInstallerEntryVersionSync); Velopack added no shortcut or entry.
           . scripts/package-tests/windows-installer.ps1
           Assert-QmmInstalled -Root $env:INSTALL_ROOT -Version $env:NEW_VERSION -StartMenu $true -Desktop $false
 

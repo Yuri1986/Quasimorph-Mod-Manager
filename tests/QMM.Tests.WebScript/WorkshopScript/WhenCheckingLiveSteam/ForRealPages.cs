@@ -65,7 +65,7 @@ public class ForRealPages : IAsyncDisposable
         }
 
         Skip.When(rateLimited, "Steam answered with its \"too many requests\" page every time.");
-        var message = await _page.WaitForMessageAsync(WorkshopPageMessage.RequiredItemsType, PageTimeout);
+        var message = await _page.WaitForMessageAsync(WorkshopPageMessageType.RequiredItems, PageTimeout);
         await Assertions.Expect(_page.Page.Locator("#qmm-banner")).ToBeVisibleAsync();
         await Assertions.Expect(_page.Page.Locator(".game_area_purchase_game, #SubscribeItemBtn").First).ToBeHiddenAsync();
         await Assert.That(message!.RequiredItems!.Select(item => item.Id))

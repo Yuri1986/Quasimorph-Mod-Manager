@@ -57,7 +57,7 @@ public class ForEdits : StagedOrderEditorTestBase
     [Test]
     public async Task NothingIsStaged_WhileTheLoadOrderIsUnknown()
     {
-        Staged.Reset(null, ["A", "B"], keepChanges: false);
+        Staged.Reset(null, ["A", "B"], App.Library.Models.StagedEdits.Discard);
 
         Editor.Activate(["A"]);
         Editor.StageActiveOrder(["B"]);

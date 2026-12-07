@@ -2,7 +2,6 @@ using System.Text;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
-using QMM.App.Dialogs.ViewModels;
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Models;
 
@@ -62,17 +61,14 @@ public sealed class DialogDuplicateResolver : IDuplicateResolver
                 .Append("automatically: you'd re-import a newer archive instead.");
         }
 
-        var dialog = new MessageDialogViewModel(
+        return await _dialogs.ChooseAsync(
             DialogKind.Question,
             "Duplicate mod",
             message.ToString(),
-            [ReplaceButton, KeepBothButton, CancelButton]);
-        var clicked = await _dialogs.ShowDialogAsync(dialog);
-        return clicked switch
-        {
-            ReplaceButton => DuplicateResolution.Replace,
-            KeepBothButton => DuplicateResolution.KeepBoth,
-            _ => DuplicateResolution.Cancel,
-        };
+            [
+                new DialogChoice<DuplicateResolution>(ReplaceButton, DuplicateResolution.Replace),
+                new DialogChoice<DuplicateResolution>(KeepBothButton, DuplicateResolution.KeepBoth),
+                new DialogChoice<DuplicateResolution>(CancelButton, DuplicateResolution.Cancel),
+            ]);
     }
 }

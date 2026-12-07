@@ -1,3 +1,4 @@
+using QMM.App.Library.Models;
 using QMM.Core.Library.Models;
 
 namespace QMM.App.Library.Abstractions;
@@ -48,9 +49,9 @@ public interface IStagedLoadOrder
 
     /// <summary>
     /// After a scan: takes <paramref name="saved" /> as the file's load order. The staged edits stay when
-    /// <paramref name="keepChanges" /> is set and there are any, otherwise the staged copy starts from the file.
+    /// <paramref name="edits" /> keeps them and there are any, otherwise the staged copy starts from the file.
     /// </summary>
-    void Reset(ModLoadOrder? saved, IReadOnlyList<string> installed, bool keepChanges);
+    void Reset(ModLoadOrder? saved, IReadOnlyList<string> installed, StagedEdits edits);
 
     /// <summary>
     /// Changes the staged load order; does nothing while it isn't known.

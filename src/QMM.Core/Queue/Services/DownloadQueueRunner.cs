@@ -57,15 +57,26 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
             return QueueRunResult.Empty;
         }
 
-        var installed = new List<string>();
-        var failures = new List<InstallFailure>();
-        var cancelled = new List<string>();
-        var warnings = new List<string>();
+        var run = new RunState();
 
         // Step 6 needs time_updated from the same answer as the check, so the details are read again now.
         progress?.Report($"Reading details of {entries.Count} Workshop items");
-        var details = await GetDetailsAsync(entries, warnings, cancellationToken).ConfigureAwait(false);
-        var toDownload = new List<QueueEntry>();
+        var details = await GetDetailsAsync(entries, run.Warnings, cancellationToken).ConfigureAwait(false);
+        var requests = await PlanAsync(entries, details, run).ConfigureAwait(false);
+        await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
+        {
+            await RecordAsync(run.Downloading[outcome.Id], outcome, run).ConfigureAwait(false);
+        }
+
+        return new QueueRunResult(run.Installed, run.Failures, run.Cancelled, run.Warnings);
+    }
+
+    // The install request of each entry that can be downloaded (remembered in run.Downloading); the others fail.
+    private async Task<List<WorkshopInstallRequest>> PlanAsync(
+        List<QueueEntry> entries,
+        Dictionary<ulong, WorkshopItemLookup>? details,
+        RunState run)
+    {
         var requests = new List<WorkshopInstallRequest>();
         foreach (var entry in entries)
         {
@@ -73,7 +84,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
             if (details is null)
             {
                 // Without details the item is still installed, as "<id>" with an unknown baseline.
-                toDownload.Add(entry);
+                run.Downloading.Add(id, entry);
                 requests.Add(new WorkshopInstallRequest(id, entry.DisplayTitle, null));
                 continue;
             }
@@ -81,37 +92,36 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
             var plan = _planner.Plan(id, entry.DisplayTitle, details.GetValueOrDefault(id), UnavailableSentence);
             if (plan.Request is { } request)
             {
-                toDownload.Add(entry);
+                run.Downloading.Add(id, entry);
                 requests.Add(request);
             }
             else
             {
-                await FailAsync(entry, entry.DisplayTitle, plan.Reason ?? UnavailableSentence, failures).ConfigureAwait(false);
+                await FailAsync(entry, entry.DisplayTitle, plan.Reason ?? UnavailableSentence, run.Failures).ConfigureAwait(false);
             }
         }
 
-        var byId = toDownload.ToDictionary(entry => entry.WorkshopId!.Value);
-        await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
+        return requests;
+    }
+
+    // An installed item leaves the queue, a cancelled one stays queued, a failed one is marked failed.
+    private async Task RecordAsync(QueueEntry entry, WorkshopInstallOutcome outcome, RunState run)
+    {
+        switch (outcome.Status)
         {
-            var entry = byId[outcome.Id];
-            switch (outcome.Status)
-            {
-                case InstallOutcomeStatus.Installed:
-                    await _queue.RemoveAsync([entry.Key], CancellationToken.None).ConfigureAwait(false);
-                    installed.Add(outcome.Title);
-                    warnings.AddRange(outcome.Warnings);
-                    break;
-                case InstallOutcomeStatus.Cancelled:
-                    await _queue.MarkQueuedAsync(entry.Key, CancellationToken.None).ConfigureAwait(false);
-                    cancelled.Add(outcome.Title);
-                    break;
-                default:
-                    await FailAsync(entry, outcome.Title, outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason, failures).ConfigureAwait(false);
-                    break;
-            }
+            case InstallOutcomeStatus.Installed:
+                await _queue.RemoveAsync([entry.Key], CancellationToken.None).ConfigureAwait(false);
+                run.Installed.Add(outcome.Title);
+                run.Warnings.AddRange(outcome.Warnings);
+                break;
+            case InstallOutcomeStatus.Cancelled:
+                await _queue.MarkQueuedAsync(entry.Key, CancellationToken.None).ConfigureAwait(false);
+                run.Cancelled.Add(outcome.Title);
+                break;
+            default:
+                await FailAsync(entry, outcome.Title, outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason, run.Failures).ConfigureAwait(false);
+                break;
         }
-
-        return new QueueRunResult(installed, failures, cancelled, warnings);
     }
 
     private async Task<Dictionary<ulong, WorkshopItemLookup>?> GetDetailsAsync(
@@ -136,5 +146,21 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
         failures.Add(new InstallFailure(title, error));
         await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// What one run has done so far, and the entries being downloaded by Workshop ID.
+    /// </summary>
+    private sealed class RunState
+    {
+        public Dictionary<ulong, QueueEntry> Downloading { get; } = [];
+
+        public List<string> Installed { get; } = [];
+
+        public List<InstallFailure> Failures { get; } = [];
+
+        public List<string> Cancelled { get; } = [];
+
+        public List<string> Warnings { get; } = [];
     }
 }

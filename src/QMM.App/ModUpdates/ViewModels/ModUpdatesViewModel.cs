@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using Microsoft.Extensions.Logging;
+
 using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.App.Threading.Services;
@@ -16,13 +18,16 @@ public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdat
 {
     private readonly IModUpdateWorkflow _workflow;
     private readonly IUiDispatcher _dispatcher;
+    private readonly ILogger<ModUpdatesViewModel> _logger;
 
-    public ModUpdatesViewModel(IModUpdateWorkflow workflow, IUiDispatcher dispatcher)
+    public ModUpdatesViewModel(IModUpdateWorkflow workflow, IUiDispatcher dispatcher, ILogger<ModUpdatesViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(logger);
         _workflow = workflow;
         _dispatcher = dispatcher;
+        _logger = logger;
         CheckCommand = new AsyncRelayCommand(() => RunAsync(progress => _workflow.CheckAsync(progress)), () => !IsBusy);
         UpdateAllCommand = new AsyncRelayCommand(() => RunAsync(progress => _workflow.UpdateAllAsync(progress)), () => !IsBusy);
         SyncAllUnknownCommand = new AsyncRelayCommand(
@@ -81,6 +86,7 @@ public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdat
     {
         if (IsBusy)
         {
+            _logger.LogInformation("A mod update command is already running; the new one was ignored");
             return;
         }
 

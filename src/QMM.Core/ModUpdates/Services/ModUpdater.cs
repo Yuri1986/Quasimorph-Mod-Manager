@@ -72,12 +72,12 @@ public sealed class ModUpdater : IModUpdater
             .ToList();
         foreach (var mod in workshopMods)
         {
-            run.Report(WorkshopKey(mod), mod.DisplayTitle(), isGitHub: false, ModUpdateItemStage.Waiting);
+            run.Report(WorkshopItem(mod), ModUpdateItemStage.Waiting);
         }
 
         foreach (var repository in repositories)
         {
-            run.Report(GitHubKey(repository), TitleOf(repository), isGitHub: true, ModUpdateItemStage.Waiting);
+            run.Report(GitHubItem(repository), ModUpdateItemStage.Waiting);
         }
 
         await UpdateWorkshopAsync(workshopMods, run, progress, cancellationToken).ConfigureAwait(false);
@@ -85,19 +85,18 @@ public sealed class ModUpdater : IModUpdater
         return new ModUpdateResult(run.Updated, run.Failures, run.Cancelled, run.Warnings);
     }
 
-    private static string WorkshopKey(InstalledMod mod) => ((WorkshopModSource)mod.Source).Key;
+    private static UpdateItem WorkshopItem(InstalledMod mod) =>
+        new(((WorkshopModSource)mod.Source).Key, mod.DisplayTitle(), IsGitHub: false);
 
-    private static string WorkshopKey(ulong id) => new WorkshopModSource(id).Key;
+    private static UpdateItem WorkshopItem(ulong id, string title) => new(new WorkshopModSource(id).Key, title, IsGitHub: false);
 
     // The same repository with and without pre-releases is two groups, so the second one gets its own tile.
-    private static string GitHubKey(IEnumerable<InstalledMod> repository)
+    private static UpdateItem GitHubItem(IEnumerable<InstalledMod> repository)
     {
         var source = (GitHubModSource)repository.First().Source;
-        return source.IncludePrerelease ? $"{source.Key}/prerelease" : source.Key;
+        var key = source.IncludePrerelease ? $"{source.Key}/prerelease" : source.Key;
+        return new UpdateItem(key, string.Join(", ", repository.Select(mod => mod.DisplayTitle())), IsGitHub: true);
     }
-
-    private static string TitleOf(IEnumerable<InstalledMod> repository) =>
-        string.Join(", ", repository.Select(mod => mod.DisplayTitle()));
 
     private async Task UpdateWorkshopAsync(
         List<InstalledMod> workshopMods,
@@ -118,7 +117,7 @@ public sealed class ModUpdater : IModUpdater
             _logger.LogWarning("Couldn't read Workshop details before updating: {Error}", details.Error.Message);
             foreach (var mod in workshopMods)
             {
-                Fail(run, WorkshopKey(mod), mod.DisplayTitle(), false, $"Couldn't read its details from Steam ({details.Error.Message}).");
+                Fail(run, WorkshopItem(mod), $"Couldn't read its details from Steam ({details.Error.Message}).");
             }
 
             return;
@@ -136,13 +135,13 @@ public sealed class ModUpdater : IModUpdater
             }
             else
             {
-                Fail(run, WorkshopKey(mod), mod.DisplayTitle(), false, plan.Reason ?? RemovedReason);
+                Fail(run, WorkshopItem(mod), plan.Reason ?? RemovedReason);
             }
         }
 
         foreach (var request in requests)
         {
-            run.Report(WorkshopKey(request.Id), request.Title, isGitHub: false, ModUpdateItemStage.Downloading);
+            run.Report(WorkshopItem(request.Id, request.Title), ModUpdateItemStage.Downloading);
         }
 
         // SteamCMD downloads every item in one call, then the items are installed one by one: the first outcome
@@ -157,11 +156,11 @@ public sealed class ModUpdater : IModUpdater
                 downloaded = true;
                 foreach (var request in open.Values)
                 {
-                    run.Report(WorkshopKey(request.Id), request.Title, isGitHub: false, ModUpdateItemStage.Installing);
+                    run.Report(WorkshopItem(request.Id, request.Title), ModUpdateItemStage.Installing);
                 }
             }
 
-            Record(run, WorkshopKey(outcome.Id), outcome.Title, false, outcome.Status, outcome.Error, outcome.Warnings);
+            Record(run, WorkshopItem(outcome.Id, outcome.Title), outcome.Status, outcome.Error, outcome.Warnings);
         }
     }
 
@@ -173,15 +172,14 @@ public sealed class ModUpdater : IModUpdater
     {
         foreach (var repository in repositories)
         {
-            var key = GitHubKey(repository);
-            var title = TitleOf(repository);
-            run.Report(key, title, isGitHub: true, ModUpdateItemStage.Downloading);
+            var item = GitHubItem(repository);
+            run.Report(item, ModUpdateItemStage.Downloading);
             var outcome = await _gitHubInstaller.UpdateAsync([.. repository], progress, cancellationToken).ConfigureAwait(false);
             // A group that installed only partly (a cancelled part is named in its warnings) counts only the mods
             // really updated.
             var recordedTitle = outcome.Status == InstallOutcomeStatus.Installed && outcome.UpdatedTitles is { Count: > 0 } updated
                 ? string.Join(", ", updated)
-                : title;
+                : item.Title;
             // A group that failed only partly still changed folders: its updated mods count, so the library is
             // refreshed, while the group stays failed.
             if (outcome.Status == InstallOutcomeStatus.Failed && outcome.UpdatedTitles is { Count: > 0 } partly)
@@ -189,15 +187,13 @@ public sealed class ModUpdater : IModUpdater
                 run.Updated.Add(string.Join(", ", partly));
             }
 
-            Record(run, key, recordedTitle, true, outcome.Status, outcome.Error, outcome.Warnings);
+            Record(run, item with { Title = recordedTitle }, outcome.Status, outcome.Error, outcome.Warnings);
         }
     }
 
     private void Record(
         RunState run,
-        string key,
-        string title,
-        bool isGitHub,
+        UpdateItem item,
         InstallOutcomeStatus status,
         string? error,
         IReadOnlyList<string> warnings)
@@ -206,41 +202,46 @@ public sealed class ModUpdater : IModUpdater
         switch (status)
         {
             case InstallOutcomeStatus.Installed:
-                run.Updated.Add(title);
-                run.Report(key, title, isGitHub, ModUpdateItemStage.Updated);
+                run.Updated.Add(item.Title);
+                run.Report(item, ModUpdateItemStage.Updated);
                 if (_logger.IsEnabled(LogLevel.Information))
                 {
-                    _logger.LogInformation("Updated {Mod}", title);
+                    _logger.LogInformation("Updated {Mod}", item.Title);
                 }
 
                 break;
             case InstallOutcomeStatus.Cancelled:
-                run.Cancelled.Add(title);
-                run.Report(key, title, isGitHub, ModUpdateItemStage.Cancelled);
+                run.Cancelled.Add(item.Title);
+                run.Report(item, ModUpdateItemStage.Cancelled);
                 break;
             default:
                 // The Workshop and GitHub installers logged the failure where it happened.
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
-                    _logger.LogDebug("Couldn't update {Mod}: {Error}", title, error);
+                    _logger.LogDebug("Couldn't update {Mod}: {Error}", item.Title, error);
                 }
 
-                Report(run, key, title, isGitHub, error ?? string.Empty);
+                Report(run, item, error ?? string.Empty);
                 break;
         }
     }
 
-    private void Fail(RunState run, string key, string title, bool isGitHub, string error)
+    private void Fail(RunState run, UpdateItem item, string error)
     {
-        _logger.LogWarning("Couldn't update {Mod}: {Error}", title, error);
-        Report(run, key, title, isGitHub, error);
+        _logger.LogWarning("Couldn't update {Mod}: {Error}", item.Title, error);
+        Report(run, item, error);
     }
 
-    private static void Report(RunState run, string key, string title, bool isGitHub, string error)
+    private static void Report(RunState run, UpdateItem item, string error)
     {
-        run.Failures.Add(new InstallFailure(title, error));
-        run.Report(key, title, isGitHub, ModUpdateItemStage.Failed, error);
+        run.Failures.Add(new InstallFailure(item.Title, error));
+        run.Report(item, ModUpdateItemStage.Failed, error);
     }
+
+    /// <summary>
+    /// One tile of the update dialog: a Workshop item or a GitHub update group.
+    /// </summary>
+    private sealed record UpdateItem(string Key, string Title, bool IsGitHub);
 
     /// <summary>
     /// What one run has done so far.
@@ -254,8 +255,8 @@ public sealed class ModUpdater : IModUpdater
             _items = items;
         }
 
-        public void Report(string key, string title, bool isGitHub, ModUpdateItemStage stage, string? error = null) =>
-            _items?.Report(new ModUpdateItemProgress(key, title, isGitHub, stage, error));
+        public void Report(UpdateItem item, ModUpdateItemStage stage, string? error = null) =>
+            _items?.Report(new ModUpdateItemProgress(item.Key, item.Title, item.IsGitHub, stage, error));
 
         public List<string> Updated { get; } = [];
 

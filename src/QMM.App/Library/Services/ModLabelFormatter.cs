@@ -33,7 +33,7 @@ public sealed class ModLabelFormatter : IModLabelFormatter
     public string FormatSource(ModSource source) => source switch
     {
         WorkshopModSource workshop => $"Workshop {workshop.WorkshopId.ToString(CultureInfo.InvariantCulture)}",
-        GitHubModSource gitHub => $"GitHub {gitHub.Owner}/{gitHub.Repo}",
+        GitHubModSource gitHub => $"GitHub {gitHub.FullName}",
         ArchiveModSource archive => $"Archive {archive.FileName}",
         ManualModSource => "Manual",
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, "Unknown mod source."),

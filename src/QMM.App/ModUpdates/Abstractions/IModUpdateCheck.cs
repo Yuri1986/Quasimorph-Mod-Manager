@@ -1,3 +1,4 @@
+using QMM.App.Shell.Models;
 using QMM.Core.ModUpdates.Models;
 
 namespace QMM.App.ModUpdates.Abstractions;
@@ -10,9 +11,9 @@ namespace QMM.App.ModUpdates.Abstractions;
 public interface IModUpdateCheck
 {
     /// <summary>
-    /// Scans and checks. <paramref name="loud" /> shows errors in a dialog; otherwise they become a status-bar note.
+    /// Scans and checks. From the menu errors show in a dialog; at startup they become a status-bar note.
     /// </summary>
     /// <returns>The check's result, or <see langword="null" /> when the scan or the check failed (already reported).
     /// </returns>
-    Task<ModUpdateCheckResult?> CheckAsync(bool loud, IProgress<string>? progress, CancellationToken cancellationToken);
+    Task<ModUpdateCheckResult?> CheckAsync(CheckTrigger trigger, IProgress<string>? progress, CancellationToken cancellationToken);
 }

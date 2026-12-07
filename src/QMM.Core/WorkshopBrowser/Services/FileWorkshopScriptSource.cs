@@ -54,6 +54,13 @@ public sealed class FileWorkshopScriptSource : IWorkshopScriptSource
         var copyPath = _paths.WorkshopScriptFile;
         var (copy, copyError) = await TryReadAsync(copyPath, cancellationToken).ConfigureAwait(false);
         LogReadError(ref _lastCopyReadError, copyPath, copyError);
+        return Choose(bundledPath, bundled, copyPath, copy);
+    }
+
+    // The copy when its version is higher than the bundled script's, otherwise the bundled script; the choice and the
+    // reason a copy is ignored are logged once per change.
+    private string? Choose(string bundledPath, string? bundled, string copyPath, string? copy)
+    {
         var bundledVersion = bundled is null ? null : _versions.ReadVersion(bundled);
         if (copy is null)
         {

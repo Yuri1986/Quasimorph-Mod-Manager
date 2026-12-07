@@ -5,13 +5,13 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
-using QMM.App.Dialogs.ViewModels;
 using QMM.App.Game.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Operations.ViewModels;
 using QMM.App.Queue.ViewModels;
 using QMM.App.Shell.Abstractions;
+using QMM.App.Shell.Models;
 using QMM.Core.Operations.Models;
 
 namespace QMM.App.Shell.ViewModels;
@@ -106,21 +106,19 @@ public sealed class StatusBarViewModel
         if (Library.HasChanges)
         {
             var count = Library.ChangeCount;
-            var choice = await _dialogs.ShowDialogAsync(new MessageDialogViewModel(
+            var choice = await _dialogs.ChooseAsync(
                 DialogKind.Question,
                 "Save changes before launching?",
                 string.Create(
                     CultureInfo.CurrentCulture,
                     $"The Active list has {count} {(count == 1 ? "change" : "changes")} that the game won't see unless you save."),
-                [SaveAndLaunch, LaunchWithoutSaving, Cancel]));
-            if (choice == SaveAndLaunch)
-            {
-                if (!await Library.SaveChangesAsync())
-                {
-                    return;
-                }
-            }
-            else if (choice != LaunchWithoutSaving)
+                [
+                    new DialogChoice<LaunchPromptChoice>(SaveAndLaunch, LaunchPromptChoice.SaveAndLaunch),
+                    new DialogChoice<LaunchPromptChoice>(LaunchWithoutSaving, LaunchPromptChoice.LaunchWithoutSaving),
+                    new DialogChoice<LaunchPromptChoice>(Cancel, LaunchPromptChoice.Cancel),
+                ]);
+            if (choice == LaunchPromptChoice.Cancel
+                || (choice == LaunchPromptChoice.SaveAndLaunch && !await Library.SaveChangesAsync()))
             {
                 return;
             }

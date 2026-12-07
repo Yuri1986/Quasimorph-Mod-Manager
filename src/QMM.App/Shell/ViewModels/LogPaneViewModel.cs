@@ -61,7 +61,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
         Entries = new ReadOnlyObservableCollection<LogEntryViewModel>(_shown);
         Filters = [.. Enum.GetValues<LogFilter>().Select(filter => new LogFilterOptionViewModel(filter, this))];
         CopyCommand = new AsyncRelayCommand(() => _exporter.CopyAsync(FilteredText()));
-        ExportCommand = new AsyncRelayCommand(() => _exporter.ExportAsync(FilteredText()));
+        ExportCommand = new AsyncRelayCommand(() => _exporter.ExportAsync(FilteredText));
         OpenLogFolderCommand = new AsyncRelayCommand(OpenLogFolderAsync);
         ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
         CloseCommand = new RelayCommand(() => IsOpen = false);

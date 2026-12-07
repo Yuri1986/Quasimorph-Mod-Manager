@@ -116,9 +116,17 @@ public readonly struct SemanticVersion : IComparable<SemanticVersion>, IEquatabl
         hash.Add(Major);
         hash.Add(Minor);
         hash.Add(Patch);
+        // Numeric identifiers compare by value (see ComparePreRelease), so rc.1 equals rc.01 and both hash the number.
         foreach (var identifier in PreRelease)
         {
-            hash.Add(identifier, StringComparer.Ordinal);
+            if (ulong.TryParse(identifier, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+            {
+                hash.Add(number);
+            }
+            else
+            {
+                hash.Add(identifier, StringComparer.Ordinal);
+            }
         }
 
         return hash.ToHashCode();

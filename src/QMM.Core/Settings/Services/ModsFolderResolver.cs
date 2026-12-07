@@ -48,4 +48,13 @@ public sealed class ModsFolderResolver : IModsFolderResolver
                 StringComparison.OrdinalIgnoreCase))
             ?? exact;
     }
+
+    /// <inheritdoc />
+    public string ResolveExisting(QmmSettings settings)
+    {
+        var modsFolder = Resolve(settings);
+        return string.IsNullOrWhiteSpace(modsFolder) || !_fileSystem.Directory.Exists(modsFolder)
+            ? throw new DirectoryNotFoundException($"The mods folder {modsFolder} doesn't exist.")
+            : modsFolder;
+    }
 }

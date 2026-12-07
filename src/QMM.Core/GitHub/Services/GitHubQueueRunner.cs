@@ -49,7 +49,7 @@ public sealed class GitHubQueueRunner : IGitHubQueueRunner
         foreach (var entry in entries)
         {
             var source = (GitHubModSource)entry.Source;
-            var name = $"{source.Owner}/{source.Repo}";
+            var name = source.FullName;
             var outcome = await _releaseInstaller.InstallAsync(source, progress, cancellationToken).ConfigureAwait(false);
             installed.AddRange(outcome.Installed);
             warnings.AddRange(outcome.Warnings);

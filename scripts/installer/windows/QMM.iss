@@ -37,7 +37,7 @@
 
 [Setup]
 ; Never change the AppId: it names the uninstall entry (HKCU\...\Uninstall\{AppId}_is1), which QMM updates after a
-; self-update (InstallerEntryVersionSync.UninstallKey) and which upgrades find the previous folder by.
+; self-update (WindowsUninstallEntry.Key) and which upgrades find the previous folder by.
 AppId={{6F0B2D4E-3C1A-4E8B-9D57-2A41C8E0B913}
 AppName={#AppName}
 AppVersion={#AppVersion}

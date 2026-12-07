@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
-using QMM.App.Dialogs.ViewModels;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Abstractions;
@@ -58,6 +57,13 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
     /// The reason given for a collection inside a collection; <c>{0}</c> is the outer collection's ID.
     /// </summary>
     public const string NestedCollectionReason = "is a collection inside collection {0}; add it on its own to queue its items";
+
+    private static readonly DialogChoice<CollectionChoice>[] CollectionChoices =
+    [
+        new(AddMissingButton, CollectionChoice.AddMissing),
+        new(AddAllButton, CollectionChoice.AddAll),
+        new(CancelButton, CollectionChoice.Cancel),
+    ];
 
     private readonly IOperationGuard _guard;
     private readonly IDialogService _dialogs;
@@ -130,99 +136,124 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inputs);
-        var rejected = inputs
+        var run = new AddRun();
+        run.Rejected.AddRange(inputs
             .Where(input => input.Kind == ModInputKind.Rejected)
-            .Select(input => new RejectedInput(input.Text, input.Reason ?? string.Empty))
-            .ToList();
+            .Select(input => new RejectedInput(input.Text, input.Reason ?? string.Empty)));
         var ids = inputs.Where(input => input.Kind == ModInputKind.Workshop).Select(input => input.WorkshopId!.Value).ToList();
-
-        var notices = new List<string>();
-        var addedWorkshop = new List<QueueEntry>();
         if (ids.Count > 0)
         {
-            // The collection questions are asked between the two tracked steps, so the busy indicator doesn't run
-            // while a question waits for the user.
-            WorkshopCollectionExpansion expansion;
-            IReadOnlySet<ulong> installed = new HashSet<ulong>();
-            using (_tracker.Begin("Checking the Workshop IDs for collections"))
-            {
-                expansion = await _expander.ExpandAsync(ids, cancellationToken);
-                if (expansion.Collections.Count > 0)
-                {
-                    installed = await InstalledWorkshopIdsAsync(cancellationToken);
-                }
-            }
-
-            var itemIds = new List<ulong>(expansion.ItemIds);
-            var collectionNotices = new List<string>();
-            foreach (var collection in expansion.Collections)
-            {
-                var chosen = await ChooseAsync(collection, installed);
-                if (chosen is null)
-                {
-                    collectionNotices.Add($"Collection {Id(collection.Id)} wasn't added.");
-                    continue;
-                }
-
-                itemIds.AddRange(chosen);
-                rejected.AddRange(collection.NestedCollectionIds.Select(nested => new RejectedInput(
-                    Id(nested),
-                    string.Format(CultureInfo.InvariantCulture, NestedCollectionReason, Id(collection.Id)))));
-                if (chosen.Count == 0)
-                {
-                    collectionNotices.Add($"Every item of collection {Id(collection.Id)} is already installed.");
-                }
-            }
-
-            if (itemIds.Count > 0)
-            {
-                using (_tracker.Begin("Adding Workshop items to the download queue"))
-                {
-                    var candidates = await _resolver.ResolveAsync(itemIds, cancellationToken);
-                    rejected.AddRange(candidates.Rejected);
-                    var result = await _queue.AddAsync(candidates.Entries, cancellationToken);
-                    addedWorkshop.AddRange(result.Added);
-                    AddNotices(result, notices);
-
-                    if (candidates.Warning is not null)
-                    {
-                        notices.Add(candidates.Warning);
-                    }
-                }
-            }
-
-            notices.AddRange(collectionNotices);
-            if (expansion.Warning is not null)
-            {
-                notices.Add(expansion.Warning);
-            }
+            await AddWorkshopAsync(ids, run, cancellationToken);
         }
 
         var repositories = inputs.Where(input => input.Kind == ModInputKind.GitHub).ToList();
         if (repositories.Count > 0)
         {
-            using (_tracker.Begin($"Adding {repositories.Count} GitHub repositories to the download queue"))
-            {
-                var candidates = await _gitHubResolver.ResolveAsync(repositories, cancellationToken);
-                rejected.AddRange(candidates.Rejected);
-                AddNotices(await _queue.AddAsync(candidates.Entries, cancellationToken), notices);
-            }
+            await AddGitHubAsync(repositories, run, cancellationToken);
         }
 
-        if (rejected.Count > 0)
+        if (run.Rejected.Count > 0)
         {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("Not queued: {RejectedInputs}", rejected.Select(item => item.Text).ToList());
-            }
-
-            notices.Add(rejected.Count == 1 ? "1 item wasn't added." : $"{rejected.Count} items weren't added.");
-            await _dialogs.ShowMessageAsync(
-                NotAddedTitle,
-                string.Join(DialogTexts.Paragraph, rejected.Select(item => $"{item.Text}: {item.Reason}")));
+            await ReportRejectedAsync(run);
         }
 
-        return new AddInputsResult(string.Join(" ", notices), addedWorkshop);
+        return new AddInputsResult(string.Join(" ", run.Notices), run.AddedWorkshop);
+    }
+
+    // Workshop IDs: collections expanded (asking which items to add), then one details check and the queue.
+    private async Task AddWorkshopAsync(List<ulong> ids, AddRun run, CancellationToken cancellationToken)
+    {
+        // The collection questions are asked between the two tracked steps, so the busy indicator doesn't run
+        // while a question waits for the user.
+        WorkshopCollectionExpansion expansion;
+        IReadOnlySet<ulong> installed = new HashSet<ulong>();
+        using (_tracker.Begin("Checking the Workshop IDs for collections"))
+        {
+            expansion = await _expander.ExpandAsync(ids, cancellationToken);
+            if (expansion.Collections.Count > 0)
+            {
+                installed = await InstalledWorkshopIdsAsync(cancellationToken);
+            }
+        }
+
+        var collectionNotices = new List<string>();
+        var itemIds = await ChooseCollectionItemsAsync(expansion, installed, run, collectionNotices);
+        if (itemIds.Count > 0)
+        {
+            using (_tracker.Begin("Adding Workshop items to the download queue"))
+            {
+                var candidates = await _resolver.ResolveAsync(itemIds, cancellationToken);
+                run.Rejected.AddRange(candidates.Rejected);
+                var result = await _queue.AddAsync(candidates.Entries, cancellationToken);
+                run.AddedWorkshop.AddRange(result.Added);
+                AddNotices(result, run.Notices);
+
+                if (candidates.Warning is not null)
+                {
+                    run.Notices.Add(candidates.Warning);
+                }
+            }
+        }
+
+        run.Notices.AddRange(collectionNotices);
+        if (expansion.Warning is not null)
+        {
+            run.Notices.Add(expansion.Warning);
+        }
+    }
+
+    // The expansion's items plus the items chosen from each collection; a collection inside a collection is rejected.
+    private async Task<List<ulong>> ChooseCollectionItemsAsync(
+        WorkshopCollectionExpansion expansion,
+        IReadOnlySet<ulong> installed,
+        AddRun run,
+        List<string> collectionNotices)
+    {
+        var itemIds = new List<ulong>(expansion.ItemIds);
+        foreach (var collection in expansion.Collections)
+        {
+            var chosen = await ChooseAsync(collection, installed);
+            if (chosen is null)
+            {
+                collectionNotices.Add($"Collection {Id(collection.Id)} wasn't added.");
+                continue;
+            }
+
+            itemIds.AddRange(chosen);
+            run.Rejected.AddRange(collection.NestedCollectionIds.Select(nested => new RejectedInput(
+                Id(nested),
+                string.Format(CultureInfo.InvariantCulture, NestedCollectionReason, Id(collection.Id)))));
+            if (chosen.Count == 0)
+            {
+                collectionNotices.Add($"Every item of collection {Id(collection.Id)} is already installed.");
+            }
+        }
+
+        return itemIds;
+    }
+
+    private async Task AddGitHubAsync(List<ClassifiedInput> repositories, AddRun run, CancellationToken cancellationToken)
+    {
+        using (_tracker.Begin($"Adding {repositories.Count} GitHub repositories to the download queue"))
+        {
+            var candidates = await _gitHubResolver.ResolveAsync(repositories, cancellationToken);
+            run.Rejected.AddRange(candidates.Rejected);
+            AddNotices(await _queue.AddAsync(candidates.Entries, cancellationToken), run.Notices);
+        }
+    }
+
+    private async Task ReportRejectedAsync(AddRun run)
+    {
+        var rejected = run.Rejected;
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Not queued: {RejectedInputs}", rejected.Select(item => item.Text).ToList());
+        }
+
+        run.Notices.Add(rejected.Count == 1 ? "1 item wasn't added." : $"{rejected.Count} items weren't added.");
+        await _dialogs.ShowMessageAsync(
+            NotAddedTitle,
+            string.Join(DialogTexts.Paragraph, rejected.Select(item => $"{item.Text}: {item.Reason}")));
     }
 
     private static void AddNotices(QueueAddResult result, List<string> notices)
@@ -267,15 +298,15 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
     private async Task<IReadOnlyList<ulong>?> ChooseAsync(WorkshopCollection collection, IReadOnlySet<ulong> installed)
     {
         var installedCount = collection.ItemIds.Count(installed.Contains);
-        var clicked = await _dialogs.ShowDialogAsync(new MessageDialogViewModel(
+        var choice = await _dialogs.ChooseAsync(
             DialogKind.Question,
             CollectionTitle,
             CollectionMessage(collection, installedCount),
-            [AddMissingButton, AddAllButton, CancelButton]));
-        IReadOnlyList<ulong>? chosen = clicked switch
+            CollectionChoices);
+        IReadOnlyList<ulong>? chosen = choice switch
         {
-            AddAllButton => collection.ItemIds,
-            AddMissingButton => [.. collection.ItemIds.Where(id => !installed.Contains(id))],
+            CollectionChoice.AddAll => collection.ItemIds,
+            CollectionChoice.AddMissing => [.. collection.ItemIds.Where(id => !installed.Contains(id))],
             _ => null,
         };
         if (_logger.IsEnabled(LogLevel.Information))
@@ -283,7 +314,7 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
             _logger.LogInformation(
                 "Collection {WorkshopId}: {Choice}, {ItemCount} of {CollectionSize} items",
                 collection.Id,
-                clicked ?? CancelButton,
+                CollectionChoices.First(button => button.Value == choice).Text,
                 chosen?.Count ?? 0,
                 collection.ItemIds.Count);
         }
@@ -307,5 +338,17 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
             _logger.LogWarning(exception, "Couldn't scan the mods folder to find the installed items of a collection");
             return new HashSet<ulong>();
         }
+    }
+
+    /// <summary>
+    /// What one <see cref="AddInputsAsync" /> has collected so far.
+    /// </summary>
+    private sealed class AddRun
+    {
+        public List<RejectedInput> Rejected { get; } = [];
+
+        public List<string> Notices { get; } = [];
+
+        public List<QueueEntry> AddedWorkshop { get; } = [];
     }
 }

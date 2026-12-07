@@ -557,7 +557,7 @@ public sealed partial class LibraryViewModel
 
         // The report is shown after the clean-up, so Refresh and the scans requested meanwhile don't wait for the dialog.
         ModListCleanUpReport? report = null;
-        await _scans.RunExclusiveAsync(async () => report = await _cleanUp.CleanUpAsync(snapshot => Show(snapshot, keepChanges: false)));
+        await _scans.RunExclusiveAsync(async () => report = await _cleanUp.CleanUpAsync(snapshot => Show(snapshot, StagedEdits.Discard)));
         if (report is not null)
         {
             await _cleanUp.ShowReportAsync(report);
@@ -638,17 +638,17 @@ public sealed partial class LibraryViewModel
     private void ShowScan(LibraryScanResult result)
     {
         _loadFailures = result.LoadFailures;
-        Show(result.Snapshot, keepChanges: true);
+        Show(result.Snapshot, StagedEdits.Keep);
     }
 
     // New rows for a fresh scan; the selection moves to the new row of the same folder.
-    private void Show(LibrarySnapshot snapshot, bool keepChanges)
+    private void Show(LibrarySnapshot snapshot, StagedEdits edits)
     {
         var selection = _selection.Capture(SelectedMod);
         _rebuildingRows = true;
         try
         {
-            ShowRows(snapshot, keepChanges, selection);
+            ShowRows(snapshot, edits, selection);
         }
         finally
         {
@@ -662,7 +662,7 @@ public sealed partial class LibraryViewModel
         OnPropertyChanged(nameof(HasNoMods));
     }
 
-    private void ShowRows(LibrarySnapshot snapshot, bool keepChanges, LibrarySelectionSnapshot selection)
+    private void ShowRows(LibrarySnapshot snapshot, StagedEdits edits, LibrarySelectionSnapshot selection)
     {
         ClearMods();
         InstalledMods = snapshot.Mods;
@@ -675,7 +675,7 @@ public sealed partial class LibraryViewModel
         _stagedOrder.Reset(
             snapshot.LoadOrder,
             [.. snapshot.Mods.Select(mod => mod.UniqueModName).OfType<string>().Distinct(StringComparer.Ordinal)],
-            keepChanges);
+            edits);
 
         // Reset raised Changed, which showed the lists; put the selection back.
         SelectedMod = _selection.Restore(Mods, selection);

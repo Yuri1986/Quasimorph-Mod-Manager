@@ -1,3 +1,4 @@
+using QMM.App.Dialogs.Models;
 using QMM.App.Dialogs.ViewModels;
 
 namespace QMM.App.Dialogs.Abstractions;
@@ -18,10 +19,16 @@ public interface IDialogService
     Task ShowErrorAsync(string title, string message);
 
     /// <summary>
-    /// Shows an error with the given buttons, the first being the default and the last the cancel button.
+    /// Shows a message with one button per choice, the first being the default and the last the cancel button.
     /// </summary>
-    /// <returns>The clicked button's text, or <see langword="null" /> when the dialog was closed without one.</returns>
-    Task<string?> ShowErrorAsync(string title, string message, IReadOnlyList<string> buttons);
+    /// <returns>
+    /// The clicked button's value, or the last (cancel) choice's value when the dialog was closed without a click.
+    /// </returns>
+    Task<TChoice> ChooseAsync<TChoice>(
+        DialogKind kind,
+        string title,
+        string message,
+        IReadOnlyList<DialogChoice<TChoice>> choices);
 
     /// <summary>
     /// Asks the user to confirm an action.

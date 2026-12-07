@@ -35,19 +35,19 @@ public sealed class WorkshopPageMessageHandler : IWorkshopPageMessageHandler
         ArgumentNullException.ThrowIfNull(sink);
         switch (_messages.Parse(body))
         {
-            case { Type: WorkshopPageMessage.UrlChangedType, Url: { } url } when _policy.Decide(url) == NavigationDecision.Load:
+            case { Type: WorkshopPageMessageType.UrlChanged, Url: { } url } when _policy.Decide(url) == NavigationDecision.Load:
                 sink.ShowPage(url);
                 break;
-            case { Type: WorkshopPageMessage.AddType, Id: { } id } message:
+            case { Type: WorkshopPageMessageType.Add, Id: { } id } message:
                 sink.Add(id, message.Url is { } page && _policy.Decide(page) == NavigationDecision.Load ? page : null);
                 break;
-            case { Type: WorkshopPageMessage.RemoveType, Id: { } id }:
+            case { Type: WorkshopPageMessageType.Remove, Id: { } id }:
                 sink.Remove(id);
                 break;
-            case { Type: WorkshopPageMessage.RequiredItemsType, Id: { } id, RequiredItems: { } required }:
+            case { Type: WorkshopPageMessageType.RequiredItems, Id: { } id, RequiredItems: { } required }:
                 sink.RememberRequired(id, required);
                 break;
-            case { Type: WorkshopPageMessage.NoTilesType } message:
+            case { Type: WorkshopPageMessageType.NoTiles } message:
                 _logger.LogWarning(
                     "The Workshop page script found no item tiles on {Url}; Steam may have changed its markup",
                     message.Url);
