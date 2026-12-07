@@ -14,8 +14,8 @@ public sealed class ModsFolderValidator : FolderSettingValidatorBase
     private readonly IModsFolderResolver _resolver;
     private readonly IWriteAccessProbe _probe;
 
-    public ModsFolderValidator(IFileSystem fileSystem, IModsFolderResolver resolver, IWriteAccessProbe probe)
-        : base(fileSystem)
+    public ModsFolderValidator(IFileSystem fileSystem, IModsFolderResolver resolver, IWriteAccessProbe probe, ISettingsCatalog catalog)
+        : base(fileSystem, catalog)
     {
         ArgumentNullException.ThrowIfNull(resolver);
         ArgumentNullException.ThrowIfNull(probe);
@@ -25,9 +25,6 @@ public sealed class ModsFolderValidator : FolderSettingValidatorBase
 
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.ModsFolder;
-
-    /// <inheritdoc />
-    public override string DisplayName => "Mods folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

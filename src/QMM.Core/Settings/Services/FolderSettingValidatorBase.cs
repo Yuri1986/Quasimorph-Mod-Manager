@@ -1,5 +1,6 @@
 using System.IO.Abstractions;
 
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Core.Settings.Services;
@@ -9,7 +10,8 @@ namespace QMM.Core.Settings.Services;
 /// </summary>
 public abstract class FolderSettingValidatorBase : SettingValidatorBase
 {
-    protected FolderSettingValidatorBase(IFileSystem fileSystem)
+    protected FolderSettingValidatorBase(IFileSystem fileSystem, ISettingsCatalog catalog)
+        : base(catalog)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         FileSystem = fileSystem;

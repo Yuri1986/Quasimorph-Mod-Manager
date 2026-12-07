@@ -28,6 +28,7 @@ public static class SettingsServiceCollectionExtensions
     {
         services.AddSingleton(new SettingArguments(settingArguments));
         services.AddTransient<ISettingsDefaults, SettingsDefaults>();
+        services.AddTransient<ISettingsCatalog, SettingsCatalog>();
         services.AddTransient<ISettingsConfigurationFactory, SettingsConfigurationFactory>();
         // Singletons: the reader keeps the last result; the configuration root is disposable and shared; the store
         // owns the lock that serializes updates.
@@ -67,25 +68,28 @@ public static class SettingsServiceCollectionExtensions
         services.AddTransient<ISettingValidator, LogFolderValidator>();
         services.AddTransient<ISettingValidator, LogFileSizeLimitValidator>();
         services.AddTransient<ISettingValidator, LogRetentionDaysValidator>();
-        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<ModFolderNaming>(
-            SettingKey.ModFolderNaming, "Mod folder naming", settings => settings.ModFolderNaming));
-        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<ThemeSetting>(
-            SettingKey.Theme, "Theme", settings => settings.Theme));
-        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<AccentSetting>(
-            SettingKey.Accent, "Accent colour", settings => settings.Accent));
-        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<LogLevelSetting>(
-            SettingKey.LogLevel, "Log level", settings => settings.LogLevel));
-        services.AddTransient<ISettingValidator>(_ => new EnumSettingValidator<QmmUpdateChannel>(
-            SettingKey.QmmUpdateChannel, "QMM update channel", settings => settings.QmmUpdateChannel));
-        foreach (var (key, displayName) in (IEnumerable<(SettingKey, string)>)
+        AddEnumValidator(services, SettingKey.ModFolderNaming, settings => settings.ModFolderNaming);
+        AddEnumValidator(services, SettingKey.Theme, settings => settings.Theme);
+        AddEnumValidator(services, SettingKey.Accent, settings => settings.Accent);
+        AddEnumValidator(services, SettingKey.LogLevel, settings => settings.LogLevel);
+        AddEnumValidator(services, SettingKey.QmmUpdateChannel, settings => settings.QmmUpdateChannel);
+        foreach (var key in (IEnumerable<SettingKey>)
                  [
-                     (SettingKey.LaunchCommand, "Launch command"),
-                     (SettingKey.GitHubToken, "GitHub token"),
-                     (SettingKey.CheckQmmUpdatesOnStartup, "Check for QMM updates on startup"),
-                     (SettingKey.CheckModUpdatesOnStartup, "Check for mod updates on startup"),
+                     SettingKey.LaunchCommand,
+                     SettingKey.GitHubToken,
+                     SettingKey.CheckQmmUpdatesOnStartup,
+                     SettingKey.CheckModUpdatesOnStartup,
                  ])
         {
-            services.AddTransient<ISettingValidator>(_ => new NoRuleSettingValidator(key, displayName));
+            services.AddTransient<ISettingValidator>(_ => new NoRuleSettingValidator(key));
         }
     }
+
+    private static void AddEnumValidator<TEnum>(
+        IServiceCollection services,
+        SettingKey key,
+        Func<QmmSettings, TEnum> selector)
+        where TEnum : struct, Enum =>
+        services.AddTransient<ISettingValidator>(provider =>
+            new EnumSettingValidator<TEnum>(key, selector, provider.GetRequiredService<ISettingsCatalog>()));
 }

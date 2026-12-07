@@ -4,15 +4,26 @@ using QMM.Core.Settings.Models;
 namespace QMM.Core.Settings.Services;
 
 /// <summary>
-/// Shared result helpers for the validators: every reason starts with the setting's display name.
+/// Shared result helpers for the validators: every reason starts with the setting's display name from the
+/// <see cref="ISettingsCatalog" />.
 /// </summary>
 public abstract class SettingValidatorBase : ISettingValidator
 {
+    private readonly ISettingsCatalog _catalog;
+
+    protected SettingValidatorBase(ISettingsCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        _catalog = catalog;
+    }
+
     /// <inheritdoc />
     public abstract SettingKey Key { get; }
 
-    /// <inheritdoc />
-    public abstract string DisplayName { get; }
+    /// <summary>
+    /// The setting's name as the user sees it.
+    /// </summary>
+    protected string DisplayName => _catalog.Get(Key).DisplayName;
 
     /// <inheritdoc />
     public abstract SettingValidationResult Validate(QmmSettings settings);

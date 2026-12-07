@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Core.Settings.Services;
@@ -19,11 +20,13 @@ public sealed class LogFileSizeLimitValidator : SettingValidatorBase
     /// </summary>
     public const long Maximum = 1024 * 1024 * 1024;
 
-    /// <inheritdoc />
-    public override SettingKey Key => SettingKey.LogFileSizeLimitBytes;
+    public LogFileSizeLimitValidator(ISettingsCatalog catalog)
+        : base(catalog)
+    {
+    }
 
     /// <inheritdoc />
-    public override string DisplayName => "Log file size limit";
+    public override SettingKey Key => SettingKey.LogFileSizeLimitBytes;
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

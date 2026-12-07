@@ -1,6 +1,7 @@
 using System.IO.Abstractions;
 
 using QMM.Core.GameDetection.Models;
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Core.Settings.Services;
@@ -13,16 +14,13 @@ public sealed class GameFolderValidator : FolderSettingValidatorBase
 {
     private static readonly string[] Executables = [QuasimorphGame.WindowsExecutable, QuasimorphGame.LinuxExecutable];
 
-    public GameFolderValidator(IFileSystem fileSystem)
-        : base(fileSystem)
+    public GameFolderValidator(IFileSystem fileSystem, ISettingsCatalog catalog)
+        : base(fileSystem, catalog)
     {
     }
 
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.GameFolder;
-
-    /// <inheritdoc />
-    public override string DisplayName => "Game folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

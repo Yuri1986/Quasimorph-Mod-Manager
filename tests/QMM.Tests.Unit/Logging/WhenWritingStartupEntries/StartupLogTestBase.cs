@@ -7,6 +7,7 @@ using QMM.Core.Logging.Abstractions;
 using QMM.Core.Logging.Models;
 using QMM.Core.Logging.Services;
 using QMM.Core.Settings.Abstractions;
+using QMM.Core.Settings.Services;
 using QMM.Core.Versioning.Abstractions;
 
 namespace QMM.Tests.Unit.Logging.WhenWritingStartupEntries;
@@ -36,7 +37,8 @@ public abstract class StartupLogTestBase : LoggingTestBase
 
     protected IReadOnlyList<string> Write()
     {
-        new StartupLogWriter(Logger, Version, Runtime, SettingsMonitor, SettingsFile, GitHubToken, Session).Write();
+        new StartupLogWriter(Logger, Version, Runtime, SettingsMonitor, SettingsFile, GitHubToken, Session, new SettingsCatalog())
+            .Write();
         return [.. Logger.Collector.GetSnapshot().Select(record => record.Message)];
     }
 }

@@ -1,5 +1,6 @@
 using System.IO.Abstractions;
 
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Models;
 
@@ -12,8 +13,8 @@ public sealed class SteamCmdFolderValidator : FolderSettingValidatorBase
 {
     private readonly SteamCmdPlatform _platform;
 
-    public SteamCmdFolderValidator(IFileSystem fileSystem, SteamCmdPlatform platform)
-        : base(fileSystem)
+    public SteamCmdFolderValidator(IFileSystem fileSystem, SteamCmdPlatform platform, ISettingsCatalog catalog)
+        : base(fileSystem, catalog)
     {
         ArgumentNullException.ThrowIfNull(platform);
         _platform = platform;
@@ -21,9 +22,6 @@ public sealed class SteamCmdFolderValidator : FolderSettingValidatorBase
 
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.SteamCmdFolder;
-
-    /// <inheritdoc />
-    public override string DisplayName => "SteamCMD folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

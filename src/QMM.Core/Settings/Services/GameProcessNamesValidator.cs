@@ -1,3 +1,4 @@
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Core.Settings.Services;
@@ -7,11 +8,13 @@ namespace QMM.Core.Settings.Services;
 /// </summary>
 public sealed class GameProcessNamesValidator : SettingValidatorBase
 {
-    /// <inheritdoc />
-    public override SettingKey Key => SettingKey.GameProcessNames;
+    public GameProcessNamesValidator(ISettingsCatalog catalog)
+        : base(catalog)
+    {
+    }
 
     /// <inheritdoc />
-    public override string DisplayName => "Game process names";
+    public override SettingKey Key => SettingKey.GameProcessNames;
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

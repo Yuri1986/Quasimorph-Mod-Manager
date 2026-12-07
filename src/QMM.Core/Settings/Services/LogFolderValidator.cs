@@ -12,8 +12,8 @@ public sealed class LogFolderValidator : FolderSettingValidatorBase
 {
     private readonly IWriteAccessProbe _probe;
 
-    public LogFolderValidator(IFileSystem fileSystem, IWriteAccessProbe probe)
-        : base(fileSystem)
+    public LogFolderValidator(IFileSystem fileSystem, IWriteAccessProbe probe, ISettingsCatalog catalog)
+        : base(fileSystem, catalog)
     {
         ArgumentNullException.ThrowIfNull(probe);
         _probe = probe;
@@ -21,9 +21,6 @@ public sealed class LogFolderValidator : FolderSettingValidatorBase
 
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.LogFolder;
-
-    /// <inheritdoc />
-    public override string DisplayName => "Log folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)

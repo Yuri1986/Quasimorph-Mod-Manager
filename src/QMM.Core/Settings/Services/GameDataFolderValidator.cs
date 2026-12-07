@@ -1,6 +1,7 @@
 using System.IO.Abstractions;
 
 using QMM.Core.GameDetection.Models;
+using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Core.Settings.Services;
@@ -10,16 +11,13 @@ namespace QMM.Core.Settings.Services;
 /// </summary>
 public sealed class GameDataFolderValidator : FolderSettingValidatorBase
 {
-    public GameDataFolderValidator(IFileSystem fileSystem)
-        : base(fileSystem)
+    public GameDataFolderValidator(IFileSystem fileSystem, ISettingsCatalog catalog)
+        : base(fileSystem, catalog)
     {
     }
 
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.GameDataFolder;
-
-    /// <inheritdoc />
-    public override string DisplayName => "Game data folder";
 
     /// <inheritdoc />
     public override SettingValidationResult Validate(QmmSettings settings)
