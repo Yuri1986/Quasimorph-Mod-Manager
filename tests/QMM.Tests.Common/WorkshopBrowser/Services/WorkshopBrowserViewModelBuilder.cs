@@ -101,9 +101,20 @@ public sealed class WorkshopBrowserViewModelBuilder
             new WebViewEnginePlatform(EngineHint),
             new WorkshopPageClassifier(new WorkshopUrls(new QueryStringReader()), new QueryStringReader()),
             new WorkshopNavigationPolicy(new WorkshopUrls(new QueryStringReader())),
-            new WorkshopPageMessageParser(new WorkshopUrls(new QueryStringReader())),
-            AddToQueue,
-            Guard,
+            new WorkshopPageMessageHandler(
+                new WorkshopPageMessageParser(new WorkshopUrls(new QueryStringReader())),
+                new WorkshopNavigationPolicy(new WorkshopUrls(new QueryStringReader())),
+                NullLogger<WorkshopPageMessageHandler>.Instance),
+            new WorkshopAddQueue(
+                Guard,
+                AddToQueue,
+                new RequiredItemsCheck(
+                    Requirements,
+                    new RequiredItemsOffer(Installed, Queue, Dialogs, AddToQueue),
+                    new OperationTracker(),
+                    NullLogger<RequiredItemsCheck>.Instance),
+                Queue,
+                NullLogger<WorkshopAddQueue>.Instance),
             new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
             Settings,
             new WorkshopPageScriptHost(
@@ -113,11 +124,6 @@ public sealed class WorkshopBrowserViewModelBuilder
                 Installed,
                 new ImmediateUiDispatcher(),
                 NullLogger<WorkshopPageScriptHost>.Instance),
-            new RequiredItemsCheck(
-                Requirements,
-                new RequiredItemsOffer(Installed, Queue, Dialogs, AddToQueue),
-                new OperationTracker(),
-                NullLogger<RequiredItemsCheck>.Instance),
             Queue,
             new WorkshopAddresses(),
             Logger);

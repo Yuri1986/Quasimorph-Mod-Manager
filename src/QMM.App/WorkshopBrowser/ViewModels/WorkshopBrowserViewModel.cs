@@ -6,15 +6,10 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-using QMM.App.Operations.Abstractions;
-using QMM.App.Operations.Models;
-using QMM.App.Queue.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.App.WorkshopBrowser.Models;
-using QMM.Core.Operations.Models;
 using QMM.Core.Queue.Abstractions;
-using QMM.Core.Queue.Models;
 using QMM.Core.Settings.Models;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.WorkshopBrowser.Abstractions;
@@ -37,13 +32,11 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly WebViewEnginePlatform _enginePlatform;
     private readonly IWorkshopPageClassifier _classifier;
     private readonly IWorkshopNavigationPolicy _policy;
-    private readonly IWorkshopPageMessageParser _messages;
-    private readonly IAddToQueueWorkflow _addWorkflow;
-    private readonly IOperationGuard _guard;
+    private readonly IWorkshopPageMessageHandler _messages;
+    private readonly IWorkshopAddQueue _adds;
     private readonly IPageOpener _pages;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IWorkshopPageScriptHost _pageScript;
-    private readonly IRequiredItemsCheck _requiredItems;
     private readonly IDownloadQueue _queue;
     private readonly IWorkshopAddresses _addresses;
     private readonly ILogger<WorkshopBrowserViewModel> _logger;
@@ -52,11 +45,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     // The required items of the pages seen since the window opened; Close forgets them.
     private Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> _required = [];
     private Uri? _pending;
-
-    // The Add that runs now and every Add waiting behind it, so a second badge clicked while the first is still
-    // running (guard, Steam's details, required items) waits its turn instead of being lost.
-    private Task _adds = Task.CompletedTask;
-    private int _waitingAdds;
+    private readonly PageMessageSink _messageSink;
 
     // Counts the closes, so an Add that finishes after its window closed doesn't leave its notice for the next window.
     private int _closes;
@@ -67,13 +56,11 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         WebViewEnginePlatform enginePlatform,
         IWorkshopPageClassifier classifier,
         IWorkshopNavigationPolicy policy,
-        IWorkshopPageMessageParser messages,
-        IAddToQueueWorkflow addWorkflow,
-        IOperationGuard guard,
+        IWorkshopPageMessageHandler messages,
+        IWorkshopAddQueue adds,
         IPageOpener pages,
         IOptionsMonitor<QmmSettings> settings,
         IWorkshopPageScriptHost pageScript,
-        IRequiredItemsCheck requiredItems,
         IDownloadQueue queue,
         IWorkshopAddresses addresses,
         ILogger<WorkshopBrowserViewModel> logger)
@@ -84,12 +71,10 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         ArgumentNullException.ThrowIfNull(classifier);
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(messages);
-        ArgumentNullException.ThrowIfNull(addWorkflow);
-        ArgumentNullException.ThrowIfNull(guard);
+        ArgumentNullException.ThrowIfNull(adds);
         ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(pageScript);
-        ArgumentNullException.ThrowIfNull(requiredItems);
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(addresses);
         ArgumentNullException.ThrowIfNull(logger);
@@ -99,15 +84,15 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         _classifier = classifier;
         _policy = policy;
         _messages = messages;
-        _addWorkflow = addWorkflow;
-        _guard = guard;
+        _adds = adds;
         _pages = pages;
         _settings = settings;
         _pageScript = pageScript;
-        _requiredItems = requiredItems;
         _queue = queue;
         _addresses = addresses;
         _logger = logger;
+        _adds.IsBusyChanged += (_, _) => IsBusy = _adds.IsBusy;
+        _messageSink = new PageMessageSink(this);
 
         BackCommand = new RelayCommand(() => WebView?.GoBack(), () => CanGoBack);
         ForwardCommand = new RelayCommand(() => WebView?.GoForward(), () => CanGoForward);
@@ -225,8 +210,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     public IRelayCommand GoCommand { get; }
 
     /// <summary>
-    /// Queues the current page's item (spec "Toolbar Add to queue"): the Add from Workshop guard, then Steam's details
-    /// and the app check through <see cref="IAddToQueueWorkflow" />, then the Required items offer when the page script
+    /// Queues the current page's item (spec "Toolbar Add to queue") through <see cref="IWorkshopAddQueue" />: the Add
+    /// from Workshop guard, then Steam's details and the app check, then the Required items offer when the page script
     /// reported them. Enabled whenever the current URL has an ID.
     /// </summary>
     public IAsyncRelayCommand AddToQueueCommand { get; }
@@ -365,78 +350,23 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private Task AddToQueueAsync() =>
         Page.ItemId is { } id ? AddItemAsync(id, CurrentUrl) : Task.CompletedTask;
 
-    // The toolbar and the page's "Add" badges and banner, one at a time in the order they came: guard, queue, then
-    // offer the required items. Everything runs on the UI thread, so the chain needs no lock.
+    // The toolbar and the page's "Add" badges and banner, one at a time in the order they came (IWorkshopAddQueue).
     private Task AddItemAsync(ulong id, Uri? url)
     {
-        if (_waitingAdds > 0 && _logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Workshop item {WorkshopId} waits its turn behind {WaitingAdds} Add(s) from the Workshop browser",
-                id,
-                _waitingAdds);
-        }
-
-        _waitingAdds++;
-        IsBusy = true;
-        // Captured now: an Add still waiting or running when the window closes keeps the pages' lists it came with.
-        var run = RunAfterAsync(_adds, id, url, _required, _closes);
-
-        // The chain only orders the Adds: a failed one is the caller's to see, and the next one still runs.
-        _adds = run;
-        return run;
-    }
-
-    private async Task RunAfterAsync(
-        Task previous,
-        ulong id,
-        Uri? url,
-        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required,
-        int closes)
-    {
-        try
-        {
-            // Only waits for the previous Add: its failure was the previous caller's to see.
-            await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            await AddOneItemAsync(id, url, required, closes);
-        }
-        finally
-        {
-            _waitingAdds--;
-            IsBusy = _waitingAdds > 0;
-        }
-    }
-
-    private async Task AddOneItemAsync(
-        ulong id,
-        Uri? url,
-        Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> required,
-        int closes)
-    {
-        if (await _guard.EnsureAsync(Operation.AddFromWorkshop) != GuardDecision.Proceed)
-        {
-            return;
-        }
-
-        var text = url?.AbsoluteUri ?? id.ToString(CultureInfo.InvariantCulture);
-        var result = await _addWorkflow.AddInputsAsync([new ClassifiedInput(text, ModInputKind.Workshop, WorkshopId: id)]);
-        var notice = result.Notice;
-
-        // A page seen in this window gives the list; a tile's item or a collection's items are read over HTTP. An
-        // item that was already queued is still offered its page's list.
-        IReadOnlyList<QueueEntry> check = result.AddedWorkshopEntries.Count > 0
-            ? result.AddedWorkshopEntries
-            : required.ContainsKey(id) ? [.. _queue.Entries.Where(entry => entry.WorkshopId == id)] : [];
-        if (await _requiredItems.CheckAsync(check, required) is { Length: > 0 } added)
-        {
-            notice = string.IsNullOrEmpty(notice) ? added : $"{notice} {added}";
-        }
-
-        // The window this Add came from closed meanwhile: its notice would greet the next window.
-        if (closes == _closes)
-        {
-            Notice = notice;
-        }
+        // Captured now: an Add still waiting or running when the window closes keeps the pages' lists it came with,
+        // and its notice would greet the next window.
+        var closes = _closes;
+        return _adds.AddAsync(
+            id,
+            url,
+            _required,
+            notice =>
+            {
+                if (closes == _closes)
+                {
+                    Notice = notice;
+                }
+            });
     }
 
     // The page's "– Queued" badge: takes the item off the queue.
@@ -564,30 +494,32 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         }
     }
 
-    private void OnMessageReceived(object? sender, WorkshopWebMessageEventArgs e)
+    private void OnMessageReceived(object? sender, WorkshopWebMessageEventArgs e) =>
+        _messages.Handle(e.Body, _messageSink);
+
+    // The page messages' side of the view model; private, so the view model's public surface stays the window's.
+    private sealed class PageMessageSink : IWorkshopPageMessageSink
     {
-        switch (_messages.Parse(e.Body))
+        private readonly WorkshopBrowserViewModel _owner;
+
+        public PageMessageSink(WorkshopBrowserViewModel owner)
         {
-            case { Type: WorkshopPageMessage.UrlChangedType, Url: { } url } when _policy.Decide(url) == NavigationDecision.Load:
-                SetCurrent(url);
-                Observe(_pageScript.RunAsync(), "run the Workshop page script");
-                break;
-            case { Type: WorkshopPageMessage.AddType, Id: { } id } message:
-                Observe(AddItemAsync(id, message.Url is { } page && _policy.Decide(page) == NavigationDecision.Load ? page : null), "add a Workshop item to the queue");
-                break;
-            case { Type: WorkshopPageMessage.RemoveType, Id: { } id }:
-                Observe(RemoveItemAsync(id), "remove a Workshop item from the queue");
-                break;
-            case { Type: WorkshopPageMessage.RequiredItemsType, Id: { } id, RequiredItems: { } required }:
-                _required[id] = required;
-                break;
-            case { Type: WorkshopPageMessage.NoTilesType } message:
-                _logger.LogWarning(
-                    "The Workshop page script found no item tiles on {Url}; Steam may have changed its markup",
-                    message.Url);
-                break;
-            default:
-                break;
+            ArgumentNullException.ThrowIfNull(owner);
+            _owner = owner;
         }
+
+        public void ShowPage(Uri url)
+        {
+            _owner.SetCurrent(url);
+            _owner.Observe(_owner._pageScript.RunAsync(), "run the Workshop page script");
+        }
+
+        public void Add(ulong id, Uri? page) =>
+            _owner.Observe(_owner.AddItemAsync(id, page), "add a Workshop item to the queue");
+
+        public void Remove(ulong id) =>
+            _owner.Observe(_owner.RemoveItemAsync(id), "remove a Workshop item from the queue");
+
+        public void RememberRequired(ulong id, IReadOnlyList<WorkshopRequiredItem> items) => _owner._required[id] = items;
     }
 }
