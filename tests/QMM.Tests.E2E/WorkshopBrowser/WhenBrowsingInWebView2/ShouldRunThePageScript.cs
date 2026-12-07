@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using Microsoft.Playwright;
 
 using OpenQA.Selenium;
@@ -47,11 +49,7 @@ public class ShouldRunThePageScript
         await Assertions.Expect(badges.First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
         // Take the ids first and click each badge by its id: a clicked badge turns "queued" and leaves the filtered
         // list, so positions shift under a loop over Nth(i).
-        var ids = (await badges.EvaluateAllAsync<string[]>("badges => badges.map(badge => badge.dataset.qmmId)"))
-            .Where(id => !string.IsNullOrEmpty(id))
-            .Distinct(StringComparer.Ordinal)
-            .Take(2)
-            .ToList();
+        var ids = await WaitForBadgeIdsAsync(badges, 2);
         // One at a time, so a failure names the badge that didn't work. QMM runs a second Add after the first one
         // (guard, Steam details, required items) finishes; it used to drop it, which failed this flow whenever the
         // first tile's required-items check was still running when the second badge was clicked.
@@ -89,6 +87,28 @@ public class ShouldRunThePageScript
             PageTimeout);
         await Assertions.Expect(page.Locator("#qmm-banner")).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
         await Assertions.Expect(page.Locator("#SubscribeItemBtn")).ToBeHiddenAsync();
+    }
+
+    // Steam's start page renders its tiles again after the first badges appear (the page script then draws them
+    // again), so a single read right after the first badge was visible could find none; the test failed with
+    // "found 0". Reads until there are enough distinct ids or the page timeout passes.
+    private static async Task<List<string>> WaitForBadgeIdsAsync(ILocator badges, int count)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        while (true)
+        {
+            var ids = (await badges.EvaluateAllAsync<string[]>("badges => badges.map(badge => badge.dataset.qmmId)"))
+                .Where(id => !string.IsNullOrEmpty(id))
+                .Distinct(StringComparer.Ordinal)
+                .Take(count)
+                .ToList();
+            if (ids.Count >= count || stopwatch.Elapsed > PageTimeout)
+            {
+                return ids;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+        }
     }
 
     // The start page's tiles change every week; one that needs other Workshop items opens the "Required items" offer,
