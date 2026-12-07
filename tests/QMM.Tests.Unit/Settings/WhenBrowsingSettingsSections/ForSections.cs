@@ -17,7 +17,15 @@ public sealed class ForSections : IDisposable
         var window = _fixture.CreateSettingsWindow();
 
         await Assert.That(window.Sections.Select(section => section.Id))
-            .IsEquivalentTo(["Game", "Downloads", "Updates", "Appearance", "Logging"]);
+            .IsEquivalentTo(
+                [
+                    SettingsSectionId.Game,
+                    SettingsSectionId.Downloads,
+                    SettingsSectionId.Updates,
+                    SettingsSectionId.Appearance,
+                    SettingsSectionId.Logging,
+                ],
+                TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(window.Sections.SelectMany(section => section.Editors.Concat(section.TrailingEditors)).Select(editor => editor.Key))
             .IsEquivalentTo(window.Editors.Select(editor => editor.Key), TUnit.Assertions.Enums.CollectionOrdering.Any);
     }
@@ -26,10 +34,10 @@ public sealed class ForSections : IDisposable
     public async Task GameIsShownFirst_AndPickingASectionShowsIt()
     {
         var window = _fixture.CreateSettingsWindow();
-        await Assert.That(window.SelectedSection!.Id).IsEqualTo("Game");
+        await Assert.That(window.SelectedSection!.Id).IsEqualTo(SettingsSectionId.Game);
         await Assert.That(window.ShowsDownloadExtras).IsFalse();
 
-        var downloads = window.Sections.Single(section => section.Id == "Downloads");
+        var downloads = window.Sections.Single(section => section.Id == SettingsSectionId.Downloads);
         downloads.PickCommand.Execute(null);
 
         await Assert.That(window.SelectedSection).IsSameReferenceAs(downloads);
@@ -41,7 +49,7 @@ public sealed class ForSections : IDisposable
     public async Task ASectionWithAnInvalidValueIsMarked()
     {
         var window = _fixture.CreateSettingsWindow();
-        var logging = window.Sections.Single(section => section.Id == "Logging");
+        var logging = window.Sections.Single(section => section.Id == SettingsSectionId.Logging);
         await Assert.That(logging.HasIssue).IsFalse();
 
         ((TextSettingViewModel)window.Editors.Single(editor => editor.Key == SettingKey.LogRetentionDays)).Text = "0";
@@ -53,7 +61,7 @@ public sealed class ForSections : IDisposable
     public async Task AppearanceShowsSwatchesAndJoinedButtons()
     {
         var window = _fixture.CreateSettingsWindow();
-        var appearance = window.Sections.Single(section => section.Id == "Appearance");
+        var appearance = window.Sections.Single(section => section.Id == SettingsSectionId.Appearance);
 
         var accent = (ChoiceSettingViewModel)appearance.Editors[0];
         var theme = (ChoiceSettingViewModel)appearance.Editors[1];

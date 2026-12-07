@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
+using QMM.App.Settings.Models;
 using QMM.App.Settings.Views;
 using QMM.Core.Settings.Models;
 using QMM.Tests.Common.Headless.Services;
@@ -77,7 +78,7 @@ public sealed class ShouldShowEverySetting : IDisposable
         {
             var window = new Window { Content = new SettingsWindowView { DataContext = viewModel } };
             window.Show();
-            viewModel.Sections.Single(section => section.Id == "Logging").PickCommand.Execute(null);
+            viewModel.Sections.Single(section => section.Id == SettingsSectionId.Logging).PickCommand.Execute(null);
             window.UpdateLayout();
             var save = Find<Button>(window, "Settings.Save");
             var before = save.IsEffectivelyEnabled;

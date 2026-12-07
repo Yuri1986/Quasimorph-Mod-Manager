@@ -2,13 +2,14 @@ using System.Windows.Input;
 
 using CommunityToolkit.Mvvm.Input;
 
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using QMM.App.DesktopIntegration.ViewModels;
 using QMM.App.GitHub.ViewModels;
+using QMM.App.Settings.Abstractions;
 using QMM.App.Settings.Models;
-using QMM.App.Settings.Services;
 using QMM.App.SteamCmd.ViewModels;
+using QMM.App.Threading.Abstractions;
 using QMM.Core.Settings.Models;
 
 namespace QMM.App.Settings.ViewModels;
@@ -27,12 +28,22 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     /// Creates the window's view model from the effective settings.
     /// </summary>
     public SettingsWindowViewModel(
-        SettingsFormServices services,
+        ISettingEditorFactory editors,
+        IOptionsMonitor<QmmSettings> settings,
+        ISettingsDraftValidator validator,
+        ISettingsFormSaver saver,
+        IFormFolderCreator folderCreator,
+        IDebouncer debouncer,
         GitHubTokenViewModel gitHubToken,
         SteamCmdDownloadViewModel steamCmdDownload,
-        DesktopIntegrationViewModel desktopIntegration,
-        ILogger<SettingsWindowViewModel> logger)
-        : base(services?.Editors.CreateAll() ?? throw new ArgumentNullException(nameof(services)), services, logger)
+        DesktopIntegrationViewModel desktopIntegration)
+        : base(
+            editors?.CreateAll() ?? throw new ArgumentNullException(nameof(editors)),
+            settings,
+            validator,
+            saver,
+            folderCreator,
+            debouncer)
     {
         ArgumentNullException.ThrowIfNull(gitHubToken);
         ArgumentNullException.ThrowIfNull(steamCmdDownload);
@@ -51,12 +62,12 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
         CancelCommand = new RelayCommand(() => Close(SettingsWindowResult.Closed));
         Sections =
         [
-            Section("Game", "Game", "Where Quasimorph and its mods live, and how QMM starts it.",
+            Section(SettingsSectionId.Game, "Game", "Where Quasimorph and its mods live, and how QMM starts it.",
                 SettingKey.GameFolder, SettingKey.ModsFolder, SettingKey.GameDataFolder, SettingKey.LaunchCommand,
                 SettingKey.GameProcessNames),
             new SettingsSectionViewModel(
-                "Downloads",
-                "Downloads",
+                SettingsSectionId.Downloads,
+                nameof(SettingsSectionId.Downloads),
                 "Downloads and sources",
                 "SteamCMD for Workshop mods, GitHub access and how new mod folders are named.",
                 [Editor(SettingKey.SteamCmdFolder)],
@@ -66,11 +77,11 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
                     Editor(SettingKey.WorkshopStartPage),
                 ],
                 Pick),
-            Section("Updates", "Updates", "What QMM checks when it starts.",
+            Section(SettingsSectionId.Updates, "Updates", "What QMM checks when it starts.",
                 SettingKey.CheckQmmUpdatesOnStartup, SettingKey.CheckModUpdatesOnStartup, SettingKey.QmmUpdateChannel),
-            Section("Appearance", "Appearance", "How QMM looks.", SettingKey.Accent, SettingKey.Theme),
+            Section(SettingsSectionId.Appearance, "Appearance", "How QMM looks.", SettingKey.Accent, SettingKey.Theme),
             .. DesktopSection(),
-            Section("Logging", "Logging", "QMM's own log files, one per start.",
+            Section(SettingsSectionId.Logging, "Logging", "QMM's own log files, one per start.",
                 SettingKey.LogFolder, SettingKey.LogFileSizeLimitBytes, SettingKey.LogRetentionDays, SettingKey.LogLevel),
         ];
         Pick(Sections[0]);
@@ -134,12 +145,12 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     /// <summary>
     /// Whether the Downloads section is shown, with "Download SteamCMD" and the GitHub token under its settings.
     /// </summary>
-    public bool ShowsDownloadExtras => SelectedSection?.Id == "Downloads";
+    public bool ShowsDownloadExtras => SelectedSection?.Id == SettingsSectionId.Downloads;
 
     /// <summary>
     /// Whether the Desktop section is shown, with its switches.
     /// </summary>
-    public bool ShowsDesktopExtras => SelectedSection?.Id == "Desktop";
+    public bool ShowsDesktopExtras => SelectedSection?.Id == SettingsSectionId.Desktop;
 
     /// <summary>
     /// How many values differ from the saved ones.
@@ -192,11 +203,15 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     }
 
     private SettingsSectionViewModel[] DesktopSection() => DesktopIntegration.IsAvailable
-        ? [new("Desktop", "Desktop", "Desktop integration", "Where QMM appears on your desktop.", [], [], Pick)]
+        ? [new(SettingsSectionId.Desktop, nameof(SettingsSectionId.Desktop), "Desktop integration", "Where QMM appears on your desktop.", [], [], Pick)]
         : [];
 
-    private SettingsSectionViewModel Section(string id, string title, string description, params SettingKey[] keys) =>
-        new(id, id, title, description, [.. keys.Select(Editor)], [], Pick);
+    private SettingsSectionViewModel Section(
+        SettingsSectionId id,
+        string title,
+        string description,
+        params SettingKey[] keys) =>
+        new(id, id.ToString(), title, description, [.. keys.Select(Editor)], [], Pick);
 
     private void Pick(SettingsSectionViewModel section)
     {

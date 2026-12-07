@@ -33,7 +33,9 @@ public static class SettingsUiServiceCollectionExtensions
     public static IServiceCollection AddQmmSettingsUi(this IServiceCollection services)
     {
         services.AddTransient<ISettingEditorFactory, SettingEditorFactory>();
-        services.AddTransient<SettingsFormServices>();
+        services.AddTransient<ISettingsDraftValidator, SettingsDraftValidator>();
+        services.AddTransient<ISettingsFormSaver, SettingsFormSaver>();
+        services.AddTransient<IFormFolderCreator, FormFolderCreator>();
         services.AddTransient<SettingsWindowViewModel>();
         services.AddTransient<FirstRunWizardViewModel>();
         // Transient: one per form; it holds only that form's download state.

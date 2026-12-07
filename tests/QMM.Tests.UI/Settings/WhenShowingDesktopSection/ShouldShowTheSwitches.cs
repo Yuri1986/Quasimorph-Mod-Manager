@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
+using QMM.App.Settings.Models;
 using QMM.App.Settings.Views;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Settings.Services;
@@ -39,7 +40,7 @@ public sealed class ShouldShowTheSwitches : IDisposable
             window.UpdateLayout();
             var game = FindCheckBox(window, "Desktop.MenuEntry") is not null;
 
-            viewModel.Sections.Single(section => section.Id == "Desktop").PickCommand.Execute(null);
+            viewModel.Sections.Single(section => section.Id == SettingsSectionId.Desktop).PickCommand.Execute(null);
             window.UpdateLayout();
             var menu = FindCheckBox(window, "Desktop.MenuEntry");
             var desktop = FindCheckBox(window, "Desktop.DesktopShortcut") is not null && menu is not null;

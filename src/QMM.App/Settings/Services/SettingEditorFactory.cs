@@ -50,94 +50,129 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<SettingEditorViewModel> CreateAll() =>
-    [
-        GameFolder(),
-        ModsFolder(),
-        GameDataFolder(),
-        SteamCmdFolder(),
-        Number(
-            SettingKey.SteamCmdBusyRetries,
-            s => s.SteamCmdBusyRetries,
-            (s, value) => s.SteamCmdBusyRetries = (int)value,
-            (f, value) => f with { SteamCmdBusyRetries = (int)value },
-            int.MinValue,
-            int.MaxValue),
-        Text(
-            SettingKey.GameProcessNames,
-            s => string.Join(", ", s.GameProcessNames),
-            (s, text) => s.GameProcessNames = SplitNames(text),
-            (f, text) => f with { GameProcessNames = SplitNames(text) }),
-        Text(
-            SettingKey.LaunchCommand,
-            s => s.LaunchCommand ?? string.Empty,
-            (s, text) => s.LaunchCommand = NullIfEmpty(text),
-            (f, text) => f with { LaunchCommand = NullIfEmpty(text) }),
-        Choice(
-            SettingKey.ModFolderNaming,
-            [
-                new ChoiceOption(nameof(ModFolderNaming.IdAndTitle), "<id> <Title>"),
-                new ChoiceOption(nameof(ModFolderNaming.IdOnly), "<id>"),
-            ],
-            s => s.ModFolderNaming.ToString(),
-            (s, value) => s.ModFolderNaming = Enum.Parse<ModFolderNaming>(value),
-            (f, value) => f with { ModFolderNaming = Enum.Parse<ModFolderNaming>(value) }),
-        Toggle(
-            SettingKey.CheckQmmUpdatesOnStartup,
-            s => s.CheckQmmUpdatesOnStartup,
-            (s, on) => s.CheckQmmUpdatesOnStartup = on,
-            (f, on) => f with { CheckQmmUpdatesOnStartup = on }),
-        Toggle(
-            SettingKey.CheckModUpdatesOnStartup,
-            s => s.CheckModUpdatesOnStartup,
-            (s, on) => s.CheckModUpdatesOnStartup = on,
-            (f, on) => f with { CheckModUpdatesOnStartup = on }),
-        Choice(
-            SettingKey.QmmUpdateChannel,
-            [
-                new ChoiceOption(nameof(QmmUpdateChannel.Stable), "Stable releases"),
-                new ChoiceOption(nameof(QmmUpdateChannel.ReleaseCandidate), "Release candidates"),
-                new ChoiceOption(nameof(QmmUpdateChannel.Developer), "Developer builds"),
-            ],
-            s => s.QmmUpdateChannel.ToString(),
-            (s, value) => s.QmmUpdateChannel = Enum.Parse<QmmUpdateChannel>(value),
-            (f, value) => f with { QmmUpdateChannel = Enum.Parse<QmmUpdateChannel>(value) }),
-        Text(
-            SettingKey.WorkshopStartPage,
-            s => s.WorkshopStartPage ?? string.Empty,
-            (s, text) => s.WorkshopStartPage = NullIfEmpty(text),
-            (f, text) => f with { WorkshopStartPage = NullIfEmpty(text) }),
-        Accent(),
-        Theme(),
-        Folder(
+    public SettingEditorSet CreateAll()
+    {
+        var gameFolder = GameFolder();
+        var modsFolder = ModsFolder();
+        var gameDataFolder = GameDataFolder();
+        var steamCmdFolder = SteamCmdFolder();
+        var accent = Accent();
+        var theme = Theme();
+        var logFolder = Folder(
             SettingKey.LogFolder,
             s => s.LogFolder,
             (s, path) => s.LogFolder = path,
             (f, path) => f with { LogFolder = path },
-            null),
-        Number(
-            SettingKey.LogFileSizeLimitBytes,
-            s => s.LogFileSizeLimitBytes,
-            (s, value) => s.LogFileSizeLimitBytes = value,
-            (f, value) => f with { LogFileSizeLimitBytes = value }),
-        Number(
-            SettingKey.LogRetentionDays,
-            s => s.LogRetentionDays,
-            (s, value) => s.LogRetentionDays = (int)value,
-            (f, value) => f with { LogRetentionDays = (int)value },
-            int.MinValue,
-            int.MaxValue),
-        Choice(
-            SettingKey.LogLevel,
-            [.. Enum.GetNames<LogLevelSetting>().Select(name => new ChoiceOption(name, name))],
-            s => s.LogLevel.ToString(),
-            (s, value) => s.LogLevel = Enum.Parse<LogLevelSetting>(value),
-            (f, value) => f with { LogLevel = Enum.Parse<LogLevelSetting>(value) }),
-    ];
+            null);
+        SettingEditorViewModel[] all =
+        [
+            gameFolder,
+            modsFolder,
+            gameDataFolder,
+            steamCmdFolder,
+            Number(
+                SettingKey.SteamCmdBusyRetries,
+                s => s.SteamCmdBusyRetries,
+                (s, value) => s.SteamCmdBusyRetries = (int)value,
+                (f, value) => f with { SteamCmdBusyRetries = (int)value },
+                int.MinValue,
+                int.MaxValue),
+            Text(
+                SettingKey.GameProcessNames,
+                s => string.Join(", ", s.GameProcessNames),
+                (s, text) => s.GameProcessNames = SplitNames(text),
+                (f, text) => f with { GameProcessNames = SplitNames(text) }),
+            Text(
+                SettingKey.LaunchCommand,
+                s => s.LaunchCommand ?? string.Empty,
+                (s, text) => s.LaunchCommand = NullIfEmpty(text),
+                (f, text) => f with { LaunchCommand = NullIfEmpty(text) }),
+            Choice(
+                SettingKey.ModFolderNaming,
+                [
+                    new ChoiceOption(nameof(ModFolderNaming.IdAndTitle), "<id> <Title>"),
+                    new ChoiceOption(nameof(ModFolderNaming.IdOnly), "<id>"),
+                ],
+                s => s.ModFolderNaming.ToString(),
+                (s, value) => s.ModFolderNaming = Enum.Parse<ModFolderNaming>(value),
+                (f, value) => f with { ModFolderNaming = Enum.Parse<ModFolderNaming>(value) }),
+            Toggle(
+                SettingKey.CheckQmmUpdatesOnStartup,
+                s => s.CheckQmmUpdatesOnStartup,
+                (s, on) => s.CheckQmmUpdatesOnStartup = on,
+                (f, on) => f with { CheckQmmUpdatesOnStartup = on }),
+            Toggle(
+                SettingKey.CheckModUpdatesOnStartup,
+                s => s.CheckModUpdatesOnStartup,
+                (s, on) => s.CheckModUpdatesOnStartup = on,
+                (f, on) => f with { CheckModUpdatesOnStartup = on }),
+            Choice(
+                SettingKey.QmmUpdateChannel,
+                [
+                    new ChoiceOption(nameof(QmmUpdateChannel.Stable), "Stable releases"),
+                    new ChoiceOption(nameof(QmmUpdateChannel.ReleaseCandidate), "Release candidates"),
+                    new ChoiceOption(nameof(QmmUpdateChannel.Developer), "Developer builds"),
+                ],
+                s => s.QmmUpdateChannel.ToString(),
+                (s, value) => s.QmmUpdateChannel = Enum.Parse<QmmUpdateChannel>(value),
+                (f, value) => f with { QmmUpdateChannel = Enum.Parse<QmmUpdateChannel>(value) }),
+            Text(
+                SettingKey.WorkshopStartPage,
+                s => s.WorkshopStartPage ?? string.Empty,
+                (s, text) => s.WorkshopStartPage = NullIfEmpty(text),
+                (f, text) => f with { WorkshopStartPage = NullIfEmpty(text) }),
+            accent,
+            theme,
+            logFolder,
+            Number(
+                SettingKey.LogFileSizeLimitBytes,
+                s => s.LogFileSizeLimitBytes,
+                (s, value) => s.LogFileSizeLimitBytes = value,
+                (f, value) => f with { LogFileSizeLimitBytes = value }),
+            Number(
+                SettingKey.LogRetentionDays,
+                s => s.LogRetentionDays,
+                (s, value) => s.LogRetentionDays = (int)value,
+                (f, value) => f with { LogRetentionDays = (int)value },
+                int.MinValue,
+                int.MaxValue),
+            Choice(
+                SettingKey.LogLevel,
+                [.. Enum.GetNames<LogLevelSetting>().Select(name => new ChoiceOption(name, name))],
+                s => s.LogLevel.ToString(),
+                (s, value) => s.LogLevel = Enum.Parse<LogLevelSetting>(value),
+                (f, value) => f with { LogLevel = Enum.Parse<LogLevelSetting>(value) }),
+        ];
+        return new SettingEditorSet(
+            all,
+            [gameFolder, modsFolder, gameDataFolder, steamCmdFolder, logFolder],
+            gameFolder,
+            modsFolder,
+            gameDataFolder,
+            steamCmdFolder,
+            accent,
+            theme);
+    }
 
     /// <inheritdoc />
-    public IReadOnlyList<SettingEditorViewModel> CreateWizardEditors() =>
-        [GameFolder(), ModsFolder(), GameDataFolder(), SteamCmdFolder(), Accent(), Theme()];
+    public SettingEditorSet CreateWizardEditors()
+    {
+        var gameFolder = GameFolder();
+        var modsFolder = ModsFolder();
+        var gameDataFolder = GameDataFolder();
+        var steamCmdFolder = SteamCmdFolder();
+        var accent = Accent();
+        var theme = Theme();
+        return new SettingEditorSet(
+            [gameFolder, modsFolder, gameDataFolder, steamCmdFolder, accent, theme],
+            [gameFolder, modsFolder, gameDataFolder, steamCmdFolder],
+            gameFolder,
+            modsFolder,
+            gameDataFolder,
+            steamCmdFolder,
+            accent,
+            theme);
+    }
 
     private static string? NullIfEmpty(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 

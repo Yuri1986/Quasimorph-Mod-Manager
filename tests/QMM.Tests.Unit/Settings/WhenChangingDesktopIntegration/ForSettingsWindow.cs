@@ -20,7 +20,16 @@ public sealed class ForSettingsWindow : IDisposable
         var window = _fixture.CreateSettingsWindow();
 
         await Assert.That(window.Sections.Select(section => section.Id))
-            .IsEquivalentTo(["Game", "Downloads", "Updates", "Appearance", "Desktop", "Logging"]);
+            .IsEquivalentTo(
+                [
+                    SettingsSectionId.Game,
+                    SettingsSectionId.Downloads,
+                    SettingsSectionId.Updates,
+                    SettingsSectionId.Appearance,
+                    SettingsSectionId.Desktop,
+                    SettingsSectionId.Logging,
+                ],
+                TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
@@ -29,7 +38,7 @@ public sealed class ForSettingsWindow : IDisposable
         _fixture.Desktop.IsAvailable = true;
         var window = _fixture.CreateSettingsWindow();
 
-        window.Sections.Single(section => section.Id == "Desktop").PickCommand.Execute(null);
+        window.Sections.Single(section => section.Id == SettingsSectionId.Desktop).PickCommand.Execute(null);
 
         await Assert.That(window.ShowsDesktopExtras).IsTrue();
         await Assert.That(window.ShowsDownloadExtras).IsFalse();
