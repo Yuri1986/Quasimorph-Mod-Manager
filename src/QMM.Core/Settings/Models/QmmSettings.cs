@@ -29,6 +29,12 @@ public sealed class QmmSettings
     public string? SteamCmdFolder { get; set; }
 
     /// <summary>
+    /// How many times a Workshop item that Steam answered with "Busy" is downloaded again, after a pause. 0 turns the
+    /// retry off.
+    /// </summary>
+    public int SteamCmdBusyRetries { get; set; }
+
+    /// <summary>
     /// The process names the "game running" guard looks for.
     /// </summary>
     public IReadOnlyList<string> GameProcessNames { get; set; } = [];
@@ -103,6 +109,7 @@ public sealed class QmmSettings
         ModsFolder = ModsFolder,
         GameDataFolder = GameDataFolder,
         SteamCmdFolder = SteamCmdFolder,
+        SteamCmdBusyRetries = SteamCmdBusyRetries,
         GameProcessNames = [.. GameProcessNames],
         LaunchCommand = LaunchCommand,
         ModFolderNaming = ModFolderNaming,

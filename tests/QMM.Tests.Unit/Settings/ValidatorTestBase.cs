@@ -31,6 +31,7 @@ public abstract class ValidatorTestBase : SettingsTestBase
         SettingKey.ModsFolder => new ModsFolderValidator(FileSystem, new ModsFolderResolver(FileSystem), Probe),
         SettingKey.GameDataFolder => new GameDataFolderValidator(FileSystem),
         SettingKey.SteamCmdFolder => new SteamCmdFolderValidator(FileSystem, SteamCmd),
+        SettingKey.SteamCmdBusyRetries => new SteamCmdBusyRetriesValidator(),
         SettingKey.GameProcessNames => new GameProcessNamesValidator(),
         SettingKey.ModFolderNaming => new EnumSettingValidator<ModFolderNaming>(
             key, "Mod folder naming", settings => settings.ModFolderNaming),

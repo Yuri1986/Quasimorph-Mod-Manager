@@ -34,6 +34,17 @@ public sealed class ForRecordedLines
         await Assert.That(result!.Id).IsEqualTo(1000000001UL);
         await Assert.That(result.IsSuccess).IsFalse();
         await Assert.That(result.Error).IsEqualTo("SteamCMD: download failed (File Not Found)");
+        await Assert.That(result.IsBusy).IsFalse();
+    }
+
+    [Test]
+    public async Task ABusyLineIsMarkedBusy()
+    {
+        var result = _parser.ParseResultLine(
+            "Downloading item 3348894966 ...ERROR! Download item 3348894966 failed (Busy).");
+
+        await Assert.That(result!.IsBusy).IsTrue();
+        await Assert.That(result.Error).IsEqualTo("SteamCMD: download failed (Busy)");
     }
 
     [Test]

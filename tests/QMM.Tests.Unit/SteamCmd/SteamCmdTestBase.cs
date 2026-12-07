@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Testing;
 using QMM.Core.Http.Services;
 using QMM.Core.Processes.Models;
 using QMM.Core.Settings.Models;
+using QMM.Core.Settings.Services;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.SteamCmd.Services;
 using QMM.Core.Storage.Services;
@@ -13,6 +14,7 @@ using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.SteamCmd.Services;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Time.Services;
+using QMM.Tests.Unit.Support.Time.Services;
 
 namespace QMM.Tests.Unit.SteamCmd;
 
@@ -24,7 +26,11 @@ public abstract class SteamCmdTestBase
     protected SteamCmdTestBase()
     {
         Folder = FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-steamcmd");
-        Settings.CurrentValue = new QmmSettings { SteamCmdFolder = Folder };
+        Settings.CurrentValue = new QmmSettings
+        {
+            SteamCmdFolder = Folder,
+            SteamCmdBusyRetries = SettingsDefaults.SteamCmdBusyRetries,
+        };
     }
 
     protected FakeFileSystem FileSystem { get; } = new();
@@ -70,6 +76,8 @@ public abstract class SteamCmdTestBase
 
     protected FakeClock Clock { get; } = new();
 
+    protected SignallingTimeProvider Time { get; } = new();
+
     protected FakeLogger<SteamCmdClient> ClientLogger { get; } = new();
 
     protected SteamCmdClient CreateClient(SteamCmdOptions? options = null) => new(
@@ -77,6 +85,7 @@ public abstract class SteamCmdTestBase
         new SteamCmdOutputParser(),
         new SteamCmdDownloadFolderProbe(FileSystem, options ?? Options),
         Clock,
+        Time,
         Settings,
         options ?? Options,
         ClientLogger);

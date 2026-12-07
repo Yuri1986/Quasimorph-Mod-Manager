@@ -60,7 +60,11 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
                 "Downloads and sources",
                 "SteamCMD for Workshop mods, GitHub access and how new mod folders are named.",
                 [Editor(SettingKey.SteamCmdFolder)],
-                [Editor(SettingKey.ModFolderNaming), Editor(SettingKey.WorkshopStartPage)],
+                [
+                    Editor(SettingKey.SteamCmdBusyRetries),
+                    Editor(SettingKey.ModFolderNaming),
+                    Editor(SettingKey.WorkshopStartPage),
+                ],
                 Pick),
             Section("Updates", "Updates", "What QMM checks when it starts.",
                 SettingKey.CheckQmmUpdatesOnStartup, SettingKey.CheckModUpdatesOnStartup, SettingKey.QmmUpdateChannel),

@@ -29,6 +29,11 @@ public sealed class SettingsDefaults : ISettingsDefaults
     /// </summary>
     public const int LogRetentionDays = 14;
 
+    /// <summary>
+    /// One more download of an item Steam answered with "Busy".
+    /// </summary>
+    public const int SteamCmdBusyRetries = 1;
+
     private readonly IAppDataPaths _paths;
 
     public SettingsDefaults(IAppDataPaths paths)
@@ -41,6 +46,7 @@ public sealed class SettingsDefaults : ISettingsDefaults
     public SettingsFile Create() => new()
     {
         SteamCmdFolder = _paths.SteamCmdFolder,
+        SteamCmdBusyRetries = SteamCmdBusyRetries,
         GameProcessNames = ["Quasimorph.exe", "Quasimorph"],
         ModFolderNaming = ModFolderNaming.IdAndTitle,
         CheckQmmUpdatesOnStartup = true,

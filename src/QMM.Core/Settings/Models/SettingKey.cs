@@ -10,6 +10,7 @@ public enum SettingKey
     ModsFolder,
     GameDataFolder,
     SteamCmdFolder,
+    SteamCmdBusyRetries,
     GameProcessNames,
     LaunchCommand,
     ModFolderNaming,
