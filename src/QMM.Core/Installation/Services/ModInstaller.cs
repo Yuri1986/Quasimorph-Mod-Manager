@@ -90,13 +90,17 @@ public sealed class ModInstaller : IModInstaller
         var modsFolder = ResolveModsFolder();
 
         // Step 2: the mod root and its manifest.
-        var root = await _rootLocator.LocateAsync(source.SourceFolder, cancellationToken).ConfigureAwait(false);
+        var root = await ReadAsync(
+            () => _rootLocator.LocateAsync(source.SourceFolder, cancellationToken),
+            $"Couldn't read the mod in {source.SourceFolder}").ConfigureAwait(false);
         var manifest = root.Manifest;
         var title = string.IsNullOrWhiteSpace(source.Title) ? manifest.UniqueModName : source.Title;
 
         // Step 3: the target folder.
         var state = await LoadStateAsync(cancellationToken).ConfigureAwait(false);
-        var mods = await _scanner.ScanAsync(modsFolder, cancellationToken).ConfigureAwait(false);
+        var mods = await ReadAsync(
+            () => _scanner.ScanAsync(modsFolder, cancellationToken),
+            $"Couldn't read the mods folder {modsFolder}").ConfigureAwait(false);
         var target = _targetSelector.Select(source, manifest, mods, state);
 
         // Step 4: the duplicate check.
@@ -119,9 +123,15 @@ public sealed class ModInstaller : IModInstaller
         }
 
         // Step 5: the safe swap, keeping user files.
-        var restored = await SwapAsync(root.Path, modsFolder, target.Folder, title, cancellationToken).ConfigureAwait(false);
+        var swap = await SwapAsync(root.Path, modsFolder, target.Folder, title, cancellationToken).ConfigureAwait(false);
+        var restored = swap.RestoredUserFiles;
 
         var warnings = new List<string>();
+        if (swap.UserFilesError is { } userFilesError)
+        {
+            warnings.Add(
+                $"{title} is installed, but QMM couldn't bring back your files from the previous version: {userFilesError} The previous version goes to the trash, so you can copy them from there.");
+        }
 
         // Step 6: state.
         var recorded = await RecordStateAsync(
@@ -173,11 +183,25 @@ public sealed class ModInstaller : IModInstaller
     {
         try
         {
-            return await _stateStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+            return await ReadAsync(() => _stateStore.LoadAsync(cancellationToken), "Couldn't read state.json").ConfigureAwait(false);
         }
         catch (JsonFileVersionTooNewException exception)
         {
             throw new ModInstallException(exception.Message, exception);
+        }
+    }
+
+    // A read before the swap that fails on the file system fails this install only (nothing has changed yet), so a
+    // run of several mods goes on with the next one.
+    private static async Task<T> ReadAsync<T>(Func<Task<T>> read, string failure)
+    {
+        try
+        {
+            return await read().ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ModInstallException($"{failure}: {exception.Message}", exception);
         }
     }
 
@@ -215,7 +239,7 @@ public sealed class ModInstaller : IModInstaller
         return await _duplicateResolver.ResolveAsync(conflict, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<IReadOnlyList<string>> SwapAsync(
+    private async Task<ModFolderSwapResult> SwapAsync(
         string rootPath,
         string modsFolder,
         string targetFolder,

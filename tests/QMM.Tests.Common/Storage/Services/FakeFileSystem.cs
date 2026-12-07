@@ -71,6 +71,35 @@ public sealed class FakeFileSystem : MockFileSystem
         set => _directory!.DeleteFault = value;
     }
 
+    /// <summary>
+    /// When set, every <c>File.Create</c> for which it returns an exception throws it instead of creating the file.
+    /// </summary>
+    public Func<string, Exception?>? CreateFault
+    {
+        get => _file.CreateFault;
+        set => _file.CreateFault = value;
+    }
+
+    /// <summary>
+    /// When set, every recursive or filtered <c>Directory.EnumerateFiles</c> for which it returns an exception throws it
+    /// instead of listing.
+    /// </summary>
+    public Func<string, Exception?>? EnumerateFilesFault
+    {
+        get => _directory!.EnumerateFilesFault;
+        set => _directory!.EnumerateFilesFault = value;
+    }
+
+    /// <summary>
+    /// When set, every <c>Directory.EnumerateDirectories(path)</c> for which it returns an exception throws it instead
+    /// of listing.
+    /// </summary>
+    public Func<string, Exception?>? EnumerateDirectoriesFault
+    {
+        get => _directory!.EnumerateDirectoriesFault;
+        set => _directory!.EnumerateDirectoriesFault = value;
+    }
+
     private sealed class FaultInjectingFile : MockFile
     {
         public FaultInjectingFile(MockFileSystem fileSystem)
@@ -83,6 +112,17 @@ public sealed class FakeFileSystem : MockFileSystem
         public Action<string, string>? BeforeCopy { get; set; }
 
         public Func<string, Exception?>? DeleteFault { get; set; }
+
+        public Func<string, Exception?>? CreateFault { get; set; }
+
+        public override FileSystemStream Create(string path) => Create(path, 4096);
+
+        public override FileSystemStream Create(string path, int bufferSize) => Create(path, bufferSize, FileOptions.None);
+
+        public override FileSystemStream Create(string path, int bufferSize, FileOptions options)
+        {
+            return CreateFault?.Invoke(path) is { } fault ? throw fault : base.Create(path, bufferSize, options);
+        }
 
         public override void Delete(string path)
         {
@@ -127,6 +167,20 @@ public sealed class FakeFileSystem : MockFileSystem
         public Func<string, string, Exception?>? MoveFault { get; set; }
 
         public Func<string, Exception?>? DeleteFault { get; set; }
+
+        public Func<string, Exception?>? EnumerateFilesFault { get; set; }
+
+        public Func<string, Exception?>? EnumerateDirectoriesFault { get; set; }
+
+        public override IEnumerable<string> EnumerateDirectories(string path)
+        {
+            return EnumerateDirectoriesFault?.Invoke(path) is { } fault ? throw fault : base.EnumerateDirectories(path);
+        }
+
+        public override IEnumerable<string> EnumerateFiles(string path, string searchPattern, SearchOption searchOption)
+        {
+            return EnumerateFilesFault?.Invoke(path) is { } fault ? throw fault : base.EnumerateFiles(path, searchPattern, searchOption);
+        }
 
         public override void Delete(string path) => Delete(path, recursive: false);
 

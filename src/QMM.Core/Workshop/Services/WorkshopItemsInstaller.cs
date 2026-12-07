@@ -6,6 +6,7 @@ using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Exceptions;
 using QMM.Core.Installation.Models;
 using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Models;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Models;
 
@@ -58,18 +59,27 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
         progress?.Report($"Downloading {requests.Count} Workshop items with SteamCMD");
         var download = await _steamCmd.DownloadAsync(requests.Select(request => request.Id), progress, cancellationToken).ConfigureAwait(false);
         var results = download.Items.ToDictionary(item => item.Id);
-        foreach (var request in requests)
+        var pending = new Queue<WorkshopInstallRequest>(requests);
+        try
         {
-            var title = request.Details?.Title is { Length: > 0 } fresh ? fresh : request.Title;
-            var item = results.GetValueOrDefault(request.Id);
-            if (item?.Path is not { } path)
+            while (pending.TryDequeue(out var request))
             {
-                yield return Failed(request, title, item?.Error ?? download.Problem?.FullText ?? NoDownloadReason);
-                continue;
-            }
+                var title = request.Details?.Title is { Length: > 0 } fresh ? fresh : request.Title;
+                var item = results.GetValueOrDefault(request.Id);
+                if (item?.Path is not { } path)
+                {
+                    yield return Failed(request, title, item?.Error ?? download.Problem?.FullText ?? NoDownloadReason);
+                    continue;
+                }
 
-            progress?.Report($"Installing {title}");
-            yield return await InstallOneAsync(request, title, path, cancellationToken).ConfigureAwait(false);
+                progress?.Report($"Installing {title}");
+                yield return await InstallOneAsync(request, title, path, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            // A cancelled run (or a caller that stops early) leaves the items it never reached: delete their copies.
+            await CleanUpNotInstalledAsync(pending, results).ConfigureAwait(false);
         }
     }
 
@@ -96,6 +106,24 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
             _logger.LogError(exception, "Couldn't install Workshop item {WorkshopId}", request.Id);
             await CleanUpAsync(source).ConfigureAwait(false);
             return Failed(request, title, exception.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            await CleanUpAsync(source).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task CleanUpNotInstalledAsync(
+        IEnumerable<WorkshopInstallRequest> requests,
+        Dictionary<ulong, SteamCmdItemResult> results)
+    {
+        foreach (var request in requests)
+        {
+            if (results.GetValueOrDefault(request.Id)?.Path is { } path)
+            {
+                await CleanUpAsync(_sources.Create(request.Id, path, request.Details)).ConfigureAwait(false);
+            }
         }
     }
 

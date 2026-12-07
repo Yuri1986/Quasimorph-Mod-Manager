@@ -8,6 +8,7 @@ using QMM.Core.Installation.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.ModPrefs.Services;
+using QMM.Core.ModUpdates.Services;
 using QMM.Core.Removal.Services;
 using QMM.Core.Settings.Services;
 using QMM.Core.Storage.Services;
@@ -69,7 +70,7 @@ public sealed class InstallPipeline : IDisposable
             trash,
             ModPrefs,
             NullLogger<ModInstaller>.Instance);
-        Remover = new ModRemover(fileSystem, Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, NullLogger<ModRemover>.Instance);
+        Remover = new ModRemover(fileSystem, Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, UpdateStatuses, NullLogger<ModRemover>.Instance);
         Cleaner = new InstallLeftoverCleaner(fileSystem, trash, NullLogger<InstallLeftoverCleaner>.Instance);
     }
 
@@ -78,6 +79,11 @@ public sealed class InstallPipeline : IDisposable
     public FakeClock Clock { get; } = new();
 
     public FakeSettingsMonitor Settings { get; } = new();
+
+    /// <summary>
+    /// The update statuses the remover forgets a removed mod in.
+    /// </summary>
+    public ModUpdateStatusCache UpdateStatuses { get; } = new();
 
     public ScriptedDuplicateResolver DuplicateResolver { get; } = new();
 

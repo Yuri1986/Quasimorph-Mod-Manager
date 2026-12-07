@@ -95,8 +95,12 @@ public abstract class WorkflowTestBase
         new(mod, mod.Folder, new RemoteModVersion(RemoteModVersionKind.Available, Baseline.AddDays(2)));
 
     protected static ModUpdateCheckResult Found(params ModUpdateCandidate[] updates) =>
-        new(updates, updates.ToDictionary(update => update.Mod.Folder, update => update.Remote, StringComparer.OrdinalIgnoreCase), []);
+        new(
+            updates,
+            updates.ToDictionary(update => update.Mod.Folder, update => update.Remote, StringComparer.OrdinalIgnoreCase),
+            [],
+            updates.Select(update => update.Mod.Folder).ToHashSet(StringComparer.OrdinalIgnoreCase));
 
     protected static ModUpdateCheckResult Failed(string error) =>
-        new([], new Dictionary<string, RemoteModVersion>(), [error]);
+        new([], new Dictionary<string, RemoteModVersion>(), [error], new HashSet<string>());
 }

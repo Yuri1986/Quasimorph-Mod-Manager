@@ -83,7 +83,7 @@ public class ForStateAndWarnings
         _builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
             [],
             new Dictionary<string, RemoteModVersion> { [folder] = new(RemoteModVersionKind.Banned, BanReason: "Malware") },
-            []));
+            [], new HashSet<string>()));
 
         _builder.BuildRowDecorator().Decorate(rows, Decoration(mods, null, []));
 

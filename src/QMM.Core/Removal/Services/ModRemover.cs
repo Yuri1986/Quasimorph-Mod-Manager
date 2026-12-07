@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.ModPrefs.Abstractions;
 using QMM.Core.ModPrefs.Exceptions;
+using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.Removal.Abstractions;
 using QMM.Core.Removal.Models;
 using QMM.Core.Settings.Abstractions;
@@ -28,6 +29,7 @@ public sealed class ModRemover : IModRemover
     private readonly IModStateStore _stateStore;
     private readonly ITrash _trash;
     private readonly IModPrefsStore _modPrefs;
+    private readonly IModUpdateStatusCache _updateStatuses;
     private readonly ILogger<ModRemover> _logger;
 
     public ModRemover(
@@ -38,6 +40,7 @@ public sealed class ModRemover : IModRemover
         IModStateStore stateStore,
         ITrash trash,
         IModPrefsStore modPrefs,
+        IModUpdateStatusCache updateStatuses,
         ILogger<ModRemover> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
@@ -47,6 +50,7 @@ public sealed class ModRemover : IModRemover
         ArgumentNullException.ThrowIfNull(stateStore);
         ArgumentNullException.ThrowIfNull(trash);
         ArgumentNullException.ThrowIfNull(modPrefs);
+        ArgumentNullException.ThrowIfNull(updateStatuses);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _settings = settings;
@@ -55,6 +59,7 @@ public sealed class ModRemover : IModRemover
         _stateStore = stateStore;
         _trash = trash;
         _modPrefs = modPrefs;
+        _updateStatuses = updateStatuses;
         _logger = logger;
     }
 
@@ -85,6 +90,8 @@ public sealed class ModRemover : IModRemover
             _logger.LogInformation("Removed {ModFolder}: sent it to {TrashDestination}", mod.Folder, trash.Destination);
         }
 
+        // The folder is gone, so what the last update check found for it no longer applies.
+        _updateStatuses.Remove(mod.Folder);
         var warnings = new List<string>();
         try
         {

@@ -27,7 +27,7 @@ public class ForInstalledWorkshopMod
             {
                 [Folder] = new(RemoteModVersionKind.Banned, BanReason: "Malware"),
             },
-            []));
+            [], new HashSet<string>()));
 
         var row = library.Mods.Single(mod => mod.Folder == Folder);
         await Assert.That(row.StatusText).IsEqualTo("Banned on Workshop");
@@ -43,10 +43,10 @@ public class ForInstalledWorkshopMod
         var library = _builder.BuildLibrary();
         await library.RefreshCommand.ExecuteAsync(null);
         _builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
-            [], new Dictionary<string, RemoteModVersion> { [Folder] = new(RemoteModVersionKind.Banned) }, []));
+            [], new Dictionary<string, RemoteModVersion> { [Folder] = new(RemoteModVersionKind.Banned) }, [], new HashSet<string>()));
 
         _builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
-            [], new Dictionary<string, RemoteModVersion> { [Folder] = new(RemoteModVersionKind.Available, DateTimeOffset.UnixEpoch) }, []));
+            [], new Dictionary<string, RemoteModVersion> { [Folder] = new(RemoteModVersionKind.Available, DateTimeOffset.UnixEpoch) }, [], new HashSet<string>()));
 
         var row = library.Mods.Single(mod => mod.Folder == Folder);
         await Assert.That(row.HasWarning).IsFalse();

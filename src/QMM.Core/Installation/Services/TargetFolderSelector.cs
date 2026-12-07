@@ -7,7 +7,8 @@ namespace QMM.Core.Installation.Services;
 
 /// <summary>
 /// <see cref="ITargetFolderSelector" />: tracked, then adopted, then new (install path step 3). Folder names compare
-/// case-insensitively, so the choice is the same on every file system.
+/// case-insensitively, so the choice is the same on every file system. A new folder's name is never one that another
+/// updatable source tracks, even for the same <c>UniqueModName</c>.
 /// </summary>
 public sealed class TargetFolderSelector : ITargetFolderSelector
 {
@@ -90,7 +91,10 @@ public sealed class TargetFolderSelector : ITargetFolderSelector
             return state.ContainsKey(folder);
         }
 
-        // The same mod in that folder is reinstalled in place, keeping its user files.
-        return !string.Equals(existing.UniqueModName, manifest.UniqueModName, StringComparison.Ordinal);
+        // The same mod in that folder is reinstalled in place, keeping its user files, unless QMM updates it from
+        // another source (Workshop, GitHub; it isn't this source's mod, or it would have been tracked): installing
+        // over it would switch its source silently, so it counts as taken and the duplicate check asks.
+        return !string.Equals(existing.UniqueModName, manifest.UniqueModName, StringComparison.Ordinal)
+            || (state.TryGetValue(folder, out var entry) && entry.Source.IsUpdatable);
     }
 }

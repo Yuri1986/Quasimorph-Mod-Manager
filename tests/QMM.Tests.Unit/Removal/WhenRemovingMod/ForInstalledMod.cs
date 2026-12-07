@@ -1,4 +1,5 @@
 using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Models;
 using QMM.Core.Trash.Models;
 using QMM.Tests.Common.Time.Services;
 using QMM.Tests.Unit.Installation;
@@ -28,6 +29,21 @@ public class ForInstalledMod : InstallTestBase
         await Assert.That(prefs!.Order).IsEquivalentTo(["A", "B"]);
         await Assert.That(prefs.Disabled).IsEmpty();
         await Assert.That(await Pipeline.StateStore.LoadAsync()).IsEmpty();
+    }
+
+    [Test]
+    public async Task WhatTheLastUpdateCheckFound_IsForgotten()
+    {
+        Pipeline.InstallManually("3348894966 Double Backpack Size", "DoubleBackpack");
+        Pipeline.UpdateStatuses.Apply(new ModUpdateCheckResult(
+            [],
+            new Dictionary<string, RemoteModVersion> { ["3348894966 Double Backpack Size"] = new(RemoteModVersionKind.Banned) },
+            [],
+            new HashSet<string> { "3348894966 Double Backpack Size" }));
+
+        await Pipeline.Remover.RemoveAsync("3348894966 Double Backpack Size");
+
+        await Assert.That(Pipeline.UpdateStatuses.Get("3348894966 Double Backpack Size")).IsNull();
     }
 
     [Test]

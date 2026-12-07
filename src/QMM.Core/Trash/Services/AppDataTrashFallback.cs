@@ -98,8 +98,8 @@ public sealed class AppDataTrashFallback : ITrashFallback
         }
     }
 
-    // The original is deleted only after the copy is complete. A cancelled copy is removed with its new timestamp
-    // folder, so neither a half copy nor a half-deleted original is left behind.
+    // The original is deleted only after the copy is complete. A cancelled or failed copy is removed with its new
+    // timestamp folder, so neither a half copy nor a half-deleted original is left behind.
     private void CopyThenDelete(string source, string timestampFolder, string target, bool isFolder, CancellationToken cancellationToken)
     {
         try
@@ -115,7 +115,7 @@ public sealed class AppDataTrashFallback : ITrashFallback
 
             cancellationToken.ThrowIfCancellationRequested();
         }
-        catch (OperationCanceledException)
+        catch
         {
             RemovePartialCopy(timestampFolder);
             throw;
@@ -131,7 +131,8 @@ public sealed class AppDataTrashFallback : ITrashFallback
         }
     }
 
-    // Runs while a cancellation propagates: a failure here is logged, so it can't replace the cancellation.
+    // Runs while a cancellation or a copy failure propagates: a failure here is logged, so it can't replace that
+    // exception.
     private void RemovePartialCopy(string timestampFolder)
     {
         try

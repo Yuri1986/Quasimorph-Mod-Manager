@@ -39,7 +39,7 @@ public class ForRows : LibraryViewModelTestBase
         Builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
             [],
             new Dictionary<string, RemoteModVersion> { [Folder] = new(RemoteModVersionKind.Available, Baseline.AddDays(1)) },
-            []));
+            [], new HashSet<string>()));
         await row.UpdateCommand.ExecuteAsync(null);
 
         await Assert.That(row.StatusText).IsEqualTo("Update available");

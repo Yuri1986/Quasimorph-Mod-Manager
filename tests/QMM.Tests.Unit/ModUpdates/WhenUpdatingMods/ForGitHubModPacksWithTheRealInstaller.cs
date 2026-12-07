@@ -239,6 +239,35 @@ public class ForGitHubModPacksWithTheRealInstaller : InstallTestBase
     }
 
     [Test]
+    public async Task TwoCopiesInOneGroup_UpdateTheFirst_AndWarnAboutTheOther()
+    {
+        await InstallAsync("ModA", "ModA", includePrerelease: false);
+        await InstallAsync("ModA copy", "ModA", includePrerelease: false);
+
+        var result = await _updater.UpdateAsync(await ModsAsync("ModA", "ModA copy"));
+
+        await Assert.That(result.Failures).IsEmpty();
+        await Assert.That(VersionIn("ModA")).IsEqualTo("1.2");
+        await Assert.That(VersionIn("ModA copy")).IsEqualTo("1.1");
+        await Assert.That(result.Warnings).IsEquivalentTo(["ModA title: " + GitHubReleaseInstaller.NotUpdatedOtherCopyWarning]);
+        await Assert.That(result.Warnings.Single()).IsEqualTo("ModA title: not updated (another copy of this mod was updated).");
+    }
+
+    [Test]
+    public async Task TwoCopiesInOneGroup_WithTheOtherReplaced_HaveNoWarning()
+    {
+        await InstallAsync("ModA", "ModA", includePrerelease: false);
+        await InstallAsync("ModA copy", "ModA", includePrerelease: false);
+        Pipeline.DuplicateResolver.Answer = Core.Installation.Models.DuplicateResolution.Replace;
+
+        var result = await _updater.UpdateAsync(await ModsAsync("ModA", "ModA copy"));
+
+        await Assert.That(VersionIn("ModA")).IsEqualTo("1.2");
+        await Assert.That(FileSystem.Directory.Exists(ModPath("ModA copy"))).IsFalse();
+        await Assert.That(result.Warnings).IsEmpty();
+    }
+
+    [Test]
     public async Task ARenamedModOfASingleModRepository_StillUpdatesInPlace()
     {
         await InstallAsync("OldFolder", "OldName", includePrerelease: false);
