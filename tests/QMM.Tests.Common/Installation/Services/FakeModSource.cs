@@ -47,7 +47,7 @@ public sealed class FakeModSource : IModSource
     public bool AdoptsByUniqueModName => _workshopId is not null;
 
     /// <inheritdoc />
-    public bool IsSameMod(ModSource recorded) => _workshopId is { } id && recorded is WorkshopModSource workshop && workshop.WorkshopId == id;
+    public bool IsSameMod(ModStateEntry entry) => _workshopId is { } id && entry.Source is WorkshopModSource workshop && workshop.WorkshopId == id;
 
     /// <inheritdoc />
     public bool IsOwnFolderName(string folder) =>

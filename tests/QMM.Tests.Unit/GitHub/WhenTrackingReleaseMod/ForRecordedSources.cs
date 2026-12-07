@@ -7,14 +7,18 @@ public class ForRecordedSources
 {
     private static readonly GitHubModSource Source = new("Owner", "Repo", "Mod-*.zip", "v1", null, false);
 
+    private static ModStateEntry Entry(ModSource source, string folder = "Folder") =>
+        new(folder, "Title", "Mod", source, null, DateTimeOffset.UnixEpoch);
+
     [Test]
     public async Task TheSameRepository_IsTheSameMod_WhenTheReleaseHoldsOneMod()
     {
         var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: true);
 
-        await Assert.That(mod.IsSameMod(Source with { Owner = "owner", Repo = "REPO", Tag = "v0" })).IsTrue();
-        await Assert.That(mod.IsSameMod(Source with { Repo = "Other" })).IsFalse();
-        await Assert.That(mod.IsSameMod(new WorkshopModSource(1))).IsFalse();
+        await Assert.That(mod.IsSameMod(Entry(Source with { Owner = "owner", Repo = "REPO", Tag = "v0" }))).IsTrue();
+        await Assert.That(mod.IsSameMod(Entry(Source with { IncludePrerelease = true }))).IsTrue();
+        await Assert.That(mod.IsSameMod(Entry(Source with { Repo = "Other" }))).IsFalse();
+        await Assert.That(mod.IsSameMod(Entry(new WorkshopModSource(1)))).IsFalse();
     }
 
     [Test]
@@ -22,7 +26,18 @@ public class ForRecordedSources
     {
         var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: false);
 
-        await Assert.That(mod.IsSameMod(Source)).IsFalse();
+        await Assert.That(mod.IsSameMod(Entry(Source))).IsFalse();
+    }
+
+    [Test]
+    public async Task AnUpdate_ReusesOnlyTheUpdatedModsOwnFolder()
+    {
+        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: true, TrackedFolder: "Zeta");
+
+        await Assert.That(mod.IsSameMod(Entry(Source, "Zeta"))).IsTrue();
+        await Assert.That(mod.IsSameMod(Entry(Source, "Alpha"))).IsFalse();
+        await Assert.That(mod.IsSameMod(Entry(Source with { IncludePrerelease = true }, "Alpha"))).IsFalse();
+        await Assert.That(mod.IsSameMod(Entry(Source with { Repo = "Other" }, "Zeta"))).IsFalse();
     }
 
     [Test]

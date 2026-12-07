@@ -37,10 +37,11 @@ public interface IModSource
     bool AdoptsByUniqueModName { get; }
 
     /// <summary>
-    /// Whether <paramref name="recorded" /> (a state entry's source) is this same mod, so its folder is reused
-    /// (step 3.1). For example the same Workshop ID, or the same GitHub owner and repository.
+    /// Whether the state entry <paramref name="entry" /> records this same mod, so its folder is reused (step 3.1). For
+    /// example the same Workshop ID, the same GitHub owner and repository, or (for a GitHub update) that one mod's own
+    /// folder.
     /// </summary>
-    bool IsSameMod(ModSource recorded);
+    bool IsSameMod(ModStateEntry entry);
 
     /// <summary>
     /// Whether the untracked folder <paramref name="folder" /> is an existing install of this mod by its name (step

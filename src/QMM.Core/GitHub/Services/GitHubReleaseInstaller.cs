@@ -20,8 +20,7 @@ namespace QMM.Core.GitHub.Services;
 /// <see cref="IGitHubReleaseInstaller" />: the release from <see cref="IGitHubReleaseClient" />, the file from
 /// <see cref="IGitHubTargetChooser" /> (asking only when the remembered pattern doesn't pick one), the download into a staging folder, <see cref="IImportPreparer" /> for safe extraction and mod
 /// discovery, then <see cref="IModInstaller" /> for each chosen mod (on a first install) or each mod of the update
-/// group. Both staging folders are deleted whatever
-/// happens.
+/// group (one download per asset pattern of the group's mods). Both staging folders are deleted whatever happens.
 /// </summary>
 public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
 {
@@ -37,6 +36,12 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
     /// "&lt;title&gt;: " (spec "Mod updates", Check details).
     /// </summary>
     public const string NoLongerInReleaseReason = "the release no longer contains this mod.";
+
+    /// <summary>
+    /// Why an update fails for a mod of an update group whose <c>modmanifest.json</c> can't be read, after
+    /// "&lt;title&gt;: " (spec "Mod updates", Check details).
+    /// </summary>
+    public const string UnreadableManifestReason = "its modmanifest.json can't be read, so it can't be matched to the release.";
 
     private readonly IGitHubReleaseClient _client;
     private readonly IGitHubTargetChooser _chooser;
@@ -86,11 +91,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return DownloadAndInstallAsync(
-            source,
-            (name, recorded, package) => InstallChosenModsAsync(name, recorded, package, progress, cancellationToken),
-            progress,
-            cancellationToken);
+        return InstallReleaseAsync(source, progress, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -100,46 +101,113 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mods);
-        if (mods.Count == 0)
-        {
-            throw new ArgumentException("An update needs at least one mod.", nameof(mods));
-        }
-
-        if (mods.Any(mod => mod.Source is not GitHubModSource))
-        {
-            throw new ArgumentException("Every mod of a GitHub update needs a GitHub source.", nameof(mods));
-        }
-
-        var source = (GitHubModSource)mods[0].Source;
-        return DownloadAndInstallAsync(
-            source,
-            (name, recorded, package) => package.Roots.Count == 1
-                ? InstallRootsAsync(name, recorded.Tag, [(package.Roots[0], recorded)], true, [], progress, cancellationToken)
-                : InstallGroupAsync(name, source, recorded, mods, package, progress, cancellationToken),
-            progress,
-            cancellationToken);
+        return mods.Count == 0
+            ? throw new ArgumentException("An update needs at least one mod.", nameof(mods))
+            : mods.Any(mod => mod.Source is not GitHubModSource)
+            ? throw new ArgumentException("Every mod of a GitHub update needs a GitHub source.", nameof(mods))
+            : UpdateGroupAsync(mods, progress, cancellationToken);
     }
 
-    private async Task<GitHubInstallOutcome> DownloadAndInstallAsync(
+    private static string NameOf(GitHubModSource source) => $"{source.Owner}/{source.Repo}";
+
+    // A first install: the release, its file, then the mods the user picks.
+    private async Task<GitHubInstallOutcome> InstallReleaseAsync(
         GitHubModSource source,
-        Func<string, GitHubModSource, ImportPackage, Task<GitHubInstallOutcome>> installMods,
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        var name = $"{source.Owner}/{source.Repo}";
-        progress?.Report($"Reading the release of {name}");
-        var lookup = await _client.GetReleaseAsync(
-            source.Owner,
-            source.Repo,
-            source.Pinned ? source.Tag : null,
-            source.IncludePrerelease,
-            cancellationToken).ConfigureAwait(false);
+        var name = NameOf(source);
+        var lookup = await ReadReleaseAsync(name, source, progress, cancellationToken).ConfigureAwait(false);
+        return !lookup.IsSuccess
+            ? GitHubInstallOutcome.Failed(lookup.Error.Message)
+            : await DownloadAndInstallAsync(
+                name,
+                source,
+                lookup.Release,
+                null,
+                (recorded, package) => InstallChosenModsAsync(name, recorded, package, progress, cancellationToken),
+                progress,
+                cancellationToken).ConfigureAwait(false);
+    }
+
+    // An update group: one release, then one download per asset pattern of the group's mods (a repository may ship
+    // one file per mod); the mods of each pattern are matched against that file's package. One outcome for the group.
+    private async Task<GitHubInstallOutcome> UpdateGroupAsync(
+        IReadOnlyList<InstalledMod> mods,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        var source = (GitHubModSource)mods[0].Source;
+        var name = NameOf(source);
+        var lookup = await ReadReleaseAsync(name, source, progress, cancellationToken).ConfigureAwait(false);
         if (!lookup.IsSuccess)
         {
             return GitHubInstallOutcome.Failed(lookup.Error.Message);
         }
 
         var release = lookup.Release;
+        var byAsset = mods.GroupBy(mod => ((GitHubModSource)mod.Source).AssetPattern, StringComparer.Ordinal).ToList();
+        var several = byAsset.Count > 1;
+        var outcomes = new List<GitHubInstallOutcome>();
+        foreach (var assetMods in byAsset)
+        {
+            List<InstalledMod> group = [.. assetMods];
+            var outcome = await DownloadAndInstallAsync(
+                name,
+                (GitHubModSource)group[0].Source,
+                release,
+                several ? string.Join(", ", group.Select(mod => mod.DisplayTitle())) : null,
+                (recorded, package) => mods.Count == 1 && package.Roots.Count == 1
+                    ? InstallOnlyModAsync(name, recorded, mods[0], package.Roots[0], progress, cancellationToken)
+                    : InstallGroupAsync(name, recorded, group, package, several, progress, cancellationToken),
+                progress,
+                cancellationToken).ConfigureAwait(false);
+            outcomes.Add(outcome);
+        }
+
+        return several ? Combine(outcomes, release.TagName) : outcomes[0];
+    }
+
+    private static GitHubInstallOutcome Combine(List<GitHubInstallOutcome> outcomes, string tag)
+    {
+        List<string> installed = [.. outcomes.SelectMany(outcome => outcome.Installed)];
+        List<string> warnings = [.. outcomes.SelectMany(outcome => outcome.Warnings)];
+        List<string> errors = [.. outcomes
+            .Where(outcome => outcome.Status == InstallOutcomeStatus.Failed)
+            .Select(outcome => outcome.Error ?? string.Empty)];
+        return errors.Count > 0
+            ? new GitHubInstallOutcome(InstallOutcomeStatus.Failed, installed, string.Join(" ", errors), warnings, tag)
+            : installed.Count > 0
+            ? new GitHubInstallOutcome(InstallOutcomeStatus.Installed, installed, null, warnings, tag)
+            : GitHubInstallOutcome.Cancelled(tag);
+    }
+
+    private async Task<GitHubReleaseLookup> ReadReleaseAsync(
+        string name,
+        GitHubModSource source,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        progress?.Report($"Reading the release of {name}");
+        return await _client.GetReleaseAsync(
+            source.Owner,
+            source.Repo,
+            source.Pinned ? source.Tag : null,
+            source.IncludePrerelease,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    // The file that the source's asset pattern picks (asking only when it picks none), downloaded and extracted;
+    // failures before the install start with failureLabel when one is given (one of several files of an update).
+    private async Task<GitHubInstallOutcome> DownloadAndInstallAsync(
+        string name,
+        GitHubModSource source,
+        GitHubRelease release,
+        string? failureLabel,
+        Func<GitHubModSource, ImportPackage, Task<GitHubInstallOutcome>> installMods,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
         var choice = await _chooser.ChooseAsync(name, source.Repo, release, source.AssetPattern).ConfigureAwait(false);
         if (!choice.IsChosen)
         {
@@ -147,6 +215,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         }
 
         var target = choice.Target;
+        string Labelled(string error) => failureLabel is null ? error : $"{failureLabel}: {error}";
 
         var downloadFolder = _staging.CreateFolder();
         ImportPackage package;
@@ -160,13 +229,15 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         catch (GitHubDownloadException exception)
         {
             _logger.LogError(exception, "Couldn't download {Repository} {Tag}", name, release.TagName);
-            return GitHubInstallOutcome.Failed(exception.Message, release.TagName);
+            return GitHubInstallOutcome.Failed(Labelled(exception.Message), release.TagName);
         }
         catch (ModImportException exception)
         {
             _logger.LogError(exception, "Couldn't extract {Repository} {Tag}", name, release.TagName);
             var noManifest = exception.Reason == ModImportFailure.NoManifest;
-            return GitHubInstallOutcome.Failed(target.IsZipball && noManifest ? NeedsBuildingReason : exception.Message, release.TagName);
+            return GitHubInstallOutcome.Failed(
+                Labelled(target.IsZipball && noManifest ? NeedsBuildingReason : exception.Message),
+                release.TagName);
         }
         finally
         {
@@ -181,7 +252,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
                 Tag = release.TagName,
                 PublishedAt = release.PublishedAt,
             };
-            return await installMods(name, recorded, package).ConfigureAwait(false);
+            return await installMods(recorded, package).ConfigureAwait(false);
         }
         finally
         {
@@ -198,40 +269,63 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         CancellationToken cancellationToken)
     {
         var selected = await _choices.SelectModsAsync(package).ConfigureAwait(false);
+        var isOnlyModOfRelease = package.Roots.Count == 1;
         return selected.Count == 0
             ? GitHubInstallOutcome.Cancelled(recorded.Tag)
             : await InstallRootsAsync(
                 name,
                 recorded.Tag,
-                [.. selected.Select(root => (root, recorded))],
-                package.Roots.Count == 1,
+                [.. selected.Select(root => (LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, isOnlyModOfRelease)))],
+                false,
                 [],
                 progress,
                 cancellationToken).ConfigureAwait(false);
     }
 
-    // An update of a mod pack: the package's mods that match a mod of the group by UniqueModName, the rule the install
-    // path uses to reinstall a mod pack's mod in its folder. Roots of other groups and mods never installed are left
-    // out; each installed mod keeps its own source, with the installed release's tag and date.
+    // An update group of one mod whose release holds one mod: it goes into that mod's own folder whatever the root's
+    // UniqueModName (a renamed mod keeps updating in place), never into another folder of the repository.
+    private Task<GitHubInstallOutcome> InstallOnlyModAsync(
+        string name,
+        GitHubModSource recorded,
+        InstalledMod mod,
+        FoundModRoot root,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken) =>
+        InstallRootsAsync(
+            name,
+            recorded.Tag,
+            [(LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, true, mod.Folder))],
+            false,
+            [],
+            progress,
+            cancellationToken);
+
+    // An update of several mods of a group, or of one mod from a mod pack: the package's mods that match a mod of the
+    // group by UniqueModName, the rule the install path uses to reinstall a mod pack's mod in its folder. Roots of other
+    // groups and mods never installed are left out; each installed mod keeps its own source, with the installed
+    // release's tag and date and the asset pattern of the file it came from.
     private Task<GitHubInstallOutcome> InstallGroupAsync(
         string name,
-        GitHubModSource source,
         GitHubModSource recorded,
-        IReadOnlyList<InstalledMod> mods,
+        List<InstalledMod> mods,
         ImportPackage package,
+        bool labelErrors,
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
-        var plan = new List<(FoundModRoot Root, GitHubModSource Recorded)>();
+        var plan = new List<(string Label, GitHubReleaseModSource Mod)>();
         var missing = new List<string>();
         var planned = new HashSet<string>(StringComparer.Ordinal);
         foreach (var mod in mods)
         {
-            var uniqueModName = mod.UniqueModName;
-            var root = uniqueModName is null
-                ? null
-                : package.Roots.FirstOrDefault(candidate => string.Equals(candidate.UniqueModName, uniqueModName, StringComparison.Ordinal));
-            if (root is null || uniqueModName is null)
+            if (mod.UniqueModName is not { } uniqueModName)
+            {
+                missing.Add($"{mod.DisplayTitle()}: {UnreadableManifestReason}");
+                continue;
+            }
+
+            var root = package.Roots.FirstOrDefault(candidate => string.Equals(candidate.UniqueModName, uniqueModName, StringComparison.Ordinal));
+            if (root is null)
             {
                 missing.Add($"{mod.DisplayTitle()}: {NoLongerInReleaseReason}");
                 continue;
@@ -244,31 +338,38 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             }
 
             var own = (GitHubModSource)mod.Source;
-            var newPattern = !string.Equals(recorded.AssetPattern, source.AssetPattern, StringComparison.Ordinal);
-            plan.Add((root, own with
-            {
-                AssetPattern = newPattern ? recorded.AssetPattern : own.AssetPattern,
-                Tag = recorded.Tag,
-                PublishedAt = recorded.PublishedAt,
-            }));
+            plan.Add((LabelOf(root), new GitHubReleaseModSource(
+                root.Path,
+                own with
+                {
+                    AssetPattern = recorded.AssetPattern,
+                    Tag = recorded.Tag,
+                    PublishedAt = recorded.PublishedAt,
+                },
+                false)));
         }
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
             var left = package.Roots.Where(root => root.UniqueModName is null || !planned.Contains(root.UniqueModName))
-                .Select(root => root.UniqueModName ?? root.RelativePath)
+                .Select(LabelOf)
                 .ToList();
-            _logger.LogDebug("Updating {Repository} {Tag} leaves out mods of no installed copy in this group: {Mods}", name, recorded.Tag, left);
+            if (left.Count > 0)
+            {
+                _logger.LogDebug("Updating {Repository} {Tag} leaves out mods of no installed copy in this group: {Mods}", name, recorded.Tag, left);
+            }
         }
 
-        return InstallRootsAsync(name, recorded.Tag, plan, false, missing, progress, cancellationToken);
+        return InstallRootsAsync(name, recorded.Tag, plan, labelErrors, missing, progress, cancellationToken);
     }
+
+    private static string LabelOf(FoundModRoot root) => root.UniqueModName ?? root.RelativePath;
 
     private async Task<GitHubInstallOutcome> InstallRootsAsync(
         string name,
         string tag,
-        List<(FoundModRoot Root, GitHubModSource Recorded)> plan,
-        bool isOnlyModOfRelease,
+        List<(string Label, GitHubReleaseModSource Mod)> plan,
+        bool labelErrors,
         List<string> earlierErrors,
         IProgress<string>? progress,
         CancellationToken cancellationToken)
@@ -276,16 +377,13 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         var installed = new List<string>();
         var warnings = new List<string>();
         var errors = new List<string>(earlierErrors);
-        var labelErrors = plan.Count + earlierErrors.Count > 1;
-        foreach (var (root, recorded) in plan)
+        var labelled = labelErrors || plan.Count + earlierErrors.Count > 1;
+        foreach (var (label, mod) in plan)
         {
-            var label = root.UniqueModName ?? root.RelativePath;
             progress?.Report($"Installing {label}");
             try
             {
-                var result = await _installer.InstallAsync(
-                    new GitHubReleaseModSource(root.Path, recorded, isOnlyModOfRelease),
-                    cancellationToken).ConfigureAwait(false);
+                var result = await _installer.InstallAsync(mod, cancellationToken).ConfigureAwait(false);
                 if (result.Status == ModInstallStatus.Installed)
                 {
                     installed.Add(label);
@@ -295,7 +393,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             catch (ModInstallException exception)
             {
                 _logger.LogError(exception, "Couldn't install {ModRoot} from {Repository}", label, name);
-                errors.Add(labelErrors ? $"{label}: {exception.Message}" : exception.Message);
+                errors.Add(labelled ? $"{label}: {exception.Message}" : exception.Message);
             }
         }
 

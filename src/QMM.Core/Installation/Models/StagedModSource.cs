@@ -32,7 +32,7 @@ public abstract record StagedModSource(string SourceFolder) : IModSource
     protected abstract ModSource RecordedSource { get; }
 
     /// <inheritdoc />
-    public abstract bool IsSameMod(ModSource recorded);
+    public abstract bool IsSameMod(ModStateEntry entry);
 
     /// <inheritdoc />
     public bool IsOwnFolderName(string folder) => false;

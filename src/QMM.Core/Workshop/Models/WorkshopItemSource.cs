@@ -74,7 +74,7 @@ public sealed class WorkshopItemSource : IModSource
     public bool AdoptsByUniqueModName => true;
 
     /// <inheritdoc />
-    public bool IsSameMod(ModSource recorded) => recorded is WorkshopModSource workshop && workshop.WorkshopId == WorkshopId;
+    public bool IsSameMod(ModStateEntry entry) => entry.Source is WorkshopModSource workshop && workshop.WorkshopId == WorkshopId;
 
     /// <inheritdoc />
     public bool IsOwnFolderName(string folder)

@@ -8,6 +8,7 @@ using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Core.Import.Abstractions;
+using QMM.Core.Import.Exceptions;
 using QMM.Core.Import.Models;
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Models;
@@ -42,11 +43,13 @@ public class ForGitHubModPacks
     private readonly ModUpdater _updater;
     private readonly List<string> _stableMods = ["ModA", "ModB"];
     private readonly List<string> _betaMods = ["ModA", "ModB"];
+    private readonly Dictionary<string, string[]> _packageOf = new(StringComparer.Ordinal);
+    private readonly GitHubReleaseInstaller _gitHubInstaller;
     private int _stagingCount;
 
     public ForGitHubModPacks()
     {
-        var installer = new GitHubReleaseInstaller(
+        var installer = _gitHubInstaller = new GitHubReleaseInstaller(
             _client,
             new GitHubTargetChooser(new GitHubAssetSelector(), _choices),
             _choices,
@@ -71,7 +74,9 @@ public class ForGitHubModPacks
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             var file = Path.GetFileName(call.Arg<string>());
-            var mods = file.Contains("beta", StringComparison.Ordinal) ? _betaMods : _stableMods;
+            IReadOnlyList<string> mods = _packageOf.TryGetValue(file, out var own)
+                ? own
+                : file.Contains("beta", StringComparison.Ordinal) ? _betaMods : _stableMods;
             return new ImportPackage(
                 file,
                 Path.Combine(Root, "extracted"),
@@ -95,6 +100,18 @@ public class ForGitHubModPacks
         uniqueModName,
         new GitHubModSource("o", "pack", includePrerelease ? "Pack-beta.zip" : "Pack-stable.zip", "1.1", null, includePrerelease),
         state: new ModStateEntry(folder ?? uniqueModName, $"{uniqueModName} title", uniqueModName, new ManualModSource(), null, FakeClock.DefaultStart));
+
+    private InstalledMod SplitMod(string uniqueModName, string assetPattern) => _fixture.Mod(
+        uniqueModName,
+        uniqueModName,
+        new GitHubModSource("o", "split", assetPattern, "1.1", null, false),
+        state: new ModStateEntry(uniqueModName, $"{uniqueModName} title", uniqueModName, new ManualModSource(), null, FakeClock.DefaultStart));
+
+    private void SplitReleaseHas(params string[] assets)
+    {
+        _client.GetReleaseAsync("o", "split", null, false, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
+            new GitHubReleaseBuilder().Repository("o/split").Tag("1.2").PublishedAt(StablePublished).Assets(assets).Build()));
+    }
 
     private void StableReleaseHolds(params string[] mods)
     {
@@ -130,6 +147,8 @@ public class ForGitHubModPacks
 
         await Assert.That(result.Failures).IsEmpty();
         await Assert.That(_installed.Select(source => Path.GetFileName(source.SourceFolder))).IsEquivalentTo(["ModA", "ModC"]);
+        await Assert.That(_installed.Select(source => source.Source).Distinct().Single())
+            .IsEqualTo(new GitHubModSource("o", "pack", "Pack-stable.zip", "1.2", StablePublished, false));
         await Assert.That(_choices.ModQuestions).IsEmpty();
     }
 
@@ -141,6 +160,27 @@ public class ForGitHubModPacks
         var result = await _updater.UpdateAsync([Mod("ModA", false), Mod("ModB", false)]);
 
         await Assert.That(result.Failures.Single().Error).IsEqualTo("ModB title: the release no longer contains this mod.");
+        await Assert.That(_installed.Select(source => Path.GetFileName(source.SourceFolder))).IsEquivalentTo(["ModA"]);
+        await Assert.That(_installed.Single().Source)
+            .IsEqualTo(new GitHubModSource("o", "pack", "Pack-stable.zip", "1.2", StablePublished, false));
+        await Assert.That(_installed.Single().IsOnlyModOfRelease).IsFalse();
+    }
+
+    [Test]
+    public async Task AModWithAnUnreadableManifest_FailsWithItsOwnReason_AndTheOtherModUpdates()
+    {
+        var unreadable = new InstalledMod(
+            "Broken",
+            Path.Combine(Root, "mods", "Broken"),
+            ManifestReadResult.Missing,
+            new GitHubModSource("o", "pack", "Pack-stable.zip", "1.1", null, false),
+            new ModStateEntry("Broken", "Broken title", "Broken", new ManualModSource(), null, FakeClock.DefaultStart),
+            null);
+
+        var result = await _updater.UpdateAsync([Mod("ModA", false), unreadable]);
+
+        await Assert.That(result.Failures.Single().Error)
+            .IsEqualTo("Broken title: its modmanifest.json can't be read, so it can't be matched to the release.");
         await Assert.That(_installed.Select(source => Path.GetFileName(source.SourceFolder))).IsEquivalentTo(["ModA"]);
     }
 
@@ -164,6 +204,67 @@ public class ForGitHubModPacks
         var source = _installed.Single();
         await Assert.That(Path.GetFileName(source.SourceFolder)).IsEqualTo("Renamed");
         await Assert.That(source.IsOnlyModOfRelease).IsTrue();
+        await Assert.That(source.TrackedFolder).IsEqualTo("ModA");
         await Assert.That(source.Source).IsEqualTo(new GitHubModSource("o", "pack", "Pack-stable.zip", "1.2", StablePublished, false));
+    }
+
+    [Test]
+    public async Task ARepositoryWithOneFilePerMod_DownloadsEachFile_AndUpdatesEachMod()
+    {
+        SplitReleaseHas("ModA.zip", "ModB.zip");
+        _packageOf["ModA.zip"] = ["ModA"];
+        _packageOf["ModB.zip"] = ["ModB"];
+
+        var result = await _updater.UpdateAsync([SplitMod("ModA", "ModA.zip"), SplitMod("ModB", "ModB.zip")]);
+
+        await Assert.That(result.Failures).IsEmpty();
+        await Assert.That(result.Updated).IsEquivalentTo(["ModA title, ModB title"]);
+        await _preparer.Received(2).PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await Assert.That(InstalledFrom("ModA.zip", "ModA").Source)
+            .IsEqualTo(new GitHubModSource("o", "split", "ModA.zip", "1.2", StablePublished, false));
+        await Assert.That(InstalledFrom("ModB.zip", "ModB").Source)
+            .IsEqualTo(new GitHubModSource("o", "split", "ModB.zip", "1.2", StablePublished, false));
+        await Assert.That(_installed.All(source => !source.IsOnlyModOfRelease)).IsTrue();
+        await _client.Received(1).GetReleaseAsync("o", "split", null, false, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ANewFileChosenForOneMod_GivesTheNewPatternOnlyToTheModsOfThatPattern()
+    {
+        SplitReleaseHas("ModA-v2.zip", "ModB.zip");
+        _packageOf["ModA-v2.zip"] = ["ModA"];
+        _packageOf["ModB.zip"] = ["ModB"];
+        _choices.ChooseAsset = candidates => candidates.Single(asset => asset.Name == "ModA-v2.zip");
+
+        var result = await _updater.UpdateAsync([SplitMod("ModA", "ModA-old.zip"), SplitMod("ModB", "ModB.zip")]);
+
+        await Assert.That(result.Failures).IsEmpty();
+        await Assert.That(_choices.AssetQuestions.Count).IsEqualTo(1);
+        await Assert.That(InstalledFrom("ModA-v2.zip", "ModA").Source.AssetPattern)
+            .IsEqualTo(new GitHubAssetSelector().DerivePattern("ModA-v2.zip"));
+        await Assert.That(InstalledFrom("ModB.zip", "ModB").Source.AssetPattern).IsEqualTo("ModB.zip");
+    }
+
+    [Test]
+    public async Task OneFileFailingToDownload_FailsWithItsModsTitles_AndTheOtherFilesModUpdates()
+    {
+        SplitReleaseHas("ModA.zip", "ModB.zip");
+        _packageOf["ModB.zip"] = ["ModB"];
+        _preparer.PrepareArchiveAsync(Arg.Is<string>(file => Path.GetFileName(file) == "ModA.zip"), Arg.Any<CancellationToken>())
+            .Returns<ImportPackage>(_ => throw new ModImportException("No mod found."));
+
+        var result = await _updater.UpdateAsync([SplitMod("ModA", "ModA.zip"), SplitMod("ModB", "ModB.zip")]);
+
+        await Assert.That(result.Failures.Single().Error).IsEqualTo("ModA title: No mod found.");
+        await Assert.That(_installed.Select(source => Path.GetFileName(source.SourceFolder))).IsEquivalentTo(["ModB"]);
+    }
+
+    [Test]
+    public async Task AnUpdate_WithoutMods_OrWithAModOfAnotherSource_IsRejected()
+    {
+        await Assert.That(() => _gitHubInstaller.UpdateAsync([])).Throws<ArgumentException>();
+        await Assert.That(() => _gitHubInstaller.UpdateAsync([Mod("ModA", false), _fixture.Mod("Manual", "Manual")]))
+            .Throws<ArgumentException>();
+        await Assert.That(() => _gitHubInstaller.UpdateAsync(null!)).Throws<ArgumentNullException>();
     }
 }

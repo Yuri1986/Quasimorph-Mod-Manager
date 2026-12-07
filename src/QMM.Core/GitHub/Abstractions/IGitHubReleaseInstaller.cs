@@ -29,9 +29,12 @@ public interface IGitHubReleaseInstaller
     /// <see cref="GitHubModSource.ReleaseKey" />) to the release their source finds, without the mod picker. From a
     /// mod pack only the package's mods that match a mod of <paramref name="mods" /> by <c>UniqueModName</c> are
     /// installed; a mod of the group that the release no longer contains fails with
-    /// "&lt;title&gt;: the release no longer contains this mod.", and the others still install. Each mod keeps its
-    /// own recorded source with the installed release's tag and <c>published_at</c>. A release that holds one mod
-    /// installs it as before.
+    /// "&lt;title&gt;: the release no longer contains this mod." (one with an unreadable manifest with
+    /// "&lt;title&gt;: its modmanifest.json can't be read, so it can't be matched to the release."), and the others
+    /// still install. Each asset pattern of the mods is downloaded once and matched only against its own mods. Each
+    /// mod keeps its own recorded source with the installed release's tag and <c>published_at</c> (and the new
+    /// pattern when its file had to be chosen again). Only a group of one mod whose release holds one mod installs
+    /// it into that mod's own folder whatever its <c>UniqueModName</c>.
     /// </summary>
     /// <param name="mods">The group's installed mods, at least one, each with a <see cref="GitHubModSource" /> of the
     /// same <see cref="GitHubModSource.ReleaseKey" />. The first one's source reads the release.</param>
