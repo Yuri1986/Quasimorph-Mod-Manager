@@ -1,0 +1,46 @@
+name: Watchdog
+
+# Notices when the external scheduler (ADR 0012) stops starting the daily runs (ADR 0017). A run that never starts
+# can't open its own "failed" issue, so this checks from outside: when Nightly or Health has had no scheduled run
+# ("<Name> (scheduled)") for 48 hours, it opens one issue per workflow, and closes it once a scheduled run starts
+# again (scripts/ci/scheduled-watchdog.sh).
+# It runs on GitHub's own cron as well as after every push to main. That cron is unreliable for the nightly runs
+# themselves (hours late, sometimes dropped), but it doesn't depend on the scheduler it watches, and a check every
+# 6 hours that starts late or skips once still notices a 48-hour gap within the same day.
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: watchdog
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Scheduled runs started
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Nightly
+        run: scripts/ci/scheduled-watchdog.sh nightly.yml "Nightly (scheduled)" 48
+
+      - name: Health
+        if: always()
+        run: scripts/ci/scheduled-watchdog.sh health.yml "Health (scheduled)" 48

@@ -3,6 +3,7 @@
 - Date: 2026-12-06
 - Status: decided by Jerzy on 2026-12-06 (drop GitHub's cron, start the runs from outside); accepted when Jerzy merges it
 - Amends: ADR 0011 (groups 2 and 4: how they start)
+- Amended by: ADR 0017 (Health runs daily; a watchdog notices missing scheduled runs; the scheduler is Zeplo)
 
 ## Context
 

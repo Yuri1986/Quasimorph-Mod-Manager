@@ -1,4 +1,4 @@
-# Links the weekly link check (health.yml) skips: Steam rate-limits CI runners, claude.ai needs a sign-in, API URLs
+# Links the daily link check (health.yml) skips: Steam rate-limits CI runners, claude.ai needs a sign-in, API URLs
 # in the docs are examples that need parameters, and local addresses
 # only exist on a developer's machine.
 ^https?://steamcommunity\.com/
