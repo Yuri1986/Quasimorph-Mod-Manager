@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.App.Setup.Models;
 using QMM.App.Setup.Services;
+using QMM.App.Threading.Services;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Settings.Models;
 using QMM.Tests.Common.Settings.Services;
@@ -120,6 +121,7 @@ public sealed class ForSteps : IDisposable
             _fixture.Dialogs,
             _fixture.Appearance,
             new RecordingWizardFollowUp(),
+            new ExclusiveGate(),
             NullLogger<FirstRunWizardOpener>.Instance);
 
         await opener.OpenAsync();

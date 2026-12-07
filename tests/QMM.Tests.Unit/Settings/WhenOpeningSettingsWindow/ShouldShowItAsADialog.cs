@@ -3,6 +3,7 @@ using NSubstitute;
 using QMM.App.Settings.Models;
 using QMM.App.Settings.Services;
 using QMM.App.Settings.ViewModels;
+using QMM.App.Threading.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Setup.Services;
@@ -17,7 +18,7 @@ public sealed class ShouldShowItAsADialog : IDisposable
 
     public void Dispose() => _fixture.Dispose();
 
-    private SettingsWindowOpener CreateOpener() => new(_fixture.CreateSettingsWindow, _dialogs, _wizard);
+    private SettingsWindowOpener CreateOpener() => new(_fixture.CreateSettingsWindow, _dialogs, _wizard, new ExclusiveGate());
 
     [Test]
     public async Task WithANewViewModel()
@@ -57,7 +58,7 @@ public sealed class ShouldShowItAsADialog : IDisposable
         var closed = new TaskCompletionSource<SettingsWindowResult>();
         dialogs.ShowDialogAsync(Arg.Any<QMM.App.Dialogs.ViewModels.DialogViewModel<SettingsWindowResult>>())
             .Returns(closed.Task);
-        var opener = new SettingsWindowOpener(_fixture.CreateSettingsWindow, dialogs, _wizard);
+        var opener = new SettingsWindowOpener(_fixture.CreateSettingsWindow, dialogs, _wizard, new ExclusiveGate());
 
         var first = opener.OpenAsync();
         await opener.OpenAsync();

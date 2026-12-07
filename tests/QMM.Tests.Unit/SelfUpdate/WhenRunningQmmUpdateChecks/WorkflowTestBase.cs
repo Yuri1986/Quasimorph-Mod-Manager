@@ -5,6 +5,7 @@ using NSubstitute;
 using QMM.App.SelfUpdate.Services;
 using QMM.App.SelfUpdate.ViewModels;
 using QMM.App.Shell.Services;
+using QMM.App.Threading.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
@@ -67,6 +68,7 @@ public abstract class WorkflowTestBase
                 Settings,
                 new FixedVersionProvider(RunningVersion),
                 new UpdateChannelPolicy(new SemanticVersionComparer()),
+                new ExclusiveGate(),
                 NullLogger<SelfUpdateWorkflow>.Instance);
 
 

@@ -19,13 +19,15 @@ public static class DialogsServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IDialogService" />, <see cref="IWindowService" />, <see cref="IFilePickerService" />,
-    /// <see cref="IBatchResultReporter" />, <see cref="IUiDispatcher" /> and the message dialog's view. Needs the desktop
-    /// lifetime (<c>AddQmmAppShell</c>).
+    /// <see cref="IBatchResultReporter" />, <see cref="IUiDispatcher" />, <see cref="IExclusiveGate" /> and the message
+    /// dialog's view. Needs the desktop lifetime (<c>AddQmmAppShell</c>).
     /// </summary>
     public static IServiceCollection AddQmmDialogs(this IServiceCollection services)
     {
         // Transient: no state of their own; they wrap Avalonia's static dispatcher and the lifetime's windows.
         services.AddTransient<IUiDispatcher, AvaloniaUiDispatcher>();
+        // Transient: every owner (the singleton window openers, the QMM update check) gets a gate of its own.
+        services.AddTransient<IExclusiveGate, ExclusiveGate>();
         services.AddTransient<IViewFactory, ViewFactory>();
         services.AddTransient<IWindowOwnerProvider, DesktopWindowOwnerProvider>();
         services.AddTransient<IDialogService, AvaloniaDialogService>();

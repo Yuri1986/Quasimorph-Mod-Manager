@@ -24,7 +24,7 @@ namespace QMM.App.SelfUpdate.Services;
 /// widened to the running copy's own kind (<see cref="IUpdateChannelPolicy" />): a release candidate is offered the next
 /// candidate and a developer build the next developer build without changing the setting, and both are offered the
 /// stable release once that is newer. Register it as a singleton: it
-/// remembers whether a check runs and which startup note it showed.
+/// remembers whether a check runs (through its own <see cref="IExclusiveGate" />) and which startup note it showed.
 /// </summary>
 public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWorkflow
 {
@@ -48,7 +48,6 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
     /// </summary>
     public const string OperationName = "Updating QMM";
 
-    private bool _running;
     private string? _startupNote;
 
     private readonly ISelfUpdateService _service;
@@ -60,6 +59,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IVersionProvider _version;
     private readonly IUpdateChannelPolicy _channels;
+    private readonly IExclusiveGate _gate;
     private readonly ILogger<SelfUpdateWorkflow> _logger;
 
     public SelfUpdateWorkflow(
@@ -72,6 +72,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         IOptionsMonitor<QmmSettings> settings,
         IVersionProvider version,
         IUpdateChannelPolicy channels,
+        IExclusiveGate gate,
         ILogger<SelfUpdateWorkflow> logger)
     {
         ArgumentNullException.ThrowIfNull(service);
@@ -83,6 +84,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(channels);
+        ArgumentNullException.ThrowIfNull(gate);
         ArgumentNullException.ThrowIfNull(logger);
         _service = service;
         _tracker = tracker;
@@ -93,6 +95,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         _settings = settings;
         _version = version;
         _channels = channels;
+        _gate = gate;
         _logger = logger;
     }
 
@@ -104,21 +107,14 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
 
     private async Task<bool> RunExclusiveAsync(bool loud, CancellationToken cancellationToken)
     {
-        if (_running)
+        using var running = _gate.TryEnter();
+        if (running is null)
         {
             _logger.LogInformation("A QMM update check is already running; the new one was ignored");
             return false;
         }
 
-        _running = true;
-        try
-        {
-            return await CheckAndOfferAsync(loud, cancellationToken);
-        }
-        finally
-        {
-            _running = false;
-        }
+        return await CheckAndOfferAsync(loud, cancellationToken);
     }
 
     private async Task<bool> CheckAndOfferAsync(bool loud, CancellationToken cancellationToken)

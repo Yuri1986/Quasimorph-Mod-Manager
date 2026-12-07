@@ -14,6 +14,7 @@ using QMM.App.Settings.ViewModels;
 using QMM.App.Setup.Services;
 using QMM.App.Setup.ViewModels;
 using QMM.App.SteamCmd.ViewModels;
+using QMM.App.Threading.Services;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Tests.Common.Settings.Services;
@@ -119,7 +120,7 @@ public sealed class ForDownloadAndCheck : IDisposable
             return SettingsWindowResult.Closed;
         });
 
-        await new SettingsWindowOpener(_fixture.CreateSettingsWindow, _fixture.Dialogs, new RecordingWizardOpener()).OpenAsync();
+        await new SettingsWindowOpener(_fixture.CreateSettingsWindow, _fixture.Dialogs, new RecordingWizardOpener(), new ExclusiveGate()).OpenAsync();
         await download!;
 
         await Assert.That(_fixture.Dialogs.Shown.Select(dialog => dialog.Title)).Contains("SteamCMD download stopped");
@@ -140,6 +141,7 @@ public sealed class ForDownloadAndCheck : IDisposable
             _fixture.Dialogs,
             _fixture.Appearance,
             new RecordingWizardFollowUp(),
+            new ExclusiveGate(),
             NullLogger<FirstRunWizardOpener>.Instance);
 
         await opener.OpenAsync();
@@ -224,7 +226,7 @@ public sealed class ForDownloadAndCheck : IDisposable
         string[] shownWhenTheWizardOpened = [];
         wizard.Opening = () => shownWhenTheWizardOpened = [.. _fixture.Dialogs.Shown.Select(dialog => dialog.Title)];
 
-        await new SettingsWindowOpener(_fixture.CreateSettingsWindow, _fixture.Dialogs, wizard).OpenAsync();
+        await new SettingsWindowOpener(_fixture.CreateSettingsWindow, _fixture.Dialogs, wizard, new ExclusiveGate()).OpenAsync();
         await download!;
 
         await Assert.That(wizard.OpenCount).IsEqualTo(1);
