@@ -1,5 +1,3 @@
-using CommunityToolkit.Mvvm.Input;
-
 namespace QMM.App.Library.Abstractions;
 
 /// <summary>
@@ -10,9 +8,10 @@ namespace QMM.App.Library.Abstractions;
 public interface ILibraryCommands
 {
     /// <summary>
-    /// Refresh: scans again, through the operation guard (the Scan operation). Staged edits are kept.
+    /// Refresh: scans again, through the operation guard (the Scan operation), as the Refresh button does (it runs the
+    /// same command, so the button shows the refresh as running). Staged edits are kept.
     /// </summary>
-    IAsyncRelayCommand RefreshCommand { get; }
+    Task RefreshAsync();
 
     /// <summary>
     /// Stages exactly <paramref name="activeOrder" /> as the Active list (loading a named mod list); installed mods it

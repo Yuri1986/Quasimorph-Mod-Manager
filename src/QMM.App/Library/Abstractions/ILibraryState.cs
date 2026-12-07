@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 
 using QMM.App.Library.ViewModels;
 using QMM.Core.Library.Models;
@@ -17,9 +17,15 @@ public interface ILibraryState
     event EventHandler? LoadOrderSaved;
 
     /// <summary>
-    /// Every row, in scan order; a scan replaces them one by one. Don't change it.
+    /// Raised for every change of <see cref="Mods" />; a scan replaces the rows one by one, so one scan raises it many
+    /// times.
     /// </summary>
-    ObservableCollection<ModRowViewModel> Mods { get; }
+    event NotifyCollectionChangedEventHandler? ModsChanged;
+
+    /// <summary>
+    /// Every row, in scan order (read-only; see <see cref="ModsChanged" />).
+    /// </summary>
+    IReadOnlyList<ModRowViewModel> Mods { get; }
 
     /// <summary>
     /// The mods of the last scan, in scan order.

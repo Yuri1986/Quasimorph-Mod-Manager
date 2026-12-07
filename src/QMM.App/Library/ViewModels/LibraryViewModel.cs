@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -17,8 +18,6 @@ using QMM.App.Threading.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Models;
-using QMM.Core.LoadOrder.Abstractions;
-using QMM.Core.ModPrefs.Exceptions;
 using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Models;
@@ -39,10 +38,8 @@ public sealed partial class LibraryViewModel
     private const string AllActiveText = "Every installed mod is active.";
 
     private readonly ILibraryLoader _loader;
-    private readonly ILoadOrderService _loadOrderService;
-    private readonly ILoadOrderStaging _staging;
-    private readonly ILoadOrderSorter _sorter;
     private readonly IStagedLoadOrder _stagedOrder;
+    private readonly IStagedOrderEditor _editor;
     private readonly IModRowDecorator _rowDecorator;
     private readonly IModDisplayFormatter _formatter;
     private readonly IOperationGuard _guard;
@@ -59,18 +56,18 @@ public sealed partial class LibraryViewModel
     private readonly ILogger<LibraryViewModel> _logger;
     private readonly DateTimeOffset _sessionStart;
     private readonly HashSet<string> _seenFolders = new(StringComparer.Ordinal);
+    private readonly ObservableCollection<ModRowViewModel> _mods = [];
     private IReadOnlyList<ModProblem> _scanProblems = [];
     private PlayerLogReport? _loadFailures;
     private bool _syncingSelection;
     private bool _rebuildingRows;
     private TaskCompletionSource? _pendingScan;
+    private bool _disposed;
 
     public LibraryViewModel(
         ILibraryLoader loader,
-        ILoadOrderService loadOrderService,
-        ILoadOrderStaging staging,
-        ILoadOrderSorter sorter,
         IStagedLoadOrder stagedOrder,
+        IStagedOrderEditor editor,
         IModRowDecorator rowDecorator,
         IModDisplayFormatter formatter,
         IModDetailsViewModelFactory detailsFactory,
@@ -89,10 +86,8 @@ public sealed partial class LibraryViewModel
         ILogger<LibraryViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(loader);
-        ArgumentNullException.ThrowIfNull(loadOrderService);
-        ArgumentNullException.ThrowIfNull(staging);
-        ArgumentNullException.ThrowIfNull(sorter);
         ArgumentNullException.ThrowIfNull(stagedOrder);
+        ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(rowDecorator);
         ArgumentNullException.ThrowIfNull(formatter);
         ArgumentNullException.ThrowIfNull(detailsFactory);
@@ -110,10 +105,8 @@ public sealed partial class LibraryViewModel
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(logger);
         _loader = loader;
-        _loadOrderService = loadOrderService;
-        _staging = staging;
-        _sorter = sorter;
         _stagedOrder = stagedOrder;
+        _editor = editor;
         _rowDecorator = rowDecorator;
         _formatter = formatter;
         _guard = guard;
@@ -129,6 +122,7 @@ public sealed partial class LibraryViewModel
         _dispatcher = dispatcher;
         _logger = logger;
         _sessionStart = clock.UtcNow;
+        Mods = new ReadOnlyObservableCollection<ModRowViewModel>(_mods);
 
         Inactive = new ModListViewModel(NoModsText);
         Active = new ModListViewModel("No mod is active. Select mods on the left and press ».");
@@ -139,12 +133,16 @@ public sealed partial class LibraryViewModel
         _stagedOrder.Changed += OnStagedOrderChanged;
         _updateStatuses.Changed += OnUpdateStatusesChanged;
         _refreshRequests.Requested += OnRefreshRequested;
+        _mods.CollectionChanged += OnModsCollectionChanged;
     }
 
     /// <summary>
     /// Raised after Save wrote the staged load order to <c>modprefs.json</c>.
     /// </summary>
     public event EventHandler? LoadOrderSaved;
+
+    /// <inheritdoc />
+    public event NotifyCollectionChangedEventHandler? ModsChanged;
 
     /// <summary>
     /// The installed mods the staged load order doesn't load, in scan order (mods without a manifest last).
@@ -162,9 +160,10 @@ public sealed partial class LibraryViewModel
     public ModDetailsViewModel Details { get; }
 
     /// <summary>
-    /// Every row, in scan order.
+    /// Every row, in scan order; a scan replaces them one by one (see <see cref="ModsChanged" />). Read-only: only the
+    /// library changes its rows.
     /// </summary>
-    public ObservableCollection<ModRowViewModel> Mods { get; } = [];
+    public IReadOnlyList<ModRowViewModel> Mods { get; }
 
     /// <summary>
     /// The mod shown in the details panel: the row selected last, in either list.
@@ -257,9 +256,6 @@ public sealed partial class LibraryViewModel
     /// </summary>
     public IReadOnlyList<string> ActiveNames => _stagedOrder.ActiveNames;
 
-    /// <inheritdoc />
-    IReadOnlyList<ModRowViewModel> IModDetailsHost.Mods => Mods;
-
     private bool CanRefresh => !IsScanning;
 
     private bool HasSelectedMod => SelectedMod is not null;
@@ -297,7 +293,7 @@ public sealed partial class LibraryViewModel
             return false;
         }
 
-        _stagedOrder.Edit(order => _staging.ApplyActive(order, _stagedOrder.Installed, activeOrder));
+        _editor.StageActiveOrder(activeOrder);
         return true;
     }
 
@@ -312,50 +308,18 @@ public sealed partial class LibraryViewModel
 
         if (row.Mod.UniqueModName is { } name && target.Mod.UniqueModName is { } anchor && row.IsActive && target.IsActive)
         {
-            _stagedOrder.Edit(order => _staging.MoveTo(order, _stagedOrder.Installed, name, anchor));
+            _editor.MoveTo(name, anchor);
         }
 
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public async Task<bool> SaveChangesAsync()
-    {
-        if (!HasChanges)
-        {
-            return true;
-        }
+    // LoadOrderSaved is raised right after the write, while the save is still tracked.
+    public Task<bool> SaveChangesAsync() => _editor.SaveAsync(() => LoadOrderSaved?.Invoke(this, EventArgs.Empty));
 
-        if (await _guard.EnsureAsync(Operation.EnableDisable) != GuardDecision.Proceed
-            || _stagedOrder.ToSave() is not { } toSave)
-        {
-            return false;
-        }
-
-        try
-        {
-            using (_tracker.Begin("Saving the load order"))
-            {
-                if (await _loadOrderService.SaveAsync(toSave) is not { } written)
-                {
-                    await _dialogs.ShowErrorAsync(
-                        "Can't save the load order",
-                        "The game data folder isn't set, so modprefs.json can't be written.");
-                    return false;
-                }
-
-                _stagedOrder.MarkSaved(written);
-                LoadOrderSaved?.Invoke(this, EventArgs.Empty);
-                return true;
-            }
-        }
-        catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogError(exception, "Saving the load order failed");
-            await _dialogs.ShowErrorAsync("Can't save the load order", exception.Message);
-            return false;
-        }
-    }
+    /// <inheritdoc />
+    Task ILibraryCommands.RefreshAsync() => RefreshCommand.ExecuteAsync(null);
 
     /// <inheritdoc />
     public async Task ToggleActiveAsync(ModRowViewModel row)
@@ -369,12 +333,12 @@ public sealed partial class LibraryViewModel
 
         if (row.IsActive)
         {
-            _stagedOrder.Edit(order => _staging.Deactivate(order, [name]));
+            _editor.Deactivate([name]);
             Inactive.Select([row]);
         }
         else
         {
-            _stagedOrder.Edit(order => _staging.Activate(order, _stagedOrder.Installed, [name]));
+            _editor.Activate([name]);
             Active.Select([row]);
         }
 
@@ -421,12 +385,20 @@ public sealed partial class LibraryViewModel
     /// </summary>
     public void Dispose()
     {
+        // The container disposes the one library once for each registration that forwards to it.
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         Inactive.SelectionChanged -= OnInactiveSelectionChanged;
         Active.SelectionChanged -= OnActiveSelectionChanged;
         _stagedOrder.Changed -= OnStagedOrderChanged;
         _updateStatuses.Changed -= OnUpdateStatusesChanged;
         _refreshRequests.Requested -= OnRefreshRequested;
         ClearMods();
+        _mods.CollectionChanged -= OnModsCollectionChanged;
         Details.Dispose();
     }
 
@@ -477,6 +449,8 @@ public sealed partial class LibraryViewModel
         RemoveInactiveCommand.NotifyCanExecuteChanged();
         RemoveActiveCommand.NotifyCanExecuteChanged();
     }
+
+    private void OnModsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => ModsChanged?.Invoke(this, e);
 
     private void OnStagedOrderChanged(object? sender, EventArgs e)
     {
@@ -547,7 +521,7 @@ public sealed partial class LibraryViewModel
             return;
         }
 
-        _stagedOrder.Edit(order => _staging.Activate(order, _stagedOrder.Installed, Names(rows)));
+        _editor.Activate(Names(rows));
         Active.Select(rows);
         SelectedMod = rows[^1];
     }
@@ -564,7 +538,7 @@ public sealed partial class LibraryViewModel
             return;
         }
 
-        _stagedOrder.Edit(order => _staging.Deactivate(order, Names(rows)));
+        _editor.Deactivate(Names(rows));
         Inactive.Select(rows);
         SelectedMod = rows[^1];
     }
@@ -602,7 +576,7 @@ public sealed partial class LibraryViewModel
 
         if (row.IsActive && row.Mod.UniqueModName is { } name)
         {
-            _stagedOrder.Edit(order => _staging.Move(order, _stagedOrder.Installed, name, offset));
+            _editor.MoveBy(name, offset);
         }
 
         return Task.CompletedTask;
@@ -614,34 +588,9 @@ public sealed partial class LibraryViewModel
     [RelayCommand]
     private async Task AutoSortAsync()
     {
-        if (!await EnsureLoadOrderKnownAsync() || _stagedOrder.ToSave() is not { } current)
+        if (await EnsureLoadOrderKnownAsync())
         {
-            return;
-        }
-
-        var result = _sorter.Sort(current.Order, InstalledMods);
-        if (result.HasCycles)
-        {
-            await _dialogs.ShowErrorAsync(
-                "Can't auto-sort the load order",
-                "These mods depend on each other in a circle, so no load order can put each one after its "
-                    + "dependencies. Nothing was changed.\n\n"
-                    + string.Join("\n", result.Cycles)
-                    + "\n\n(\"A → B\" means A depends on B.)");
-            return;
-        }
-
-        var before = _stagedOrder.ActiveNames;
-        _stagedOrder.Edit(order => _staging.Reorder(order, _stagedOrder.Installed, result.Order));
-        if (_stagedOrder.ActiveNames.SequenceEqual(before, StringComparer.Ordinal))
-        {
-            await _dialogs.ShowMessageAsync(
-                "Auto-sort",
-                "The load order already puts every mod after its dependencies. Nothing was changed.");
-        }
-        else
-        {
-            _logger.LogInformation("Auto-sorted the staged load order");
+            await _editor.AutoSortAsync(InstalledMods);
         }
     }
 
@@ -831,9 +780,12 @@ public sealed partial class LibraryViewModel
         finally
         {
             _rebuildingRows = false;
+
+            // Also when ShowRows threw: SelectedMod is then null or a new row, so the details panel never keeps a row
+            // that is no longer in Mods.
+            Details.Show(SelectedMod);
         }
 
-        Details.Show(SelectedMod);
         OnPropertyChanged(nameof(HasNoMods));
     }
 
@@ -849,7 +801,7 @@ public sealed partial class LibraryViewModel
         _scanProblems = snapshot.Problems;
         foreach (var mod in snapshot.Mods)
         {
-            Mods.Add(CreateRow(mod));
+            _mods.Add(CreateRow(mod));
         }
 
         _stagedOrder.Reset(
@@ -908,6 +860,6 @@ public sealed partial class LibraryViewModel
             _syncingSelection = false;
         }
 
-        Mods.Clear();
+        _mods.Clear();
     }
 }

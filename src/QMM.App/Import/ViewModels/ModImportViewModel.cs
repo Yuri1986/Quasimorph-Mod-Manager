@@ -101,7 +101,7 @@ public sealed partial class ModImportViewModel : ObservableObject
 
             if (installed)
             {
-                await _library.RefreshCommand.ExecuteAsync(null);
+                await _library.RefreshAsync();
             }
         }
         finally
