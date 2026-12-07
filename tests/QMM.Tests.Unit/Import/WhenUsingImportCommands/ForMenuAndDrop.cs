@@ -1,3 +1,7 @@
+using NSubstitute;
+
+using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.Import.ViewModels;
 using QMM.Tests.Common.Shell.Services;
 
@@ -35,6 +39,25 @@ public class ForMenuAndDrop
         await Build().AddFolderCommand.ExecuteAsync(null);
 
         await Assert.That(_builder.ImportWorkflow.Requests).IsEquivalentTo([$"folder:{folder}"]);
+    }
+
+    [Test]
+    public async Task AnOpenPicker_KeepsTheOtherImportCommandsDisabled()
+    {
+        var picked = new TaskCompletionSource<string?>();
+        var pickers = Substitute.For<IFilePickerService>();
+        pickers.PickFileAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<FilePickerFilter>>()).Returns(picked.Task);
+        var import = new ModImportViewModel(_builder.ImportWorkflow, pickers, _builder.FileSystem, _builder.BuildLibrary());
+
+        var running = import.AddFromArchiveCommand.ExecuteAsync(null);
+
+        await Assert.That(import.IsBusy).IsTrue();
+        await Assert.That(import.AddFolderCommand.CanExecute(null)).IsFalse();
+        await Assert.That(import.ImportDroppedCommand.CanExecute(["dropped.zip"])).IsFalse();
+        picked.SetResult(null);
+        await running;
+        await Assert.That(import.IsBusy).IsFalse();
+        await Assert.That(import.AddFolderCommand.CanExecute(null)).IsTrue();
     }
 
     [Test]

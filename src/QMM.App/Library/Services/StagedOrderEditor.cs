@@ -137,26 +137,25 @@ public sealed class StagedOrderEditor : IStagedOrderEditor
         }
 
         if (await _guard.EnsureAsync(Operation.EnableDisable) != GuardDecision.Proceed
+            || _stagedOrder.Staged is not { } basis
             || _stagedOrder.ToSave() is not { } toSave)
         {
             return false;
         }
 
+        // Errors are shown after the tracked step ended, so the busy indicator doesn't run while they wait for the user.
+        ModLoadOrder? written;
         try
         {
             using (_tracker.Begin("Saving the load order"))
             {
-                if (await _loadOrderService.SaveAsync(toSave) is not { } written)
+                written = await _loadOrderService.SaveAsync(toSave);
+                if (written is not null)
                 {
-                    await _dialogs.ShowErrorAsync(
-                        "Can't save the load order",
-                        "The game data folder isn't set, so modprefs.json can't be written.");
-                    return false;
+                    // basis: edits staged while the file was written stay staged.
+                    _stagedOrder.MarkSaved(written, basis);
+                    saved();
                 }
-
-                _stagedOrder.MarkSaved(written);
-                saved();
-                return true;
             }
         }
         catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
@@ -165,5 +164,15 @@ public sealed class StagedOrderEditor : IStagedOrderEditor
             await _dialogs.ShowErrorAsync("Can't save the load order", exception.Message);
             return false;
         }
+
+        if (written is null)
+        {
+            await _dialogs.ShowErrorAsync(
+                "Can't save the load order",
+                "The game data folder isn't set, so modprefs.json can't be written.");
+            return false;
+        }
+
+        return true;
     }
 }

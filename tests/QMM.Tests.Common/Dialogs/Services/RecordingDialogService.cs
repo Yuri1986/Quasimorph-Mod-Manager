@@ -20,6 +20,11 @@ public sealed class RecordingDialogService : IDialogService
     public IReadOnlyList<RecordedDialog> Shown => _shown;
 
     /// <summary>
+    /// Runs as each dialog is shown, for example to see whether an operation was still tracked as running.
+    /// </summary>
+    public Action<RecordedDialog>? Showing { get; set; }
+
+    /// <summary>
     /// Queues the answer to the next dialog: the button text for an error, <see langword="true" /> or
     /// <see langword="false" /> for a confirmation, the result for a custom dialog. Without a queued answer an error
     /// returns <see langword="null" />, a confirmation <see langword="false" /> and a custom dialog its default.
@@ -44,7 +49,7 @@ public sealed class RecordingDialogService : IDialogService
     /// <inheritdoc />
     public Task ShowMessageAsync(string title, string message)
     {
-        _shown.Add(new RecordedDialog(DialogKind.Information, title, message, ["OK"], null));
+        Record(new RecordedDialog(DialogKind.Information, title, message, ["OK"], null));
         _ = NextAnswer();
         return Task.CompletedTask;
     }
@@ -55,14 +60,14 @@ public sealed class RecordingDialogService : IDialogService
     /// <inheritdoc />
     public Task<string?> ShowErrorAsync(string title, string message, IReadOnlyList<string> buttons)
     {
-        _shown.Add(new RecordedDialog(DialogKind.Error, title, message, buttons, null));
+        Record(new RecordedDialog(DialogKind.Error, title, message, buttons, null));
         return Task.FromResult(NextAnswer() as string);
     }
 
     /// <inheritdoc />
     public Task<bool> ConfirmAsync(string title, string message, string confirmButton, string cancelButton)
     {
-        _shown.Add(new RecordedDialog(DialogKind.Question, title, message, [confirmButton, cancelButton], null));
+        Record(new RecordedDialog(DialogKind.Question, title, message, [confirmButton, cancelButton], null));
         return Task.FromResult(NextAnswer() is true);
     }
 
@@ -70,7 +75,7 @@ public sealed class RecordingDialogService : IDialogService
     public Task<TResult?> ShowDialogAsync<TResult>(DialogViewModel<TResult> viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
-        _shown.Add(new RecordedDialog(null, viewModel.Title, null, [], viewModel));
+        Record(new RecordedDialog(null, viewModel.Title, null, [], viewModel));
         var answer = NextAnswer();
         if (answer is Func<object, object?> compute)
         {
@@ -78,6 +83,12 @@ public sealed class RecordingDialogService : IDialogService
         }
 
         return Task.FromResult(answer is TResult result ? result : default);
+    }
+
+    private void Record(RecordedDialog dialog)
+    {
+        _shown.Add(dialog);
+        Showing?.Invoke(dialog);
     }
 
     private object? NextAnswer() => _answers.Count > 0 ? _answers.Dequeue() : null;

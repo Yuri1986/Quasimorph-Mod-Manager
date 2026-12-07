@@ -54,7 +54,7 @@
                     </StackPanel>
                 </Button>
                 <Button Classes="accent status" Command="{Binding LaunchGameCommand}"
-                        ToolTip.Tip="{Binding ModUpdates.Progress, FallbackValue={x:Null}, TargetNullValue='Start Quasimorph'}"
+                        ToolTip.Tip="{Binding LaunchGameMarker.ToolTip, FallbackValue={x:Null}, TargetNullValue='Start Quasimorph'}"
                         AutomationProperties.AutomationId="StatusBar.LaunchGame">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <theme:LucideIcon Data="{StaticResource Icon.Play}" Width="15" Height="15" />

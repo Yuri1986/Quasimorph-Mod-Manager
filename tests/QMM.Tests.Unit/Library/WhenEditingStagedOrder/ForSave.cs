@@ -89,4 +89,37 @@ public class ForSave : StagedOrderEditorTestBase
         await Assert.That(Staged.HasChanges).IsTrue();
         await Assert.That(Tracker.IsBusy).IsFalse();
     }
+
+    [Test]
+    public async Task AnError_IsShownAfterTheSaveStoppedBeingTracked()
+    {
+        Editor.Deactivate(["A"]);
+        ModPrefs.Current = null;
+        var busyAtDialog = true;
+        Dialogs.Showing = _ => busyAtDialog = Tracker.IsBusy;
+
+        _ = await Editor.SaveAsync(() => { });
+
+        await Assert.That(Dialogs.Shown).Count().IsEqualTo(1);
+        await Assert.That(busyAtDialog).IsFalse();
+    }
+
+    [Test]
+    public async Task EditsStagedWhileTheFileIsWritten_StayStaged()
+    {
+        Editor.Deactivate(["A"]);
+        Tracker.Changed += (_, _) =>
+        {
+            if (Tracker.IsBusy)
+            {
+                Editor.Deactivate(["B"]);
+            }
+        };
+
+        await Assert.That(await Editor.SaveAsync(() => { })).IsTrue();
+
+        await Assert.That(ModPrefs.Current!.Disabled).IsEquivalentTo(["A"]);
+        await Assert.That(ActiveNames()).IsEqualTo("C");
+        await Assert.That(Staged.ChangeCount).IsEqualTo(1);
+    }
 }

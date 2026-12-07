@@ -38,7 +38,8 @@ public class ShouldShowItInTheStatusBar
                 builder.Game,
                 builder.Dialogs,
                 builder.BuildLogPane(),
-                builder.BuildQueue(library, notes));
+                builder.BuildQueue(library, notes),
+                builder.Markers);
             var view = new StatusBarView { DataContext = viewModel };
             var window = new Window { Content = view };
             window.Show();

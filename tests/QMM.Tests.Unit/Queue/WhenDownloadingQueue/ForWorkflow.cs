@@ -163,7 +163,41 @@ public class ForWorkflow
         var result = await _workflow.RunAsync();
 
         await _gitHubRunner.DidNotReceiveWithAnyArgs().RunAsync(default, default);
-        await Assert.That(result!.Installed).IsEmpty();
         await Assert.That(_queue.Entries.Count).IsEqualTo(1);
+
+        // Nothing ran, so there is no result to report: the queue doesn't say it had nothing to download.
+        await Assert.That(result).IsNull();
+        await Assert.That(_dialogs.Shown).IsEmpty();
+    }
+
+    [Test]
+    public async Task ACancelledTrustNotice_InAMixedQueue_StillRunsTheWorkshopEntries()
+    {
+        _queue.With(WorkshopEntry(), GitHubEntry());
+        _trustNotice.AcknowledgeAsync(Arg.Any<CancellationToken>()).Returns(false);
+        RunReturns(new QueueRunResult(["One"], [], [], []));
+
+        var result = await _workflow.RunAsync();
+
+        await Assert.That(result!.Installed).IsEquivalentTo(["One"]);
+        await _gitHubRunner.DidNotReceiveWithAnyArgs().RunAsync(default, default);
+    }
+
+    [Test]
+    public async Task TheTrustNotice_IsAskedBeforeTheRunIsTracked()
+    {
+        _queue.With(WorkshopEntry(), GitHubEntry());
+        RunReturns(QueueRunResult.Empty);
+        var busyAtNotice = true;
+        _trustNotice.AcknowledgeAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            busyAtNotice = _tracker.IsBusy;
+            return true;
+        });
+
+        _ = await _workflow.RunAsync();
+
+        await Assert.That(busyAtNotice).IsFalse();
+        await _gitHubRunner.ReceivedWithAnyArgs(1).RunAsync(default, default);
     }
 }

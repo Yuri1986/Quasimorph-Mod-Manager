@@ -141,6 +141,19 @@ public class ForNavigation
     }
 
     [Test]
+    public async Task AFailedNavigation_ClearsThePagesId()
+    {
+        var browser = _builder.Build();
+        browser.Open();
+        WebView.Follow(new Uri(Item));
+
+        WebView.Fail(new Uri("https://steamcommunity.com/sharedfiles/filedetails/?id=1"));
+
+        await Assert.That(browser.Page.ItemId).IsNull();
+        await Assert.That(browser.AddToQueueCommand.CanExecute(null)).IsFalse();
+    }
+
+    [Test]
     public async Task BackForwardReloadAndHome_DriveTheWebView()
     {
         var browser = _builder.Build();

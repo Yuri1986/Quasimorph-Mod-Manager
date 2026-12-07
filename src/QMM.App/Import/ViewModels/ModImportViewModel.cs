@@ -65,19 +65,30 @@ public sealed partial class ModImportViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(AddFromArchiveCommand), nameof(AddFolderCommand), nameof(ImportDroppedCommand))]
     public partial bool IsBusy { get; private set; }
 
-    private async Task AddFromArchiveAsync()
-    {
-        if (await _pickers.PickFileAsync("Add mods from an archive", ArchiveFilters) is { } path)
-        {
-            await ImportPathsAsync([path]);
-        }
-    }
+    private Task AddFromArchiveAsync() =>
+        PickAndImportAsync(() => _pickers.PickFileAsync("Add mods from an archive", ArchiveFilters));
 
-    private async Task AddFolderAsync()
+    private Task AddFolderAsync() => PickAndImportAsync(() => _pickers.PickFolderAsync("Add a mod folder"));
+
+    // Busy from the picker on: a second command can't open another picker whose path would then be dropped.
+    private async Task PickAndImportAsync(Func<Task<string?>> pick)
     {
-        if (await _pickers.PickFolderAsync("Add a mod folder") is { } path)
+        if (IsBusy)
         {
-            await ImportPathsAsync([path]);
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            if (await pick() is { } path)
+            {
+                await ImportAsync([path]);
+            }
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
@@ -91,22 +102,27 @@ public sealed partial class ModImportViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var installed = false;
-            foreach (var path in paths)
-            {
-                installed |= _fileSystem.Directory.Exists(path)
-                    ? await _workflow.ImportFolderAsync(path)
-                    : await _workflow.ImportArchiveAsync(path);
-            }
-
-            if (installed)
-            {
-                await _library.RefreshAsync();
-            }
+            await ImportAsync(paths);
         }
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private async Task ImportAsync(IReadOnlyList<string> paths)
+    {
+        var installed = false;
+        foreach (var path in paths)
+        {
+            installed |= _fileSystem.Directory.Exists(path)
+                ? await _workflow.ImportFolderAsync(path)
+                : await _workflow.ImportArchiveAsync(path);
+        }
+
+        if (installed)
+        {
+            await _library.RefreshAsync();
         }
     }
 }

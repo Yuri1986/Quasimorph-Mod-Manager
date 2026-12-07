@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.Abstractions;
+using QMM.App.Library.Models;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.Core.Library.Abstractions;
@@ -66,7 +67,7 @@ public sealed class ModListCleanUpWorkflow : IModListCleanUpWorkflow
     }
 
     /// <inheritdoc />
-    public async Task CleanUpAsync(Action<LibrarySnapshot> show)
+    public async Task<ModListCleanUpReport?> CleanUpAsync(Action<LibrarySnapshot> show)
     {
         ArgumentNullException.ThrowIfNull(show);
         try
@@ -78,28 +79,39 @@ public sealed class ModListCleanUpWorkflow : IModListCleanUpWorkflow
                 {
                     // A missing or unplugged mods folder would otherwise empty the whole load order.
                     show(snapshot);
-                    await _dialogs.ShowErrorAsync(
-                        ErrorTitle,
+                    return new ModListCleanUpReport(
+                        IsError: true,
                         "No mods were found in the mods folder, so the mod list was left as it is.");
-                    return;
                 }
 
                 var result = await _loadOrderService.CleanUpAsync(snapshot.Mods);
                 show(snapshot with { LoadOrder = result.LoadOrder ?? snapshot.LoadOrder });
-                if (result.LoadOrder is not null)
+                if (result.LoadOrder is null)
                 {
-                    await _dialogs.ShowMessageAsync(
-                        Title,
-                        result.Removed.Count == 0
-                            ? "Every entry in the mod list belongs to an installed mod. Nothing was changed."
-                            : $"Removed {result.Removed.Count} entries for mods that aren't installed: {string.Join(", ", result.Removed)}.");
+                    // The game data folder isn't set: there is no mod list to report on.
+                    return null;
                 }
+
+                return new ModListCleanUpReport(
+                    IsError: false,
+                    result.Removed.Count == 0
+                        ? "Every entry in the mod list belongs to an installed mod. Nothing was changed."
+                        : $"Removed {result.Removed.Count} entries for mods that aren't installed: {string.Join(", ", result.Removed)}.");
             }
         }
         catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "Cleaning up the mod list failed");
-            await _dialogs.ShowErrorAsync(ErrorTitle, exception.Message);
+            return new ModListCleanUpReport(IsError: true, exception.Message);
         }
+    }
+
+    /// <inheritdoc />
+    public Task ShowReportAsync(ModListCleanUpReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return report.IsError
+            ? _dialogs.ShowErrorAsync(ErrorTitle, report.Message)
+            : _dialogs.ShowMessageAsync(Title, report.Message);
     }
 }

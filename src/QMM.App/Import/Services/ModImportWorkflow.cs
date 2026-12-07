@@ -107,18 +107,19 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         }
 
         ImportPackage package;
-        using (_tracker.Begin($"Importing {name}"))
+        try
         {
-            try
+            using (_tracker.Begin($"Importing {name}"))
             {
                 package = await prepare(cancellationToken);
             }
-            catch (ModImportException exception)
-            {
-                _logger.LogError(exception, "Couldn't import {ImportName}", name);
-                await _dialogs.ShowErrorAsync(ErrorTitle, exception.Message);
-                return false;
-            }
+        }
+        catch (ModImportException exception)
+        {
+            // Shown after the tracked step ended, so the busy indicator doesn't run while the error waits for the user.
+            _logger.LogError(exception, "Couldn't import {ImportName}", name);
+            await _dialogs.ShowErrorAsync(ErrorTitle, exception.Message);
+            return false;
         }
 
         try

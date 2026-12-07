@@ -147,6 +147,11 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     public int ChangeCount => Editors.Count(editor => editor.IsChanged) + DesktopIntegration.ChangeCount;
 
     /// <summary>
+    /// Whether anything would be saved (editors or desktop switches): the Save button then shows in the accent colour.
+    /// </summary>
+    public bool HasUnsavedChanges => ChangeCount > 0;
+
+    /// <summary>
     /// The Save button: "Save (n)" with changes, "Save" without, "Fix the marked value" while a value can't be read.
     /// </summary>
     public string SaveText => !CanSave ? "Fix the marked value" : ChangeCount > 0 ? $"Save ({ChangeCount})" : "Save";
@@ -172,6 +177,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
         }
 
         OnPropertyChanged(nameof(ChangeCount));
+        OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(SaveText));
         OnPropertyChanged(nameof(FootNote));
     }
@@ -180,6 +186,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
     protected override void OnValuesChanged()
     {
         OnPropertyChanged(nameof(ChangeCount));
+        OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(SaveText));
         OnPropertyChanged(nameof(FootNote));
     }
@@ -210,8 +217,11 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
             return;
         }
 
-        if (await SaveAsync(_ => true) && await DesktopIntegration.ApplyAsync())
+        if (await SaveAsync(_ => true))
         {
+            // The settings are written, so the window closes even when a desktop switch failed: ApplyAsync has shown
+            // why, and staying open would offer Cancel for values that are already saved.
+            await DesktopIntegration.ApplyAsync();
             Close(result);
         }
     }

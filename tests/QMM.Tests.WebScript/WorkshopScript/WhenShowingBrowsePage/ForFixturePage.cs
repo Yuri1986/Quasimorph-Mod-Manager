@@ -104,6 +104,33 @@ public class ForFixturePage : IAsyncDisposable
         await Assertions.Expect(_page.Page.Locator("#qmm-style")).ToHaveCountAsync(1);
     }
 
+    [Test]
+    public async Task ATileSteamAddsDuringADraw_GetsABadgeToo()
+    {
+        await _page.LoadAsync(Url, "browse.html");
+
+        // Steam adds a tile while the script draws its badges (after it collected the tiles to draw).
+        await _page.Page.EvaluateAsync("""
+            () => {
+              const setAttribute = Element.prototype.setAttribute;
+              let added = false;
+              Element.prototype.setAttribute = function (name, value) {
+                setAttribute.call(this, name, value);
+                if (!added && name === 'data-qmm-url') {
+                  added = true;
+                  const tile = document.createElement('div');
+                  tile.className = 'JnRpQcV2qgY- Panel';
+                  tile.innerHTML = '<div class="T1tle-"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3900000001">Fixture Mod Four</a></div>';
+                  document.querySelector('#root > .Panel').appendChild(tile);
+                }
+              };
+            }
+            """);
+        await _page.SetStateAsync([], []);
+
+        await Assertions.Expect(Badges).ToHaveCountAsync(4);
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {

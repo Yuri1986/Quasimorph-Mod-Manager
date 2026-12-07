@@ -15,8 +15,8 @@ namespace QMM.App.Queue.Services;
 
 /// <summary>
 /// <see cref="IDownloadQueueWorkflow" /> on the operation guard, the operation tracker, <see cref="IDownloadQueueRunner" />
-/// for the Workshop entries and <see cref="IGitHubQueueRunner" /> for the GitHub entries, which run after the one-time
-/// trust notice. A queue with only GitHub entries needs the Install operation's settings (no SteamCMD). Failures are
+/// for the Workshop entries and <see cref="IGitHubQueueRunner" /> for the GitHub entries, which run when the one-time
+/// trust notice, asked before the run starts, was accepted. A queue with only GitHub entries needs the Install operation's settings (no SteamCMD). Failures are
 /// shown in an error dialog, warnings alone in a message.
 /// </summary>
 public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
@@ -75,11 +75,19 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
             return null;
         }
 
+        // Asked before the run starts, so the busy indicator doesn't run while the notice waits for the user. A queue
+        // with only GitHub entries has nothing to run when it is declined: no summary and no notice.
+        var runGitHub = hasGitHub && await _trustNotice.AcknowledgeAsync(cancellationToken);
+        if (gitHubOnly && !runGitHub)
+        {
+            return null;
+        }
+
         QueueRunResult result;
         using (_tracker.Begin("Downloading the queue"))
         {
             result = gitHubOnly ? QueueRunResult.Empty : await _runner.RunAsync(progress, cancellationToken);
-            if (hasGitHub && await _trustNotice.AcknowledgeAsync(cancellationToken))
+            if (runGitHub)
             {
                 result = Combine(result, await _gitHubRunner.RunAsync(progress, cancellationToken));
             }

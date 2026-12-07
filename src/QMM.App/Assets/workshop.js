@@ -1,4 +1,4 @@
-// qmm-workshop-script: 2
+// qmm-workshop-script: 3
 // QMM Workshop page script (spec "In-page badges", "Required items").
 //
 // QMM runs this file in the Workshop browser after each completed navigation and after each History API address
@@ -62,7 +62,8 @@
   var drawing = false;
   var timer = null;
   var observer = null;
-  var noTilesReported = false;
+  // The address the 'notiles' message was posted for: once per page, also across History API page changes.
+  var noTilesReportedFor = null;
   var lastRequired = null;
 
   function post(message) {
@@ -399,12 +400,13 @@
     } catch (e) {
       // A broken selector must never break the page.
     } finally {
-      if (observer) {
-        // Drop the mutations this draw caused, so it doesn't trigger itself.
-        observer.takeRecords();
-      }
-
+      // The mutations queued during the draw: its own are skipped, so it doesn't trigger itself, but Steam's (tiles
+      // added meanwhile) still schedule the next draw.
+      var pending = observer ? observer.takeRecords() : [];
       drawing = false;
+      if (pending.length) {
+        onMutations(pending);
+      }
     }
   }
 
@@ -442,12 +444,12 @@
 
   function checkTiles() {
     var mode = pageMode();
-    if (noTilesReported || (mode !== 'browse' && mode !== 'hub')) {
+    if (noTilesReportedFor === location.href || (mode !== 'browse' && mode !== 'hub')) {
       return;
     }
 
     if (!document.querySelector('[data-qmm-tile]')) {
-      noTilesReported = true;
+      noTilesReportedFor = location.href;
       post({ type: 'notiles', url: location.href });
     }
   }

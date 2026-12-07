@@ -48,6 +48,27 @@ public class ForRows : LibraryViewModelTestBase
     }
 
     [Test]
+    public async Task SyncAndUpdate_AreDisabled_WhileAnUpdateCommandRuns()
+    {
+        var updates = Builder.BuildModUpdates();
+        Builder.UseLibrary(Library(null));
+        var library = Builder.BuildLibrary(updates);
+        await library.RefreshCommand.ExecuteAsync(null);
+        var row = Row(library, Folder);
+        library.Inactive.Select([row]);
+        Builder.ModUpdateWorkflow.Gate = new TaskCompletionSource();
+
+        var running = updates.CheckCommand.ExecuteAsync(null);
+
+        await Assert.That(row.SyncCommand.CanExecute(null)).IsFalse();
+        await Assert.That(library.SyncInactiveCommand.CanExecute(null)).IsFalse();
+        Builder.ModUpdateWorkflow.Gate.SetResult();
+        await running;
+        await Assert.That(row.SyncCommand.CanExecute(null)).IsTrue();
+        await Assert.That(library.SyncInactiveCommand.CanExecute(null)).IsTrue();
+    }
+
+    [Test]
     public async Task ARefreshRequest_ScansAgain()
     {
         _ = await RefreshedLibrary(Library(Baseline));

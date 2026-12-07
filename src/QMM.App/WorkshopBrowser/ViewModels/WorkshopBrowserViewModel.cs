@@ -47,6 +47,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly IDownloadQueue _queue;
     private readonly IWorkshopUrls _urls;
     private readonly ILogger<WorkshopBrowserViewModel> _logger;
+    private static readonly WorkshopPage NoPage = new(WorkshopPageMode.Other, null);
+
     // The required items of the pages seen since the window opened; Close forgets them.
     private Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> _required = [];
     private Uri? _pending;
@@ -109,7 +111,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         ReloadCommand = new RelayCommand(() => WebView?.Reload(), () => IsOpen);
         HomeCommand = new RelayCommand(() => Navigate(StartPage()), () => IsOpen);
         GoCommand = new RelayCommand(GoToAddress, () => IsOpen);
-        AddToQueueCommand = new AsyncRelayCommand(AddToQueueAsync, () => !IsBusy && Page.ItemId is not null);
+        AddToQueueCommand = new AsyncRelayCommand(AddToQueueAsync, () => IsOpen && !IsBusy && Page.ItemId is not null);
     }
 
     /// <summary>
@@ -117,7 +119,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOpen))]
-    [NotifyCanExecuteChangedFor(nameof(ReloadCommand), nameof(HomeCommand), nameof(GoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReloadCommand), nameof(HomeCommand), nameof(GoCommand), nameof(AddToQueueCommand))]
     public partial IWorkshopWebView? WebView { get; private set; }
 
     /// <summary>
@@ -137,7 +139,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddToQueueCommand))]
-    public partial WorkshopPage Page { get; private set; } = new(WorkshopPageMode.Other, null);
+    public partial WorkshopPage Page { get; private set; } = NoPage;
 
     /// <summary>
     /// Whether Back has a page to go to.
@@ -267,7 +269,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     }
 
     /// <summary>
-    /// Called by the window when it closes: disposes the web view. The queue and the profile stay.
+    /// Called by the window when it closes: disposes the web view and forgets the page, the address and the notice, so
+    /// the toolbar's Add can't queue the previous window's item. The queue and the profile stay.
     /// </summary>
     public void Close()
     {
@@ -288,6 +291,10 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         WebView = null;
         CanGoBack = false;
         CanGoForward = false;
+        CurrentUrl = null;
+        Page = NoPage;
+        Address = string.Empty;
+        Notice = null;
     }
 
     /// <summary>
@@ -528,6 +535,13 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         }
         else
         {
+            if (!e.IsSuccess)
+            {
+                // The view may show an error page instead of the item Page describes; the toolbar's Add must not queue
+                // it. The last address stays for the address bar.
+                Page = NoPage;
+            }
+
             UpdateHistory();
         }
 

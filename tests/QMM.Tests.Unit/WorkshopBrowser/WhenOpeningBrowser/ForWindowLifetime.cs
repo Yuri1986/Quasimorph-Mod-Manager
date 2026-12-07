@@ -93,7 +93,7 @@ public class ForWindowLifetime
 
         // Events of the closed web view no longer reach the browser.
         first.Post("""{"type":"url","url":"https://steamcommunity.com/sharedfiles/filedetails/?id=3469678797"}""");
-        await Assert.That(browser.Page.ItemId).IsEqualTo(3348894966UL);
+        await Assert.That(browser.Page.ItemId).IsNull();
 
         browser.Open();
         await Assert.That(_builder.WebViews.Created).Count().IsEqualTo(2);

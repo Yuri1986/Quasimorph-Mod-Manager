@@ -13,6 +13,7 @@ public interface IDownloadQueueWorkflow
     /// </summary>
     /// <param name="progress">Receives the current step.</param>
     /// <param name="cancellationToken">Stops the run; the remaining entries stay queued.</param>
-    /// <returns>What the run did, or <see langword="null" /> when the guard refused.</returns>
+    /// <returns>What the run did, or <see langword="null" /> when the guard refused or a queue of only GitHub
+    /// entries was stopped at the trust notice.</returns>
     Task<QueueRunResult?> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
 }

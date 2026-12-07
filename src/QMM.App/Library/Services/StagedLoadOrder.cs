@@ -68,12 +68,20 @@ public sealed class StagedLoadOrder : IStagedLoadOrder
     public ModLoadOrder? ToSave() => Staged is null ? null : _staging.Normalize(Staged, Installed);
 
     /// <inheritdoc />
-    public void MarkSaved(ModLoadOrder written)
+    public void MarkSaved(ModLoadOrder written, ModLoadOrder basis)
     {
         ArgumentNullException.ThrowIfNull(written);
+        ArgumentNullException.ThrowIfNull(basis);
 
         _saved = written;
-        Staged = written;
+
+        // An edit that changes anything replaces the staged instance, so a different instance means edits came in while
+        // the file was written: they stay staged, counted against the order just written.
+        if (ReferenceEquals(Staged, basis))
+        {
+            Staged = written;
+        }
+
         Recalculate();
     }
 

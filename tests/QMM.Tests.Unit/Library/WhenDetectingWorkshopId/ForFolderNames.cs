@@ -32,4 +32,22 @@ public class ForFolderNames
     {
         await Assert.That(_detector.GetWorkshopIdFromFolderName(folder)).IsNull();
     }
+
+    [Test]
+    [Arguments("3781456854 Upgradeable Backpacks", "Upgradeable Backpacks")]
+    [Arguments("000123456 Name", "Name")]
+    [Arguments("3348894966", "")]
+    [Arguments("3348894966   Spaced  ", "Spaced")]
+    public async Task TheTitle_IsWhatFollowsTheId(string folder, string expected)
+    {
+        await Assert.That(_detector.GetTitleFromFolderName(folder)).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments("MCM")]
+    [Arguments("12345 Five digits")]
+    public async Task WithoutAnId_ThereIsNoTitle(string folder)
+    {
+        await Assert.That(_detector.GetTitleFromFolderName(folder)).IsNull();
+    }
 }

@@ -26,7 +26,7 @@ public abstract class ImportWorkflowTestBase : InstallTestBase
         Workflow = new ModImportWorkflow(
             Guard,
             TrustNotice,
-            new OperationTracker(),
+            Tracker,
             Import.Preparer,
             new DialogModRootSelector(Dialogs),
             Pipeline.Installer,
@@ -43,6 +43,8 @@ public abstract class ImportWorkflowTestBase : InstallTestBase
     protected ITrustNotice TrustNotice { get; } = Substitute.For<ITrustNotice>();
 
     protected RecordingDialogService Dialogs { get; } = new();
+
+    protected OperationTracker Tracker { get; } = new();
 
     protected ModImportWorkflow Workflow { get; }
 }

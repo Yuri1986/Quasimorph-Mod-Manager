@@ -35,6 +35,25 @@ public class ForBrowsePage : IAsyncDisposable
         await Assertions.Expect(_page.Page.Locator(".qmm-badge")).ToHaveCountAsync(0);
     }
 
+    [Test]
+    public async Task AnotherPageReachedThroughTheHistoryApi_IsReportedAgain()
+    {
+        await _page.LoadAsync(Url, "browse-broken.html");
+        _ = await _page.WaitForMessageAsync(WorkshopPageMessage.NoTilesType, TimeSpan.FromSeconds(8));
+
+        await _page.Page.EvaluateAsync("() => history.pushState({}, '', '/workshop/browse/?appid=2059170&p=2')");
+        await _page.RunScriptAsync();
+        await Task.Delay(TimeSpan.FromSeconds(6));
+
+        var urls = (await _page.MessagesAsync())
+            .Where(item => item.Type == WorkshopPageMessage.NoTilesType)
+            .Select(item => item.Url!.AbsoluteUri)
+            .ToList();
+        await Assert.That(urls).IsEquivalentTo(
+            [Url, "https://steamcommunity.com/workshop/browse/?appid=2059170&p=2"],
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
