@@ -177,7 +177,12 @@ public sealed class ModUpdater : IModUpdater
             var title = TitleOf(repository);
             run.Report(key, title, isGitHub: true, ModUpdateItemStage.Downloading);
             var outcome = await _gitHubInstaller.UpdateAsync([.. repository], progress, cancellationToken).ConfigureAwait(false);
-            Record(run, key, title, true, outcome.Status, outcome.Error, outcome.Warnings);
+            // A group that installed only partly (a cancelled part is named in its warnings) counts only the mods
+            // really updated.
+            var recordedTitle = outcome.Status == InstallOutcomeStatus.Installed && outcome.UpdatedTitles is { Count: > 0 } updated
+                ? string.Join(", ", updated)
+                : title;
+            Record(run, key, recordedTitle, true, outcome.Status, outcome.Error, outcome.Warnings);
         }
     }
 

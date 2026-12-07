@@ -53,6 +53,19 @@ public class ForGitHubMods
     }
 
     [Test]
+    public async Task APartlyUpdatedRepository_CountsOnlyTheModsTheInstallerUpdated()
+    {
+        _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(new GitHubInstallOutcome(
+                InstallOutcomeStatus.Installed, ["ModB"], null, ["ModA: not updated (cancelled)."], "v2", ["ModB"]));
+
+        var result = await _updater.UpdateAsync([Mod("ModA", "Pack"), Mod("ModB", "Pack")]);
+
+        await Assert.That(result.Updated).IsEquivalentTo(["ModB"]);
+        await Assert.That(result.Warnings).IsEquivalentTo(["ModA: not updated (cancelled)."]);
+    }
+
+    [Test]
     public async Task APinnedMod_IsSkipped()
     {
         var result = await _updater.UpdateAsync([Mod("Pinned", "Pinned", pinned: true)]);

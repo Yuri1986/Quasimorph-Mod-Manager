@@ -260,11 +260,62 @@ public class ForGitHubModPacks
     }
 
     [Test]
-    public async Task AnUpdate_WithoutMods_OrWithAModOfAnotherSource_IsRejected()
+    public async Task ACancelledFileChoice_NamesItsModsAsNotUpdated_AndOnlyTheOtherFilesModsCountAsUpdated()
+    {
+        SplitReleaseHas("ModA-v2.zip", "ModB.zip");
+        _packageOf["ModA-v2.zip"] = ["ModA"];
+        _packageOf["ModB.zip"] = ["ModB"];
+
+        var result = await _updater.UpdateAsync([SplitMod("ModA", "ModA-old.zip"), SplitMod("ModB", "ModB.zip")]);
+
+        await Assert.That(result.Failures).IsEmpty();
+        await Assert.That(result.Cancelled).IsEmpty();
+        await Assert.That(result.Updated).IsEquivalentTo(["ModB title"]);
+        await Assert.That(result.Warnings).IsEquivalentTo(["ModA title: not updated (cancelled)."]);
+        await Assert.That(_installed.Select(source => Path.GetFileName(source.SourceFolder))).IsEquivalentTo(["ModB"]);
+    }
+
+    [Test]
+    public async Task EveryFileChoiceCancelled_CancelsTheGroup()
+    {
+        SplitReleaseHas("ModA-v2.zip", "ModB-v2.zip");
+
+        var result = await _updater.UpdateAsync([SplitMod("ModA", "ModA-old.zip"), SplitMod("ModB", "ModB-old.zip")]);
+
+        await Assert.That(result.Failures).IsEmpty();
+        await Assert.That(result.Updated).IsEmpty();
+        await Assert.That(result.Cancelled).IsEquivalentTo(["ModA title, ModB title"]);
+        await Assert.That(result.Warnings).IsEmpty();
+        await Assert.That(_installed).IsEmpty();
+    }
+
+    [Test]
+    public async Task ACancelledDuplicatePromptForOneModOfAPack_NamesItAsNotUpdated_AndTheOtherModCountsAsUpdated()
+    {
+        _installer.InstallAsync(
+                Arg.Is<IModSource>(source => Path.GetFileName(source.SourceFolder) == "ModA"),
+                Arg.Any<CancellationToken>())
+            .Returns(new ModInstallResult(ModInstallStatus.Cancelled, "ModA", "ModA", TargetFolderReason.Tracked, [], [], false, [], []));
+
+        var result = await _updater.UpdateAsync([Mod("ModA", false), Mod("ModB", false)]);
+
+        await Assert.That(result.Failures).IsEmpty();
+        await Assert.That(result.Cancelled).IsEmpty();
+        await Assert.That(result.Updated).IsEquivalentTo(["ModB title"]);
+        await Assert.That(result.Warnings).IsEquivalentTo(["ModA title: not updated (cancelled)."]);
+    }
+
+    [Test]
+    public async Task AnUpdate_WithoutMods_WithAModOfAnotherSource_OrMixingGroups_IsRejected()
     {
         await Assert.That(() => _gitHubInstaller.UpdateAsync([])).Throws<ArgumentException>();
         await Assert.That(() => _gitHubInstaller.UpdateAsync([Mod("ModA", false), _fixture.Mod("Manual", "Manual")]))
             .Throws<ArgumentException>();
         await Assert.That(() => _gitHubInstaller.UpdateAsync(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => _gitHubInstaller.UpdateAsync([Mod("ModA", false), Mod("ModB", true)])).Throws<ArgumentException>();
+        await Assert.That(() => _gitHubInstaller.UpdateAsync([Mod("ModA", false), SplitMod("ModB", "ModB.zip")]))
+            .Throws<ArgumentException>();
+        var pinned = _fixture.Mod("Pinned", "Pinned", new GitHubModSource("o", "pack", "Pack-stable.zip", "1.1", null, false, true));
+        await Assert.That(() => _gitHubInstaller.UpdateAsync([pinned])).Throws<ArgumentException>();
     }
 }
