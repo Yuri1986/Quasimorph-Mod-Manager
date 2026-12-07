@@ -58,7 +58,7 @@ public class ShouldShowTheThumbnail
             var viewModel = library.ViewModel.Library;
 
             viewModel.Inactive.Select([viewModel.Mods.Single(row => row.Folder == "A")]);
-            await viewModel.ThumbnailLoading;
+            await viewModel.Details.ThumbnailLoading;
             LibraryWindow.Settle(library.Window);
 
             var image = library.Find<Image>("Details.Thumbnail");
@@ -89,15 +89,15 @@ public class ShouldShowTheThumbnail
             var current = _sample.CreateBitmap();
 
             viewModel.Inactive.Select([viewModel.Mods.Single(row => row.Folder == "A")]);
-            var firstLoad = viewModel.ThumbnailLoading;
+            var firstLoad = viewModel.Details.ThumbnailLoading;
             viewModel.Inactive.Select([viewModel.Mods.Single(row => row.Folder == "B")]);
             thumbnails.Requests[0].Complete(late);
             await firstLoad;
-            var lateResult = (ReferenceEquals(viewModel.SelectedThumbnail, late), IsDisposed(late));
+            var lateResult = (ReferenceEquals(viewModel.Details.SelectedThumbnail, late), IsDisposed(late));
 
             thumbnails.Requests[1].Complete(current);
-            await viewModel.ThumbnailLoading;
-            var currentResult = ReferenceEquals(viewModel.SelectedThumbnail, current);
+            await viewModel.Details.ThumbnailLoading;
+            var currentResult = ReferenceEquals(viewModel.Details.SelectedThumbnail, current);
             viewModel.Inactive.Select([viewModel.Mods.Single(row => row.Folder == "A")]);
             var disposed = IsDisposed(current);
             library.Window.Close();
@@ -124,13 +124,13 @@ public class ShouldShowTheThumbnail
             var after = _sample.CreateBitmap();
             viewModel.Inactive.Select([viewModel.Mods.Single(row => row.Folder == "A")]);
             thumbnails.Requests[0].Complete(before);
-            await viewModel.ThumbnailLoading;
+            await viewModel.Details.ThumbnailLoading;
 
             await viewModel.RefreshCommand.ExecuteAsync(null);
-            var kept = ReferenceEquals(viewModel.SelectedThumbnail, before) && !IsDisposed(before);
+            var kept = ReferenceEquals(viewModel.Details.SelectedThumbnail, before) && !IsDisposed(before);
             thumbnails.Requests[1].Complete(after);
-            await viewModel.ThumbnailLoading;
-            var result = (kept, IsDisposed(before), ReferenceEquals(viewModel.SelectedThumbnail, after));
+            await viewModel.Details.ThumbnailLoading;
+            var result = (kept, IsDisposed(before), ReferenceEquals(viewModel.Details.SelectedThumbnail, after));
             library.Window.Close();
             return result;
         });

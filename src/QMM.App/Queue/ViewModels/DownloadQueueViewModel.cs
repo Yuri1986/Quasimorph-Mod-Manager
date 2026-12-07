@@ -6,6 +6,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using QMM.App.Library.Abstractions;
 using QMM.App.Library.ViewModels;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Queue.Abstractions;
@@ -41,7 +42,8 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private readonly IAddToQueueWorkflow _addWorkflow;
     private readonly IDownloadQueueWorkflow _downloadWorkflow;
     private readonly IQueueStatusResolver _statuses;
-    private readonly LibraryViewModel _library;
+    private readonly ILibraryState _library;
+    private readonly ILibraryCommands _libraryCommands;
     private readonly IWorkshopBrowserOpener _browser;
     private readonly IStatusNotes _notes;
     private readonly IUiDispatcher _dispatcher;
@@ -55,7 +57,8 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         IAddToQueueWorkflow addWorkflow,
         IDownloadQueueWorkflow downloadWorkflow,
         IQueueStatusResolver statuses,
-        LibraryViewModel library,
+        ILibraryState library,
+        ILibraryCommands libraryCommands,
         IWorkshopBrowserOpener browser,
         IStatusNotes notes,
         IUiDispatcher dispatcher,
@@ -68,6 +71,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         ArgumentNullException.ThrowIfNull(downloadWorkflow);
         ArgumentNullException.ThrowIfNull(statuses);
         ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(libraryCommands);
         ArgumentNullException.ThrowIfNull(browser);
         ArgumentNullException.ThrowIfNull(notes);
         ArgumentNullException.ThrowIfNull(dispatcher);
@@ -79,6 +83,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         _downloadWorkflow = downloadWorkflow;
         _statuses = statuses;
         _library = library;
+        _libraryCommands = libraryCommands;
         _browser = browser;
         _notes = notes;
         _dispatcher = dispatcher;
@@ -287,7 +292,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
                 : $"Installed {result.Installed.Count} mods; {result.Failures.Count} failed and stay in the queue.";
             if (result.Installed.Count > 0)
             {
-                await _library.RefreshCommand.ExecuteAsync(null);
+                await _libraryCommands.RefreshCommand.ExecuteAsync(null);
             }
         }
         finally

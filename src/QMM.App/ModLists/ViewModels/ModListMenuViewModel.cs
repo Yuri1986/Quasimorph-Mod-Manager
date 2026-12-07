@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
-using QMM.App.Library.ViewModels;
+using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.Queue.Abstractions;
 using QMM.Core.ModLists.Abstractions;
@@ -39,7 +39,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     private readonly IModListSession _session;
     private readonly IModListComposer _composer;
     private readonly IModListFiles _files;
-    private readonly LibraryViewModel _library;
+    private readonly ILibraryState _library;
+    private readonly ILibraryCommands _libraryCommands;
     private readonly IDialogService _dialogs;
     private readonly IFilePickerService _picker;
     private readonly IModInputClassifier _classifier;
@@ -53,7 +54,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         IModListSession session,
         IModListComposer composer,
         IModListFiles files,
-        LibraryViewModel library,
+        ILibraryState library,
+        ILibraryCommands libraryCommands,
         IDialogService dialogs,
         IFilePickerService picker,
         IModInputClassifier classifier,
@@ -64,6 +66,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(composer);
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(libraryCommands);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(classifier);
@@ -73,6 +76,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         _composer = composer;
         _files = files;
         _library = library;
+        _libraryCommands = libraryCommands;
         _dialogs = dialogs;
         _picker = picker;
         _classifier = classifier;
@@ -190,7 +194,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 
     private async Task LoadByNameAsync(string name)
     {
-        if (_session.Find(name) is not { } list || !await _library.StageActiveOrderAsync([.. list.Mods.Select(mod => mod.UniqueModName)]))
+        if (_session.Find(name) is not { } list || !await _libraryCommands.StageActiveOrderAsync([.. list.Mods.Select(mod => mod.UniqueModName)]))
         {
             return;
         }
@@ -271,7 +275,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         _savingAs = list;
         try
         {
-            await _library.SaveChangesAsync();
+            await _libraryCommands.SaveChangesAsync();
         }
         finally
         {

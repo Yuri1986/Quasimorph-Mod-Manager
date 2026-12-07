@@ -176,12 +176,14 @@ public class ShouldUpdateViewModelsOnTheUiThread
         IDownloadQueueWorkflow workflow)
     {
         var dispatcher = builder.Dispatcher;
+        var library = builder.BuildLibrary();
         return new DownloadQueueViewModel(
             queue,
             builder.AddToQueue,
             workflow,
             new QueueStatusResolver(new ModVersionComparer()),
-            builder.BuildLibrary(),
+            library,
+            library,
             builder.Browser,
             new StatusNotes(dispatcher),
             dispatcher,

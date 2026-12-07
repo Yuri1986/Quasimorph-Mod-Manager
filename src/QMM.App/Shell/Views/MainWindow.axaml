@@ -242,7 +242,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="0.73*" MinWidth="484" />
             </Grid.ColumnDefinitions>
-            <libraryViews:ModDetailsView Grid.Column="0" DataContext="{Binding Library}" />
+            <libraryViews:ModDetailsView Grid.Column="0" DataContext="{Binding Library.Details}" />
             <GridSplitter Grid.Column="1" Width="6" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
                           Background="Transparent" ToolTip.Tip="Drag to resize the details panel"
                           AutomationProperties.Name="Resize the details panel"

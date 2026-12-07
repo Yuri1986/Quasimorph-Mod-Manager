@@ -1,0 +1,255 @@
+using Avalonia.Media.Imaging;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+using Microsoft.Extensions.Logging;
+
+using QMM.App.Library.Abstractions;
+using QMM.App.Removal.Abstractions;
+using QMM.App.Shell.Abstractions;
+using QMM.Core.Library.Abstractions;
+
+namespace QMM.App.Library.ViewModels;
+
+/// <summary>
+/// The details panel: the mod the library selected last, its preview image, and the panel's actions (Open folder,
+/// Source page, Keep this copy, Remove). The library creates it through <see cref="IModDetailsViewModelFactory" />,
+/// tells it which row to show, and disposes it with itself (it owns the shown image).
+/// </summary>
+public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
+{
+    // The details panel shows the thumbnail with UniformToFill in a 172-pixel-high box as wide as the panel (at least
+    // 260 pixels, about 345 in the default 1280-pixel window, minus 32 of margins). UniformToFill scales a square or
+    // landscape image to the box's width, so decoding at 480 pixels keeps it sharp at the usual widths and at 125-150 %
+    // display scaling, without decoding a large Workshop preview at full size.
+    private const int ThumbnailWidth = 480;
+
+    private readonly IModDetailsHost _host;
+    private readonly IThumbnailLoader _thumbnails;
+    private readonly IModPageLinks _pageLinks;
+    private readonly IPageOpener _pages;
+    private readonly IFolderOpener _folders;
+    private readonly IModRemovalWorkflow _removal;
+    private readonly ILogger<ModDetailsViewModel> _logger;
+    private CancellationTokenSource? _thumbnailLoad;
+    private string? _thumbnailFolder;
+
+    public ModDetailsViewModel(
+        IModDetailsHost host,
+        IThumbnailLoader thumbnails,
+        IModPageLinks pageLinks,
+        IPageOpener pages,
+        IFolderOpener folders,
+        IModRemovalWorkflow removal,
+        ILogger<ModDetailsViewModel> logger)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(thumbnails);
+        ArgumentNullException.ThrowIfNull(pageLinks);
+        ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(folders);
+        ArgumentNullException.ThrowIfNull(removal);
+        ArgumentNullException.ThrowIfNull(logger);
+        _host = host;
+        _thumbnails = thumbnails;
+        _pageLinks = pageLinks;
+        _pages = pages;
+        _folders = folders;
+        _removal = removal;
+        _logger = logger;
+    }
+
+    /// <summary>
+    /// The mod shown: the row the library selected last, in either list.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(
+        nameof(HasSelectedMod),
+        nameof(HasWebPage),
+        nameof(HasSteamPage),
+        nameof(HasDirectWebPage))]
+    public partial ModRowViewModel? SelectedMod { get; private set; }
+
+    /// <summary>
+    /// The selected mod's preview image, loaded off the UI thread after the selection changes; <see langword="null" />
+    /// while it loads and when there is none. The details panel owns (and disposes) it.
+    /// </summary>
+    [ObservableProperty]
+    public partial Bitmap? SelectedThumbnail { get; private set; }
+
+    /// <summary>
+    /// Whether the selected mod has a preview image to show: it has a <c>thumbnail.png</c> that could be read (or is
+    /// still loading), so the "No preview image" placeholder doesn't flash while it loads.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasSelectedThumbnail { get; private set; }
+
+    /// <summary>
+    /// The load of the selected mod's thumbnail; completes once it is shown or dropped. For tests.
+    /// </summary>
+    public Task ThumbnailLoading { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Whether the details panel shows a mod.
+    /// </summary>
+    public bool HasSelectedMod => SelectedMod is not null;
+
+    /// <summary>
+    /// Whether "Source page" applies: Workshop and GitHub mods.
+    /// </summary>
+    public bool HasWebPage => SelectedMod is { } row && _pageLinks.WebPage(row.Mod.Source) is not null;
+
+    /// <summary>
+    /// Whether "Source page" opens the web page directly: GitHub mods.
+    /// </summary>
+    public bool HasDirectWebPage => HasWebPage && !HasSteamPage;
+
+    /// <summary>
+    /// Whether "Source page" offers "Open in Steam": Workshop mods.
+    /// </summary>
+    public bool HasSteamPage => SelectedMod is { } row && _pageLinks.SteamClientPage(row.Mod.Source) is not null;
+
+    /// <summary>
+    /// Remove: the library's removal of the selected mods (see <see cref="IModDetailsHost.RemoveSelectedCommand" />).
+    /// </summary>
+    public IAsyncRelayCommand RemoveSelectedCommand => _host.RemoveSelectedCommand;
+
+    /// <summary>
+    /// Shows <paramref name="row" /> and loads its thumbnail: the bitmap of the same folder stays until the new one
+    /// arrives (a rescan reloads it without a blank frame); any other bitmap goes at once. The load of the previous
+    /// selection is cancelled, and a bitmap that arrives after the selection moved on is disposed.
+    /// </summary>
+    public void Show(ModRowViewModel? row)
+    {
+        SelectedMod = row;
+
+        // Cleared first: a cancelled load checks this field to see that it is no longer the current one.
+        var previousLoad = _thumbnailLoad;
+        _thumbnailLoad = null;
+        previousLoad?.Cancel();
+        var path = row?.Mod.ThumbnailPath;
+        if (path is null || row!.Folder != _thumbnailFolder)
+        {
+            ReplaceThumbnail(null);
+            HasSelectedThumbnail = path is not null;
+        }
+
+        _thumbnailFolder = path is null ? null : row!.Folder;
+        if (path is null)
+        {
+            ThumbnailLoading = Task.CompletedTask;
+            return;
+        }
+
+        var load = new CancellationTokenSource();
+        _thumbnailLoad = load;
+        ThumbnailLoading = LoadThumbnailAsync(path, load);
+    }
+
+    /// <summary>
+    /// Releases the shown thumbnail and cancels a running load.
+    /// </summary>
+    public void Dispose() => Show(null);
+
+    private async Task LoadThumbnailAsync(string path, CancellationTokenSource load)
+    {
+        try
+        {
+            var bitmap = await _thumbnails.LoadAsync(path, ThumbnailWidth, load.Token);
+            if (load != _thumbnailLoad)
+            {
+                // The selection moved on while the image was decoded.
+                bitmap?.Dispose();
+                return;
+            }
+
+            ReplaceThumbnail(bitmap);
+            HasSelectedThumbnail = bitmap is not null;
+        }
+        catch (OperationCanceledException)
+        {
+            // The selection moved on before the image was decoded.
+        }
+        catch (Exception exception)
+        {
+            // The loader reports unreadable files itself; anything else must not leave a blank box.
+            _logger.LogWarning(exception, "Couldn't show the preview image {ThumbnailPath}", path);
+            if (load == _thumbnailLoad)
+            {
+                HasSelectedThumbnail = false;
+            }
+        }
+        finally
+        {
+            if (_thumbnailLoad == load)
+            {
+                _thumbnailLoad = null;
+            }
+
+            load.Dispose();
+        }
+    }
+
+    private void ReplaceThumbnail(Bitmap? bitmap)
+    {
+        var previous = SelectedThumbnail;
+        SelectedThumbnail = bitmap;
+        previous?.Dispose();
+    }
+
+    /// <summary>
+    /// "Open folder".
+    /// </summary>
+    [RelayCommand]
+    private Task OpenFolderAsync() =>
+        SelectedMod is { } row ? _folders.OpenAsync(row.Mod.FolderPath, "the mod's folder") : Task.CompletedTask;
+
+    /// <summary>
+    /// "Source page" (GitHub) or its "Open in browser" item (Workshop).
+    /// </summary>
+    [RelayCommand]
+    private Task OpenWebPageAsync() =>
+        SelectedMod is { } row && _pageLinks.WebPage(row.Mod.Source) is { } page
+            ? _pages.OpenAsync(page, "the mod's page")
+            : Task.CompletedTask;
+
+    /// <summary>
+    /// "Source page" → "Open in Steam" (Workshop).
+    /// </summary>
+    [RelayCommand]
+    private Task OpenSteamPageAsync() =>
+        SelectedMod is { } row && _pageLinks.SteamClientPage(row.Mod.Source) is { } page
+            ? _pages.OpenAsync(page, "the mod's page in Steam")
+            : Task.CompletedTask;
+
+    /// <summary>
+    /// The duplicate warning's "Keep this copy": removes the other copies of the selected mod one by one through the
+    /// removal workflow, which guards, confirms and reports each, then scans again.
+    /// </summary>
+    [RelayCommand]
+    private async Task KeepThisCopyAsync()
+    {
+        if (SelectedMod is not { Mod.UniqueModName: { } name } keep)
+        {
+            return;
+        }
+
+        var others = _host.Mods.Where(row => row != keep && row.Mod.UniqueModName == name).Select(row => row.Mod).ToList();
+        var removed = 0;
+        foreach (var mod in others)
+        {
+            if (!await _removal.RemoveAsync(mod))
+            {
+                break;
+            }
+
+            removed++;
+        }
+
+        if (removed > 0)
+        {
+            await _host.RescanAsync();
+        }
+    }
+}

@@ -4,7 +4,7 @@
              xmlns:vm="using:QMM.App.Library.ViewModels"
              xmlns:theme="using:QMM.App.Theme.Views"
              x:Class="QMM.App.Library.Views.ModDetailsView"
-             x:DataType="vm:LibraryViewModel"
+             x:DataType="vm:ModDetailsViewModel"
              AutomationProperties.AutomationId="Details">
     <UserControl.Styles>
         <Style Selector="TextBlock.term">
