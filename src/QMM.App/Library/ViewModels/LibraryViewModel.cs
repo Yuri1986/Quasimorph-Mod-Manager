@@ -270,7 +270,7 @@ public sealed partial class LibraryViewModel
     /// Drag and drop in the Active list: moves <paramref name="row" /> to the place of <paramref name="target" />
     /// (staged).
     /// </summary>
-    public Task MoveAsync(ModRowViewModel row, ModRowViewModel target)
+    public void Move(ModRowViewModel row, ModRowViewModel target)
     {
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(target);
@@ -279,8 +279,6 @@ public sealed partial class LibraryViewModel
         {
             _editor.MoveTo(name, anchor);
         }
-
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -329,10 +327,10 @@ public sealed partial class LibraryViewModel
     }
 
     /// <inheritdoc />
-    public Task MoveUpAsync(ModRowViewModel row) => MoveByAsync(row, -1);
+    public void MoveUp(ModRowViewModel row) => MoveBy(row, -1);
 
     /// <inheritdoc />
-    public Task MoveDownAsync(ModRowViewModel row) => MoveByAsync(row, 1);
+    public void MoveDown(ModRowViewModel row) => MoveBy(row, 1);
 
     /// <inheritdoc />
     public async Task RemoveAsync(ModRowViewModel row)
@@ -531,15 +529,27 @@ public sealed partial class LibraryViewModel
     /// ↑ and Alt+Up: moves the selected active mod up (staged).
     /// </summary>
     [RelayCommand]
-    private Task MoveUpAsync() => SelectedMod is { } row ? MoveUpAsync(row) : Task.CompletedTask;
+    private void MoveUp()
+    {
+        if (SelectedMod is { } row)
+        {
+            MoveUp(row);
+        }
+    }
 
     /// <summary>
     /// ↓ and Alt+Down: moves the selected active mod down (staged).
     /// </summary>
     [RelayCommand]
-    private Task MoveDownAsync() => SelectedMod is { } row ? MoveDownAsync(row) : Task.CompletedTask;
+    private void MoveDown()
+    {
+        if (SelectedMod is { } row)
+        {
+            MoveDown(row);
+        }
+    }
 
-    private Task MoveByAsync(ModRowViewModel row, int offset)
+    private void MoveBy(ModRowViewModel row, int offset)
     {
         ArgumentNullException.ThrowIfNull(row);
 
@@ -547,8 +557,6 @@ public sealed partial class LibraryViewModel
         {
             _editor.MoveBy(name, offset);
         }
-
-        return Task.CompletedTask;
     }
 
     /// <summary>

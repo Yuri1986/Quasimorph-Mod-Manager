@@ -82,7 +82,7 @@ public partial class LibraryView : UserControl
             ? DragDropEffects.Move
             : DragDropEffects.None;
 
-    private async void OnDrop(object? sender, DragEventArgs e)
+    private void OnDrop(object? sender, DragEventArgs e)
     {
         if (DataContext is not LibraryViewModel library
             || !CanDrag
@@ -94,6 +94,6 @@ public partial class LibraryView : UserControl
         }
 
         e.Handled = true;
-        await library.MoveAsync(dragged, target);
+        library.Move(dragged, target);
     }
 }

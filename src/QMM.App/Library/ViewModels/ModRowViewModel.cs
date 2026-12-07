@@ -23,8 +23,8 @@ public sealed partial class ModRowViewModel : ObservableObject
         Title = title;
         Source = source;
         ToggleActiveCommand = new AsyncRelayCommand(() => actions.ToggleActiveAsync(this));
-        MoveUpCommand = new AsyncRelayCommand(() => actions.MoveUpAsync(this));
-        MoveDownCommand = new AsyncRelayCommand(() => actions.MoveDownAsync(this));
+        MoveUpCommand = new RelayCommand(() => actions.MoveUp(this));
+        MoveDownCommand = new RelayCommand(() => actions.MoveDown(this));
         UpdateCommand = new AsyncRelayCommand(() => actions.UpdateAsync(this), () => CanUpdate && !AreUpdatesRunning);
         SyncCommand = new AsyncRelayCommand(() => actions.SyncAsync(this), () => CanSync && !AreUpdatesRunning);
         RemoveCommand = new AsyncRelayCommand(() => actions.RemoveAsync(this));
@@ -206,12 +206,12 @@ public sealed partial class ModRowViewModel : ObservableObject
     /// <summary>
     /// Moves the active row up in the load order.
     /// </summary>
-    public IAsyncRelayCommand MoveUpCommand { get; }
+    public IRelayCommand MoveUpCommand { get; }
 
     /// <summary>
     /// Moves the active row down in the load order.
     /// </summary>
-    public IAsyncRelayCommand MoveDownCommand { get; }
+    public IRelayCommand MoveDownCommand { get; }
 
     /// <summary>
     /// Installs the newer version.
