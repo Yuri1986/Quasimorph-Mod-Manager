@@ -26,7 +26,7 @@ The code lives in **https://github.com/Yuri1986/Quasimorph-Mod-Manager** as one 
 
 Claude Code sessions navigate classes, callers and implementations through **CodeGraph** (`colbymchenry/codegraph`, MIT; `docs/decisions/0018-codegraph-for-code-navigation.md`). It parses the C# code into a local SQLite graph and serves it over MCP (`codegraph_explore`) and the `codegraph` CLI (`callers`, `callees`, `implementations`, `impact`, `affected`).
 
-- **One-time setup per machine:** install the CLI (`npm i -g @colbymchenry/codegraph`, or the install script from its README), then run `codegraph init` in each worktree. The index lives in `.codegraph/` (git-ignored) and a file watcher keeps it current while a session runs; `codegraph sync` catches up by hand.
+- **One-time setup per machine:** install the CLI (`npm i -g @colbymchenry/codegraph`, or the install script from its README), then run `codegraph init` in each worktree. The index lives in `.codegraph/` (git-ignored) and a file watcher keeps it current while a session runs; `codegraph sync` catches up by hand. Claude Code cloud sessions do this themselves through the `SessionStart` hook `.claude/hooks/session-start.sh`.
 - The repository commits only machine-agnostic wiring: `.mcp.json` (the MCP server), `.claude/settings.json` (permission, telemetry off, a `UserPromptSubmit` hook that does nothing when the CLI is missing) and `.claude/CLAUDE.md` (usage note). Sessions without CodeGraph installed work as before.
 - Prefer it over grep for structural questions (who implements `IModSource`, what calls `ModInstaller`, what a change affects). It reads code; it doesn't replace building and testing.
 
@@ -40,7 +40,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 │  ├─ settings.json                 permissions + hooks (see below)
 │  ├─ CLAUDE.md                     CodeGraph usage note, written by `codegraph install` (marker-fenced)
 │  ├─ commands/                     slash commands: cleanup.md, test-all.md, test-linux.md, release-check.md
-│  ├─ hooks/                        hook scripts: cleanup-changed-file.ps1 / .sh
+│  ├─ hooks/                        hook scripts: cleanup-changed-file.ps1 / .sh, session-start.sh (cloud only: CodeGraph)
 │  └─ skills/                       project skills, e.g. close-worktree (after a merge)
 ├─ claude-working-directory/        Claude's working files
 │  ├─ plans/                        implementation plans, one per feature (committed)

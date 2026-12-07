@@ -21,10 +21,17 @@ CodeGraph (https://github.com/colbymchenry/codegraph).
   prompts); `.claude/CLAUDE.md` holds the usage note that `codegraph install` writes, between its markers.
 - **Not committed:** the index. `.codegraph/` is git-ignored; each machine and worktree runs `codegraph init` once.
 - The hook runs `codegraph` or, on Windows under Git Bash, `codegraph.cmd`, and exits 0 when neither is installed, so
-  cloud sessions and contributors without CodeGraph see no errors. The MCP server simply fails to start there.
+  contributors without CodeGraph see no errors. The MCP server simply fails to start there.
+- **Cloud sessions** (amended 2026-12-07, Jerzy): a `SessionStart` hook (`.claude/hooks/session-start.sh`) runs only
+  when `CLAUDE_CODE_REMOTE=true`. It installs the pinned CodeGraph version with npm when missing, then runs
+  `codegraph init` (no index yet) or `codegraph sync`. Measured: about 14 s on a fresh container, under 1 s when the
+  container already has it. It runs synchronously, so the first prompt waits for it.
 
 ## Consequences
 
+- Cloud sessions move to a newer CodeGraph only when `codegraph_version` in the hook is bumped.
+- On a brand-new cloud container the MCP server may start before the hook has installed the CLI; that session still
+  has the `codegraph` CLI, and later sessions on the cached container get the MCP tool too.
 - One manual step per machine (install the CLI) and per worktree (`codegraph init`).
 - Telemetry is off for everyone working in the repository; remove the `env` entry to allow CodeGraph's anonymous
   usage statistics.
