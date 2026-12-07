@@ -135,6 +135,7 @@ public class ForGitHubModPacks
         await Assert.That(InstalledFrom("Pack-stable.zip", "ModB").Source)
             .IsEqualTo(new GitHubModSource("o", "pack", "Pack-stable.zip", "1.2", StablePublished, false));
         await Assert.That(_installed.All(source => !source.IsOnlyModOfRelease)).IsTrue();
+        await Assert.That(_installed.Select(source => source.TrackedFolder ?? string.Empty)).IsEquivalentTo(["ModA", "ModB"]);
         await Assert.That(_choices.ModQuestions).IsEmpty();
     }
 

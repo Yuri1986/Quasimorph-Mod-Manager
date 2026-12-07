@@ -193,6 +193,52 @@ public class ForGitHubModPacksWithTheRealInstaller : InstallTestBase
     }
 
     [Test]
+    public async Task APackModInAFolderTheUserRenamed_UpdatesInPlace_WithoutADuplicatePromptOrThePicker()
+    {
+        await InstallAsync("My ModA", "ModA", includePrerelease: false);
+        await InstallAsync("ModB", "ModB", includePrerelease: false);
+
+        var result = await _updater.UpdateAsync(await ModsAsync("My ModA", "ModB"));
+
+        await Assert.That(result.Failures).IsEmpty();
+        await Assert.That(result.Updated).IsEquivalentTo(["ModA title, ModB title"]);
+        await Assert.That(VersionIn("My ModA")).IsEqualTo("1.2");
+        await Assert.That(VersionIn("ModB")).IsEqualTo("1.2");
+        await Assert.That(FileSystem.Directory.Exists(ModPath("ModA"))).IsFalse();
+        await Assert.That(await RecordedSourceOf("My ModA"))
+            .IsEqualTo(new GitHubModSource("o", "pack", "Pack-stable.zip", "1.2", StablePublished, false));
+        await Assert.That(Pipeline.DuplicateResolver.Conflicts).IsEmpty();
+        await Assert.That(_choices.ModQuestions).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task TwoCopiesOfAPackModInDifferentPreReleaseGroups_EachUpdateInTheirOwnFolder(bool betaGroupFirst)
+    {
+        await InstallAsync("ModA", "ModA", includePrerelease: false);
+        await InstallAsync("ModA beta", "ModA", includePrerelease: true);
+        var mods = await ModsAsync(betaGroupFirst ? ["ModA beta", "ModA"] : ["ModA", "ModA beta"]);
+
+        var result = await _updater.UpdateAsync(mods);
+
+        await Assert.That(result.Failures).IsEmpty();
+        await Assert.That(VersionIn("ModA")).IsEqualTo("1.2");
+        await Assert.That(VersionIn("ModA beta")).IsEqualTo("1.3-beta");
+        await Assert.That(await RecordedSourceOf("ModA"))
+            .IsEqualTo(new GitHubModSource("o", "pack", "Pack-stable.zip", "1.2", StablePublished, false));
+        await Assert.That(await RecordedSourceOf("ModA beta"))
+            .IsEqualTo(new GitHubModSource("o", "pack", "Pack-beta.zip", "1.3-beta", BetaPublished, true));
+        await Assert.That((await Pipeline.Scanner.ScanAsync(Pipeline.ModsFolder)).Select(mod => mod.Folder))
+            .IsEquivalentTo(["ModA", "ModA beta"]);
+
+        // Each copy is installed into its own folder; the duplicate check names only the other copy.
+        await Assert.That(Pipeline.DuplicateResolver.Conflicts.Select(conflict => (conflict.TargetFolder, conflict.OtherFolders.Single())))
+            .IsEquivalentTo([("ModA", "ModA beta"), ("ModA beta", "ModA")]);
+        await Assert.That(_choices.ModQuestions).IsEmpty();
+    }
+
+    [Test]
     public async Task ARenamedModOfASingleModRepository_StillUpdatesInPlace()
     {
         await InstallAsync("OldFolder", "OldName", includePrerelease: false);

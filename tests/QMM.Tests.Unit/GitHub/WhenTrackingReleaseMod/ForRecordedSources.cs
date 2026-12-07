@@ -22,7 +22,7 @@ public class ForRecordedSources
     }
 
     [Test]
-    public async Task AModPack_NeverReusesTheRepositorysFolder()
+    public async Task AModPack_NeverReusesTheRepositorysFolder_OnAFirstInstall()
     {
         var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: false);
 
@@ -38,6 +38,18 @@ public class ForRecordedSources
         await Assert.That(mod.IsSameMod(Entry(Source, "Alpha"))).IsFalse();
         await Assert.That(mod.IsSameMod(Entry(Source with { IncludePrerelease = true }, "Alpha"))).IsFalse();
         await Assert.That(mod.IsSameMod(Entry(Source with { Repo = "Other" }, "Zeta"))).IsFalse();
+    }
+
+    [Test]
+    public async Task AnUpdateOfAModPacksMod_ReusesOnlyItsOwnFolder_CaseIgnored()
+    {
+        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: false, TrackedFolder: "My Mod");
+
+        await Assert.That(mod.IsSameMod(Entry(Source, "my mod"))).IsTrue();
+        await Assert.That(mod.IsSameMod(Entry(Source with { Owner = "OWNER", Repo = "repo" }, "My Mod"))).IsTrue();
+        await Assert.That(mod.IsSameMod(Entry(Source, "Mod"))).IsFalse();
+        await Assert.That(mod.IsSameMod(Entry(Source with { Repo = "Other" }, "My Mod"))).IsFalse();
+        await Assert.That(mod.IsSameMod(Entry(new ManualModSource(), "My Mod"))).IsFalse();
     }
 
     [Test]

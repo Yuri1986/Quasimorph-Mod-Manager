@@ -336,9 +336,10 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             cancellationToken);
 
     // An update of several mods of a group, or of one mod from a mod pack: the package's mods that match a mod of the
-    // group by UniqueModName, the rule the install path uses to reinstall a mod pack's mod in its folder. Roots of other
-    // groups and mods never installed are left out; each installed mod keeps its own source, with the installed
-    // release's tag and date and the asset pattern of the file it came from.
+    // group by UniqueModName. Roots of other groups and mods never installed are left out; each mod goes into its own
+    // recorded folder (TrackedFolder, so a folder the user renamed updates in place and another copy's folder is never
+    // used) and keeps its own source, with the installed release's tag and date and the asset pattern of the file it
+    // came from.
     private Task<GitHubInstallOutcome> InstallGroupAsync(
         string name,
         GitHubModSource recorded,
@@ -366,7 +367,8 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
                 continue;
             }
 
-            // Two installed copies of one mod: the release's copy installs once, and the duplicate check decides.
+            // Two installed copies of one mod in one group: the release's copy installs once, into the first copy's folder,
+            // and the duplicate check decides about the other.
             if (!planned.Add(uniqueModName))
             {
                 continue;
@@ -383,7 +385,8 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
                         Tag = recorded.Tag,
                         PublishedAt = recorded.PublishedAt,
                     },
-                    false),
+                    false,
+                    mod.Folder),
                 mod.DisplayTitle()));
         }
 
