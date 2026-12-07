@@ -24,7 +24,7 @@ public class ForFixturePages
             new HttpRequestTimeout(new StubHttpClientFactory(new StubHttpMessageHandler(_ =>
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(html, Encoding.UTF8, "text/html") })), TimeProvider.System),
             new WorkshopRequiredItemsPageParser(),
-            new WorkshopUrls(new QueryStringReader()),
+            new WorkshopAddresses(),
             new WorkshopRequirementsOptions(),
             NullLogger<WorkshopRequiredItemsClient>.Instance);
 

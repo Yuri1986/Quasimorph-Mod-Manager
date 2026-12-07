@@ -13,12 +13,13 @@ namespace QMM.Core.DependencyInjection;
 public static class WorkshopServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IWorkshopUrls" />, <see cref="IWorkshopModSourceFactory" />,
+    /// Adds <see cref="IWorkshopUrls" />, <see cref="IWorkshopAddresses" />, <see cref="IWorkshopModSourceFactory" />,
     /// <see cref="IWorkshopInstallPlanner" /> and <see cref="IWorkshopItemsInstaller" />.
     /// </summary>
     public static IServiceCollection AddQmmWorkshop(this IServiceCollection services)
     {
         services.AddTransient<IWorkshopUrls, WorkshopUrls>();
+        services.AddTransient<IWorkshopAddresses, WorkshopAddresses>();
         services.AddTransient<IWorkshopModSourceFactory, WorkshopModSourceFactory>();
         services.AddTransient<IWorkshopInstallPlanner, WorkshopInstallPlanner>();
         services.AddTransient<IWorkshopItemsInstaller, WorkshopItemsInstaller>();

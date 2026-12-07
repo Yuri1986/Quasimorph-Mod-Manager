@@ -119,6 +119,6 @@ public sealed class WorkshopBrowserViewModelBuilder
                 new OperationTracker(),
                 NullLogger<RequiredItemsCheck>.Instance),
             Queue,
-            new WorkshopUrls(new QueryStringReader()),
+            new WorkshopAddresses(),
             Logger);
 }

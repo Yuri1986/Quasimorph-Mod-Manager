@@ -23,7 +23,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
     private readonly IGitHubReleaseClient _gitHub;
     private readonly IModVersionComparer _comparer;
     private readonly IGitHubRateLimitPrompt _rateLimitPrompt;
-    private readonly IWorkshopUrls _urls;
+    private readonly IWorkshopAddresses _addresses;
     private readonly ILogger<ModUpdateChecker> _logger;
 
     public ModUpdateChecker(
@@ -31,20 +31,20 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         IGitHubReleaseClient gitHub,
         IModVersionComparer comparer,
         IGitHubRateLimitPrompt rateLimitPrompt,
-        IWorkshopUrls urls,
+        IWorkshopAddresses addresses,
         ILogger<ModUpdateChecker> logger)
     {
         ArgumentNullException.ThrowIfNull(workshop);
         ArgumentNullException.ThrowIfNull(gitHub);
         ArgumentNullException.ThrowIfNull(comparer);
         ArgumentNullException.ThrowIfNull(rateLimitPrompt);
-        ArgumentNullException.ThrowIfNull(urls);
+        ArgumentNullException.ThrowIfNull(addresses);
         ArgumentNullException.ThrowIfNull(logger);
         _workshop = workshop;
         _gitHub = gitHub;
         _comparer = comparer;
         _rateLimitPrompt = rateLimitPrompt;
-        _urls = urls;
+        _addresses = addresses;
         _logger = logger;
     }
 
@@ -130,7 +130,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
                 versions[mod.Folder] = new RemoteModVersion(
                     RemoteModVersionKind.Available,
                     details.TimeUpdated,
-                    ChangeNotesUrl: _urls.ChangeNotesPage(id));
+                    ChangeNotesUrl: _addresses.ChangeNotesPage(id));
                 titles[mod.Folder] = details.Title;
             }
             else

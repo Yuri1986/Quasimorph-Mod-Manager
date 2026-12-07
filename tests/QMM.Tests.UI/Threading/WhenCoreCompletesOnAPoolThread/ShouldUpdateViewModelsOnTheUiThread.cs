@@ -20,7 +20,6 @@ using QMM.App.Threading.Abstractions;
 using QMM.App.Threading.Services;
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
-using QMM.Core.Http.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.ModUpdates.Services;
@@ -198,7 +197,7 @@ public class ShouldUpdateViewModelsOnTheUiThread
             new StatusNotes(dispatcher),
             dispatcher,
             new PageOpener(builder.Shell, builder.Dialogs, NullLogger<PageOpener>.Instance),
-            new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
+            new ModPageLinks(new WorkshopAddresses()),
             builder.UpdateStrip,
             builder.RequiredItems);
     }

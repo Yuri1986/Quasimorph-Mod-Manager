@@ -45,7 +45,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly IWorkshopPageScriptHost _pageScript;
     private readonly IRequiredItemsCheck _requiredItems;
     private readonly IDownloadQueue _queue;
-    private readonly IWorkshopUrls _urls;
+    private readonly IWorkshopAddresses _addresses;
     private readonly ILogger<WorkshopBrowserViewModel> _logger;
     private static readonly WorkshopPage NoPage = new(WorkshopPageMode.Other, null);
 
@@ -75,7 +75,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         IWorkshopPageScriptHost pageScript,
         IRequiredItemsCheck requiredItems,
         IDownloadQueue queue,
-        IWorkshopUrls urls,
+        IWorkshopAddresses addresses,
         ILogger<WorkshopBrowserViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(webViews);
@@ -91,7 +91,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         ArgumentNullException.ThrowIfNull(pageScript);
         ArgumentNullException.ThrowIfNull(requiredItems);
         ArgumentNullException.ThrowIfNull(queue);
-        ArgumentNullException.ThrowIfNull(urls);
+        ArgumentNullException.ThrowIfNull(addresses);
         ArgumentNullException.ThrowIfNull(logger);
         _webViews = webViews;
         _engineProbe = engineProbe;
@@ -106,7 +106,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         _pageScript = pageScript;
         _requiredItems = requiredItems;
         _queue = queue;
-        _urls = urls;
+        _addresses = addresses;
         _logger = logger;
 
         BackCommand = new RelayCommand(() => WebView?.GoBack(), () => CanGoBack);
@@ -306,7 +306,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     /// </summary>
     public void ShowItem(ulong id)
     {
-        var page = _urls.DetailPage(id);
+        var page = _addresses.DetailPage(id);
         if (WebView is null)
         {
             _pending = page;

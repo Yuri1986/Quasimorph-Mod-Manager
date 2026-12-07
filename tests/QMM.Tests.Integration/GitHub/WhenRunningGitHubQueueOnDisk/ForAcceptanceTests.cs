@@ -166,7 +166,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
             Client,
             new ModVersionComparer(),
             Substitute.For<IGitHubRateLimitPrompt>(),
-            new WorkshopUrls(new QueryStringReader()),
+            new WorkshopAddresses(),
             NullLogger<ModUpdateChecker>.Instance).CheckAsync(mods);
 
         var update = check.Updates.Single();
@@ -201,7 +201,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
             Client,
             new ModVersionComparer(),
             Substitute.For<IGitHubRateLimitPrompt>(),
-            new WorkshopUrls(new QueryStringReader()),
+            new WorkshopAddresses(),
             NullLogger<ModUpdateChecker>.Instance).CheckAsync([mod]);
 
         await Assert.That(check.Updates).IsEmpty();

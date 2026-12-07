@@ -262,7 +262,7 @@ public sealed class MainWindowViewModelBuilder
         AddToQueue,
         notes ?? new StatusNotes(Dispatcher),
         new ShortListFormatter(),
-        new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
+        new ModPageLinks(new WorkshopAddresses()),
         NullLogger<ModListMenuViewModel>.Instance);
 
     /// <summary>
@@ -280,7 +280,7 @@ public sealed class MainWindowViewModelBuilder
             notes,
             Dispatcher,
             new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
-            new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
+            new ModPageLinks(new WorkshopAddresses()),
             UpdateStrip,
             RequiredItems);
 
@@ -399,7 +399,7 @@ public sealed class MainWindowViewModelBuilder
     public ModDetailsViewModelFactory BuildDetailsFactory() =>
         new(
             Thumbnails,
-            new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
+            new ModPageLinks(new WorkshopAddresses()),
             Pages,
             Folders,
             Removal,
