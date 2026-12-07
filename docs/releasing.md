@@ -127,32 +127,107 @@ failed"; the next green run closes it. For a developer build before the night: A
 
 ## Nightly and health runs: the external scheduler
 
-GitHub's own cron is not used, because its runs started hours late or not at all (ADR 0012). An external scheduler
-(Zeplo, ADR 0017) starts both workflows every day through the API with `scheduled: true`; their runs show up as
-"Nightly (scheduled)" and "Health (scheduled)".
+GitHub's own cron is not used, because its runs started hours late or not at all (ADR 0012). A small self-hosted
+dispatcher (ADR 0017) starts both workflows every day through the API with `scheduled: true`; their runs show up as
+"Nightly (scheduled)" and "Health (scheduled)". It is one container (`curlimages/curl` with BusyBox `crond`) deployed
+as a Docker Swarm stack on any always-on Linux machine that can reach `api.github.com`, for example a Raspberry Pi
+(the image is multi-arch). It needs no inbound port and no other service.
+
+| Run | Cron (UTC) | Workflow |
+| --- | --- | --- |
+| Nightly | `20 2 * * *` | `nightly.yml` |
+| Health | `30 5 * * *` | `health.yml` |
+
+Both are off the full hour, when GitHub is busiest. `crond` reads the cron in the container's time zone, which is UTC
+because the stack sets no `TZ`. Keep it that way: with a local `TZ` the runs shift by an hour at each daylight-saving
+change, and a run in the skipped or repeated hour can be missed or doubled.
 
 1. **Token:** GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token. Repository access:
    only this repository. Permissions: Actions, read and write (Metadata read-only is added by itself). Expiration: the
-   longest offered. Keep it only in the scheduler.
-2. **Schedules** in Zeplo, in one queue (cron in UTC; off the full hour, when GitHub is busiest):
+   longest offered. Store it only as the Swarm secret, never in the stack file:
+   `printf '%s' '<token>' | docker secret create qmm_github_dispatch_token -` (Portainer: Secrets → Add secret).
+2. **Stack:** deploy the file below as a stack (`docker stack deploy -c compose.yaml qmm-ci`, or Portainer: Stacks →
+   Add stack → Web editor). Each call is a `POST` to
+   `https://api.github.com/repos/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/<workflow>/dispatches` with the body
+   `{"ref":"main","inputs":{"scheduled":"true"}}`; GitHub answers a good call with 204 (or 200). `$$` is how a stack
+   file writes a literal `$`. To change a time, edit `NIGHTLY_CRON` or `HEALTH_CRON` and redeploy the stack.
 
-   | Schedule | Cron | URL |
-   | --- | --- | --- |
-   | Nightly | `17 2 * * *` | `https://api.github.com/repos/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/nightly.yml/dispatches` |
-   | Health | `23 4 * * *` | `https://api.github.com/repos/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/health.yml/dispatches` |
+   ```yaml
+   # QMM CI dispatcher: starts the Nightly and Health workflows every day through GitHub's
+   # workflow_dispatch API (ADR 0012). Swarm stack for Portainer. The token is the Swarm secret
+   # qmm_github_dispatch_token (fine-grained PAT: this repository only, Actions read and write).
+   # Times are UTC (the image sets no TZ). Every call is logged to the container log.
+   version: "3.8"
 
-   Both: method `POST`; headers `Accept: application/vnd.github+json`, `Authorization: Bearer <token>`,
-   `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json`; body
-   `{"ref":"main","inputs":{"scheduled":"true"}}`. GitHub answers a good call with 204 (or 200). The URL must end in
-   `/dispatches`; any other path gets 404. Zeplo's web UI can't edit a schedule (only pause or delete it): to change
-   one, create the new one, then delete the old one.
-3. **Check:** after saving, "Next run" shows the next time in the future; a request sent by hand with the same URL,
-   headers and body starts a real run, which appears under Actions with "(scheduled)" in its name.
-4. **When the token expires** the calls fail with 401: generate a new token and paste it into both schedules.
-5. **Watchdog:** `watchdog.yml` checks every 6 hours and after every push to main. When either workflow has had no
+   services:
+     dispatcher:
+       image: curlimages/curl:8.23.0
+       user: root                      # busybox crond needs root
+       secrets:
+         - qmm_github_dispatch_token
+       environment:
+         REPO: Yuri1986/Quasimorph-Mod-Manager
+         NIGHTLY_CRON: "20 2 * * *"
+         HEALTH_CRON: "30 5 * * *"
+       entrypoint: ["/bin/sh", "-c"]
+       command:
+         - |
+           cat > /usr/local/bin/dispatch <<'SCRIPT'
+           #!/bin/sh
+           # dispatch <workflow file>: one workflow_dispatch call, result in the container log.
+           wf="$$1"
+           code=$$(curl -sS -o /tmp/response -w '%{http_code}' --max-time 30 \
+             --retry 3 --retry-delay 60 --retry-all-errors \
+             -X POST \
+             -H "Accept: application/vnd.github+json" \
+             -H "Content-Type: application/json" \
+             -H "X-GitHub-Api-Version: 2022-11-28" \
+             -H "Authorization: Bearer $$(cat /run/secrets/qmm_github_dispatch_token)" \
+             -d '{"ref":"main","inputs":{"scheduled":"true"}}' \
+             "https://api.github.com/repos/$$REPO/actions/workflows/$$wf/dispatches")
+           now=$$(date -u +%Y-%m-%dT%H:%M:%SZ)
+           case "$$code" in
+             200|204) echo "$$now $$wf: dispatched (HTTP $$code)" ;;
+             *) echo "$$now $$wf: FAILED (HTTP $$code) $$(cat /tmp/response 2>/dev/null)"; exit 1 ;;
+           esac
+           SCRIPT
+           chmod +x /usr/local/bin/dispatch
+           mkdir -p /etc/crontabs
+           {
+             echo "REPO=$$REPO"
+             echo "$$NIGHTLY_CRON dispatch nightly.yml > /proc/1/fd/1 2>&1"
+             echo "$$HEALTH_CRON dispatch health.yml > /proc/1/fd/1 2>&1"
+           } > /etc/crontabs/root
+           echo "Schedules (UTC):"
+           cat /etc/crontabs/root
+           exec crond -f -l 8
+       deploy:
+         replicas: 1
+         restart_policy:
+           condition: any
+         resources:
+           limits:
+             memory: 32M
+
+   secrets:
+     qmm_github_dispatch_token:
+       external: true
+   ```
+
+3. **Check:** the container log starts with the schedules it installed, and every call adds one line,
+   `<time> nightly.yml: dispatched (HTTP 204)` or `... FAILED (HTTP <code>) <GitHub's answer>`. A failed call is
+   retried 3 times, a minute apart. To test without waiting, run `dispatch health.yml` inside the container
+   (`docker exec`, or Portainer's console): it starts a real run, which appears under Actions with "(scheduled)" in its
+   name.
+4. **When the token expires** the calls fail with 401: create a new token, then replace the secret. A Swarm secret
+   can't be updated in place, so remove the stack, `docker secret rm qmm_github_dispatch_token`, create it again with
+   the new token, and redeploy.
+5. **Missed runs:** `crond` doesn't catch up on a run whose time passed while the machine was off or the container was
+   restarting; nothing on the dispatcher reports that.
+6. **Watchdog:** `watchdog.yml` checks every 6 hours and after every push to main. When either workflow has had no
    scheduled run for 48 hours it opens the issue "Nightly (scheduled): no run for 48 hours" or "Health (scheduled):
    no run for 48 hours", and closes it once a scheduled run starts again. The issue lists what each HTTP status in the
-   scheduler's log means.
+   scheduler's log means. This is what notices a dispatcher that is down, offline or missing runs.
 
 ## What the scheduled runs test
 
