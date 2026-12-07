@@ -177,7 +177,19 @@ public sealed class ModUpdater : IModUpdater
             var title = TitleOf(repository);
             run.Report(key, title, isGitHub: true, ModUpdateItemStage.Downloading);
             var outcome = await _gitHubInstaller.UpdateAsync([.. repository], progress, cancellationToken).ConfigureAwait(false);
-            Record(run, key, title, true, outcome.Status, outcome.Error, outcome.Warnings);
+            // A group that installed only partly (a cancelled part is named in its warnings) counts only the mods
+            // really updated.
+            var recordedTitle = outcome.Status == InstallOutcomeStatus.Installed && outcome.UpdatedTitles is { Count: > 0 } updated
+                ? string.Join(", ", updated)
+                : title;
+            // A group that failed only partly still changed folders: its updated mods count, so the library is
+            // refreshed, while the group stays failed.
+            if (outcome.Status == InstallOutcomeStatus.Failed && outcome.UpdatedTitles is { Count: > 0 } partly)
+            {
+                run.Updated.Add(string.Join(", ", partly));
+            }
+
+            Record(run, key, recordedTitle, true, outcome.Status, outcome.Error, outcome.Warnings);
         }
     }
 

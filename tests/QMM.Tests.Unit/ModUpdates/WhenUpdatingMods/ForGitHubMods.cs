@@ -53,6 +53,19 @@ public class ForGitHubMods
     }
 
     [Test]
+    public async Task APartlyUpdatedRepository_CountsOnlyTheModsTheInstallerUpdated()
+    {
+        _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(new GitHubInstallOutcome(
+                InstallOutcomeStatus.Installed, ["ModB"], null, ["ModA: not updated (cancelled)."], "v2", ["ModB"]));
+
+        var result = await _updater.UpdateAsync([Mod("ModA", "Pack"), Mod("ModB", "Pack")]);
+
+        await Assert.That(result.Updated).IsEquivalentTo(["ModB"]);
+        await Assert.That(result.Warnings).IsEquivalentTo(["ModA: not updated (cancelled)."]);
+    }
+
+    [Test]
     public async Task APinnedMod_IsSkipped()
     {
         var result = await _updater.UpdateAsync([Mod("Pinned", "Pinned", pinned: true)]);
@@ -96,6 +109,26 @@ public class ForGitHubMods
 
         await Assert.That(items.Reports[^1].Stage).IsEqualTo(ModUpdateItemStage.Failed);
         await Assert.That(items.Reports[^1].Error).IsEqualTo("No asset matched.");
+    }
+
+    [Test]
+    public async Task APartlyFailedRepository_IsFailed_AndStillCountsTheModsTheInstallerUpdated()
+    {
+        _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns(new GitHubInstallOutcome(
+                InstallOutcomeStatus.Failed,
+                ["ModB"],
+                "ModA: the release no longer contains this mod.",
+                [],
+                "v2",
+                ["ModB"]));
+        var items = new RecordingItemProgress();
+
+        var result = await _updater.UpdateAsync([Mod("ModA", "Pack"), Mod("ModB", "Pack")], items: items);
+
+        await Assert.That(result.Updated).IsEquivalentTo(["ModB"]);
+        await Assert.That(result.Failures.Single().Error).IsEqualTo("ModA: the release no longer contains this mod.");
+        await Assert.That(items.Reports[^1].Stage).IsEqualTo(ModUpdateItemStage.Failed);
     }
 
     [Test]

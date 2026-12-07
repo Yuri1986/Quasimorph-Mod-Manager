@@ -37,10 +37,11 @@ public interface IGitHubReleaseInstaller
     /// it into that mod's own folder whatever its <c>UniqueModName</c>.
     /// </summary>
     /// <param name="mods">The group's installed mods, at least one, each with a <see cref="GitHubModSource" /> of the
-    /// same <see cref="GitHubModSource.ReleaseKey" />. The first one's source reads the release.</param>
+    /// same <see cref="GitHubModSource.ReleaseKey" />, none pinned. The first one's source reads the release.</param>
     /// <param name="progress">Receives a short description of the current step.</param>
     /// <param name="cancellationToken">Stops the download or install in progress.</param>
-    /// <exception cref="ArgumentException"><paramref name="mods" /> is empty or holds a mod without a GitHub source.</exception>
+    /// <exception cref="ArgumentException"><paramref name="mods" /> is empty, holds a mod without a GitHub source, mods
+    /// of different release keys, or a pinned mod.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
     Task<GitHubInstallOutcome> UpdateAsync(
         IReadOnlyList<InstalledMod> mods,
