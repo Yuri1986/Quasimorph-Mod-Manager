@@ -7,7 +7,8 @@ namespace QMM.Tests.Unit.Library.WhenFormattingModText;
 
 public class ForSourcesAndStatuses
 {
-    private readonly ModDisplayFormatter _formatter = new(new ModSourceDetector(), TimeProvider.System);
+    private readonly ModLabelFormatter _formatter = new(new ModSourceDetector());
+    private readonly ModStateFormatter _states = new(new LocalTimeFormatter(TimeProvider.System));
 
     [Test]
     public async Task EachSourceShowsItsIdOrRepository()
@@ -23,7 +24,7 @@ public class ForSourcesAndStatuses
     [Test]
     public async Task EveryStatusHasAText()
     {
-        var texts = Enum.GetValues<ModStatus>().Select(_formatter.FormatStatus).ToList();
+        var texts = Enum.GetValues<ModStatus>().Select(_states.FormatStatus).ToList();
 
         await Assert.That(texts).Contains("Up to date");
         await Assert.That(texts).Contains("Unknown baseline");
@@ -35,9 +36,9 @@ public class ForSourcesAndStatuses
     [Test]
     public async Task ABanSaysWhy_WhenSteamDoes()
     {
-        await Assert.That(_formatter.FormatBan("Malware")).IsEqualTo(
+        await Assert.That(_states.FormatBan("Malware")).IsEqualTo(
             "Steam banned this Workshop item (Malware). A ban can mean malware: consider removing the mod.");
-        await Assert.That(_formatter.FormatBan(" ")).IsEqualTo(
+        await Assert.That(_states.FormatBan(" ")).IsEqualTo(
             "Steam banned this Workshop item. A ban can mean malware: consider removing the mod.");
     }
 }

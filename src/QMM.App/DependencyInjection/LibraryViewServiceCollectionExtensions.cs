@@ -19,7 +19,9 @@ public static class LibraryViewServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddQmmLibraryView(this IServiceCollection services)
     {
-        services.AddTransient<IModDisplayFormatter, ModDisplayFormatter>();
+        services.AddTransient<IModLabelFormatter, ModLabelFormatter>();
+        services.AddTransient<IModStateFormatter, ModStateFormatter>();
+        services.AddTransient<ILocalTimeFormatter, LocalTimeFormatter>();
         services.AddTransient<IThumbnailLoader, ThumbnailLoader>();
         services.AddTransient<IModRowDecorator, ModRowDecorator>();
         services.AddTransient<IStagedOrderEditor, StagedOrderEditor>();

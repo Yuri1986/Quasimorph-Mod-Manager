@@ -24,7 +24,7 @@ public sealed class PlayerLogCheckWorkflow : IPlayerLogCheckWorkflow
     private readonly IPlayerLogReader _playerLog;
     private readonly IDialogService _dialogs;
     private readonly ILogFileOpener _logFiles;
-    private readonly IModDisplayFormatter _formatter;
+    private readonly ILocalTimeFormatter _formatter;
     private readonly ILogger<PlayerLogCheckWorkflow> _logger;
 
     public PlayerLogCheckWorkflow(
@@ -33,7 +33,7 @@ public sealed class PlayerLogCheckWorkflow : IPlayerLogCheckWorkflow
         IPlayerLogReader playerLog,
         IDialogService dialogs,
         ILogFileOpener logFiles,
-        IModDisplayFormatter formatter,
+        ILocalTimeFormatter formatter,
         ILogger<PlayerLogCheckWorkflow> logger)
     {
         ArgumentNullException.ThrowIfNull(guard);

@@ -325,7 +325,7 @@ public sealed class MainWindowViewModelBuilder
     /// </summary>
     public LibraryViewModel BuildLibrary(ModUpdatesViewModel modUpdates)
     {
-        var formatter = BuildFormatter();
+        var formatter = BuildLabelFormatter();
         var loadOrderService = new LoadOrderService(ModPrefs, new LoadOrderEditor(), NullLogger<LoadOrderService>.Instance);
         var tracker = new OperationTracker();
         var stagedOrder = new StagedLoadOrder(new LoadOrderStaging());
@@ -378,9 +378,14 @@ public sealed class MainWindowViewModelBuilder
             NullLogger<LibraryScanCoordinator>.Instance);
 
     /// <summary>
-    /// Builds the library's text formatter.
+    /// Builds the library's title and source formatter.
     /// </summary>
-    public static ModDisplayFormatter BuildFormatter() => new(new ModSourceDetector(), TimeProvider.System);
+    public static ModLabelFormatter BuildLabelFormatter() => new(new ModSourceDetector());
+
+    /// <summary>
+    /// Builds the library's local time formatter.
+    /// </summary>
+    public static LocalTimeFormatter BuildLocalTimeFormatter() => new(TimeProvider.System);
 
     /// <summary>
     /// Builds the row decorator over <see cref="UpdateStatuses" />.
@@ -390,7 +395,7 @@ public sealed class MainWindowViewModelBuilder
             new ModStatusResolver(UpdateStatuses, new ModVersionComparer()),
             new ModProblemDetector(),
             UpdateStatuses,
-            BuildFormatter());
+            new ModStateFormatter(BuildLocalTimeFormatter()));
 
     /// <summary>
     /// Builds the details panel factory over <see cref="Thumbnails" />, <see cref="Pages" />, <see cref="Folders" />
@@ -416,7 +421,7 @@ public sealed class MainWindowViewModelBuilder
             PlayerLog,
             Dialogs,
             new LogFileOpener(Shell, NullLogger<LogFileOpener>.Instance),
-            BuildFormatter(),
+            BuildLocalTimeFormatter(),
             NullLogger<PlayerLogCheckWorkflow>.Instance);
 
     /// <summary>

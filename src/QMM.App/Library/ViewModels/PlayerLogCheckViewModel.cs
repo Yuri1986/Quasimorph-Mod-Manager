@@ -38,7 +38,7 @@ public sealed partial class PlayerLogCheckViewModel : DialogViewModel<string>
         PlayerLogReport report,
         IReadOnlyList<ModRowViewModel> rows,
         ILogFileOpener logFiles,
-        IModDisplayFormatter formatter)
+        ILocalTimeFormatter formatter)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);

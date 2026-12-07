@@ -117,7 +117,7 @@ public class ForGuardAndConfirmation
     }
 
     private ModRemovalWorkflow Workflow() =>
-        new(_guard, _dialogs, _tracker, _remover, new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System), new ShortListFormatter(), NullLogger<ModRemovalWorkflow>.Instance);
+        new(_guard, _dialogs, _tracker, _remover, new ModLabelFormatter(new ModSourceDetector()), new ShortListFormatter(), NullLogger<ModRemovalWorkflow>.Instance);
 
     private static ModRemovalResult Removed(TrashDestination destination) => new(
         "MCM",

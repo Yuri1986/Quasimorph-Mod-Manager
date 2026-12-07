@@ -30,7 +30,7 @@ public class ForDialog : LibraryViewModelTestBase
         report,
         rows,
         new LogFileOpener(_shell, NullLogger<LogFileOpener>.Instance),
-        new ModDisplayFormatter(new ModSourceDetector(), _time));
+        new LocalTimeFormatter(_time));
 
     private async Task<PlayerLogCheckViewModel> Dialog(params ModLoadFailure[] failures)
     {

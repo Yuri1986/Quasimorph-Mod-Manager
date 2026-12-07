@@ -2,19 +2,18 @@ using Microsoft.Extensions.Time.Testing;
 
 using QMM.App.Library.Services;
 using QMM.Core.Library.Models;
-using QMM.Core.Library.Services;
 
 namespace QMM.Tests.Unit.Library.WhenFormattingModText;
 
 public class ForProblems
 {
-    private readonly ModDisplayFormatter _formatter;
+    private readonly ModStateFormatter _formatter;
 
     public ForProblems()
     {
         var time = new FakeTimeProvider();
         time.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("QMM+2", TimeSpan.FromHours(2), "QMM+2", "QMM+2"));
-        _formatter = new ModDisplayFormatter(new ModSourceDetector(), time);
+        _formatter = new ModStateFormatter(new LocalTimeFormatter(time));
     }
 
     [Test]

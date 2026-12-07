@@ -37,7 +37,7 @@ public sealed partial class LibraryViewModel
     private readonly IStagedLoadOrder _stagedOrder;
     private readonly IStagedOrderEditor _editor;
     private readonly IModRowDecorator _rowDecorator;
-    private readonly IModDisplayFormatter _formatter;
+    private readonly IModLabelFormatter _formatter;
     private readonly IOperationGuard _guard;
     private readonly IModRemovalWorkflow _removal;
     private readonly IModListCleanUpWorkflow _cleanUp;
@@ -59,7 +59,7 @@ public sealed partial class LibraryViewModel
         IStagedLoadOrder stagedOrder,
         IStagedOrderEditor editor,
         IModRowDecorator rowDecorator,
-        IModDisplayFormatter formatter,
+        IModLabelFormatter formatter,
         IModDetailsViewModelFactory detailsFactory,
         IOperationGuard guard,
         IModRemovalWorkflow removal,

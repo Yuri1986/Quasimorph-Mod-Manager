@@ -55,7 +55,7 @@ public class ForWorkflow
             _builder.PlayerLog,
             _builder.Dialogs,
             Substitute.For<ILogFileOpener>(),
-            MainWindowViewModelBuilder.BuildFormatter(),
+            MainWindowViewModelBuilder.BuildLocalTimeFormatter(),
             NullLogger<PlayerLogCheckWorkflow>.Instance);
 
         var read = await workflow.ReadQuietlyAsync();
