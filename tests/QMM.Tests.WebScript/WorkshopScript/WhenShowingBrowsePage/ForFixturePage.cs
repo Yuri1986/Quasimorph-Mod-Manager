@@ -52,7 +52,7 @@ public class ForFixturePage : IAsyncDisposable
         await Badges.Nth(2).ClickAsync();
 
         var message = (await _page.MessagesAsync()).Single();
-        await Assert.That(message.Type).IsEqualTo(WorkshopPageMessage.AddType);
+        await Assert.That(message.Type).IsEqualTo(WorkshopPageMessageType.Add);
         await Assert.That(message.Id).IsEqualTo(3847706889UL);
         await Assert.That(message.Title).IsEqualTo("Fixture Mod Three");
         await Assert.That(message.Url!.AbsoluteUri).Contains("id=3847706889");
@@ -68,7 +68,7 @@ public class ForFixturePage : IAsyncDisposable
         await Badges.First.ClickAsync();
 
         var message = (await _page.MessagesAsync()).Single();
-        await Assert.That(message.Type).IsEqualTo(WorkshopPageMessage.RemoveType);
+        await Assert.That(message.Type).IsEqualTo(WorkshopPageMessageType.Remove);
         await Assert.That(message.Id).IsEqualTo(3754620214UL);
     }
 

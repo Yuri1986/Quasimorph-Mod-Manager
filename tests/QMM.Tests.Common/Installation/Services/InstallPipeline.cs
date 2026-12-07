@@ -78,7 +78,7 @@ public sealed class InstallPipeline : IDisposable
             new ModDependencyChecker(location),
             location,
             installerLogger ?? NullLogger<ModInstaller>.Instance);
-        Remover = new ModRemover(fileSystem, Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, UpdateStatuses, location, NullLogger<ModRemover>.Instance);
+        Remover = new ModRemover(Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, UpdateStatuses, location, NullLogger<ModRemover>.Instance);
         Cleaner = new InstallLeftoverCleaner(fileSystem, trash, NullLogger<InstallLeftoverCleaner>.Instance);
     }
 

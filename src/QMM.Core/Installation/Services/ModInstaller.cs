@@ -172,10 +172,14 @@ public sealed class ModInstaller : IModInstaller
     // Step 1: the mods folder must exist.
     private string ResolveModsFolder()
     {
-        var modsFolder = _modsFolderResolver.Resolve(_settings.CurrentValue);
-        return string.IsNullOrWhiteSpace(modsFolder) || !_fileSystem.Directory.Exists(modsFolder)
-            ? throw new ModInstallException($"The mods folder {modsFolder} doesn't exist.")
-            : modsFolder;
+        try
+        {
+            return _modsFolderResolver.ResolveExisting(_settings.CurrentValue);
+        }
+        catch (DirectoryNotFoundException exception)
+        {
+            throw new ModInstallException(exception.Message, exception);
+        }
     }
 
     private async Task<IReadOnlyDictionary<string, ModStateEntry>> LoadStateAsync(CancellationToken cancellationToken)

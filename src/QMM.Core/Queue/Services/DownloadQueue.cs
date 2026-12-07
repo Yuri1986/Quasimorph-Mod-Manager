@@ -128,7 +128,9 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentException.ThrowIfNullOrWhiteSpace(error);
         return ChangeAsync(
-            current => [.. current.Select(entry => entry.Key == key ? entry with { Error = error } : entry)],
+            current => current.Any(entry => entry.Key == key)
+                ? [.. current.Select(entry => entry.Key == key ? entry with { Error = error } : entry)]
+                : current,
             cancellationToken);
     }
 
@@ -137,34 +139,49 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         return ChangeAsync(
-            current => [.. current.Select(entry => entry.Key == key ? entry with { Error = null } : entry)],
+            current => current.Any(entry => entry.Key == key)
+                ? [.. current.Select(entry => entry.Key == key ? entry with { Error = null } : entry)]
+                : current,
             cancellationToken);
     }
 
     /// <inheritdoc />
     public void Dispose() => _lock.Dispose();
 
+    // A change that returns the same list changes nothing: it isn't saved, and Changed is raised only for the read
+    // that it started.
     private async Task ChangeAsync(
         Func<IReadOnlyList<QueueEntry>, IReadOnlyList<QueueEntry>> change,
         CancellationToken cancellationToken)
     {
+        bool raise;
         await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (!_loaded)
+            var read = !_loaded;
+            if (read)
             {
                 await LoadCoreAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            Volatile.Write(ref _entries, change(_entries));
-            await SaveAsync().ConfigureAwait(false);
+            var current = _entries;
+            var changed = change(current);
+            raise = read || !ReferenceEquals(changed, current);
+            if (!ReferenceEquals(changed, current))
+            {
+                Volatile.Write(ref _entries, changed);
+                await SaveAsync().ConfigureAwait(false);
+            }
         }
         finally
         {
             _lock.Release();
         }
 
-        Changed?.Invoke(this, EventArgs.Empty);
+        if (raise)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     // _loaded is set only once the read ended or its failure was handled, so a cancelled read is repeated and never

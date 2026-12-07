@@ -69,11 +69,12 @@ public sealed class SteamCmdArchiveDownloader : ISteamCmdArchiveDownloader
                 (client, token) => DownloadToFileAsync(client, uri, destinationFile, progress, token),
                 cancellationToken).ConfigureAwait(false);
         }
-        catch (HttpRequestTimedOutException)
+        catch (HttpRequestTimedOutException exception)
         {
             DeletePartialFile(destinationFile);
             throw new HttpRequestException(
-                $"the download didn't finish within {_options.ArchiveDownloadTimeout.TotalMinutes:0.#} minutes");
+                $"the download didn't finish within {_options.ArchiveDownloadTimeout.TotalMinutes:0.#} minutes",
+                exception);
         }
         catch
         {

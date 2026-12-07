@@ -18,7 +18,7 @@ public class ForRequiredItems
         var message = _parser.Parse(
             """{"type":"required","id":"3842888790","required":[{"id":"3732022272","title":"Visible Augments"},{"id":"3776322157","title":"Squad: More operatives"}]}""");
 
-        await Assert.That(message!.Type).IsEqualTo(WorkshopPageMessage.RequiredItemsType);
+        await Assert.That(message!.Type).IsEqualTo(WorkshopPageMessageType.RequiredItems);
         await Assert.That(message.Id).IsEqualTo(3842888790UL);
         await Assert.That(message.RequiredItems!).IsEquivalentTo(
             [new WorkshopRequiredItem(3732022272, "Visible Augments"), new WorkshopRequiredItem(3776322157, "Squad: More operatives")]);

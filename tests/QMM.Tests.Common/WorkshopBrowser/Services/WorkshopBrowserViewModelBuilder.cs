@@ -99,7 +99,7 @@ public sealed class WorkshopBrowserViewModelBuilder
             WebViews,
             Engine,
             new WebViewEnginePlatform(EngineHint),
-            new WorkshopPageClassifier(new WorkshopUrls(new QueryStringReader()), new QueryStringReader()),
+            new WorkshopPageClassifier(new WorkshopUrls(new QueryStringReader()), new QueryStringReader(), new QMM.Core.WorkshopApi.Models.WorkshopApiOptions()),
             new WorkshopNavigationPolicy(new WorkshopUrls(new QueryStringReader())),
             new WorkshopPageMessageHandler(
                 new WorkshopPageMessageParser(new WorkshopUrls(new QueryStringReader())),

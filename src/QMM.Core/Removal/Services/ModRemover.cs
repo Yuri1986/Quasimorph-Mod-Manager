@@ -1,5 +1,3 @@
-using System.IO.Abstractions;
-
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -24,7 +22,6 @@ namespace QMM.Core.Removal.Services;
 /// </summary>
 public sealed class ModRemover : IModRemover
 {
-    private readonly IFileSystem _fileSystem;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IModsFolderResolver _modsFolderResolver;
     private readonly IModScanner _scanner;
@@ -36,7 +33,6 @@ public sealed class ModRemover : IModRemover
     private readonly ILogger<ModRemover> _logger;
 
     public ModRemover(
-        IFileSystem fileSystem,
         IOptionsMonitor<QmmSettings> settings,
         IModsFolderResolver modsFolderResolver,
         IModScanner scanner,
@@ -47,7 +43,6 @@ public sealed class ModRemover : IModRemover
         IAppDataLocation location,
         ILogger<ModRemover> logger)
     {
-        ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(modsFolderResolver);
         ArgumentNullException.ThrowIfNull(scanner);
@@ -57,7 +52,6 @@ public sealed class ModRemover : IModRemover
         ArgumentNullException.ThrowIfNull(updateStatuses);
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
-        _fileSystem = fileSystem;
         _settings = settings;
         _modsFolderResolver = modsFolderResolver;
         _scanner = scanner;
@@ -78,11 +72,7 @@ public sealed class ModRemover : IModRemover
             throw new ArgumentException($"{folder} isn't a folder name.", nameof(folder));
         }
 
-        var modsFolder = _modsFolderResolver.Resolve(_settings.CurrentValue);
-        if (string.IsNullOrWhiteSpace(modsFolder) || !_fileSystem.Directory.Exists(modsFolder))
-        {
-            throw new DirectoryNotFoundException($"The mods folder {modsFolder} doesn't exist.");
-        }
+        var modsFolder = _modsFolderResolver.ResolveExisting(_settings.CurrentValue);
 
         var mods = await _scanner.ScanAsync(modsFolder, cancellationToken).ConfigureAwait(false);
         var mod = mods.FirstOrDefault(candidate => string.Equals(candidate.Folder, folder, StringComparison.Ordinal))

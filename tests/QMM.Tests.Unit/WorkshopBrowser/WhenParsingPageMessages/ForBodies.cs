@@ -18,7 +18,7 @@ public class ForBodies
         var message = _parser.Parse("""{"type":"url","url":"https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966"}""");
 
         await Assert.That(message).IsNotNull();
-        await Assert.That(message!.Type).IsEqualTo(WorkshopPageMessage.UrlChangedType);
+        await Assert.That(message!.Type).IsEqualTo(WorkshopPageMessageType.UrlChanged);
         await Assert.That(message.Url).IsEqualTo(new Uri("https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966"));
     }
 
@@ -27,7 +27,7 @@ public class ForBodies
     {
         var message = _parser.Parse("\"{\\\"type\\\":\\\"add\\\",\\\"id\\\":\\\"3348894966\\\",\\\"title\\\":\\\"Bag\\\"}\"");
 
-        await Assert.That(message).IsEqualTo(new WorkshopPageMessage("add", 3348894966, "Bag", null));
+        await Assert.That(message).IsEqualTo(new WorkshopPageMessage(WorkshopPageMessageType.Add, 3348894966, "Bag", null));
     }
 
     [Test]
@@ -62,6 +62,8 @@ public class ForBodies
     [Arguments("""{"id":"3348894966"}""")]
     [Arguments("""{"type":""}""")]
     [Arguments("""{"type":7}""")]
+    [Arguments("""{"type":"ready"}""")]
+    [Arguments("""{"type":"ADD","id":"3348894966"}""")]
     public async Task AnythingElse_IsDropped(string? body)
     {
         await Assert.That(_parser.Parse(body)).IsNull();

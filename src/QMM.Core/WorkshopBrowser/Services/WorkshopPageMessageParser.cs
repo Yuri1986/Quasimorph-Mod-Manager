@@ -8,7 +8,7 @@ namespace QMM.Core.WorkshopBrowser.Services;
 
 /// <summary>
 /// <see cref="IWorkshopPageMessageParser" /> with <see cref="JsonDocument" />. A body that is a JSON string holding the
-/// object (as some engines deliver a stringified message) is unwrapped once. IDs follow
+/// object (as some engines deliver a stringified message) is unwrapped once. A message of an unknown type is dropped. IDs follow
 /// <see cref="IWorkshopUrls.TryParsePageItemId" /> (6 to 12 digits).
 /// </summary>
 public sealed class WorkshopPageMessageParser : IWorkshopPageMessageParser
@@ -58,10 +58,20 @@ public sealed class WorkshopPageMessageParser : IWorkshopPageMessageParser
             ? uri
             : null;
 
+    // The wire names that Assets/workshop.js and the URL script post; any other type is dropped.
+    private static WorkshopPageMessageType? TypeOf(string? type) => type switch
+    {
+        "url" => WorkshopPageMessageType.UrlChanged,
+        "add" => WorkshopPageMessageType.Add,
+        "remove" => WorkshopPageMessageType.Remove,
+        "required" => WorkshopPageMessageType.RequiredItems,
+        "notiles" => WorkshopPageMessageType.NoTiles,
+        _ => null,
+    };
+
     private WorkshopPageMessage? Read(JsonElement root)
     {
-        var type = String(root, "type");
-        return string.IsNullOrEmpty(type)
+        return TypeOf(String(root, "type")) is not { } type
             ? null
             : new WorkshopPageMessage(
             type,

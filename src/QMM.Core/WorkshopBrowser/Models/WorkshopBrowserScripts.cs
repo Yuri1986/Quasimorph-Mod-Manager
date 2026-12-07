@@ -6,7 +6,7 @@ namespace QMM.Core.WorkshopBrowser.Models;
 public static class WorkshopBrowserScripts
 {
     /// <summary>
-    /// Reports <c>location.href</c> as a <see cref="WorkshopPageMessage.UrlChangedType" /> message after each
+    /// Reports <c>location.href</c> as a <see cref="WorkshopPageMessageType.UrlChanged" /> message after each
     /// <c>pushState</c>, <c>replaceState</c>, <c>popstate</c> and <c>hashchange</c>, because the web view has no
     /// URL-changed event for same-document navigation. Run after each completed navigation; it sets itself up once per
     /// document. <c>invokeCSharpAction</c> is the web view's own message function.

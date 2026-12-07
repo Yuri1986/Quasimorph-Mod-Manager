@@ -28,9 +28,12 @@ public sealed class QueueStatusResolver : IQueueStatusResolver
         ArgumentNullException.ThrowIfNull(mods);
         return entry.Error is not null
             ? QueueEntryStatus.Failed
-            : entry.Source is GitHubModSource gitHub
-            ? ResolveGitHub(gitHub, mods)
-            : entry.WorkshopId is not { } id
+            : entry.Source is GitHubModSource gitHub ? ResolveGitHub(gitHub, mods) : ResolveWorkshop(entry, mods);
+    }
+
+    private static QueueEntryStatus ResolveWorkshop(QueueEntry entry, IReadOnlyList<InstalledMod> mods)
+    {
+        return entry.WorkshopId is not { } id
             || mods.FirstOrDefault(mod => mod.Source is WorkshopModSource workshop && workshop.WorkshopId == id) is not { } installed
             ? QueueEntryStatus.Queued
             : entry.TimeUpdated is { } queued && installed.State?.TimeUpdated is { } baseline && baseline < queued

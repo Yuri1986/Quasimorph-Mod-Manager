@@ -27,11 +27,11 @@ public class ForBrowsePage : IAsyncDisposable
     {
         await _page.LoadAsync(Url, "browse-broken.html");
 
-        var message = await _page.WaitForMessageAsync(WorkshopPageMessage.NoTilesType, TimeSpan.FromSeconds(8));
+        var message = await _page.WaitForMessageAsync(WorkshopPageMessageType.NoTiles, TimeSpan.FromSeconds(8));
         await Task.Delay(500);
 
         await Assert.That(message!.Url).IsEqualTo(new Uri(Url));
-        await Assert.That((await _page.MessagesAsync()).Count(item => item.Type == WorkshopPageMessage.NoTilesType)).IsEqualTo(1);
+        await Assert.That((await _page.MessagesAsync()).Count(item => item.Type == WorkshopPageMessageType.NoTiles)).IsEqualTo(1);
         await Assertions.Expect(_page.Page.Locator(".qmm-badge")).ToHaveCountAsync(0);
     }
 
@@ -39,14 +39,14 @@ public class ForBrowsePage : IAsyncDisposable
     public async Task AnotherPageReachedThroughTheHistoryApi_IsReportedAgain()
     {
         await _page.LoadAsync(Url, "browse-broken.html");
-        _ = await _page.WaitForMessageAsync(WorkshopPageMessage.NoTilesType, TimeSpan.FromSeconds(8));
+        _ = await _page.WaitForMessageAsync(WorkshopPageMessageType.NoTiles, TimeSpan.FromSeconds(8));
 
         await _page.Page.EvaluateAsync("() => history.pushState({}, '', '/workshop/browse/?appid=2059170&p=2')");
         await _page.RunScriptAsync();
         await Task.Delay(TimeSpan.FromSeconds(6));
 
         var urls = (await _page.MessagesAsync())
-            .Where(item => item.Type == WorkshopPageMessage.NoTilesType)
+            .Where(item => item.Type == WorkshopPageMessageType.NoTiles)
             .Select(item => item.Url!.AbsoluteUri)
             .ToList();
         await Assert.That(urls).IsEquivalentTo(
@@ -65,8 +65,8 @@ public class ForBrowsePage : IAsyncDisposable
         await _page.RunScriptAsync();
         // The first address's check was due 5 s after the load; the new address's comes 5 s after its refresh.
         await Task.Delay(TimeSpan.FromSeconds(5.8) - loaded.Elapsed);
-        var early = (await _page.MessagesAsync()).Count(item => item.Type == WorkshopPageMessage.NoTilesType);
-        var message = await _page.WaitForMessageAsync(WorkshopPageMessage.NoTilesType, TimeSpan.FromSeconds(8));
+        var early = (await _page.MessagesAsync()).Count(item => item.Type == WorkshopPageMessageType.NoTiles);
+        var message = await _page.WaitForMessageAsync(WorkshopPageMessageType.NoTiles, TimeSpan.FromSeconds(8));
 
         await Assert.That(early).IsEqualTo(0);
         await Assert.That(message!.Url).IsEqualTo(new Uri("https://steamcommunity.com/workshop/browse/?appid=2059170&p=2"));

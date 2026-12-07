@@ -104,7 +104,7 @@ public sealed class WorkshopScriptPage : IAsyncDisposable
     /// Waits up to <paramref name="timeout" /> for a message of <paramref name="type" />.
     /// </summary>
     /// <returns>The first such message, or <see langword="null" />.</returns>
-    public async Task<WorkshopPageMessage?> WaitForMessageAsync(string type, TimeSpan timeout)
+    public async Task<WorkshopPageMessage?> WaitForMessageAsync(WorkshopPageMessageType type, TimeSpan timeout)
     {
         var deadline = DateTime.UtcNow + timeout;
         do

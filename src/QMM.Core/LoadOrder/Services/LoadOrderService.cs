@@ -35,7 +35,7 @@ public sealed class LoadOrderService : ILoadOrderService
 
         var installed = new HashSet<string>(mods.Select(mod => mod.UniqueModName).OfType<string>(), StringComparer.Ordinal);
         IReadOnlyList<string> removed = [];
-        var result = await UpdateAsync(
+        var update = await UpdateAsync(
             current =>
             {
                 removed = [.. current.Order.Concat(current.Disabled).Where(name => !installed.Contains(name)).Distinct(StringComparer.Ordinal)];
@@ -43,12 +43,12 @@ public sealed class LoadOrderService : ILoadOrderService
             },
             cancellationToken).ConfigureAwait(false);
 
-        if (result is null)
+        if (update is null)
         {
             return new CleanUpResult(null, []);
         }
 
-        if (_logger.IsEnabled(LogLevel.Information))
+        if (removed.Count > 0 && _logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation(
                 "Cleaned up the mod list: removed {RemovedCount} entries for mods that aren't installed ({Removed})",
@@ -56,7 +56,7 @@ public sealed class LoadOrderService : ILoadOrderService
                 string.Join(", ", removed));
         }
 
-        return new CleanUpResult(result, removed);
+        return new CleanUpResult(update.Result, removed);
     }
 
     /// <inheritdoc />
@@ -64,22 +64,38 @@ public sealed class LoadOrderService : ILoadOrderService
     {
         ArgumentNullException.ThrowIfNull(loadOrder);
 
-        var result = await UpdateAsync(_ => loadOrder, cancellationToken).ConfigureAwait(false);
-        if (result is not null && _logger.IsEnabled(LogLevel.Information))
+        var update = await UpdateAsync(_ => loadOrder, cancellationToken).ConfigureAwait(false);
+        if (update is { Changed: true } && _logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation(
                 "Saved the load order: {Order} (disabled: {Disabled})",
-                string.Join(", ", result.Order),
-                string.Join(", ", result.Disabled));
+                string.Join(", ", update.Result.Order),
+                string.Join(", ", update.Result.Disabled));
         }
 
-        return result;
+        return update?.Result;
     }
 
-    private async Task<ModLoadOrder?> UpdateAsync(Func<ModLoadOrder, ModLoadOrder> change, CancellationToken cancellationToken)
+    // Null when the Game data folder setting is empty, so nothing was read or written.
+    private async Task<Update?> UpdateAsync(Func<ModLoadOrder, ModLoadOrder> change, CancellationToken cancellationToken)
     {
-        ModLoadOrder? result = null;
-        var written = await _modPrefs.UpdateAsync(current => result = change(current), cancellationToken).ConfigureAwait(false);
-        return written ? result : null;
+        Update? update = null;
+        var done = await _modPrefs.UpdateAsync(
+            current =>
+            {
+                var result = change(current);
+                update = new Update(
+                    result,
+                    !current.Order.SequenceEqual(result.Order, StringComparer.Ordinal)
+                    || !current.Disabled.SequenceEqual(result.Disabled, StringComparer.Ordinal));
+                return result;
+            },
+            cancellationToken).ConfigureAwait(false);
+        return done ? update : null;
     }
+
+    /// <summary>
+    /// The load order an edit produced, and whether it differs from the file's.
+    /// </summary>
+    private sealed record Update(ModLoadOrder Result, bool Changed);
 }

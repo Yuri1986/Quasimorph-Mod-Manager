@@ -10,7 +10,7 @@ namespace QMM.Tests.Unit.WorkshopBrowser.WhenClassifyingPages;
 /// </summary>
 public class ForWorkshopUrls
 {
-    private readonly WorkshopPageClassifier _classifier = new(new WorkshopUrls(new QueryStringReader()), new QueryStringReader());
+    private readonly WorkshopPageClassifier _classifier = new(new WorkshopUrls(new QueryStringReader()), new QueryStringReader(), new QMM.Core.WorkshopApi.Models.WorkshopApiOptions());
 
     [Test]
     [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966", WorkshopPageMode.Detail, 3348894966UL)]

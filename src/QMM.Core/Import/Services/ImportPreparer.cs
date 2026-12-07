@@ -158,6 +158,7 @@ public sealed class ImportPreparer : IImportPreparer
         CancellationToken cancellationToken)
     {
         var staging = _staging.CreateFolder();
+        var prepared = false;
         try
         {
             var source = await fill(staging).ConfigureAwait(false);
@@ -172,22 +173,24 @@ public sealed class ImportPreparer : IImportPreparer
                 _logger.LogInformation("Prepared {ImportName} for import: {ModCount} mods found", name, roots.Count);
             }
 
+            prepared = true;
             return new ImportPackage(name, staging, roots, source);
         }
         catch (ArchiveExtractionException exception)
         {
-            await _staging.DeleteFolderAsync(staging).ConfigureAwait(false);
             throw new ModImportException(exception.Message, exception);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            await _staging.DeleteFolderAsync(staging).ConfigureAwait(false);
             throw new ModImportException($"{name} couldn't be imported: {exception.Message}", exception);
         }
-        catch
+        finally
         {
-            await _staging.DeleteFolderAsync(staging).ConfigureAwait(false);
-            throw;
+            // The package owns the staging folder once it is returned; on any failure it goes here.
+            if (!prepared)
+            {
+                await _staging.DeleteFolderAsync(staging).ConfigureAwait(false);
+            }
         }
     }
 }

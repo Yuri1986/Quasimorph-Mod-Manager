@@ -32,7 +32,7 @@ public class ForFixturePage : IAsyncDisposable
         await Assertions.Expect(Banner).ToContainTextAsync("Add to queue");
         await Banner.Locator("button").ClickAsync();
 
-        var message = (await _page.MessagesAsync()).Single(message => message.Type == WorkshopPageMessage.AddType);
+        var message = (await _page.MessagesAsync()).Single(message => message.Type == WorkshopPageMessageType.Add);
         await Assert.That(message.Id).IsEqualTo(3842888790UL);
         await Assert.That(message.Title).IsEqualTo("Fixture Patch");
         await Assert.That(message.Url).IsEqualTo(new Uri(Url));
@@ -47,7 +47,7 @@ public class ForFixturePage : IAsyncDisposable
         await Assertions.Expect(Banner).ToContainTextAsync("Queued");
         await Banner.Locator("button").ClickAsync();
 
-        await Assert.That((await _page.MessagesAsync()).Any(message => message.Type == WorkshopPageMessage.RemoveType))
+        await Assert.That((await _page.MessagesAsync()).Any(message => message.Type == WorkshopPageMessageType.Remove))
             .IsTrue();
     }
 
@@ -78,7 +78,7 @@ public class ForFixturePage : IAsyncDisposable
     {
         await _page.LoadAsync(Url, "detail.html");
 
-        var message = await _page.WaitForMessageAsync(WorkshopPageMessage.RequiredItemsType, TimeSpan.FromSeconds(2));
+        var message = await _page.WaitForMessageAsync(WorkshopPageMessageType.RequiredItems, TimeSpan.FromSeconds(2));
 
         await Assert.That(message!.Id).IsEqualTo(3842888790UL);
         await Assert.That(message.RequiredItems!).IsEquivalentTo(
@@ -94,7 +94,7 @@ public class ForFixturePage : IAsyncDisposable
     {
         await _page.LoadAsync(Url, "detail-required-by-heading.html");
 
-        var message = await _page.WaitForMessageAsync(WorkshopPageMessage.RequiredItemsType, TimeSpan.FromSeconds(2));
+        var message = await _page.WaitForMessageAsync(WorkshopPageMessageType.RequiredItems, TimeSpan.FromSeconds(2));
 
         await Assert.That(message!.RequiredItems!).IsEquivalentTo([new WorkshopRequiredItem(3732022272, "Fixture Required One")]);
     }
@@ -104,7 +104,7 @@ public class ForFixturePage : IAsyncDisposable
     {
         await _page.LoadAsync(Url, "detail-plain.html");
 
-        var message = await _page.WaitForMessageAsync(WorkshopPageMessage.RequiredItemsType, TimeSpan.FromSeconds(2));
+        var message = await _page.WaitForMessageAsync(WorkshopPageMessageType.RequiredItems, TimeSpan.FromSeconds(2));
 
         await Assert.That(message!.RequiredItems!).IsEmpty();
         await Assertions.Expect(_page.Page.Locator(".qmm-badge")).ToHaveCountAsync(0);
@@ -118,7 +118,7 @@ public class ForFixturePage : IAsyncDisposable
         await _page.RunScriptAsync();
 
         await Assertions.Expect(Banner).ToHaveCountAsync(1);
-        var required = (await _page.MessagesAsync()).Count(message => message.Type == WorkshopPageMessage.RequiredItemsType);
+        var required = (await _page.MessagesAsync()).Count(message => message.Type == WorkshopPageMessageType.RequiredItems);
         await Assert.That(required).IsEqualTo(2);
     }
 
