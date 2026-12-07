@@ -485,3 +485,4 @@ $RECYCLE.BIN/
 claude-working-directory/scratch/
 .claude/worktrees/
 .claude/settings.local.json
+.codegraph/

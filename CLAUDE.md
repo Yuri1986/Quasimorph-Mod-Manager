@@ -22,6 +22,14 @@ The code lives in **https://github.com/Yuri1986/Quasimorph-Mod-Manager** as one 
 - Don't add a `.sln` without Jerzy's approval. `dotnet format` and `dotnet test` work directly on `QMM.slnx`.
 - Use central package management (`Directory.Packages.props`), a shared `Directory.Build.props`, and a `global.json` that pins the .NET 10 SDK.
 
+## Code navigation: CodeGraph
+
+Claude Code sessions navigate classes, callers and implementations through **CodeGraph** (`colbymchenry/codegraph`, MIT; `docs/decisions/0018-codegraph-for-code-navigation.md`). It parses the C# code into a local SQLite graph and serves it over MCP (`codegraph_explore`) and the `codegraph` CLI (`callers`, `callees`, `implementations`, `impact`, `affected`).
+
+- **One-time setup per machine:** install the CLI (`npm i -g @colbymchenry/codegraph`, or the install script from its README), then run `codegraph init` in each worktree. The index lives in `.codegraph/` (git-ignored) and a file watcher keeps it current while a session runs; `codegraph sync` catches up by hand.
+- The repository commits only machine-agnostic wiring: `.mcp.json` (the MCP server), `.claude/settings.json` (permission, telemetry off, a `UserPromptSubmit` hook that does nothing when the CLI is missing) and `.claude/CLAUDE.md` (usage note). Sessions without CodeGraph installed work as before.
+- Prefer it over grep for structural questions (who implements `IModSource`, what calls `ModInstaller`, what a change affects). It reads code; it doesn't replace building and testing.
+
 ## Folder structure
 
 The four required top-level folders are `.claude`, `claude-working-directory`, `src` and `tests`. Approved by Jerzy on 2026-11-29.
@@ -30,6 +38,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 /
 ├─ .claude/                         Claude Code project config (committed)
 │  ├─ settings.json                 permissions + hooks (see below)
+│  ├─ CLAUDE.md                     CodeGraph usage note, written by `codegraph install` (marker-fenced)
 │  ├─ commands/                     slash commands: cleanup.md, test-all.md, test-linux.md, release-check.md
 │  ├─ hooks/                        hook scripts: cleanup-changed-file.ps1 / .sh
 │  └─ skills/                       project skills, e.g. close-worktree (after a merge)
@@ -62,6 +71,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 │                                   publishes the developer build), release.yml, health.yml (daily), post-release.yml, full-suite.yml
 │                                   (on demand), watchdog.yml (ADR 0017); reusable: e2e.yml, packages.yml, linux-docker.yml
 ├─ CLAUDE.md                        short: engineering rules + pointer to docs/spec.md
+├─ .mcp.json                        project MCP servers: CodeGraph (ADR 0018)
 ├─ QMM.slnx  QMM.slnx.DotSettings
 ├─ Directory.Build.props  Directory.Packages.props  global.json
 ├─ .editorconfig                    `dotnet new editorconfig`, with one approved change (see Code style)
