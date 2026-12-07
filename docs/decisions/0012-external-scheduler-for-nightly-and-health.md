@@ -3,7 +3,7 @@
 - Date: 2026-12-06
 - Status: decided by Jerzy on 2026-12-06 (drop GitHub's cron, start the runs from outside); accepted when Jerzy merges it
 - Amends: ADR 0011 (groups 2 and 4: how they start)
-- Amended by: ADR 0017 (Health runs daily; a watchdog notices missing scheduled runs; the scheduler is Zeplo)
+- Amended by: ADR 0017 (Health runs daily; a watchdog notices missing scheduled runs; the scheduler is a self-hosted dispatcher)
 
 ## Context
 
@@ -24,7 +24,7 @@ that never runs can't open the "Nightly run failed" issue, so the gap went unnot
   main is unchanged, and the weekly Steam markup skip streak.
 - Everything that only a scheduled run did (skip an unchanged main, open, update and close the tracking issues) keys on
   `inputs.scheduled` instead of `github.event_name == 'schedule'`. A run started by hand behaves as before.
-- Scheduler: cron-job.org (free, minute-accurate, custom method, headers and body, e-mail on failed calls). Considered:
+- Scheduler (since replaced by a self-hosted dispatcher, ADR 0017): cron-job.org (free, minute-accurate, custom method, headers and body, e-mail on failed calls). Considered:
   a Claude scheduled task (no token, but every run spends subscription usage and skips when it is used up), the
   Copilot cloud agent's automations (private repositories and paid plans only), a Cloudflare Worker (free, but one more
   account and script to maintain), and keeping GitHub's cron at an odd minute (reports from others show the same
