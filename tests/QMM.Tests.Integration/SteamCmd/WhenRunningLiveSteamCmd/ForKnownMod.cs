@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using QMM.Core.DependencyInjection;
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Models;
 using QMM.Platform.Shared.DependencyInjection;
 using QMM.Tests.Common.Settings.Services;
 
@@ -14,6 +15,12 @@ namespace QMM.Tests.Integration.SteamCmd.WhenRunningLiveSteamCmd;
 /// <summary>
 /// Against Valve's real SteamCMD (nightly): bootstraps into a temp folder and downloads a small Quasimorph mod.
 /// </summary>
+/// <remarks>
+/// The settings are built by hand, so every value not set here is the type's default, not QMM's compiled-in default:
+/// <see cref="QmmSettings.SteamCmdBusyRetries" /> would be 0, which turns off the retry after Steam answered "Busy"
+/// (nightly run 47814659427 failed that way). The test sets the most retries the setting allows, because "Busy" is
+/// Steam's temporary state and this test checks QMM's download path, not Steam's load.
+/// </remarks>
 [Category("Live")]
 public sealed class ForKnownMod : IDisposable
 {
@@ -79,7 +86,11 @@ public sealed class ForKnownMod : IDisposable
         services.AddQmmSteamCmd();
         services.AddSingleton<IOptionsMonitor<QmmSettings>>(new FakeSettingsMonitor
         {
-            CurrentValue = new QmmSettings { SteamCmdFolder = folder },
+            CurrentValue = new QmmSettings
+            {
+                SteamCmdFolder = folder,
+                SteamCmdBusyRetries = SteamCmdOptions.MaximumBusyRetries,
+            },
         });
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         return services.BuildServiceProvider();
