@@ -1,11 +1,12 @@
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
+using QMM.Core.Workshop.Services;
 
 namespace QMM.Tests.Unit.Queue.WhenClassifyingInput;
 
 public class ForWorkshopInput
 {
-    private readonly ModInputClassifier _classifier = new();
+    private readonly ModInputClassifier _classifier = new(new WorkshopUrls());
 
     [Test]
     [Arguments("3348894966")]

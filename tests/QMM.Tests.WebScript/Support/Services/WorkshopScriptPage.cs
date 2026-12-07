@@ -1,5 +1,6 @@
 using Microsoft.Playwright;
 
+using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopBrowser.Models;
 using QMM.Core.WorkshopBrowser.Services;
 
@@ -18,7 +19,7 @@ public sealed class WorkshopScriptPage : IAsyncDisposable
         window.invokeCSharpAction = function (body) { window.__qmmMessages.push(body); };
         """;
 
-    private readonly WorkshopPageMessageParser _parser = new();
+    private readonly WorkshopPageMessageParser _parser = new(new WorkshopUrls());
     private readonly WorkshopPageStateScript _stateScript = new();
     private IPlaywright? _playwright;
     private IBrowser? _browser;

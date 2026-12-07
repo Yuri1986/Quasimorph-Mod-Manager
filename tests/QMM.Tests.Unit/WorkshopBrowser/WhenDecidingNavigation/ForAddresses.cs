@@ -1,3 +1,4 @@
+using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopBrowser.Models;
 using QMM.Core.WorkshopBrowser.Services;
 
@@ -9,7 +10,7 @@ namespace QMM.Tests.Unit.WorkshopBrowser.WhenDecidingNavigation;
 /// </summary>
 public class ForAddresses
 {
-    private readonly WorkshopNavigationPolicy _policy = new();
+    private readonly WorkshopNavigationPolicy _policy = new(new WorkshopUrls());
 
     [Test]
     [Arguments("https://steamcommunity.com/app/2059170/workshop/", NavigationDecision.Load)]

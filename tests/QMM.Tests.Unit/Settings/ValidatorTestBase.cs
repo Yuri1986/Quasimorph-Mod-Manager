@@ -4,6 +4,7 @@ using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Settings.Services;
 using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.Workshop.Services;
 
 namespace QMM.Tests.Unit.Settings;
 
@@ -34,7 +35,7 @@ public abstract class ValidatorTestBase : SettingsTestBase
         SettingKey.GameProcessNames => new GameProcessNamesValidator(),
         SettingKey.ModFolderNaming => new EnumSettingValidator<ModFolderNaming>(
             key, "Mod folder naming", settings => settings.ModFolderNaming),
-        SettingKey.WorkshopStartPage => new WorkshopStartPageValidator(),
+        SettingKey.WorkshopStartPage => new WorkshopStartPageValidator(new WorkshopUrls()),
         SettingKey.LogFolder => new LogFolderValidator(FileSystem, Probe),
         SettingKey.LogFileSizeLimitBytes => new LogFileSizeLimitValidator(),
         SettingKey.LogRetentionDays => new LogRetentionDaysValidator(),

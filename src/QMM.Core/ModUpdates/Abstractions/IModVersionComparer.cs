@@ -15,4 +15,12 @@ public interface IModVersionComparer
     /// later (or the installed release's date is unknown); a pinned one never is. Archive and manual mods never are.
     /// </summary>
     bool IsOutdated(InstalledMod mod, RemoteModVersion remote);
+
+    /// <summary>
+    /// Whether a GitHub release tagged <paramref name="tag" /> and published at <paramref name="publishedAt" /> is an
+    /// update for the release recorded in <paramref name="installed" />: its tag differs and it was published later, or
+    /// the installed release's date is unknown. Pinning isn't looked at; <see cref="IsOutdated" /> skips pinned mods
+    /// first. The queue's "Update available" badge uses this rule too.
+    /// </summary>
+    bool IsNewerRelease(GitHubModSource installed, string tag, DateTimeOffset publishedAt);
 }

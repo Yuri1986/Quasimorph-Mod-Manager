@@ -1,5 +1,6 @@
 using QMM.App.Dialogs.Models;
 using QMM.App.Queue.ViewModels;
+using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
 using QMM.Core.Shell.Exceptions;
@@ -116,7 +117,7 @@ public class ForCommands
     [Test]
     public async Task ASuccessfulDownload_RefreshesTheLibrary_AndSaysWhatHappened()
     {
-        _builder.DownloadQueue.Result = new QueueRunResult(["One"], [new QueueItemFailure("Two", "Failure")], [], []);
+        _builder.DownloadQueue.Result = new QueueRunResult(["One"], [new InstallFailure("Two", "Failure")], [], []);
         var panel = await LoadedPanel();
         var scansBefore = _builder.LibraryLoader.LoadCount;
 

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Testing;
 
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
+using QMM.Core.Http.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Http.Services;
 
@@ -23,7 +24,7 @@ public sealed class ForTestApi : IDisposable
     public void Dispose() => _handler.Dispose();
 
     private GitHubReleaseClient CreateClient(Uri baseAddress) => new(
-        new StubHttpClientFactory(_handler),
+        new HttpRequestTimeout(new StubHttpClientFactory(_handler)),
         new InMemoryGitHubResponseCache(),
         new FakeGitHubTokenStore(),
         new GitHubApiOptions { BaseAddress = baseAddress },

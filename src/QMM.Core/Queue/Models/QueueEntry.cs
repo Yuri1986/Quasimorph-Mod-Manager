@@ -29,8 +29,8 @@ public sealed record QueueEntry(
     [JsonIgnore]
     public string Key => Source switch
     {
-        WorkshopModSource workshop => string.Create(CultureInfo.InvariantCulture, $"workshop:{workshop.WorkshopId}"),
-        GitHubModSource gitHub => $"github:{gitHub.Owner}/{gitHub.Repo}".ToUpperInvariant(),
+        WorkshopModSource workshop => workshop.Key,
+        GitHubModSource gitHub => gitHub.Key.ToUpperInvariant(),
         _ => Source.ToString(),
     };
 

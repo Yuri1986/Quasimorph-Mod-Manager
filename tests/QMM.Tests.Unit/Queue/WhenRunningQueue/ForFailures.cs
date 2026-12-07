@@ -32,7 +32,7 @@ public class ForFailures : QueueRunnerTestBase
         var result = await Runner.RunAsync();
 
         await Assert.That(result.Failures.Select(failure => failure.Error)).IsEquivalentTo(
-            [$"It {WorkshopQueueCandidateResolver.UnavailableReason}.", $"It {WorkshopQueueCandidateResolver.WrongAppReason}."]);
+            [$"It {WorkshopItemLookup.UnavailableReason}.", $"It {WorkshopItemLookup.WrongAppReason}."]);
         await Assert.That(Queue.Entries.All(entry => entry.Error is not null)).IsTrue();
     }
 

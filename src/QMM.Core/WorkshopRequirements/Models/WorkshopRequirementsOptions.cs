@@ -6,11 +6,6 @@ namespace QMM.Core.WorkshopRequirements.Models;
 public sealed record WorkshopRequirementsOptions
 {
     /// <summary>
-    /// The detail page of an item; <c>{0}</c> is the Workshop ID.
-    /// </summary>
-    public string DetailPageFormat { get; init; } = "https://steamcommunity.com/sharedfiles/filedetails/?id={0}";
-
-    /// <summary>
     /// A desktop browser's User-Agent: Steam sends other clients a stripped page without the Required items.
     /// </summary>
     public string BrowserUserAgent { get; init; } =

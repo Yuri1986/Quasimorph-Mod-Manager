@@ -22,6 +22,7 @@ using QMM.Core.ModLists.Services;
 using QMM.Core.ModUpdates.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Services;
+using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
 using QMM.Tests.Common.Import.Services;
@@ -246,7 +247,7 @@ public sealed class MainWindowViewModelBuilder
         library,
         Dialogs,
         FilePicker,
-        new ModInputClassifier(),
+        new ModInputClassifier(new WorkshopUrls()),
         AddToQueue,
         NullLogger<ModListMenuViewModel>.Instance);
 
@@ -258,7 +259,7 @@ public sealed class MainWindowViewModelBuilder
             Queue,
             AddToQueue,
             DownloadQueue,
-            new QueueStatusResolver(),
+            new QueueStatusResolver(new ModVersionComparer()),
             library,
             Browser,
             notes,
@@ -326,7 +327,7 @@ public sealed class MainWindowViewModelBuilder
             UpdateStatuses,
             RefreshRequests,
             modUpdates,
-            new ModPageLinks(),
+            new ModPageLinks(new WorkshopUrls()),
             Pages,
             Folders,
             new LogFileOpener(Shell, NullLogger<LogFileOpener>.Instance),

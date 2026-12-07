@@ -16,6 +16,7 @@ using QMM.Core.Operations.Models;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Settings.Models;
+using QMM.Core.Workshop.Abstractions;
 using QMM.Core.WorkshopBrowser.Abstractions;
 using QMM.Core.WorkshopBrowser.Models;
 
@@ -44,6 +45,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly IWorkshopPageScriptHost _pageScript;
     private readonly IRequiredItemsCheck _requiredItems;
     private readonly IDownloadQueue _queue;
+    private readonly IWorkshopUrls _urls;
     private readonly ILogger<WorkshopBrowserViewModel> _logger;
     // The required items of the pages seen since the window opened; Close forgets them.
     private Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> _required = [];
@@ -68,6 +70,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         IWorkshopPageScriptHost pageScript,
         IRequiredItemsCheck requiredItems,
         IDownloadQueue queue,
+        IWorkshopUrls urls,
         ILogger<WorkshopBrowserViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(webViews);
@@ -83,6 +86,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         ArgumentNullException.ThrowIfNull(pageScript);
         ArgumentNullException.ThrowIfNull(requiredItems);
         ArgumentNullException.ThrowIfNull(queue);
+        ArgumentNullException.ThrowIfNull(urls);
         ArgumentNullException.ThrowIfNull(logger);
         _webViews = webViews;
         _engineProbe = engineProbe;
@@ -97,6 +101,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         _pageScript = pageScript;
         _requiredItems = requiredItems;
         _queue = queue;
+        _urls = urls;
         _logger = logger;
 
         BackCommand = new RelayCommand(() => WebView?.GoBack(), () => CanGoBack);
@@ -290,7 +295,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     /// </summary>
     public void ShowItem(ulong id)
     {
-        var page = ItemPage(id);
+        var page = _urls.DetailPage(id);
         if (WebView is null)
         {
             _pending = page;
@@ -303,9 +308,6 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
 
     /// <inheritdoc />
     public void Dispose() => Close();
-
-    private static Uri ItemPage(ulong id) =>
-        new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/sharedfiles/filedetails/?id={id}"));
 
     private Uri StartPage() =>
         Uri.TryCreate(_settings.CurrentValue.WorkshopStartPage, UriKind.Absolute, out var page)

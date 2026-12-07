@@ -1,7 +1,6 @@
-using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
+using QMM.Core.Workshop.Abstractions;
 using QMM.Core.WorkshopBrowser.Abstractions;
 using QMM.Core.WorkshopBrowser.Models;
 
@@ -9,12 +8,21 @@ namespace QMM.Core.WorkshopBrowser.Services;
 
 /// <summary>
 /// <see cref="IWorkshopPageMessageParser" /> with <see cref="JsonDocument" />. A body that is a JSON string holding the
-/// object (as some engines deliver a stringified message) is unwrapped once.
+/// object (as some engines deliver a stringified message) is unwrapped once. IDs follow
+/// <see cref="IWorkshopUrls.TryParsePageItemId" /> (6 to 12 digits).
 /// </summary>
-public sealed partial class WorkshopPageMessageParser : IWorkshopPageMessageParser
+public sealed class WorkshopPageMessageParser : IWorkshopPageMessageParser
 {
     private const int MaxBodyLength = 64 * 1024;
     private const int MaxRequiredItems = 200;
+
+    private readonly IWorkshopUrls _urls;
+
+    public WorkshopPageMessageParser(IWorkshopUrls urls)
+    {
+        ArgumentNullException.ThrowIfNull(urls);
+        _urls = urls;
+    }
 
     /// <inheritdoc />
     public WorkshopPageMessage? Parse(string? body)
@@ -50,7 +58,7 @@ public sealed partial class WorkshopPageMessageParser : IWorkshopPageMessagePars
             ? uri
             : null;
 
-    private static WorkshopPageMessage? Read(JsonElement root)
+    private WorkshopPageMessage? Read(JsonElement root)
     {
         var type = String(root, "type");
         return string.IsNullOrEmpty(type)
@@ -63,7 +71,7 @@ public sealed partial class WorkshopPageMessageParser : IWorkshopPageMessagePars
             ReadRequiredItems(root));
     }
 
-    private static ulong? ReadId(JsonElement value)
+    private ulong? ReadId(JsonElement value)
     {
         var text = value.ValueKind switch
         {
@@ -71,15 +79,11 @@ public sealed partial class WorkshopPageMessageParser : IWorkshopPageMessagePars
             JsonValueKind.Number => value.GetRawText(),
             _ => null,
         };
-        return text is not null
-            && Id().IsMatch(text)
-            && ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
-            ? parsed
-            : null;
+        return text is not null && _urls.TryParsePageItemId(text, out var parsed) ? parsed : null;
     }
 
     // "required": [{id, title}] or ["<id>"]; entries without a valid ID are dropped, and each ID is kept once.
-    private static List<WorkshopRequiredItem>? ReadRequiredItems(JsonElement root)
+    private List<WorkshopRequiredItem>? ReadRequiredItems(JsonElement root)
     {
         if (!root.TryGetProperty("required", out var list) || list.ValueKind != JsonValueKind.Array)
         {
@@ -99,7 +103,4 @@ public sealed partial class WorkshopPageMessageParser : IWorkshopPageMessagePars
 
         return items;
     }
-
-    [GeneratedRegex("^[0-9]{6,12}$", RegexOptions.CultureInvariant, 1000)]
-    private static partial Regex Id();
 }

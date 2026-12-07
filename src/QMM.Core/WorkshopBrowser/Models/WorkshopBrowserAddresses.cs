@@ -8,11 +8,6 @@ namespace QMM.Core.WorkshopBrowser.Models;
 public static class WorkshopBrowserAddresses
 {
     /// <summary>
-    /// The host every page loaded in the browser belongs to.
-    /// </summary>
-    public const string SteamCommunityHost = "steamcommunity.com";
-
-    /// <summary>
     /// The Quasimorph Workshop hub.
     /// </summary>
     public static readonly Uri Hub = new(SettingsDefaults.WorkshopHubUrl);

@@ -1,4 +1,5 @@
 using QMM.Core.Library.Models;
+using QMM.Core.ModUpdates.Services;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Tests.Common.Library.Services;
@@ -12,7 +13,7 @@ public class ForInstalledMods
     private static readonly DateTimeOffset New = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private readonly LibraryFixture _fixture = new();
-    private readonly QueueStatusResolver _resolver = new();
+    private readonly QueueStatusResolver _resolver = new(new ModVersionComparer());
 
     private static QueueEntry Entry(ulong id, DateTimeOffset? timeUpdated = null, string? error = null) =>
         new(new WorkshopModSource(id), "T", timeUpdated, FakeClock.DefaultStart, error);

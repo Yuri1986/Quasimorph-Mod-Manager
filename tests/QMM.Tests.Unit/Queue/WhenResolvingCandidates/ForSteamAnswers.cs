@@ -59,8 +59,8 @@ public class ForSteamAnswers
         await Assert.That(result.Entries.Select(entry => entry.WorkshopId)).IsEquivalentTo(new ulong?[] { 3 });
         await Assert.That(result.Rejected).IsEquivalentTo(
         [
-            new RejectedInput("1", WorkshopQueueCandidateResolver.UnavailableReason),
-            new RejectedInput("2", WorkshopQueueCandidateResolver.WrongAppReason),
+            new RejectedInput("1", WorkshopItemLookup.UnavailableReason),
+            new RejectedInput("2", WorkshopItemLookup.WrongAppReason),
         ]);
     }
 

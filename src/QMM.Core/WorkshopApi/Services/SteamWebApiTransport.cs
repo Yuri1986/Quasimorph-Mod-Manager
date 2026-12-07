@@ -4,15 +4,17 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging;
 
-using QMM.Core.Http.Models;
+using QMM.Core.Http.Abstractions;
+using QMM.Core.Http.Exceptions;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Core.WorkshopApi.Models;
 
 namespace QMM.Core.WorkshopApi.Services;
 
 /// <summary>
-/// Posts form data to the Steam Web API with a per-attempt timeout and one retry for network errors, timeouts,
-/// HTTP 5xx and 429. Other failures are returned at once as a <see cref="WorkshopApiError" />.
+/// Posts form data to the Steam Web API with a per-attempt timeout (<see cref="IHttpRequestTimeout" />) and one retry
+/// for network errors, timeouts, HTTP 5xx and 429 (<see cref="PostWithOneRetryAsync{TResponse}" />). Other failures
+/// are returned at once as a <see cref="WorkshopApiError" />. This is the only HTTP client in QMM that retries.
 /// </summary>
 public sealed class SteamWebApiTransport : IWorkshopApiTransport
 {
@@ -21,22 +23,22 @@ public sealed class SteamWebApiTransport : IWorkshopApiTransport
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
     };
 
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IHttpRequestTimeout _requests;
     private readonly WorkshopApiOptions _options;
     private readonly TimeProvider _time;
     private readonly ILogger<SteamWebApiTransport> _logger;
 
     public SteamWebApiTransport(
-        IHttpClientFactory httpClientFactory,
+        IHttpRequestTimeout requests,
         WorkshopApiOptions options,
         TimeProvider time,
         ILogger<SteamWebApiTransport> logger)
     {
-        ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(logger);
-        _httpClientFactory = httpClientFactory;
+        _requests = requests;
         _options = options;
         _time = time;
         _logger = logger;
@@ -52,7 +54,21 @@ public sealed class SteamWebApiTransport : IWorkshopApiTransport
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(form);
 
-        var uri = new Uri(_options.BaseAddress, path);
+        return await PostWithOneRetryAsync<TResponse>(new Uri(_options.BaseAddress, path), form, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The retry policy: an attempt that failed in a way a second try can fix (network error, timeout, HTTP 5xx or
+    /// 429; see <see cref="Attempt{TResponse}.Retryable" />) is repeated once after
+    /// <see cref="WorkshopApiOptions.RetryDelay" />; the second attempt's result is final.
+    /// </summary>
+    private async Task<WorkshopApiResult<TResponse>> PostWithOneRetryAsync<TResponse>(
+        Uri uri,
+        IReadOnlyList<KeyValuePair<string, string>> form,
+        CancellationToken cancellationToken)
+        where TResponse : class
+    {
         var first = await SendOnceAsync<TResponse>(uri, form, cancellationToken).ConfigureAwait(false);
         if (first.Result.IsSuccess || !first.Retryable)
         {
@@ -78,45 +94,14 @@ public sealed class SteamWebApiTransport : IWorkshopApiTransport
         CancellationToken cancellationToken)
         where TResponse : class
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(_options.Timeout);
-
         try
         {
-            using var client = _httpClientFactory.CreateClient(HttpClientNames.Default);
-            // The per-attempt timeout above governs; HttpClient's own 100 s default would only blur the two apart.
-            client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
-            using var content = new FormUrlEncodedContent(form);
-            if (_logger.IsEnabled(LogLevel.Debug))
-            {
-                _logger.LogDebug("POST {Uri}", uri);
-            }
-
-            using var response = await client.PostAsync(uri, content, timeout.Token).ConfigureAwait(false);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var status = response.StatusCode;
-                var retryable = (int)status >= 500 || status == HttpStatusCode.TooManyRequests;
-                return new(
-                    new(new WorkshopApiError(
-                        WorkshopApiErrorKind.HttpStatus,
-                        $"Steam answered HTTP {(int)status} ({status}).",
-                        status)),
-                    retryable);
-            }
-
-            var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
-            await using (stream.ConfigureAwait(false))
-            {
-                var value = await JsonSerializer.DeserializeAsync<TResponse>(stream, JsonOptions, timeout.Token)
-                    .ConfigureAwait(false);
-                return value is null
-                    ? new(new(new WorkshopApiError(WorkshopApiErrorKind.InvalidResponse, "Steam sent an empty answer.")), false)
-                    : new(new(value), false);
-            }
+            return await _requests.RunAsync(
+                _options.Timeout,
+                (client, token) => PostAttemptAsync<TResponse>(client, uri, form, token),
+                cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (HttpRequestTimedOutException)
         {
             return new(
                 new(new WorkshopApiError(
@@ -137,6 +122,44 @@ public sealed class SteamWebApiTransport : IWorkshopApiTransport
                     WorkshopApiErrorKind.InvalidResponse,
                     $"Steam's answer couldn't be read: {exception.Message}")),
                 false);
+        }
+    }
+
+    private async Task<Attempt<TResponse>> PostAttemptAsync<TResponse>(
+        HttpClient client,
+        Uri uri,
+        IReadOnlyList<KeyValuePair<string, string>> form,
+        CancellationToken cancellationToken)
+        where TResponse : class
+    {
+        using var content = new FormUrlEncodedContent(form);
+        if (_logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug("POST {Uri}", uri);
+        }
+
+        using var response = await client.PostAsync(uri, content, cancellationToken).ConfigureAwait(false);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var status = response.StatusCode;
+            var retryable = (int)status >= 500 || status == HttpStatusCode.TooManyRequests;
+            return new(
+                new(new WorkshopApiError(
+                    WorkshopApiErrorKind.HttpStatus,
+                    $"Steam answered HTTP {(int)status} ({status}).",
+                    status)),
+                retryable);
+        }
+
+        var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        await using (stream.ConfigureAwait(false))
+        {
+            var value = await JsonSerializer.DeserializeAsync<TResponse>(stream, JsonOptions, cancellationToken)
+                .ConfigureAwait(false);
+            return value is null
+                ? new(new(new WorkshopApiError(WorkshopApiErrorKind.InvalidResponse, "Steam sent an empty answer.")), false)
+                : new(new(value), false);
         }
     }
 

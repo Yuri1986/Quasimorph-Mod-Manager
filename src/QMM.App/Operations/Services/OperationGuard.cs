@@ -23,11 +23,6 @@ public sealed class OperationGuard : IOperationGuard
     /// </summary>
     public const string OpenSettingsButton = "Open settings";
 
-    /// <summary>
-    /// The error dialog's button that only closes it.
-    /// </summary>
-    public const string CloseButton = DialogTexts.CloseButton;
-
     private readonly IOperationPreflight _preflight;
     private readonly IDialogService _dialogs;
     private readonly ISettingsWindowOpener _settingsWindow;
@@ -70,7 +65,7 @@ public sealed class OperationGuard : IOperationGuard
                     string.Join("; ", reasons));
             }
 
-            var clicked = await _dialogs.ShowErrorAsync(title, SettingsMessage(reasons), [OpenSettingsButton, CloseButton]);
+            var clicked = await _dialogs.ShowErrorAsync(title, SettingsMessage(reasons), [OpenSettingsButton, DialogTexts.CloseButton]);
             if (clicked == OpenSettingsButton)
             {
                 await _settingsWindow.OpenAsync();

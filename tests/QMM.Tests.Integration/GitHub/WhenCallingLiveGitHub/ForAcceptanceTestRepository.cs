@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.Core.DependencyInjection;
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
+using QMM.Core.Http.Services;
 using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Integration.GitHub.WhenCallingLiveGitHub;
@@ -26,7 +27,7 @@ public class ForAcceptanceTestRepository
         services.AddSingleton<IFileSystem, FileSystem>();
         await using var provider = services.BuildServiceProvider();
         var client = new GitHubReleaseClient(
-            provider.GetRequiredService<IHttpClientFactory>(),
+            new HttpRequestTimeout(provider.GetRequiredService<IHttpClientFactory>()),
             new InMemoryGitHubResponseCache(),
             new FakeGitHubTokenStore(),
             new GitHubApiOptions(),

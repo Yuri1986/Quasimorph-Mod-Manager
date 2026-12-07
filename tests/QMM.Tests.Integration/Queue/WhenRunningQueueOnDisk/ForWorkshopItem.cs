@@ -54,6 +54,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
         var runner = new DownloadQueueRunner(
             queue,
             api,
+            new WorkshopInstallPlanner(),
             new WorkshopItemsInstaller(
                 steamCmdClient,
                 new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),

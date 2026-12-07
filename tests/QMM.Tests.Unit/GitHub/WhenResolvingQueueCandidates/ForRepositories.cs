@@ -99,7 +99,7 @@ public class ForRepositories
 
         await Assert.That(_choices.ZipballQuestions).IsEquivalentTo(["o/r"]);
         await Assert.That(((GitHubModSource)result.Entries.Single().Source).AssetPattern).IsEqualTo(GitHubAssetSelector.ZipballPattern);
-        await Assert.That(result.Entries.Single().AssetName).IsEqualTo(GitHubQueueCandidateResolver.ZipballAssetName);
+        await Assert.That(result.Entries.Single().AssetName).IsEqualTo(GitHubTargetChooser.ZipballDisplayName);
     }
 
     [Test]

@@ -2,40 +2,46 @@ using System.IO.Abstractions;
 
 using Microsoft.Extensions.Logging;
 
-using QMM.Core.Http.Models;
+using QMM.Core.Http.Abstractions;
+using QMM.Core.Http.Exceptions;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.SteamCmd.Models;
+using QMM.Core.Storage.Abstractions;
+using QMM.Core.Storage.Models;
 
 namespace QMM.Core.SteamCmd.Services;
 
 /// <summary>
-/// <see cref="ISteamCmdArchiveDownloader" /> on the named HTTP client. Reports progress from the
+/// <see cref="ISteamCmdArchiveDownloader" /> on <see cref="IHttpRequestTimeout" /> and
+/// <see cref="ILimitedStreamCopier" /> (without a size cap). Reports progress from the
 /// <c>Content-Length</c> header, and fails when fewer or more bytes arrive than it announced; a partly written file is
 /// deleted when the download fails or is cancelled.
 /// </summary>
 public sealed class SteamCmdArchiveDownloader : ISteamCmdArchiveDownloader
 {
-    private const int BufferSize = 81920;
-
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IHttpRequestTimeout _requests;
+    private readonly ILimitedStreamCopier _copier;
     private readonly IFileSystem _fileSystem;
     private readonly ISteamCmdPlatform _platform;
     private readonly SteamCmdOptions _options;
     private readonly ILogger<SteamCmdArchiveDownloader> _logger;
 
     public SteamCmdArchiveDownloader(
-        IHttpClientFactory httpClientFactory,
+        IHttpRequestTimeout requests,
+        ILimitedStreamCopier copier,
         IFileSystem fileSystem,
         ISteamCmdPlatform platform,
         SteamCmdOptions options,
         ILogger<SteamCmdArchiveDownloader> logger)
     {
-        ArgumentNullException.ThrowIfNull(httpClientFactory);
+        ArgumentNullException.ThrowIfNull(requests);
+        ArgumentNullException.ThrowIfNull(copier);
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(platform);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
-        _httpClientFactory = httpClientFactory;
+        _requests = requests;
+        _copier = copier;
         _fileSystem = fileSystem;
         _platform = platform;
         _options = options;
@@ -56,44 +62,14 @@ public sealed class SteamCmdArchiveDownloader : ISteamCmdArchiveDownloader
             _logger.LogInformation("Downloading SteamCMD from {Uri}", uri);
         }
 
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(_options.ArchiveDownloadTimeout);
         try
         {
-            using var client = _httpClientFactory.CreateClient(HttpClientNames.Default);
-            client.Timeout = Timeout.InfiniteTimeSpan;
-            using var response = await client
-                .GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
-                .ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-
-            var total = response.Content.Headers.ContentLength;
-            progress?.Report(total > 0 ? 0 : null);
-            var source = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
-            await using (source.ConfigureAwait(false))
-            {
-                var target = _fileSystem.File.Create(destinationFile);
-                await using (target.ConfigureAwait(false))
-                {
-                    var buffer = new byte[BufferSize];
-                    long received = 0;
-                    int read;
-                    while ((read = await source.ReadAsync(buffer, timeout.Token).ConfigureAwait(false)) > 0)
-                    {
-                        await target.WriteAsync(buffer.AsMemory(0, read), timeout.Token).ConfigureAwait(false);
-                        received += read;
-                        progress?.Report(total > 0 ? Math.Min(1.0, (double)received / total.Value) : null);
-                    }
-
-                    if (total is { } expected && received != expected)
-                    {
-                        throw new HttpRequestException(
-                            $"the download ended after {received} of {expected} bytes");
-                    }
-                }
-            }
+            await _requests.RunAsync(
+                _options.ArchiveDownloadTimeout,
+                (client, token) => DownloadToFileAsync(client, uri, destinationFile, progress, token),
+                cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (HttpRequestTimedOutException)
         {
             DeletePartialFile(destinationFile);
             throw new HttpRequestException(
@@ -103,6 +79,45 @@ public sealed class SteamCmdArchiveDownloader : ISteamCmdArchiveDownloader
         {
             DeletePartialFile(destinationFile);
             throw;
+        }
+    }
+
+    private async Task DownloadToFileAsync(
+        HttpClient client,
+        Uri uri,
+        string destinationFile,
+        IProgress<double?>? progress,
+        CancellationToken cancellationToken)
+    {
+        using var response = await client
+            .GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+            .ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+
+        var total = response.Content.Headers.ContentLength;
+        progress?.Report(total > 0 ? 0 : null);
+        var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        await using (source.ConfigureAwait(false))
+        {
+            var target = _fileSystem.File.Create(destinationFile);
+            await using (target.ConfigureAwait(false))
+            {
+                // No cap: the length check below catches a download that differs from what it announced.
+                var budget = new ByteBudget(long.MaxValue, () => new HttpRequestException("the download is larger than any file can be"));
+                await _copier.CopyAsync(
+                        source,
+                        target,
+                        budget,
+                        progress is null ? null : received => progress.Report(total > 0 ? Math.Min(1.0, (double)received / total.Value) : null),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (total is { } expected && budget.Spent != expected)
+                {
+                    throw new HttpRequestException(
+                        $"the download ended after {budget.Spent} of {expected} bytes");
+                }
+            }
         }
     }
 

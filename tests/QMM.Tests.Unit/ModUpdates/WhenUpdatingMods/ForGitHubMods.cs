@@ -9,6 +9,7 @@ using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Models;
 using QMM.Core.ModUpdates.Services;
 using QMM.Core.Workshop.Abstractions;
+using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.ModUpdates.Services;
@@ -25,6 +26,7 @@ public class ForGitHubMods
     {
         _updater = new ModUpdater(
             Substitute.For<IWorkshopApiClient>(),
+            new WorkshopInstallPlanner(),
             Substitute.For<IWorkshopItemsInstaller>(),
             _gitHub,
             NullLogger<ModUpdater>.Instance);
@@ -92,5 +94,21 @@ public class ForGitHubMods
 
         await Assert.That(items.Reports[^1].Stage).IsEqualTo(ModUpdateItemStage.Failed);
         await Assert.That(items.Reports[^1].Error).IsEqualTo("No asset matched.");
+    }
+
+    [Test]
+    public async Task OneRepositoryWithAndWithoutPreReleases_IsInstalledOncePerChoice_LikeTheCheckGroupsIt()
+    {
+        var stable = Mod("ModA", "Pack");
+        var preview = _fixture.Mod("ModB", "ModB", new GitHubModSource("owner", "Pack", "*.zip", "v1", null, true));
+        var items = new RecordingItemProgress();
+
+        var result = await _updater.UpdateAsync([stable, preview], items: items);
+
+        await Assert.That(result.Updated).IsEquivalentTo(["ModA", "ModB"]);
+        await _gitHub.Received(1).InstallAsync((GitHubModSource)stable.Source, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await _gitHub.Received(1).InstallAsync((GitHubModSource)preview.Source, Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
+        await Assert.That(items.StagesOf("github:owner/Pack")[^1]).IsEqualTo(ModUpdateItemStage.Updated);
+        await Assert.That(items.StagesOf("github:owner/Pack/prerelease")[^1]).IsEqualTo(ModUpdateItemStage.Updated);
     }
 }

@@ -43,7 +43,7 @@ public sealed class GitHubQueueRunner : IGitHubQueueRunner
         }
 
         var installed = new List<string>();
-        var failures = new List<QueueItemFailure>();
+        var failures = new List<InstallFailure>();
         var cancelled = new List<string>();
         var warnings = new List<string>();
         foreach (var entry in entries)
@@ -70,7 +70,7 @@ public sealed class GitHubQueueRunner : IGitHubQueueRunner
                 default:
                     var error = outcome.Error ?? string.Empty;
                     _logger.LogWarning("GitHub entry {QueueItem} failed: {Error}", name, error);
-                    failures.Add(new QueueItemFailure(entry.DisplayTitle, error));
+                    failures.Add(new InstallFailure(entry.DisplayTitle, error));
                     await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
                     break;
             }

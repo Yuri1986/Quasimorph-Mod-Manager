@@ -8,6 +8,8 @@ using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
 
+using QMM.Core.Http.Services;
+using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopRequirements.Abstractions;
 using QMM.Core.WorkshopRequirements.Models;
 using QMM.Core.WorkshopRequirements.Services;
@@ -22,7 +24,12 @@ public class ForHttpAnswers
     private static readonly WorkshopRequirementsOptions Options = new();
 
     private static WorkshopRequiredItemsClient Client(StubHttpMessageHandler http) =>
-        new(new StubHttpClientFactory(http), new WorkshopRequiredItemsPageParser(), Options, NullLogger<WorkshopRequiredItemsClient>.Instance);
+        new(
+            new HttpRequestTimeout(new StubHttpClientFactory(http)),
+            new WorkshopRequiredItemsPageParser(),
+            new WorkshopUrls(),
+            Options,
+            NullLogger<WorkshopRequiredItemsClient>.Instance);
 
     private static HttpResponseMessage Html(string html, HttpStatusCode status = HttpStatusCode.OK) =>
         new(status) { Content = new StringContent(html, Encoding.UTF8, "text/html") };
@@ -76,7 +83,7 @@ public class ForHttpAnswers
         parser.Parse(Arg.Any<ulong>(), Arg.Any<string>()).Returns(_ => throw new RegexMatchTimeoutException());
         var logger = new FakeLogger<WorkshopRequiredItemsClient>();
         var http = new StubHttpMessageHandler(_ => Html("""<a id="SubscribeItemBtn"></a>"""));
-        var client = new WorkshopRequiredItemsClient(new StubHttpClientFactory(http), parser, Options, logger);
+        var client = new WorkshopRequiredItemsClient(new HttpRequestTimeout(new StubHttpClientFactory(http)), parser, new WorkshopUrls(), Options, logger);
 
         var lookup = await client.GetAsync(Id);
 

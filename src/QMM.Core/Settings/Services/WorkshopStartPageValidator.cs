@@ -1,4 +1,5 @@
 using QMM.Core.Settings.Models;
+using QMM.Core.Workshop.Abstractions;
 
 namespace QMM.Core.Settings.Services;
 
@@ -7,9 +8,13 @@ namespace QMM.Core.Settings.Services;
 /// </summary>
 public sealed class WorkshopStartPageValidator : SettingValidatorBase
 {
-    private const string SteamCommunityHost = "steamcommunity.com";
+    private readonly IWorkshopUrls _urls;
 
-    private const string WwwSteamCommunityHost = "www.steamcommunity.com";
+    public WorkshopStartPageValidator(IWorkshopUrls urls)
+    {
+        ArgumentNullException.ThrowIfNull(urls);
+        _urls = urls;
+    }
 
     /// <inheritdoc />
     public override SettingKey Key => SettingKey.WorkshopStartPage;
@@ -27,8 +32,7 @@ public sealed class WorkshopStartPageValidator : SettingValidatorBase
             ? Invalid("not set")
             : Uri.TryCreate(page, UriKind.Absolute, out var uri)
             && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-            && (string.Equals(uri.Host, SteamCommunityHost, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(uri.Host, WwwSteamCommunityHost, StringComparison.OrdinalIgnoreCase))
+            && _urls.IsSteamCommunityHost(uri)
                 ? Valid()
                 : Invalid($"{page} isn't a steamcommunity.com URL");
     }

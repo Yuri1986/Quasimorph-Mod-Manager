@@ -11,6 +11,7 @@ using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
+using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Operations.Services;
@@ -30,7 +31,7 @@ public abstract class AddToQueueWorkflowTestBase
         Workflow = new AddToQueueWorkflow(
             Guard,
             Dialogs,
-            new ModInputClassifier(),
+            new ModInputClassifier(new WorkshopUrls()),
             Expander,
             Resolver,
             GitHubResolver,
