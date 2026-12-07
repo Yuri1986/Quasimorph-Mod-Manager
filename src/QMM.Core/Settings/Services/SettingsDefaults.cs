@@ -1,4 +1,5 @@
 using QMM.Core.AppData.Abstractions;
+using QMM.Core.GameDetection.Models;
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 
@@ -22,7 +23,7 @@ public sealed class SettingsDefaults : ISettingsDefaults
     {
         SteamCmdFolder = _paths.SteamCmdFolder,
         SteamCmdBusyRetries = SettingDefaultValues.SteamCmdBusyRetries,
-        GameProcessNames = ["Quasimorph.exe", "Quasimorph"],
+        GameProcessNames = [QuasimorphGame.WindowsExecutable, QuasimorphGame.Name],
         ModFolderNaming = ModFolderNaming.IdAndTitle,
         CheckQmmUpdatesOnStartup = true,
         CheckModUpdatesOnStartup = true,

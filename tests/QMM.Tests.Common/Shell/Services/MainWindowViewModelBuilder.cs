@@ -14,6 +14,7 @@ using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Services;
 using QMM.App.Shell.ViewModels;
 using QMM.App.Threading.Abstractions;
+using QMM.Core.Http.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.LoadOrder.Services;
@@ -255,7 +256,7 @@ public sealed class MainWindowViewModelBuilder
         library,
         Dialogs,
         FilePicker,
-        new ModInputClassifier(new WorkshopUrls()),
+        new ModInputClassifier(new WorkshopUrls(new QueryStringReader())),
         AddToQueue,
         notes ?? new StatusNotes(Dispatcher),
         NullLogger<ModListMenuViewModel>.Instance);
@@ -393,7 +394,7 @@ public sealed class MainWindowViewModelBuilder
     public ModDetailsViewModelFactory BuildDetailsFactory() =>
         new(
             Thumbnails,
-            new ModPageLinks(new WorkshopUrls()),
+            new ModPageLinks(new WorkshopUrls(new QueryStringReader())),
             Pages,
             Folders,
             Removal,

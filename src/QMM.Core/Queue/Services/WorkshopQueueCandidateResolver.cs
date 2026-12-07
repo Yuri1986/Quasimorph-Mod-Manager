@@ -59,20 +59,13 @@ public sealed class WorkshopQueueCandidateResolver : IWorkshopQueueCandidateReso
         foreach (var lookup in result.Value)
         {
             var text = lookup.Id.ToString(CultureInfo.InvariantCulture);
-            switch (lookup.Status)
+            if (lookup is { Status: WorkshopItemStatus.Ok, Details: { } details })
             {
-                case WorkshopItemStatus.Ok when lookup.Details is { } details:
-                    entries.Add(new QueueEntry(new WorkshopModSource(lookup.Id), details.Title, details.TimeUpdated, now));
-                    break;
-                case WorkshopItemStatus.WrongApp:
-                    rejected.Add(new RejectedInput(text, WorkshopItemLookup.WrongAppReason));
-                    break;
-                case WorkshopItemStatus.Banned:
-                    rejected.Add(new RejectedInput(text, lookup.BannedDescription));
-                    break;
-                default:
-                    rejected.Add(new RejectedInput(text, WorkshopItemLookup.UnavailableReason));
-                    break;
+                entries.Add(new QueueEntry(new WorkshopModSource(lookup.Id), details.Title, details.TimeUpdated, now));
+            }
+            else
+            {
+                rejected.Add(new RejectedInput(text, lookup.RejectionReason ?? WorkshopItemLookup.UnavailableReason));
             }
         }
 

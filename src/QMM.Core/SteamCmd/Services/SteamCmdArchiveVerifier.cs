@@ -29,30 +29,24 @@ public sealed class SteamCmdArchiveVerifier : ISteamCmdArchiveVerifier
         ArgumentNullException.ThrowIfNull(archivePath);
         ArgumentNullException.ThrowIfNull(executableName);
 
+        // The reader reports damage itself; only the checksum is compared here.
         var hasExecutable = false;
-        try
+        await foreach (var entry in _reader.ReadAsync(archivePath, cancellationToken).ConfigureAwait(false))
         {
-            await foreach (var entry in _reader.ReadAsync(archivePath, cancellationToken).ConfigureAwait(false))
+            hasExecutable |= entry.Kind == SteamCmdArchiveEntryKind.File && IsTopLevel(entry.Name, executableName);
+            if (entry.Crc32 is { } expected)
             {
-                hasExecutable |= entry.Kind == SteamCmdArchiveEntryKind.File && IsTopLevel(entry.Name, executableName);
-                if (entry.Crc32 is { } expected)
+                var crc = new Crc32();
+                await entry.ReadContentAsync(content => crc.AppendAsync(content, cancellationToken)).ConfigureAwait(false);
+                if (crc.GetCurrentHashAsUInt32() != expected)
                 {
-                    var crc = new Crc32();
-                    await entry.ReadContentAsync(content => crc.AppendAsync(content, cancellationToken)).ConfigureAwait(false);
-                    if (crc.GetCurrentHashAsUInt32() != expected)
-                    {
-                        throw new InvalidDataException($"{entry.Name} doesn't match its checksum");
-                    }
-                }
-                else
-                {
-                    await entry.ReadContentAsync(content => content.CopyToAsync(Stream.Null, cancellationToken)).ConfigureAwait(false);
+                    throw new SteamCmdArchiveException($"The SteamCMD archive is damaged: {entry.Name} doesn't match its checksum");
                 }
             }
-        }
-        catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException)
-        {
-            throw new SteamCmdArchiveException($"The SteamCMD archive is damaged: {exception.Message}", exception);
+            else
+            {
+                await entry.ReadContentAsync(content => content.CopyToAsync(Stream.Null, cancellationToken)).ConfigureAwait(false);
+            }
         }
 
         if (!hasExecutable)

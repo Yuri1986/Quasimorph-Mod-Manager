@@ -1,3 +1,4 @@
+using QMM.Core.SteamCmd.Models;
 using QMM.Core.SteamCmd.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenParsingSteamCmdOutput;
@@ -34,6 +35,7 @@ public sealed class ForRecordedLines
         await Assert.That(result!.Id).IsEqualTo(1000000001UL);
         await Assert.That(result.IsSuccess).IsFalse();
         await Assert.That(result.Error).IsEqualTo("SteamCMD: download failed (File Not Found)");
+        await Assert.That(result.SteamReason).IsEqualTo("File Not Found");
         await Assert.That(result.IsBusy).IsFalse();
     }
 
@@ -44,7 +46,17 @@ public sealed class ForRecordedLines
             "Downloading item 3348894966 ...ERROR! Download item 3348894966 failed (Busy).");
 
         await Assert.That(result!.IsBusy).IsTrue();
+        await Assert.That(result.SteamReason).IsEqualTo("Busy");
         await Assert.That(result.Error).IsEqualTo("SteamCMD: download failed (Busy)");
+    }
+
+    [Test]
+    public async Task AFailureWhoseTextOnlyLooksBusy_IsNotBusy()
+    {
+        // Busy is the reason SteamCMD gave, not a match on the error text.
+        var result = new SteamCmdItemResult(42, null, "SteamCMD: download failed (Busy)");
+
+        await Assert.That(result.IsBusy).IsFalse();
     }
 
     [Test]

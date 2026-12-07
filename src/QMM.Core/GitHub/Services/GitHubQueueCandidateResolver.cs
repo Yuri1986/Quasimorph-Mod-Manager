@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.Archives.Models;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.Library.Models;
@@ -23,7 +24,7 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
     /// <summary>
     /// The reason given when the release has no archive and the user declined the source archive.
     /// </summary>
-    public const string NoArchiveReason = "Its release has no .zip, .tar.gz or .tgz file.";
+    public static readonly string NoArchiveReason = $"Its release has no {ArchiveFormats.ExtensionsText} file.";
 
     private readonly IGitHubReleaseClient _client;
     private readonly IGitHubTargetChooser _chooser;

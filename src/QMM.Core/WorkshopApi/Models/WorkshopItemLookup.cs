@@ -37,4 +37,16 @@ public sealed record WorkshopItemLookup(
     public string BannedDescription => string.IsNullOrWhiteSpace(BanReason)
         ? BannedReason
         : $"{BannedReason} (Steam: {BanReason.Trim()})";
+
+    /// <summary>
+    /// Why the item can't be installed, after "It", when its status says so: <see cref="WrongAppReason" /> or
+    /// <see cref="BannedDescription" />. <see langword="null" /> for any other status, where each caller gives its own
+    /// reason for an item it didn't get.
+    /// </summary>
+    public string? RejectionReason => Status switch
+    {
+        WorkshopItemStatus.WrongApp => WrongAppReason,
+        WorkshopItemStatus.Banned => BannedDescription,
+        _ => null,
+    };
 }

@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
+using QMM.Core.Archives.Abstractions;
+using QMM.Core.Archives.Models;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 
@@ -18,21 +20,28 @@ public sealed partial class GitHubAssetSelector : IGitHubAssetSelector
     /// </summary>
     public const string ZipballPattern = ":zipball";
 
-    private static readonly string[] ArchiveExtensions = [".zip", ".tar.gz", ".tgz"];
+    private readonly IArchiveExtractor _extractor;
+
+    public GitHubAssetSelector(IArchiveExtractor extractor)
+    {
+        ArgumentNullException.ThrowIfNull(extractor);
+        _extractor = extractor;
+    }
 
     /// <inheritdoc />
     public bool IsArchive(string fileName)
     {
         ArgumentNullException.ThrowIfNull(fileName);
-        return ArchiveExtensions.Any(extension =>
-            fileName.Length > extension.Length && fileName.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
+        // A bare extension (".zip") names no file.
+        return _extractor.IsSupported(fileName)
+            && !ArchiveFormats.Extensions.Contains(fileName, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <inheritdoc />
     public string DerivePattern(string assetName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(assetName);
-        var extension = ArchiveExtensions.FirstOrDefault(candidate =>
+        var extension = ArchiveFormats.Extensions.FirstOrDefault(candidate =>
             assetName.EndsWith(candidate, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
         var stem = assetName[..^extension.Length];
         var pattern = Wildcards().Replace(Version().Replace(stem, "*"), "*");

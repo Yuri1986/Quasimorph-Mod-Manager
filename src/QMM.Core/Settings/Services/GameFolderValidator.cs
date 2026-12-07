@@ -1,5 +1,6 @@
 using System.IO.Abstractions;
 
+using QMM.Core.GameDetection.Models;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Core.Settings.Services;
@@ -10,7 +11,7 @@ namespace QMM.Core.Settings.Services;
 /// </summary>
 public sealed class GameFolderValidator : FolderSettingValidatorBase
 {
-    private static readonly string[] Executables = ["Quasimorph.exe", "Quasimorph.x86_64"];
+    private static readonly string[] Executables = [QuasimorphGame.WindowsExecutable, QuasimorphGame.LinuxExecutable];
 
     public GameFolderValidator(IFileSystem fileSystem)
         : base(fileSystem)
@@ -35,11 +36,12 @@ public sealed class GameFolderValidator : FolderSettingValidatorBase
         }
 
         var hasGame =
-            FileSystem.Directory.Exists(FileSystem.Path.Combine(folder!, "Quasimorph_Data"))
+            FileSystem.Directory.Exists(FileSystem.Path.Combine(folder!, QuasimorphGame.DataFolder))
             && Executables.Any(name => FileSystem.File.Exists(FileSystem.Path.Combine(folder!, name)));
 
         return hasGame
             ? Valid()
-            : Invalid($"{folder} doesn't contain Quasimorph.exe and Quasimorph_Data");
+            : Invalid(
+                $"{folder} doesn't contain {QuasimorphGame.DataFolder} with {QuasimorphGame.WindowsExecutable} or {QuasimorphGame.LinuxExecutable}");
     }
 }

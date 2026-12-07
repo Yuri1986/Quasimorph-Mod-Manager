@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 
 using Microsoft.Extensions.Options;
 
+using QMM.Core.GameDetection.Models;
 using QMM.Core.LoadFailures.Abstractions;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.Settings.Models;
@@ -17,7 +18,7 @@ public sealed class PlayerLogReader : IPlayerLogReader
     /// <summary>
     /// The log's name in the Game data folder.
     /// </summary>
-    public const string FileName = "Player.log";
+    public const string FileName = QuasimorphGame.PlayerLogFileName;
 
     private readonly IFileSystem _fileSystem;
     private readonly IOptionsMonitor<QmmSettings> _settings;

@@ -1,3 +1,5 @@
+using QMM.Core.GameDetection.Models;
+
 namespace QMM.Core.WorkshopApi.Models;
 
 /// <summary>
@@ -8,7 +10,7 @@ public sealed record WorkshopApiOptions
     /// <summary>
     /// Quasimorph's Steam app ID; items for any other app are rejected.
     /// </summary>
-    public const uint QuasimorphAppId = 2059170;
+    public const uint QuasimorphAppId = QuasimorphGame.SteamAppId;
 
     /// <summary>
     /// The Steam Web API root.

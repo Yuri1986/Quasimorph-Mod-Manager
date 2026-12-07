@@ -18,6 +18,7 @@ using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Time.Services;
@@ -52,7 +53,7 @@ public class ForGitHubModPacks
     {
         var installer = _gitHubInstaller = new GitHubReleaseInstaller(
             _client,
-            new GitHubTargetChooser(new GitHubAssetSelector(), _choices),
+            new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
             _choices,
             Substitute.For<IGitHubDownloader>(),
             _staging,
@@ -244,7 +245,7 @@ public class ForGitHubModPacks
         await Assert.That(result.Failures).IsEmpty();
         await Assert.That(_choices.AssetQuestions.Count).IsEqualTo(1);
         await Assert.That(InstalledFrom("ModA-v2.zip", "ModA").Source.AssetPattern)
-            .IsEqualTo(new GitHubAssetSelector().DerivePattern("ModA-v2.zip"));
+            .IsEqualTo(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()).DerivePattern("ModA-v2.zip"));
         await Assert.That(InstalledFrom("ModB.zip", "ModB").Source.AssetPattern).IsEqualTo("ModB.zip");
     }
 

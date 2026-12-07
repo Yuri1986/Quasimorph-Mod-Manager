@@ -42,7 +42,11 @@ public sealed class ArchiveExtractor : IArchiveExtractor
     }
 
     /// <inheritdoc />
-    public bool IsSupported(string archivePath) => IsZip(archivePath) || IsTarGz(archivePath);
+    public bool IsSupported(string archivePath)
+    {
+        ArgumentNullException.ThrowIfNull(archivePath);
+        return ArchiveFormats.Extensions.Any(extension => archivePath.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <inheritdoc />
     public async Task ExtractAsync(string archivePath, string destinationFolder, CancellationToken cancellationToken = default)
@@ -52,7 +56,7 @@ public sealed class ArchiveExtractor : IArchiveExtractor
         var name = _fileSystem.Path.GetFileName(archivePath);
         if (!IsSupported(archivePath))
         {
-            throw new ArchiveExtractionException($"{name} isn't a .zip, .tar.gz or .tgz archive.");
+            throw new ArchiveExtractionException($"{name} isn't a {ArchiveFormats.ExtensionsText} archive.");
         }
 
         var budget = new ByteBudget(
@@ -91,9 +95,6 @@ public sealed class ArchiveExtractor : IArchiveExtractor
     }
 
     private static bool IsZip(string path) => path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsTarGz(string path) =>
-        path.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase);
 
     private async Task ExtractZipAsync(
         string archivePath, string destination, string name, ByteBudget budget, CancellationToken cancellationToken)

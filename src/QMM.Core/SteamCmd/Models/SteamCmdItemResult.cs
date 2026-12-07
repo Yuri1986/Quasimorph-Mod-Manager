@@ -6,13 +6,16 @@ namespace QMM.Core.SteamCmd.Models;
 /// <param name="Id">The Workshop item ID.</param>
 /// <param name="Path">The folder SteamCMD reported for a downloaded item, or <see langword="null" />.</param>
 /// <param name="Error">Why the download failed, or <see langword="null" />.</param>
-public sealed record SteamCmdItemResult(ulong Id, string? Path, string? Error)
+/// <param name="SteamReason">
+/// The reason SteamCMD gave in its error line (<c>ERROR! Download item &lt;id&gt; failed (&lt;reason&gt;).</c>), or
+/// <see langword="null" /> when it gave none (a success, or a failure QMM found itself).
+/// </param>
+public sealed record SteamCmdItemResult(ulong Id, string? Path, string? Error, string? SteamReason = null)
 {
     /// <summary>
-    /// The error of an item Steam answered with "Busy" (<c>ERROR! Download item &lt;id&gt; failed (Busy).</c>): a
-    /// temporary state on Steam's side.
+    /// The reason SteamCMD gives for an item Steam answered with "Busy": a temporary state on Steam's side.
     /// </summary>
-    public const string BusyError = "SteamCMD: download failed (Busy)";
+    public const string BusyReason = "Busy";
 
     /// <summary>
     /// Whether SteamCMD reported the item as downloaded.
@@ -22,5 +25,5 @@ public sealed record SteamCmdItemResult(ulong Id, string? Path, string? Error)
     /// <summary>
     /// Whether the download failed because Steam was busy.
     /// </summary>
-    public bool IsBusy => !IsSuccess && string.Equals(Error, BusyError, StringComparison.Ordinal);
+    public bool IsBusy => !IsSuccess && string.Equals(SteamReason, BusyReason, StringComparison.Ordinal);
 }

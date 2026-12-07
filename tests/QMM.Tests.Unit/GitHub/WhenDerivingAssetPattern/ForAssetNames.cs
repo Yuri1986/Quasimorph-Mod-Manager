@@ -1,10 +1,11 @@
 using QMM.Core.GitHub.Services;
+using QMM.Tests.Common.Archives.Services;
 
 namespace QMM.Tests.Unit.GitHub.WhenDerivingAssetPattern;
 
 public class ForAssetNames
 {
-    private readonly GitHubAssetSelector _selector = new();
+    private readonly GitHubAssetSelector _selector = new(new ArchiveExtractorBuilder().Build());
 
     [Test]
     [Arguments("MyMod-1.4.2.zip", "MyMod-*.zip")]

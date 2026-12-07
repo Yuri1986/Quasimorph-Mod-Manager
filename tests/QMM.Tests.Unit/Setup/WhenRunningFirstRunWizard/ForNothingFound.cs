@@ -36,7 +36,7 @@ public sealed class ForNothingFound : IDisposable
         wizard.GameFolder.BrowseCommand.Execute(null);
 
         await Assert.That(reasonForWrongFolder).IsEqualTo(
-            $"Game folder: {notAGame} doesn't contain Quasimorph.exe and Quasimorph_Data");
+            $"Game folder: {notAGame} doesn't contain Quasimorph_Data with Quasimorph.exe or Quasimorph.x86_64");
         await Assert.That(wizard.GameFolder.Text).IsEqualTo(game);
         await Assert.That(wizard.GameFolder.IsValid).IsTrue();
     }

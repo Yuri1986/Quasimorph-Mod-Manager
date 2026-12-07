@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using QMM.Core.Http.Abstractions;
+using QMM.Core.Http.Models;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.WorkshopApi.Models;
 using QMM.Core.WorkshopBrowser.Abstractions;
@@ -17,11 +19,14 @@ public sealed class WorkshopPageClassifier : IWorkshopPageClassifier
     private static readonly string AppId = WorkshopApiOptions.QuasimorphAppId.ToString(CultureInfo.InvariantCulture);
 
     private readonly IWorkshopUrls _urls;
+    private readonly IQueryStringReader _query;
 
-    public WorkshopPageClassifier(IWorkshopUrls urls)
+    public WorkshopPageClassifier(IWorkshopUrls urls, IQueryStringReader query)
     {
         ArgumentNullException.ThrowIfNull(urls);
+        ArgumentNullException.ThrowIfNull(query);
         _urls = urls;
+        _query = query;
     }
 
     /// <inheritdoc />
@@ -36,11 +41,11 @@ public sealed class WorkshopPageClassifier : IWorkshopPageClassifier
         }
 
         var path = uri.AbsolutePath.Trim('/');
-        var query = Query(uri);
+        var query = _query.Read(uri);
         var mode = _urls.IsDetailPath(uri)
             ? WorkshopPageMode.Detail
             : string.Equals(path, "workshop/browse", StringComparison.OrdinalIgnoreCase)
-                && query.Any(pair => IsParameter(pair, "appid") && pair.Value == AppId)
+                && query.Any(parameter => IsParameter(parameter, "appid") && parameter.Value == AppId)
             ? WorkshopPageMode.Browse
             : string.Equals(path, $"app/{AppId}/workshop", StringComparison.OrdinalIgnoreCase)
             ? WorkshopPageMode.Hub
@@ -48,14 +53,6 @@ public sealed class WorkshopPageClassifier : IWorkshopPageClassifier
         return new WorkshopPage(mode, _urls.TryGetPageItemId(uri, out var id) ? id : null);
     }
 
-    private static bool IsParameter(KeyValuePair<string, string> pair, string name) =>
-        string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase);
-
-    private static List<KeyValuePair<string, string>> Query(Uri uri) =>
-        [.. uri.Query.TrimStart('?')
-            .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Select(pair => pair.Split('=', 2))
-            .Select(parts => new KeyValuePair<string, string>(
-                Uri.UnescapeDataString(parts[0]),
-                parts.Length == 2 ? Uri.UnescapeDataString(parts[1]) : string.Empty))];
+    private static bool IsParameter(QueryParameter parameter, string name) =>
+        string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase);
 }

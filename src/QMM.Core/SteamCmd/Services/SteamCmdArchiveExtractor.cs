@@ -39,40 +39,33 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
 
         var root = _fileSystem.Path.GetFullPath(destinationFolder);
         _fileSystem.Directory.CreateDirectory(root);
+        // The reader reports a damaged or cut-short archive as SteamCmdArchiveException.
         var executables = new List<string>();
-        try
+        await foreach (var entry in _reader.ReadAsync(archivePath, cancellationToken).ConfigureAwait(false))
         {
-            await foreach (var entry in _reader.ReadAsync(archivePath, cancellationToken).ConfigureAwait(false))
+            var target = ResolveInside(root, entry.Name);
+            switch (entry.Kind)
             {
-                var target = ResolveInside(root, entry.Name);
-                switch (entry.Kind)
-                {
-                    case SteamCmdArchiveEntryKind.Directory:
-                        _fileSystem.Directory.CreateDirectory(target);
-                        break;
-                    case SteamCmdArchiveEntryKind.File:
-                        await WriteFileAsync(target, entry, cancellationToken).ConfigureAwait(false);
-                        if ((entry.Mode & AnyExecute) != 0)
-                        {
-                            executables.Add(target);
-                        }
+                case SteamCmdArchiveEntryKind.Directory:
+                    _fileSystem.Directory.CreateDirectory(target);
+                    break;
+                case SteamCmdArchiveEntryKind.File:
+                    await WriteFileAsync(target, entry, cancellationToken).ConfigureAwait(false);
+                    if ((entry.Mode & AnyExecute) != 0)
+                    {
+                        executables.Add(target);
+                    }
 
-                        break;
-                    case SteamCmdArchiveEntryKind.SymbolicLink:
-                        CreateSymbolicLink(root, target, entry.LinkName);
-                        break;
-                    case SteamCmdArchiveEntryKind.Metadata:
-                        break;
-                    default:
-                        throw new SteamCmdArchiveException(
-                            $"The SteamCMD archive has an entry of an unsupported type ({entry.TypeName}): {entry.Name}");
-                }
+                    break;
+                case SteamCmdArchiveEntryKind.SymbolicLink:
+                    CreateSymbolicLink(root, target, entry.LinkName);
+                    break;
+                case SteamCmdArchiveEntryKind.Metadata:
+                    break;
+                default:
+                    throw new SteamCmdArchiveException(
+                        $"The SteamCMD archive has an entry of an unsupported type ({entry.TypeName}): {entry.Name}");
             }
-        }
-        catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException)
-        {
-            // EndOfStreamException: the archive was cut short, for example by an interrupted download.
-            throw new SteamCmdArchiveException($"The SteamCMD archive is damaged: {exception.Message}", exception);
         }
 
         return executables;

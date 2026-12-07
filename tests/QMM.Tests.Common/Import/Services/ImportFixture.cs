@@ -20,18 +20,24 @@ namespace QMM.Tests.Common.Import.Services;
 /// </summary>
 public sealed class ImportFixture
 {
-    public ImportFixture(IFileSystem fileSystem, string root, ArchiveLimits? limits = null)
+    public ImportFixture(IFileSystem fileSystem, string root, ArchiveLimits? limits = null, StringComparison? pathComparison = null)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         FileSystem = fileSystem;
         Root = root;
         Limits = limits ?? ArchiveLimits.Default;
-        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
+        // The OS's own path comparison unless the test picks one.
+        var location = new FixedAppDataLocation(root)
+        {
+            PathComparison = pathComparison ?? (OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal),
+        };
+        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location);
+        var containment = new PathContainment(fileSystem, location);
         StagingFolder = paths.StagingFolder;
-        Staging = new StagingArea(fileSystem, paths, NullLogger<StagingArea>.Instance);
-        Extractor = new ArchiveExtractor(fileSystem, new ArchiveEntryPathResolver(fileSystem), new LimitedStreamCopier(fileSystem), Limits);
+        Staging = new StagingArea(fileSystem, paths, containment, NullLogger<StagingArea>.Instance);
+        Extractor = new ArchiveExtractor(fileSystem, new ArchiveEntryPathResolver(fileSystem, containment), new LimitedStreamCopier(fileSystem), Limits);
         RootFinder = new ModRootFinder(fileSystem, new ModManifestReader(fileSystem, new CaseInsensitiveFileFinder(fileSystem), new ModManifestParser()));
-        Preparer = new ImportPreparer(fileSystem, Extractor, Staging, RootFinder, Clock, new LimitedStreamCopier(fileSystem), Limits, NullLogger<ImportPreparer>.Instance);
+        Preparer = new ImportPreparer(fileSystem, Extractor, Staging, RootFinder, Clock, new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance), containment, Limits, NullLogger<ImportPreparer>.Instance);
     }
 
     public IFileSystem FileSystem { get; }

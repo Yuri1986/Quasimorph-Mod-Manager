@@ -1,5 +1,6 @@
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
+using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Unit.GitHub.WhenChoosingReleaseFile;
@@ -11,7 +12,7 @@ public class ForTargetChooser
 
     public ForTargetChooser()
     {
-        _chooser = new GitHubTargetChooser(new GitHubAssetSelector(), _choices);
+        _chooser = new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices);
     }
 
     [Test]

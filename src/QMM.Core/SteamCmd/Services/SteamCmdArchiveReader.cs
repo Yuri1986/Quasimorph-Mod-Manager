@@ -36,11 +36,45 @@ public sealed class SteamCmdArchiveReader : ISteamCmdArchiveReader
                 ? ReadTarGzAsync(archivePath, cancellationToken)
                 : throw new SteamCmdArchiveException(
                     $"{_fileSystem.Path.GetFileName(archivePath)} isn't a .zip or .tar.gz archive.");
-        await foreach (var entry in entries.ConfigureAwait(false))
+        var enumerator = entries.GetAsyncEnumerator(cancellationToken);
+        await using (enumerator.ConfigureAwait(false))
         {
-            yield return entry;
+            while (await TranslateDamageAsync(() => enumerator.MoveNextAsync().AsTask()).ConfigureAwait(false))
+            {
+                yield return enumerator.Current;
+            }
         }
     }
+
+    // The one place where the BCL readers' damage exceptions become SteamCmdArchiveException, for moving to the next
+    // entry and for reading an entry's content.
+    private static async Task<bool> TranslateDamageAsync(Func<Task<bool>> step)
+    {
+        try
+        {
+            return await step().ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException)
+        {
+            throw Damaged(exception);
+        }
+    }
+
+    private static async Task TranslateDamageAsync(Func<Task> step)
+    {
+        try
+        {
+            await step().ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException)
+        {
+            throw Damaged(exception);
+        }
+    }
+
+    // EndOfStreamException: the archive was cut short, for example by an interrupted download.
+    private static SteamCmdArchiveException Damaged(Exception exception) =>
+        new($"The SteamCMD archive is damaged: {exception.Message}", exception);
 
     private async IAsyncEnumerable<SteamCmdArchiveEntry> ReadZipAsync(
         string archivePath,
@@ -62,7 +96,7 @@ public sealed class SteamCmdArchiveReader : ISteamCmdArchiveReader
                     (UnixFileMode)(entry.ExternalAttributes >> 16),
                     string.Empty,
                     isFolder ? null : entry.Crc32,
-                    isFolder ? _ => Task.CompletedTask : read => ReadZipEntryAsync(entry, read));
+                    isFolder ? _ => Task.CompletedTask : read => TranslateDamageAsync(() => ReadZipEntryAsync(entry, read)));
             }
         }
     }
@@ -100,7 +134,7 @@ public sealed class SteamCmdArchiveReader : ISteamCmdArchiveReader
                             entry.Mode,
                             entry.LinkName ?? string.Empty,
                             null,
-                            read => content is null ? Task.CompletedTask : read(content));
+                            read => content is null ? Task.CompletedTask : TranslateDamageAsync(() => read(content)));
                     }
                 }
             }

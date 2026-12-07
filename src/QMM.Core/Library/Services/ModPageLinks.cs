@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using QMM.Core.GameDetection.Models;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Workshop.Abstractions;
@@ -30,6 +31,6 @@ public sealed class ModPageLinks : IModPageLinks
 
     /// <inheritdoc />
     public Uri? SteamClientPage(ModSource source) => source is WorkshopModSource workshop
-        ? new Uri(string.Create(CultureInfo.InvariantCulture, $"steam://url/CommunityFilePage/{workshop.WorkshopId}"))
+        ? new Uri(string.Create(CultureInfo.InvariantCulture, $"{QuasimorphGame.SteamClientItemPagePrefix}{workshop.WorkshopId}"))
         : null;
 }

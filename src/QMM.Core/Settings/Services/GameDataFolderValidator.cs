@@ -1,5 +1,6 @@
 using System.IO.Abstractions;
 
+using QMM.Core.GameDetection.Models;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Core.Settings.Services;
@@ -28,9 +29,9 @@ public sealed class GameDataFolderValidator : FolderSettingValidatorBase
         var folder = settings.GameDataFolder;
         return CheckExistingFolder(folder) is { } failure
             ? failure
-            : FileSystem.File.Exists(FileSystem.Path.Combine(folder!, "modprefs.json"))
-            || FileSystem.File.Exists(FileSystem.Path.Combine(folder!, "Player.log"))
+            : FileSystem.File.Exists(FileSystem.Path.Combine(folder!, QuasimorphGame.ModPrefsFileName))
+            || FileSystem.File.Exists(FileSystem.Path.Combine(folder!, QuasimorphGame.PlayerLogFileName))
                 ? Valid()
-                : Invalid($"{folder} contains neither modprefs.json nor Player.log");
+                : Invalid($"{folder} contains neither {QuasimorphGame.ModPrefsFileName} nor {QuasimorphGame.PlayerLogFileName}");
     }
 }

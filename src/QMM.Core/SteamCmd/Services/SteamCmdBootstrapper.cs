@@ -84,12 +84,8 @@ public sealed class SteamCmdBootstrapper : ISteamCmdBootstrapper
             progress?.Report(new SteamCmdBootstrapProgress(SteamCmdBootstrapStage.Extracting, null));
             var executables = await _extractor.ExtractAsync(archive, folder, cancellationToken).ConfigureAwait(false);
 
+            // The verifier has checked that the archive holds the executable at its top level.
             var executable = _fileSystem.Path.Combine(folder, _platform.ExecutableName);
-            if (!_fileSystem.File.Exists(executable))
-            {
-                return Failed($"The SteamCMD archive doesn't contain {_platform.ExecutableName}.");
-            }
-
             foreach (var path in executables.Append(executable).Distinct(StringComparer.Ordinal))
             {
                 _executableMarker.MarkExecutable(path);

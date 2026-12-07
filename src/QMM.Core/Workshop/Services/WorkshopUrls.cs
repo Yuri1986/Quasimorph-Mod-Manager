@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
+using QMM.Core.Http.Abstractions;
 using QMM.Core.Workshop.Abstractions;
 
 namespace QMM.Core.Workshop.Services;
@@ -15,6 +16,14 @@ public sealed partial class WorkshopUrls : IWorkshopUrls
     private const string WwwSteamCommunityHost = "www.steamcommunity.com";
 
     private static readonly string[] DetailPaths = ["sharedfiles/filedetails", "workshop/filedetails"];
+
+    private readonly IQueryStringReader _query;
+
+    public WorkshopUrls(IQueryStringReader query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        _query = query;
+    }
 
     /// <inheritdoc />
     public bool IsSteamCommunityHost(Uri uri)
@@ -42,12 +51,9 @@ public sealed partial class WorkshopUrls : IWorkshopUrls
             return false;
         }
 
-        var value = uri.Query.TrimStart('?')
-            .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Select(pair => pair.Split('=', 2))
-            .Where(pair => pair.Length == 2 && string.Equals(pair[0], "id", StringComparison.OrdinalIgnoreCase))
-            .Select(pair => pair[1])
-            .FirstOrDefault();
+        var value = _query.Read(uri)
+            .FirstOrDefault(parameter => parameter.Value is not null && IsId(parameter.Name))
+            ?.Value;
         return value is not null && TryParseItemId(value, out id);
     }
 
@@ -56,13 +62,8 @@ public sealed partial class WorkshopUrls : IWorkshopUrls
     {
         ArgumentNullException.ThrowIfNull(uri);
         id = 0;
-        var value = uri.Query.TrimStart('?')
-            .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Select(pair => pair.Split('=', 2))
-            .Where(parts => string.Equals(Uri.UnescapeDataString(parts[0]), "id", StringComparison.OrdinalIgnoreCase))
-            .Select(parts => parts.Length == 2 ? Uri.UnescapeDataString(parts[1]) : string.Empty)
-            .FirstOrDefault();
-        return value is not null && TryParsePageItemId(value, out id);
+        var parameter = _query.Read(uri).FirstOrDefault(candidate => IsId(candidate.Name));
+        return parameter is not null && TryParsePageItemId(parameter.Value ?? string.Empty, out id);
     }
 
     /// <inheritdoc />
@@ -90,6 +91,8 @@ public sealed partial class WorkshopUrls : IWorkshopUrls
     /// <inheritdoc />
     public Uri ChangeNotesPage(ulong id) =>
         new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/sharedfiles/filedetails/changelog/{id}"));
+
+    private static bool IsId(string name) => string.Equals(name, "id", StringComparison.OrdinalIgnoreCase);
 
     [GeneratedRegex("^[0-9]+$", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Digits();

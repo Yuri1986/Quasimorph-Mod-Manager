@@ -49,7 +49,8 @@ public sealed class InstallPipeline : IDisposable
         };
         var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location);
         SystemTrash = new FakeSystemTrash("test trash", fileSystem);
-        var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem), NullLogger<AppDataTrashFallback>.Instance), fileSystem);
+        var folderCopier = new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance);
+        var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem), folderCopier, NullLogger<AppDataTrashFallback>.Instance), fileSystem);
         var fileFinder = new CaseInsensitiveFileFinder(fileSystem);
         var manifestReader = new ModManifestReader(fileSystem, fileFinder, new ModManifestParser());
         StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), [], NullLogger<JsonFileStore<ModStateDocument>>.Instance), paths, location, NullLogger<ModStateStore>.Instance);
@@ -57,7 +58,7 @@ public sealed class InstallPipeline : IDisposable
         Scanner = new ModScanner(fileSystem, manifestReader, fileFinder, new ModSourceDetector(), StateStore, NullLogger<ModScanner>.Instance);
         var scanner = Scanner;
         var modsFolderResolver = new ModsFolderResolver(fileSystem);
-        Swapper = new ModFolderSwapper(fileSystem, trash, NullLogger<ModFolderSwapper>.Instance);
+        Swapper = new ModFolderSwapper(fileSystem, folderCopier, trash, NullLogger<ModFolderSwapper>.Instance);
         Installer = new ModInstaller(
             fileSystem,
             Clock,

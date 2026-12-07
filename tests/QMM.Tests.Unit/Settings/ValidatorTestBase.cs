@@ -1,5 +1,6 @@
 using NSubstitute;
 
+using QMM.Core.Http.Services;
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Settings.Services;
@@ -35,7 +36,7 @@ public abstract class ValidatorTestBase : SettingsTestBase
         SettingKey.GameProcessNames => new GameProcessNamesValidator(),
         SettingKey.ModFolderNaming => new EnumSettingValidator<ModFolderNaming>(
             key, "Mod folder naming", settings => settings.ModFolderNaming),
-        SettingKey.WorkshopStartPage => new WorkshopStartPageValidator(new WorkshopUrls()),
+        SettingKey.WorkshopStartPage => new WorkshopStartPageValidator(new WorkshopUrls(new QueryStringReader())),
         SettingKey.LogFolder => new LogFolderValidator(FileSystem, Probe),
         SettingKey.LogFileSizeLimitBytes => new LogFileSizeLimitValidator(),
         SettingKey.LogRetentionDays => new LogRetentionDaysValidator(),

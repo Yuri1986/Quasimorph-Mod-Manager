@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Models;
+using QMM.Core.Storage.Abstractions;
 using QMM.Core.Trash.Abstractions;
 using QMM.Core.Trash.Exceptions;
 
@@ -22,15 +23,18 @@ public sealed class ModFolderSwapper : IModFolderSwapper
     };
 
     private readonly IFileSystem _fileSystem;
+    private readonly IFolderCopier _folderCopier;
     private readonly ITrash _trash;
     private readonly ILogger<ModFolderSwapper> _logger;
 
-    public ModFolderSwapper(IFileSystem fileSystem, ITrash trash, ILogger<ModFolderSwapper> logger)
+    public ModFolderSwapper(IFileSystem fileSystem, IFolderCopier folderCopier, ITrash trash, ILogger<ModFolderSwapper> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(folderCopier);
         ArgumentNullException.ThrowIfNull(trash);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
+        _folderCopier = folderCopier;
         _trash = trash;
         _logger = logger;
     }
@@ -53,8 +57,9 @@ public sealed class ModFolderSwapper : IModFolderSwapper
             await TrashOldVersionAsync(oldPath).ConfigureAwait(false);
         }
 
+        await CopyNextToTargetAsync(modRoot, copyPath, cancellationToken).ConfigureAwait(false);
         var restored = await Task.Run(
-                () => CopyIntoPlace(modRoot, copyPath, oldPath, targetPath, cancellationToken),
+                () => SwapIntoPlace(copyPath, oldPath, targetPath, cancellationToken),
                 CancellationToken.None)
             .ConfigureAwait(false);
         if (restored is null)
@@ -84,25 +89,28 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         return false;
     }
 
-    // Copies the mod next to the target and swaps it in. Returns the restored user files, or null when there was no
-    // old version (then nothing is left to trash).
-    private ModFolderSwapResult? CopyIntoPlace(
-        string modRoot,
+    // Copies the mod next to the target. A failed or cancelled copy is removed.
+    private async Task CopyNextToTargetAsync(string modRoot, string copyPath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _folderCopier.CopyAsync(modRoot, copyPath, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await Task.Run(() => DeleteFolder(copyPath), CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    // Swaps the copy in. Returns the restored user files, or null when there was no old version (then nothing is left
+    // to trash).
+    private ModFolderSwapResult? SwapIntoPlace(
         string copyPath,
         string oldPath,
         string targetPath,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            CopyFolder(modRoot, copyPath, cancellationToken);
-        }
-        catch
-        {
-            DeleteFolder(copyPath);
-            throw;
-        }
-
         var hadOldVersion = _fileSystem.Directory.Exists(targetPath);
         if (hadOldVersion)
         {
@@ -129,21 +137,6 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         }
 
         return hadOldVersion ? RestoreUserFiles(oldPath, targetPath) : null;
-    }
-
-    private void CopyFolder(string source, string destination, CancellationToken cancellationToken)
-    {
-        _fileSystem.Directory.CreateDirectory(destination);
-        foreach (var file in _fileSystem.Directory.EnumerateFiles(source))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            _fileSystem.File.Copy(file, _fileSystem.Path.Combine(destination, _fileSystem.Path.GetFileName(file)));
-        }
-
-        foreach (var folder in _fileSystem.Directory.EnumerateDirectories(source))
-        {
-            CopyFolder(folder, _fileSystem.Path.Combine(destination, _fileSystem.Path.GetFileName(folder)), cancellationToken);
-        }
     }
 
     // The new version is in place, so a failure here doesn't fail the install: the files found so far are kept and the

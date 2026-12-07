@@ -1,11 +1,12 @@
 using QMM.Core.GitHub.Services;
+using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Unit.GitHub.WhenSelectingAsset;
 
 public class ForRelease
 {
-    private readonly GitHubAssetSelector _selector = new();
+    private readonly GitHubAssetSelector _selector = new(new ArchiveExtractorBuilder().Build());
 
     [Test]
     public async Task OneArchive_IsUsed_AndOtherFilesDontCount()

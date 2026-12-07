@@ -1,3 +1,5 @@
+using QMM.Core.GameDetection.Models;
+
 namespace QMM.Core.Settings.Models;
 
 /// <summary>
@@ -9,12 +11,12 @@ public static class SettingDefaultValues
     /// <summary>
     /// The Quasimorph Workshop hub.
     /// </summary>
-    public const string WorkshopHubUrl = "https://steamcommunity.com/app/2059170/workshop/";
+    public const string WorkshopHubUrl = $"https://steamcommunity.com/app/{QuasimorphGame.SteamAppIdText}/workshop/";
 
     /// <summary>
     /// The list of every Quasimorph Workshop item, the default Workshop browser start page (and Home).
     /// </summary>
-    public const string WorkshopBrowseUrl = "https://steamcommunity.com/workshop/browse/?appid=2059170";
+    public const string WorkshopBrowseUrl = $"https://steamcommunity.com/workshop/browse/?appid={QuasimorphGame.SteamAppIdText}";
 
     /// <summary>
     /// 10 MB.

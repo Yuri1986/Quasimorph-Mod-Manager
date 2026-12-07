@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using QMM.Core.GameDetection.Models;
 using QMM.Core.GameLaunch.Models;
 
 namespace QMM.Platform.Shared.DependencyInjection;
@@ -19,11 +20,11 @@ public static class PlatformGameLaunchServiceCollectionExtensions
     {
         if (OperatingSystem.IsWindows())
         {
-            services.AddSingleton(new GameExecutable("Quasimorph.exe"));
+            services.AddSingleton(new GameExecutable(QuasimorphGame.WindowsExecutable));
         }
         else if (OperatingSystem.IsLinux())
         {
-            services.AddSingleton(new GameExecutable("Quasimorph.x86_64"));
+            services.AddSingleton(new GameExecutable(QuasimorphGame.LinuxExecutable));
         }
         else
         {

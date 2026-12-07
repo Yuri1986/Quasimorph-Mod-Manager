@@ -7,6 +7,7 @@ using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
+using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -22,7 +23,7 @@ public class ForRepositories
     {
         _resolver = new GitHubQueueCandidateResolver(
             _client,
-            new GitHubTargetChooser(new GitHubAssetSelector(), _choices),
+            new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
             new FakeClock(),
             NullLogger<GitHubQueueCandidateResolver>.Instance);
     }

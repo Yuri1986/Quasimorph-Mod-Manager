@@ -24,9 +24,13 @@ public sealed partial class SteamCmdOutputParser : ISteamCmdOutputParser
         }
 
         var failure = ErrorLine().Match(line);
-        return failure.Success && TryParseId(failure.Groups["id"].Value, out var failed)
-            ? new SteamCmdItemResult(failed, null, $"SteamCMD: download failed ({failure.Groups["reason"].Value.Trim()})")
-            : null;
+        if (!failure.Success || !TryParseId(failure.Groups["id"].Value, out var failed))
+        {
+            return null;
+        }
+
+        var reason = failure.Groups["reason"].Value.Trim();
+        return new SteamCmdItemResult(failed, null, $"SteamCMD: download failed ({reason})", reason);
     }
 
     private static bool TryParseId(string text, out ulong id) =>

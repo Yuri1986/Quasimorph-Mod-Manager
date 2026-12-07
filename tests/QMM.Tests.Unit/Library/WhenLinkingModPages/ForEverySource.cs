@@ -1,3 +1,4 @@
+using QMM.Core.Http.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.Workshop.Services;
@@ -10,7 +11,7 @@ namespace QMM.Tests.Unit.Library.WhenLinkingModPages;
 /// </summary>
 public class ForEverySource
 {
-    private readonly ModPageLinks _links = new(new WorkshopUrls());
+    private readonly ModPageLinks _links = new(new WorkshopUrls(new QueryStringReader()));
 
     [Test]
     public async Task AWorkshopMod_HasAWebPageAndASteamPage()
