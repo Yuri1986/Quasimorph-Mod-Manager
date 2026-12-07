@@ -65,8 +65,12 @@ public sealed class OperationGuard : IOperationGuard
                     string.Join("; ", reasons));
             }
 
-            var clicked = await _dialogs.ShowErrorAsync(title, SettingsMessage(reasons), [OpenSettingsButton, DialogTexts.CloseButton]);
-            if (clicked == OpenSettingsButton)
+            var openSettings = await _dialogs.ChooseAsync(
+                DialogKind.Error,
+                title,
+                SettingsMessage(reasons),
+                [new DialogChoice<bool>(OpenSettingsButton, true), new DialogChoice<bool>(DialogTexts.CloseButton, false)]);
+            if (openSettings)
             {
                 await _settingsWindow.OpenAsync();
             }

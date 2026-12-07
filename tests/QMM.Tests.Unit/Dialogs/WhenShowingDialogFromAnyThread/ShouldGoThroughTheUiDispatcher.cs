@@ -29,9 +29,13 @@ public class ShouldGoThroughTheUiDispatcher
     }
 
     [Test]
-    public async Task ForAnError()
+    public async Task ForAChoice()
     {
-        await _service.ShowErrorAsync("Title", "Message", ["Close"]);
+        await _service.ChooseAsync(
+            App.Dialogs.Models.DialogKind.Error,
+            "Title",
+            "Message",
+            [new App.Dialogs.Models.DialogChoice<bool>("Open settings", true), new App.Dialogs.Models.DialogChoice<bool>("Close", false)]);
 
         await AssertMarshalledOnce();
     }

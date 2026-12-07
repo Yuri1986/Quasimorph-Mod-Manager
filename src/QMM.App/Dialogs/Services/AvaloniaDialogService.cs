@@ -31,11 +31,25 @@ public sealed class AvaloniaDialogService : IDialogService
         _dispatcher.InvokeAsync(() => ShowOnUiThreadAsync(new MessageDialogViewModel(DialogKind.Information, title, message, [DialogTexts.OkButton])));
 
     /// <inheritdoc />
-    public Task ShowErrorAsync(string title, string message) => ShowErrorAsync(title, message, [DialogTexts.CloseButton]);
+    public Task ShowErrorAsync(string title, string message) =>
+        _dispatcher.InvokeAsync(() => ShowOnUiThreadAsync(new MessageDialogViewModel(DialogKind.Error, title, message, [DialogTexts.CloseButton])));
 
     /// <inheritdoc />
-    public Task<string?> ShowErrorAsync(string title, string message, IReadOnlyList<string> buttons) =>
-        _dispatcher.InvokeAsync(() => ShowOnUiThreadAsync(new MessageDialogViewModel(DialogKind.Error, title, message, buttons)));
+    public Task<TChoice> ChooseAsync<TChoice>(
+        DialogKind kind,
+        string title,
+        string message,
+        IReadOnlyList<DialogChoice<TChoice>> choices)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        return _dispatcher.InvokeAsync(async () =>
+        {
+            var dialog = new MessageDialogViewModel(kind, title, message, [.. choices.Select(choice => choice.Text)]);
+            var clicked = await ShowOnUiThreadAsync(dialog);
+            var choice = choices.FirstOrDefault(choice => choice.Text == clicked) ?? choices[^1];
+            return choice.Value;
+        });
+    }
 
     /// <inheritdoc />
     public Task<bool> ConfirmAsync(string title, string message, string confirmButton, string cancelButton) =>

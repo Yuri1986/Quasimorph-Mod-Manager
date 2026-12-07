@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
-using QMM.App.Dialogs.ViewModels;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Abstractions;
@@ -58,6 +57,13 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
     /// The reason given for a collection inside a collection; <c>{0}</c> is the outer collection's ID.
     /// </summary>
     public const string NestedCollectionReason = "is a collection inside collection {0}; add it on its own to queue its items";
+
+    private static readonly DialogChoice<CollectionChoice>[] CollectionChoices =
+    [
+        new(AddMissingButton, CollectionChoice.AddMissing),
+        new(AddAllButton, CollectionChoice.AddAll),
+        new(CancelButton, CollectionChoice.Cancel),
+    ];
 
     private readonly IOperationGuard _guard;
     private readonly IDialogService _dialogs;
@@ -267,15 +273,15 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
     private async Task<IReadOnlyList<ulong>?> ChooseAsync(WorkshopCollection collection, IReadOnlySet<ulong> installed)
     {
         var installedCount = collection.ItemIds.Count(installed.Contains);
-        var clicked = await _dialogs.ShowDialogAsync(new MessageDialogViewModel(
+        var choice = await _dialogs.ChooseAsync(
             DialogKind.Question,
             CollectionTitle,
             CollectionMessage(collection, installedCount),
-            [AddMissingButton, AddAllButton, CancelButton]));
-        IReadOnlyList<ulong>? chosen = clicked switch
+            CollectionChoices);
+        IReadOnlyList<ulong>? chosen = choice switch
         {
-            AddAllButton => collection.ItemIds,
-            AddMissingButton => [.. collection.ItemIds.Where(id => !installed.Contains(id))],
+            CollectionChoice.AddAll => collection.ItemIds,
+            CollectionChoice.AddMissing => [.. collection.ItemIds.Where(id => !installed.Contains(id))],
             _ => null,
         };
         if (_logger.IsEnabled(LogLevel.Information))
@@ -283,7 +289,7 @@ public sealed class AddToQueueWorkflow : IAddToQueueWorkflow
             _logger.LogInformation(
                 "Collection {WorkshopId}: {Choice}, {ItemCount} of {CollectionSize} items",
                 collection.Id,
-                clicked ?? CancelButton,
+                CollectionChoices.First(button => button.Value == choice).Text,
                 chosen?.Count ?? 0,
                 collection.ItemIds.Count);
         }
