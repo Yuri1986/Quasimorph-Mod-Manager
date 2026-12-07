@@ -1,0 +1,33 @@
+# 0018 — CodeGraph for code navigation in Claude Code sessions
+
+- Date: 2026-12-07
+- Status: requested by Jerzy on 2026-12-07; accepted when Jerzy merges it
+
+## Context
+
+The solution has grown to about 1,800 C# files. Claude Code sessions find classes, callers and implementations with
+grep and by reading files, which costs time and tokens and misses calls through interfaces and DI. Jerzy asked for
+CodeGraph (https://github.com/colbymchenry/codegraph).
+
+## Decision
+
+- Use **CodeGraph** (MIT, free, local only, no API key). It parses C# with tree-sitter into a SQLite graph in
+  `.codegraph/` and serves it over MCP (`codegraph_explore`) and its CLI (`callers`, `callees`, `implementations`,
+  `impact`, `affected`). Checked on this repository: 1,735 C# files, about 20,000 symbols, indexed in under 10 s;
+  `codegraph implementations IModSource` lists the three implementers.
+- **Committed, machine-agnostic wiring:** `.mcp.json` starts `codegraph serve --mcp` from `PATH`;
+  `.claude/settings.json` allows `mcp__codegraph__*` and `codegraph` commands, enables the server, sets
+  `CODEGRAPH_TELEMETRY=0`, and runs `codegraph prompt-hook` on `UserPromptSubmit` (it adds graph context to structural
+  prompts); `.claude/CLAUDE.md` holds the usage note that `codegraph install` writes, between its markers.
+- **Not committed:** the index. `.codegraph/` is git-ignored; each machine and worktree runs `codegraph init` once.
+- The hook runs `codegraph` or, on Windows under Git Bash, `codegraph.cmd`, and exits 0 when neither is installed, so
+  cloud sessions and contributors without CodeGraph see no errors. The MCP server simply fails to start there.
+
+## Consequences
+
+- One manual step per machine (install the CLI) and per worktree (`codegraph init`).
+- Telemetry is off for everyone working in the repository; remove the `env` entry to allow CodeGraph's anonymous
+  usage statistics.
+- `codegraph install --refresh` (run by `codegraph upgrade`) may rewrite `.claude/CLAUDE.md` between its markers;
+  review that diff like any other change.
+- Not used in CI: no workflow needs it.
