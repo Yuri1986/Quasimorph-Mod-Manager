@@ -1,6 +1,7 @@
 using System.IO.Abstractions.TestingHelpers;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
@@ -50,13 +51,16 @@ public class ForEntries
             _queue,
             new GitHubReleaseInstaller(
                 _client,
-                new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
                 _choices,
-                _downloader,
-                _staging,
-                _preparer,
+                new GitHubReleasePackageFetcher(
+                    new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
+                    _downloader,
+                    _staging,
+                    _preparer,
+                    new MockFileSystem(),
+                    NullLogger<GitHubReleasePackageFetcher>.Instance),
+                new GitHubInstallPlanner(new FixedAppDataLocation(Path.GetTempPath())),
                 _installer,
-                new MockFileSystem(),
                 new FixedAppDataLocation(Path.GetTempPath()),
                 _installerLog),
             _runnerLog);
@@ -176,8 +180,8 @@ public class ForEntries
 
         var result = await _runner.RunAsync();
 
-        await Assert.That(result.Failures.Single().Error).IsEqualTo(GitHubReleaseInstaller.NeedsBuildingReason);
-        await Assert.That(_queue.Entries.Single().Error).IsEqualTo(GitHubReleaseInstaller.NeedsBuildingReason);
+        await Assert.That(result.Failures.Single().Error).IsEqualTo(GitHubReleasePackageFetcher.NeedsBuildingReason);
+        await Assert.That(_queue.Entries.Single().Error).IsEqualTo(GitHubReleasePackageFetcher.NeedsBuildingReason);
         await _downloader.Received(1).DownloadAsync(
             new Uri("https://api.github.com/repos/o/r/zipball/v1"),
             Path.Combine(Root, "download1", "r-v1.zip"),

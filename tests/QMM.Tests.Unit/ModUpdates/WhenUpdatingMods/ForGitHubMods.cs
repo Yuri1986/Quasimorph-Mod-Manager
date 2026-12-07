@@ -33,7 +33,7 @@ public class ForGitHubMods
             _gitHub,
             _log);
         _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
-            .Returns(new GitHubInstallOutcome(InstallOutcomeStatus.Installed, ["Mod"], null, ["a warning"], "v2"));
+            .Returns(new GitHubInstallOutcome(InstallOutcomeStatus.Installed, ["Mod"], null, ["a warning"], "v2", []));
     }
 
     private InstalledMod Mod(string folder, string repo, bool pinned = false) =>

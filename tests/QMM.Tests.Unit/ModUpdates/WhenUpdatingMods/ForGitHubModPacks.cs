@@ -53,13 +53,16 @@ public class ForGitHubModPacks
     {
         var installer = _gitHubInstaller = new GitHubReleaseInstaller(
             _client,
-            new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
             _choices,
-            Substitute.For<IGitHubDownloader>(),
-            _staging,
-            _preparer,
+            new GitHubReleasePackageFetcher(
+                new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
+                Substitute.For<IGitHubDownloader>(),
+                _staging,
+                _preparer,
+                new MockFileSystem(),
+                NullLogger<GitHubReleasePackageFetcher>.Instance),
+            new GitHubInstallPlanner(new FixedAppDataLocation(Path.GetTempPath())),
             _installer,
-            new MockFileSystem(),
             new FixedAppDataLocation(Path.GetTempPath()),
             NullLogger<GitHubReleaseInstaller>.Instance);
         _updater = new ModUpdater(

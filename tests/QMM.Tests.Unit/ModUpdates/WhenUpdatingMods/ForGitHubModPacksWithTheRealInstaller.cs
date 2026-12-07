@@ -44,13 +44,16 @@ public class ForGitHubModPacksWithTheRealInstaller : InstallTestBase
     {
         var installer = new GitHubReleaseInstaller(
             _client,
-            new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
             _choices,
-            Substitute.For<IGitHubDownloader>(),
-            _staging,
-            _preparer,
+            new GitHubReleasePackageFetcher(
+                new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
+                Substitute.For<IGitHubDownloader>(),
+                _staging,
+                _preparer,
+                FileSystem,
+                NullLogger<GitHubReleasePackageFetcher>.Instance),
+            new GitHubInstallPlanner(Pipeline.Location),
             Pipeline.Installer,
-            FileSystem,
             Pipeline.Location,
             NullLogger<GitHubReleaseInstaller>.Instance);
         _updater = new ModUpdater(
