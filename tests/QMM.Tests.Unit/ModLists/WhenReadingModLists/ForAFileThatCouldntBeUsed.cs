@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+
 using QMM.App.ModLists.Services;
 using QMM.Core.ModLists.Models;
 using QMM.Tests.Common.ModLists.Services;
@@ -10,6 +13,7 @@ namespace QMM.Tests.Unit.ModLists.WhenReadingModLists;
 public class ForAFileThatCouldntBeUsed
 {
     private readonly FakeModListStore _store = new();
+    private readonly FakeLogger<ModListSession> _logger = new();
 
     [Test]
     [Arguments(ModListsLoadStatus.TooNew)]
@@ -17,7 +21,7 @@ public class ForAFileThatCouldntBeUsed
     public async Task Changes_ApplyButAreNotSaved(ModListsLoadStatus status)
     {
         _store.LoadResult = new ModListsLoadResult(ModListsDocument.Empty, status, "The mod lists couldn't be read.");
-        using var session = new ModListSession(_store);
+        using var session = new ModListSession(_store, _logger);
 
         await session.LoadAsync();
         await session.PutAsync(new ModList("Default", []), makeCurrent: true);
@@ -29,10 +33,25 @@ public class ForAFileThatCouldntBeUsed
     }
 
     [Test]
+    public async Task ASkippedWrite_IsLoggedOnce_AtInformation()
+    {
+        _store.LoadResult = new ModListsLoadResult(ModListsDocument.Empty, ModListsLoadStatus.Unreadable, "The mod lists couldn't be read.");
+        using var session = new ModListSession(_store, _logger);
+
+        await session.PutAsync(new ModList("Default", []), makeCurrent: true);
+        await session.PutAsync(new ModList("Minimal", []), makeCurrent: false);
+        await session.SetCurrentAsync("Minimal");
+
+        var records = _logger.Collector.GetSnapshot();
+        await Assert.That(records.Count).IsEqualTo(1);
+        await Assert.That(records[0].Level).IsEqualTo(LogLevel.Information);
+    }
+
+    [Test]
     public async Task ACorruptFile_WasMovedAside_SoChangesAreSaved()
     {
         _store.LoadResult = new ModListsLoadResult(ModListsDocument.Empty, ModListsLoadStatus.Corrupt, "The mod lists couldn't be read and start empty.");
-        using var session = new ModListSession(_store);
+        using var session = new ModListSession(_store, _logger);
 
         await session.LoadAsync();
         await session.PutAsync(new ModList("Default", []), makeCurrent: true);
@@ -45,7 +64,7 @@ public class ForAFileThatCouldntBeUsed
     public async Task AChangeBeforeTheRead_ReadsTheFileFirst_SoItsListsAreKept()
     {
         _store.Document = new ModListsDocument("Minimal", [new ModList("Minimal", [])]);
-        using var session = new ModListSession(_store);
+        using var session = new ModListSession(_store, _logger);
 
         await session.PutAsync(new ModList("Default", []), makeCurrent: true);
 

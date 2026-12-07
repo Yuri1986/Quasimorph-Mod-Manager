@@ -12,6 +12,8 @@ public sealed class PoolThreadJsonFileStore<T> : IJsonFileStore<T>
     where T : class
 {
     private readonly IJsonFileStore<T> _inner;
+    private int _loads;
+    private int _saves;
 
     public PoolThreadJsonFileStore(IJsonFileStore<T> inner)
     {
@@ -22,11 +24,27 @@ public sealed class PoolThreadJsonFileStore<T> : IJsonFileStore<T>
     /// <inheritdoc />
     public int CurrentVersion => _inner.CurrentVersion;
 
-    /// <inheritdoc />
-    public Task<T?> LoadAsync(string path, CancellationToken cancellationToken = default) =>
-        Task.Run(() => _inner.LoadAsync(path, cancellationToken), CancellationToken.None);
+    /// <summary>
+    /// How many loads went through this store, so a test can check that the code it covers uses it.
+    /// </summary>
+    public int Loads => Volatile.Read(ref _loads);
+
+    /// <summary>
+    /// How many saves went through this store.
+    /// </summary>
+    public int Saves => Volatile.Read(ref _saves);
 
     /// <inheritdoc />
-    public Task SaveAsync(string path, T value, CancellationToken cancellationToken = default) =>
-        Task.Run(() => _inner.SaveAsync(path, value, cancellationToken), CancellationToken.None);
+    public Task<T?> LoadAsync(string path, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _loads);
+        return Task.Run(() => _inner.LoadAsync(path, cancellationToken), CancellationToken.None);
+    }
+
+    /// <inheritdoc />
+    public Task SaveAsync(string path, T value, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _saves);
+        return Task.Run(() => _inner.SaveAsync(path, value, cancellationToken), CancellationToken.None);
+    }
 }

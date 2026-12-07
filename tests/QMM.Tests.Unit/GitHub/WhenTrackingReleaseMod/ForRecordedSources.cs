@@ -13,7 +13,7 @@ public class ForRecordedSources
     [Test]
     public async Task TheSameRepository_IsTheSameMod_WhenTheReleaseHoldsOneMod()
     {
-        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: true);
+        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: true, StringComparison.Ordinal);
 
         await Assert.That(mod.IsSameMod(Entry(Source with { Owner = "owner", Repo = "REPO", Tag = "v0" }))).IsTrue();
         await Assert.That(mod.IsSameMod(Entry(Source with { IncludePrerelease = true }))).IsTrue();
@@ -24,7 +24,7 @@ public class ForRecordedSources
     [Test]
     public async Task AModPack_NeverReusesTheRepositorysFolder_OnAFirstInstall()
     {
-        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: false);
+        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: false, StringComparison.Ordinal);
 
         await Assert.That(mod.IsSameMod(Entry(Source))).IsFalse();
     }
@@ -32,7 +32,7 @@ public class ForRecordedSources
     [Test]
     public async Task AnUpdate_ReusesOnlyTheUpdatedModsOwnFolder()
     {
-        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: true, TrackedFolder: "Zeta");
+        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: true, StringComparison.Ordinal, TrackedFolder: "Zeta");
 
         await Assert.That(mod.IsSameMod(Entry(Source, "Zeta"))).IsTrue();
         await Assert.That(mod.IsSameMod(Entry(Source, "Alpha"))).IsFalse();
@@ -41,9 +41,9 @@ public class ForRecordedSources
     }
 
     [Test]
-    public async Task AnUpdateOfAModPacksMod_ReusesOnlyItsOwnFolder_CaseIgnored()
+    public async Task AnUpdateOfAModPacksMod_ReusesOnlyItsOwnFolder_CaseIgnoredWhereTheOsIgnoresIt()
     {
-        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: false, TrackedFolder: "My Mod");
+        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: false, StringComparison.OrdinalIgnoreCase, TrackedFolder: "My Mod");
 
         await Assert.That(mod.IsSameMod(Entry(Source, "my mod"))).IsTrue();
         await Assert.That(mod.IsSameMod(Entry(Source with { Owner = "OWNER", Repo = "repo" }, "My Mod"))).IsTrue();
@@ -53,9 +53,19 @@ public class ForRecordedSources
     }
 
     [Test]
+    public async Task WhereTheOsComparesPathsExactly_AnotherCaseOfTheTrackedFolder_IsAnotherMod()
+    {
+        var mod = new GitHubReleaseModSource("x", Source, IsOnlyModOfRelease: false, StringComparison.Ordinal, TrackedFolder: "My Mod");
+
+        await Assert.That(mod.IsSameMod(Entry(Source, "My Mod"))).IsTrue();
+        await Assert.That(mod.IsSameMod(Entry(Source, "my mod"))).IsFalse();
+        await Assert.That(mod.IsSameMod(Entry(Source with { Owner = "OWNER", Repo = "repo" }, "My Mod"))).IsTrue();
+    }
+
+    [Test]
     public async Task ItNumbersLikeAnArchive_AndAdoptsNothing()
     {
-        var mod = new GitHubReleaseModSource("x", Source, true);
+        var mod = new GitHubReleaseModSource("x", Source, true, StringComparison.Ordinal);
 
         await Assert.That(mod.GetNumberedFolderName("Mod", 2)).IsEqualTo("Mod-2");
         await Assert.That(mod.AdoptsByUniqueModName).IsFalse();

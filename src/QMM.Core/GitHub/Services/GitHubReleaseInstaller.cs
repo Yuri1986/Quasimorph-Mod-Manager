@@ -3,6 +3,7 @@ using System.IO.Abstractions;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Exceptions;
 using QMM.Core.GitHub.Models;
@@ -64,6 +65,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
     private readonly IImportPreparer _preparer;
     private readonly IModInstaller _installer;
     private readonly IFileSystem _fileSystem;
+    private readonly StringComparison _folderComparison;
     private readonly ILogger<GitHubReleaseInstaller> _logger;
 
     public GitHubReleaseInstaller(
@@ -75,6 +77,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         IImportPreparer preparer,
         IModInstaller installer,
         IFileSystem fileSystem,
+        IAppDataLocation location,
         ILogger<GitHubReleaseInstaller> logger)
     {
         ArgumentNullException.ThrowIfNull(client);
@@ -85,6 +88,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         ArgumentNullException.ThrowIfNull(preparer);
         ArgumentNullException.ThrowIfNull(installer);
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _client = client;
         _chooser = chooser;
@@ -94,6 +98,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         _preparer = preparer;
         _installer = installer;
         _fileSystem = fileSystem;
+        _folderComparison = location.PathComparison;
         _logger = logger;
     }
 
@@ -316,7 +321,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             : await InstallRootsAsync(
                 name,
                 recorded.Tag,
-                [.. selected.Select(root => new PlannedMod(LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, isOnlyModOfRelease), null, []))],
+                [.. selected.Select(root => new PlannedMod(LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, isOnlyModOfRelease, _folderComparison), null, []))],
                 false,
                 [],
                 progress,
@@ -335,7 +340,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         InstallRootsAsync(
             name,
             recorded.Tag,
-            [new PlannedMod(LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, true, mod.Folder), mod.DisplayTitle(), [])],
+            [new PlannedMod(LabelOf(root), new GitHubReleaseModSource(root.Path, recorded, true, _folderComparison, mod.Folder), mod.DisplayTitle(), [])],
             false,
             [],
             progress,
@@ -396,6 +401,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
                         PublishedAt = recorded.PublishedAt,
                     },
                     false,
+                    _folderComparison,
                     mod.Folder),
                 mod.DisplayTitle(),
                 otherCopies));
@@ -450,7 +456,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
                     }
 
                     var notUpdated = otherCopies
-                        .Where(copy => !result.ReplacedFolders.Contains(copy.Folder, StringComparer.OrdinalIgnoreCase))
+                        .Where(copy => !result.ReplacedFolders.Contains(copy.Folder, StringComparer.FromComparison(_folderComparison)))
                         .Select(copy => copy.DisplayTitle())
                         .ToList();
                     if (notUpdated.Count > 0)

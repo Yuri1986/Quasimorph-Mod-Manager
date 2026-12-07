@@ -50,6 +50,7 @@ public class ForGitHubModPacksWithTheRealInstaller : InstallTestBase
             _preparer,
             Pipeline.Installer,
             FileSystem,
+            Pipeline.Location,
             NullLogger<GitHubReleaseInstaller>.Instance);
         _updater = new ModUpdater(
             Substitute.For<IWorkshopApiClient>(),

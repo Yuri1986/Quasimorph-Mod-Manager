@@ -68,6 +68,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         Import.Preparer,
         Pipeline.Installer,
         FileSystem,
+        Pipeline.Location,
         NullLogger<GitHubReleaseInstaller>.Instance);
 
     private (GitHubQueueRunner Runner, DownloadQueue Queue) CreateRunner()

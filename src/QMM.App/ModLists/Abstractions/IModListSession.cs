@@ -30,7 +30,8 @@ public interface IModListSession
     string? Problem { get; }
 
     /// <summary>
-    /// Reads the file once; later calls do nothing. A cancelled read is repeated by the next call.
+    /// Reads the file once; a call made while the read runs waits for it, later calls do nothing. A read that failed or
+    /// was cancelled is repeated by the next call.
     /// </summary>
     Task LoadAsync(CancellationToken cancellationToken = default);
 

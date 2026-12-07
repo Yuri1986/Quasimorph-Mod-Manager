@@ -26,4 +26,22 @@ public class ForFolderCase : LibraryTestBase
         await Assert.That(entries["Mod"].UniqueModName).IsEqualTo("Mod");
         await Assert.That(entries["mod"].UniqueModName).IsEqualTo("mod");
     }
+
+    [Test]
+    public async Task WhereTheOsIgnoresCase_FoldersInAnotherCase_ShareOneEntry()
+    {
+        Location = new FixedAppDataLocation(Path.GetTempPath()) { PathComparison = StringComparison.OrdinalIgnoreCase };
+        using var store = CreateStateStore();
+
+        await store.SetAsync(Entry("Mod"));
+        await store.SetAsync(Entry("mod"));
+
+        var entries = await store.LoadAsync();
+        await Assert.That(entries.Count).IsEqualTo(1);
+        await Assert.That(entries["MOD"].UniqueModName).IsEqualTo("mod");
+
+        await store.RemoveAsync("MOD");
+
+        await Assert.That(await store.LoadAsync()).IsEmpty();
+    }
 }

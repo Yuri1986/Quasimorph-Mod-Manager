@@ -257,7 +257,7 @@ public sealed class MainWindowViewModelBuilder
     /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted).
     /// </summary>
     public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null, IStatusNotes? notes = null) => new(
-        session ?? new ModListSession(ModLists),
+        session ?? new ModListSession(ModLists, NullLogger<ModListSession>.Instance),
         new ModListComposer(),
         new ModListFiles(FileSystem),
         library,

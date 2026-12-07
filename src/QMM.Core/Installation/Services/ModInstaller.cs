@@ -3,6 +3,7 @@ using System.IO.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Exceptions;
 using QMM.Core.Installation.Models;
@@ -22,7 +23,8 @@ namespace QMM.Core.Installation.Services;
 /// <summary>
 /// <see cref="IModInstaller" />: runs the install path's steps in order and delegates each to its own service. Once
 /// the new folder is in place the install counts as done: the bookkeeping that follows (state, replaced folders,
-/// <c>Order</c>, the source's clean-up) is not cancelled, and its failures become warnings.
+/// <c>Order</c>, the source's clean-up) is not cancelled, and its failures become warnings. Folder names are compared
+/// the way the OS compares paths (<see cref="IAppDataLocation.PathComparison" />), like the keys of <c>state.json</c>.
 /// </summary>
 public sealed class ModInstaller : IModInstaller
 {
@@ -38,6 +40,7 @@ public sealed class ModInstaller : IModInstaller
     private readonly IModFolderSwapper _swapper;
     private readonly ITrash _trash;
     private readonly IModPrefsStore _modPrefs;
+    private readonly StringComparison _folderComparison;
     private readonly ILogger<ModInstaller> _logger;
 
     public ModInstaller(
@@ -53,6 +56,7 @@ public sealed class ModInstaller : IModInstaller
         IModFolderSwapper swapper,
         ITrash trash,
         IModPrefsStore modPrefs,
+        IAppDataLocation location,
         ILogger<ModInstaller> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
@@ -67,6 +71,7 @@ public sealed class ModInstaller : IModInstaller
         ArgumentNullException.ThrowIfNull(swapper);
         ArgumentNullException.ThrowIfNull(trash);
         ArgumentNullException.ThrowIfNull(modPrefs);
+        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _clock = clock;
@@ -80,6 +85,7 @@ public sealed class ModInstaller : IModInstaller
         _swapper = swapper;
         _trash = trash;
         _modPrefs = modPrefs;
+        _folderComparison = location.PathComparison;
         _logger = logger;
     }
 
@@ -206,11 +212,11 @@ public sealed class ModInstaller : IModInstaller
     }
 
     // Other folders with the same UniqueModName.
-    private static List<InstalledMod> FindDuplicates(
+    private List<InstalledMod> FindDuplicates(
         IReadOnlyList<InstalledMod> mods,
         string uniqueModName,
         string targetFolder) =>
-        [.. mods.Where(mod => !string.Equals(mod.Folder, targetFolder, StringComparison.OrdinalIgnoreCase)
+        [.. mods.Where(mod => !string.Equals(mod.Folder, targetFolder, _folderComparison)
             && string.Equals(mod.UniqueModName, uniqueModName, StringComparison.Ordinal))];
 
     // Asks what to do only when there are duplicates; without any, both stay (there is nothing to replace).
@@ -258,13 +264,13 @@ public sealed class ModInstaller : IModInstaller
     }
 
     // The manifest's dependencies that no installed mod (other than a replaced one) nor the mod itself provides.
-    private static List<string> FindMissingDependencies(
+    private List<string> FindMissingDependencies(
         ModManifest manifest,
         IReadOnlyList<InstalledMod> mods,
         List<string> replaced)
     {
         var provided = mods
-            .Where(mod => !replaced.Contains(mod.Folder, StringComparer.OrdinalIgnoreCase))
+            .Where(mod => !replaced.Contains(mod.Folder, StringComparer.FromComparison(_folderComparison)))
             .Select(mod => mod.UniqueModName)
             .OfType<string>()
             .Append(manifest.UniqueModName)

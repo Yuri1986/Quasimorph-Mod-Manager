@@ -1,4 +1,5 @@
 using QMM.Core.LoadFailures.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -17,7 +18,7 @@ public class ForGameDataFolder
         _settings.CurrentValue.GameDataFolder = _folder;
     }
 
-    private PlayerLogReader Reader => new(_fileSystem, _settings, new PlayerLogParser());
+    private PlayerLogReader Reader => new(_fileSystem, _settings, new PlayerLogParser(new FixedAppDataLocation(Path.GetTempPath())));
 
     [Test]
     public async Task TheFailures_AreReadWithTheLogsTime()

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using QMM.App.ModLists.Abstractions;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Models;
@@ -8,21 +10,27 @@ namespace QMM.App.ModLists.Services;
 /// <see cref="IModListSession" /> over <see cref="IModListStore" />. Holds the lists in memory, so it is a singleton.
 /// Used from the UI thread only. Writes to the file run one at a time, in the order they were made, so a write that
 /// nobody awaited can't overlap the next one; it is disposable for that lock. When the file was written by a newer QMM
-/// or couldn't be read, changes apply for this run but are never written, so the file isn't overwritten.
+/// or couldn't be read, changes apply for this run but are never written, so the file isn't overwritten. The file is
+/// read by one load at a time: a change made while the first read runs waits for that read instead of starting another.
 /// </summary>
 public sealed class ModListSession : IModListSession, IDisposable
 {
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private ModListsDocument _document = ModListsDocument.Empty;
+    private Task? _loadTask;
     private bool _loaded;
     private bool _readOnly;
+    private bool _skippedWriteLogged;
 
     private readonly IModListStore _store;
+    private readonly ILogger<ModListSession> _logger;
 
-    public ModListSession(IModListStore store)
+    public ModListSession(IModListStore store, ILogger<ModListSession> logger)
     {
         ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(logger);
         _store = store;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -45,6 +53,25 @@ public sealed class ModListSession : IModListSession, IDisposable
             return;
         }
 
+        // Every caller awaits the same read; a read that failed or was cancelled is started again by the next call.
+        var load = _loadTask ??= LoadCoreAsync(cancellationToken);
+        try
+        {
+            await load.WaitAsync(cancellationToken);
+        }
+        catch when (load.IsFaulted || load.IsCanceled)
+        {
+            if (ReferenceEquals(_loadTask, load))
+            {
+                _loadTask = null;
+            }
+
+            throw;
+        }
+    }
+
+    private async Task LoadCoreAsync(CancellationToken cancellationToken)
+    {
         var result = await _store.LoadAsync(cancellationToken);
         _document = result.Document;
         Problem = result.Problem;
@@ -93,6 +120,12 @@ public sealed class ModListSession : IModListSession, IDisposable
         Changed?.Invoke(this, EventArgs.Empty);
         if (_readOnly)
         {
+            if (!_skippedWriteLogged && _logger.IsEnabled(LogLevel.Information))
+            {
+                _skippedWriteLogged = true;
+                _logger.LogInformation("The mod lists aren't saved this run, because modlists.json couldn't be used: {Problem}", Problem);
+            }
+
             return;
         }
 

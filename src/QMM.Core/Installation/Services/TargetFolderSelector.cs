@@ -1,3 +1,4 @@
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Abstractions;
@@ -7,17 +8,22 @@ namespace QMM.Core.Installation.Services;
 
 /// <summary>
 /// <see cref="ITargetFolderSelector" />: tracked, then adopted, then new (install path step 3). Folder names compare
-/// case-insensitively, so the choice is the same on every file system. A new folder's name is never one that another
-/// updatable source tracks, even for the same <c>UniqueModName</c>.
+/// the way the OS compares paths (<see cref="IAppDataLocation.PathComparison" />), like the keys of <c>state.json</c>.
+/// A new folder's name is never one that another updatable source tracks, even for the same <c>UniqueModName</c>, and
+/// never another case of an existing folder's name, so a mods folder on a case-insensitive file system under Linux
+/// can't make it an existing folder.
 /// </summary>
 public sealed class TargetFolderSelector : ITargetFolderSelector
 {
     private readonly IFolderNameSanitizer _sanitizer;
+    private readonly StringComparison _folderComparison;
 
-    public TargetFolderSelector(IFolderNameSanitizer sanitizer)
+    public TargetFolderSelector(IFolderNameSanitizer sanitizer, IAppDataLocation location)
     {
         ArgumentNullException.ThrowIfNull(sanitizer);
+        ArgumentNullException.ThrowIfNull(location);
         _sanitizer = sanitizer;
+        _folderComparison = location.PathComparison;
     }
 
     /// <inheritdoc />
@@ -35,6 +41,7 @@ public sealed class TargetFolderSelector : ITargetFolderSelector
         var tracked = state.Values
             .Where(source.IsSameMod)
             .OrderBy(entry => entry.Folder, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(entry => entry.Folder, StringComparer.Ordinal)
             .FirstOrDefault();
         if (tracked is not null)
         {
@@ -78,17 +85,20 @@ public sealed class TargetFolderSelector : ITargetFolderSelector
         return candidate;
     }
 
-    private static bool IsTakenByAnotherMod(
+    private bool IsTakenByAnotherMod(
         string folder,
         ModManifest manifest,
         IReadOnlyList<InstalledMod> mods,
         IReadOnlyDictionary<string, ModStateEntry> state)
     {
-        var existing = mods.FirstOrDefault(mod => string.Equals(mod.Folder, folder, StringComparison.OrdinalIgnoreCase));
+        var existing = mods.FirstOrDefault(mod => string.Equals(mod.Folder, folder, _folderComparison));
         if (existing is null)
         {
-            // A state entry for a folder that is gone belongs to another mod (this one wasn't tracked).
-            return state.ContainsKey(folder);
+            // Another case of an existing folder's name (only where the OS tells cases apart) counts as taken: it is
+            // a different folder, so the mod would not be reinstalled in place. A state entry for a folder that is
+            // gone belongs to another mod (this one wasn't tracked).
+            return mods.Any(mod => string.Equals(mod.Folder, folder, StringComparison.OrdinalIgnoreCase))
+                || state.ContainsKey(folder);
         }
 
         // The same mod in that folder is reinstalled in place, keeping its user files, unless QMM updates it from

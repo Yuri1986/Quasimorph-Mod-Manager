@@ -139,10 +139,14 @@ public class ShouldUpdateViewModelsOnTheUiThread
     [Test]
     public async Task WhenTheSettingsAreSaved()
     {
+        // The save's read-modify-write (SettingsStore) goes through this store; the startup read of the settings file
+        // (SettingsFileReader) builds its own store without a logger and already runs on the pool, and the reload
+        // after a save uses the saved content, so neither needs it.
+        PoolThreadJsonFileStore<SettingsFile>? poolStore = null;
         using var fixture = new SettingsFormFixture
         {
-            ConfigureServices = services => services.AddTransient<IJsonFileStore<SettingsFile>>(provider =>
-                new PoolThreadJsonFileStore<SettingsFile>(ActivatorUtilities.CreateInstance<JsonFileStore<SettingsFile>>(provider))),
+            ConfigureServices = services => services.AddSingleton<IJsonFileStore<SettingsFile>>(provider =>
+                poolStore = new PoolThreadJsonFileStore<SettingsFile>(ActivatorUtilities.CreateInstance<JsonFileStore<SettingsFile>>(provider))),
         };
         var (notifiedOnUiThread, result, retention, onUiThreadAfterSave, changes) = await _session.Dispatch(async () =>
         {
@@ -162,6 +166,9 @@ public class ShouldUpdateViewModelsOnTheUiThread
             return (notified, window.Result, monitor.CurrentValue.LogRetentionDays, afterSave, recorder);
         });
 
+        await Assert.That(poolStore).IsNotNull();
+        await Assert.That(poolStore!.Loads).IsGreaterThan(0);
+        await Assert.That(poolStore.Saves).IsGreaterThan(0);
         await Assert.That(notifiedOnUiThread).IsFalse();
         await Assert.That(result).IsEqualTo(SettingsWindowResult.Saved);
         await Assert.That(retention).IsEqualTo(30);

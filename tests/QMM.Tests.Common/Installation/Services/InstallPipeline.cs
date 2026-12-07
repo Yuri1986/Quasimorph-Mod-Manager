@@ -40,8 +40,8 @@ public sealed class InstallPipeline : IDisposable
         fileSystem.Directory.CreateDirectory(StagingFolder);
         Settings.CurrentValue = new() { GameFolder = GameFolder, GameDataFolder = GameDataFolder };
 
-        // The OS's own path comparison, so state lookups agree with the fake file system.
-        var location = new FixedAppDataLocation(root)
+        // The OS's own path comparison, so state lookups and folder matches agree with the fake file system.
+        var location = Location = new FixedAppDataLocation(root)
         {
             PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal,
         };
@@ -64,13 +64,14 @@ public sealed class InstallPipeline : IDisposable
             new ModRootLocator(fileSystem, manifestReader),
             scanner,
             StateStore,
-            new TargetFolderSelector(new FolderNameSanitizer()),
+            new TargetFolderSelector(new FolderNameSanitizer(), location),
             DuplicateResolver,
             Swapper,
             trash,
             ModPrefs,
+            location,
             NullLogger<ModInstaller>.Instance);
-        Remover = new ModRemover(fileSystem, Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, UpdateStatuses, NullLogger<ModRemover>.Instance);
+        Remover = new ModRemover(fileSystem, Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, UpdateStatuses, location, NullLogger<ModRemover>.Instance);
         Cleaner = new InstallLeftoverCleaner(fileSystem, trash, NullLogger<InstallLeftoverCleaner>.Instance);
     }
 
@@ -79,6 +80,11 @@ public sealed class InstallPipeline : IDisposable
     public FakeClock Clock { get; } = new();
 
     public FakeSettingsMonitor Settings { get; } = new();
+
+    /// <summary>
+    /// The <c>&lt;AppData&gt;</c> location, with the OS's own path comparison for folder names.
+    /// </summary>
+    public FixedAppDataLocation Location { get; }
 
     /// <summary>
     /// The update statuses the remover forgets a removed mod in.

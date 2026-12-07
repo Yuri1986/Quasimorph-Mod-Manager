@@ -11,9 +11,9 @@ namespace QMM.Core.Library.Abstractions;
 public interface IModStateStore
 {
     /// <summary>
-    /// Returns every entry, keyed by folder name (compared as the OS compares paths). A missing file gives an empty result. A corrupt
-    /// file is moved aside (see <see cref="JsonFileCorruptException" />), logged, and gives an empty result, so
-    /// detection falls back to folder names.
+    /// Returns every entry, keyed by folder name (compared as the OS compares paths). A missing file gives an empty
+    /// result. A corrupt file is moved aside (see <see cref="JsonFileCorruptException" />), logged, and gives an empty
+    /// result, so detection falls back to folder names.
     /// </summary>
     /// <exception cref="JsonFileVersionTooNewException">The file was written by a newer QMM.</exception>
     Task<IReadOnlyDictionary<string, ModStateEntry>> LoadAsync(CancellationToken cancellationToken = default);

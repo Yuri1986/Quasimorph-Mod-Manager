@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
 using NSubstitute;
 
 using QMM.App.ModLists.Services;
@@ -28,7 +30,7 @@ public class ShouldWriteOneAtATime
             written.Add(document.Current ?? string.Empty);
             return written.Count == 1 ? firstWrite.Task : Task.CompletedTask;
         });
-        using var session = new ModListSession(store);
+        using var session = new ModListSession(store, NullLogger<ModListSession>.Instance);
 
         var first = session.PutAsync(new ModList("A", []), makeCurrent: true);
         var second = session.PutAsync(new ModList("B", []), makeCurrent: true);
@@ -50,7 +52,7 @@ public class ShouldWriteOneAtATime
         var calls = 0;
         store.SaveAsync(Arg.Any<ModListsDocument>(), Arg.Any<CancellationToken>()).Returns(_ =>
             ++calls == 1 ? Task.FromException(new IOException("disk full")) : Task.CompletedTask);
-        using var session = new ModListSession(store);
+        using var session = new ModListSession(store, NullLogger<ModListSession>.Instance);
 
         await Assert.That(() => session.PutAsync(new ModList("A", []), makeCurrent: true)).Throws<IOException>();
         await session.PutAsync(new ModList("B", []), makeCurrent: true);
