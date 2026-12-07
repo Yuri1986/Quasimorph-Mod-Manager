@@ -62,14 +62,17 @@ public class ForFolderNames
         await Assert.That(idOnly.GetNewFolderName(Manifest)).IsEqualTo("3348894966");
     }
 
+    private static ModStateEntry Entry(ModSource source) =>
+        new("Folder", "Title", "Mod", source, null, DateTimeOffset.UnixEpoch);
+
     [Test]
     public async Task ItTracksAndAdoptsByWorkshopId()
     {
         var source = _factory.Create(3348894966, _download, Details("Double Backpack Size"));
 
-        await Assert.That(source.IsSameMod(new WorkshopModSource(3348894966))).IsTrue();
-        await Assert.That(source.IsSameMod(new WorkshopModSource(1))).IsFalse();
-        await Assert.That(source.IsSameMod(new ManualModSource())).IsFalse();
+        await Assert.That(source.IsSameMod(Entry(new WorkshopModSource(3348894966)))).IsTrue();
+        await Assert.That(source.IsSameMod(Entry(new WorkshopModSource(1)))).IsFalse();
+        await Assert.That(source.IsSameMod(Entry(new ManualModSource()))).IsFalse();
         await Assert.That(source.IsOwnFolderName("3348894966")).IsTrue();
         await Assert.That(source.IsOwnFolderName("3348894966 Old Title")).IsTrue();
         await Assert.That(source.IsOwnFolderName("33488949660")).IsFalse();

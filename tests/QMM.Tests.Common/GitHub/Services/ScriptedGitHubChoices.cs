@@ -34,6 +34,11 @@ public sealed class ScriptedGitHubChoices : IGitHubChoices
     /// </summary>
     public List<string> ZipballQuestions { get; } = [];
 
+    /// <summary>
+    /// The package of every mod-picker question, in order.
+    /// </summary>
+    public List<ImportPackage> ModQuestions { get; } = [];
+
     /// <inheritdoc />
     public Task<GitHubReleaseAsset?> ChooseAssetAsync(string repository, GitHubRelease release, IReadOnlyList<GitHubReleaseAsset> candidates)
     {
@@ -49,5 +54,9 @@ public sealed class ScriptedGitHubChoices : IGitHubChoices
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<FoundModRoot>> SelectModsAsync(ImportPackage package) => Task.FromResult(SelectMods(package));
+    public Task<IReadOnlyList<FoundModRoot>> SelectModsAsync(ImportPackage package)
+    {
+        ModQuestions.Add(package);
+        return Task.FromResult(SelectMods(package));
+    }
 }

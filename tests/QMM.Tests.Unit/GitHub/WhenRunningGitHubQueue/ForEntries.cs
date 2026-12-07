@@ -248,6 +248,7 @@ public class ForEntries
         var result = await _runner.RunAsync();
 
         await Assert.That(result.Installed).IsEquivalentTo(["ModA", "ModC"]);
+        await Assert.That(_choices.ModQuestions.Count).IsEqualTo(1);
         await Assert.That(_installed.Cast<GitHubReleaseModSource>().All(source => !source.IsOnlyModOfRelease)).IsTrue();
     }
 

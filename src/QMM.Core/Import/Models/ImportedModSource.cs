@@ -17,5 +17,5 @@ public sealed record ImportedModSource(string SourceFolder, ArchiveModSource Sou
     protected override ModSource RecordedSource => Source;
 
     /// <inheritdoc />
-    public override bool IsSameMod(ModSource recorded) => false;
+    public override bool IsSameMod(ModStateEntry entry) => false;
 }

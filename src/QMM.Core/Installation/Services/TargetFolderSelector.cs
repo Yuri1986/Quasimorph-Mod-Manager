@@ -32,7 +32,7 @@ public sealed class TargetFolderSelector : ITargetFolderSelector
         ArgumentNullException.ThrowIfNull(state);
 
         var tracked = state.Values
-            .Where(entry => source.IsSameMod(entry.Source))
+            .Where(source.IsSameMod)
             .OrderBy(entry => entry.Folder, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault();
         if (tracked is not null)
