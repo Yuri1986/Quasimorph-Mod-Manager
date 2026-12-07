@@ -12,7 +12,7 @@ namespace QMM.App.ModUpdates.ViewModels;
 /// The mod update commands of the Mods menu and the library rows, with the current step for the status bar. Register
 /// it as a singleton (shared state: the busy flag and the step, used by the menu, the rows and the status bar).
 /// </summary>
-public sealed partial class ModUpdatesViewModel : ObservableObject
+public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdates
 {
     private readonly IModUpdateWorkflow _workflow;
     private readonly IUiDispatcher _dispatcher;
@@ -30,9 +30,7 @@ public sealed partial class ModUpdatesViewModel : ObservableObject
             () => !IsBusy);
     }
 
-    /// <summary>
-    /// Whether an update command is running.
-    /// </summary>
+    /// <inheritdoc />
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CheckCommand), nameof(UpdateAllCommand), nameof(SyncAllUnknownCommand))]
     public partial bool IsBusy { get; private set; }
@@ -70,19 +68,13 @@ public sealed partial class ModUpdatesViewModel : ObservableObject
     public Task CheckOnStartupAsync(CancellationToken cancellationToken = default) =>
         RunAsync(progress => _workflow.CheckOnStartupAsync(progress, cancellationToken));
 
-    /// <summary>
-    /// A library row's Update.
-    /// </summary>
+    /// <inheritdoc />
     public Task UpdateAsync(InstalledMod mod) => RunAsync(progress => _workflow.UpdateAsync([mod], progress));
 
-    /// <summary>
-    /// A library row's Sync.
-    /// </summary>
+    /// <inheritdoc />
     public Task SyncAsync(InstalledMod mod) => SyncAsync([mod]);
 
-    /// <summary>
-    /// The library's Sync for the selected rows: the mods are synced together.
-    /// </summary>
+    /// <inheritdoc />
     public Task SyncAsync(IReadOnlyList<InstalledMod> mods) => RunAsync(progress => _workflow.SyncAsync(mods, progress));
 
     private async Task RunAsync(Func<IProgress<string>, Task> command)

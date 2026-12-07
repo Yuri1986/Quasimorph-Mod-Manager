@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.Models;
-using QMM.App.ModUpdates.ViewModels;
+using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Removal.Abstractions;
@@ -44,7 +44,7 @@ public sealed partial class LibraryViewModel
     private readonly IPlayerLogCheckWorkflow _playerLogCheck;
     private readonly IModUpdateStatusCache _updateStatuses;
     private readonly ILibraryScanCoordinator _scans;
-    private readonly ModUpdatesViewModel _updates;
+    private readonly IModRowUpdates _updates;
     private readonly IUiDispatcher _dispatcher;
     private readonly DateTimeOffset _sessionStart;
     private readonly HashSet<string> _seenFolders = new(StringComparer.Ordinal);
@@ -67,7 +67,7 @@ public sealed partial class LibraryViewModel
         IPlayerLogCheckWorkflow playerLogCheck,
         IModUpdateStatusCache updateStatuses,
         ILibraryScanCoordinatorFactory scanCoordinatorFactory,
-        ModUpdatesViewModel updates,
+        IModRowUpdates updates,
         IClock clock,
         IUiDispatcher dispatcher)
     {
@@ -760,7 +760,7 @@ public sealed partial class LibraryViewModel
     // ignore them.
     private void OnUpdatesPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(ModUpdatesViewModel.IsBusy))
+        if (e.PropertyName != nameof(IModRowUpdates.IsBusy))
         {
             return;
         }

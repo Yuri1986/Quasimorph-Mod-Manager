@@ -28,6 +28,7 @@ public static class AppModUpdatesServiceCollectionExtensions
         services.AddSingleton<IModUpdateWorkflow, ModUpdateWorkflow>();
         // Singleton: shared state (the busy flag and the step), used by the menu, the rows and the status bar.
         services.AddSingleton<ModUpdatesViewModel>();
+        services.AddSingleton<IModRowUpdates>(provider => provider.GetRequiredService<ModUpdatesViewModel>());
         // Singleton: shared state (the update tiles), filled by the workflow and shown by the download strip.
         services.AddSingleton<UpdateStripViewModel>();
         services.AddSingleton<IUpdateStrip>(provider => provider.GetRequiredService<UpdateStripViewModel>());
