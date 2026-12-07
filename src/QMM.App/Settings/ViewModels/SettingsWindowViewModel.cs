@@ -172,6 +172,14 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
         OnPropertyChanged(nameof(FootNote));
     }
 
+    /// <inheritdoc />
+    protected override void OnValuesChanged()
+    {
+        OnPropertyChanged(nameof(ChangeCount));
+        OnPropertyChanged(nameof(SaveText));
+        OnPropertyChanged(nameof(FootNote));
+    }
+
     private SettingsSectionViewModel[] DesktopSection() => DesktopIntegration.IsAvailable
         ? [new("Desktop", "Desktop", "Desktop integration", "Where QMM appears on your desktop.", [], [], Pick)]
         : [];
@@ -191,6 +199,13 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
 
     private async Task SaveAndCloseAsync(SettingsWindowResult result)
     {
+        // The button may have been enabled by a result still waiting for typing to pause.
+        FlushValidation();
+        if (!CanSave)
+        {
+            return;
+        }
+
         if (await SaveAsync(_ => true) && await DesktopIntegration.ApplyAsync())
         {
             Close(result);

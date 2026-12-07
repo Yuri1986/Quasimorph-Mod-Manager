@@ -23,6 +23,12 @@ public abstract partial class SettingEditorViewModel : ObservableObject
     public event EventHandler? ValueChanged;
 
     /// <summary>
+    /// Raised when an edit is complete (the user left the box, or a value was picked rather than typed), so the form
+    /// validates at once instead of waiting for typing to pause.
+    /// </summary>
+    public event EventHandler? EditCommitted;
+
+    /// <summary>
     /// The setting.
     /// </summary>
     public SettingKey Key { get; }
@@ -140,6 +146,11 @@ public abstract partial class SettingEditorViewModel : ObservableObject
         IsValid = false;
         Reason = reason;
     }
+
+    /// <summary>
+    /// Ends the edit: raises <see cref="EditCommitted" />. The view calls it when the box loses focus.
+    /// </summary>
+    public void CommitEdit() => EditCommitted?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
     /// Raises <see cref="ValueChanged" />.

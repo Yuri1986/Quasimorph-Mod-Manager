@@ -43,7 +43,7 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
         ArgumentNullException.ThrowIfNull(folders);
         _picker = picker;
         _openCommand = new AsyncRelayCommand(
-            () => folders.OpenAsync(Text.Trim(), DisplayName.ToLowerInvariant()),
+            () => OpenAsync(folders),
             () => IsValid && Text.Trim().Length > 0);
         _detector = detector;
         BrowseCommand = new AsyncRelayCommand(BrowseAsync);
@@ -125,6 +125,7 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
                 }
 
                 NeedsPick = false;
+                CommitEdit();
             }
         }
     }
@@ -198,6 +199,7 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
         }
 
         NeedsPick = candidates.Count > 1;
+        CommitEdit();
     }
 
     /// <inheritdoc />
@@ -234,6 +236,18 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
         if (picked is not null)
         {
             Text = picked;
+            CommitEdit();
+        }
+    }
+
+    // The status may still be waiting for typing to pause: commit first, so a folder that just became invalid isn't
+    // opened.
+    private async Task OpenAsync(IFolderOpener folders)
+    {
+        CommitEdit();
+        if (IsValid && Text.Trim().Length > 0)
+        {
+            await folders.OpenAsync(Text.Trim(), DisplayName.ToLowerInvariant());
         }
     }
 }

@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.Input;
 
+using QMM.App.Setup.ViewModels;
 using QMM.Core.DesktopIntegration.Models;
+using QMM.Core.GameDetection.Models;
 using QMM.Tests.Common.Settings.Services;
 
 namespace QMM.Tests.Unit.Setup.WhenClosingFirstRunWizard;
@@ -15,8 +17,7 @@ public sealed class ForDesktopIntegration : IDisposable
     public async Task FinishAddsTheProposedMenuEntry()
     {
         _fixture.Desktop.IsAvailable = true;
-        var wizard = _fixture.CreateWizard();
-        await wizard.DetectAsync();
+        var wizard = await CreateWizardWithValidFoldersAsync();
 
         await ((IAsyncRelayCommand)wizard.FinishCommand).ExecuteAsync(null);
 
@@ -28,10 +29,9 @@ public sealed class ForDesktopIntegration : IDisposable
     {
         _fixture.Desktop.IsAvailable = true;
         _fixture.Desktop.Failure = new IOException("Disk full.");
-        var wizard = _fixture.CreateWizard();
+        var wizard = await CreateWizardWithValidFoldersAsync();
         var closed = false;
         wizard.CloseRequested += (_, _) => closed = true;
-        await wizard.DetectAsync();
 
         await ((IAsyncRelayCommand)wizard.FinishCommand).ExecuteAsync(null);
 
@@ -42,11 +42,21 @@ public sealed class ForDesktopIntegration : IDisposable
     [Test]
     public async Task WhereUnavailable_NothingIsApplied()
     {
-        var wizard = _fixture.CreateWizard();
-        await wizard.DetectAsync();
+        var wizard = await CreateWizardWithValidFoldersAsync();
 
         await ((IAsyncRelayCommand)wizard.FinishCommand).ExecuteAsync(null);
 
         await Assert.That(_fixture.Desktop.Applied).IsEmpty();
+    }
+
+    // "Finish" needs the game, mods and game data folders valid.
+    private async Task<FirstRunWizardViewModel> CreateWizardWithValidFoldersAsync()
+    {
+        _fixture.GameLocator.Candidates = [new DetectedFolder(_fixture.CreateGameFolder(), DetectionSource.GogRegistry)];
+        _fixture.GameDataLocator.Candidates =
+            [new DetectedFolder(_fixture.CreateGameDataFolder(), DetectionSource.WindowsLocalLow)];
+        var wizard = _fixture.CreateWizard();
+        await wizard.DetectAsync();
+        return wizard;
     }
 }
