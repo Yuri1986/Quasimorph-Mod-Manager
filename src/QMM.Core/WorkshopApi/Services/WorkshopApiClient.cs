@@ -22,6 +22,20 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
     private readonly WorkshopApiOptions _options;
     private readonly ILogger<WorkshopApiClient> _logger;
 
+    private readonly Endpoint<PublishedFileDetailsResponse, PublishedFileDetailsEntry> _details = new(
+        SteamWebApiPaths.PublishedFileDetails,
+        "itemcount",
+        response => response.Result,
+        response => response.PublishedFileDetails,
+        entry => entry.PublishedFileId);
+
+    private readonly Endpoint<CollectionDetailsResponse, CollectionDetailsEntry> _collections = new(
+        SteamWebApiPaths.CollectionDetails,
+        "collectioncount",
+        response => response.Result,
+        response => response.CollectionDetails,
+        entry => entry.PublishedFileId);
+
     public WorkshopApiClient(IWorkshopApiTransport transport, WorkshopApiOptions options, ILogger<WorkshopApiClient> logger)
     {
         ArgumentNullException.ThrowIfNull(transport);
@@ -39,15 +53,7 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
     {
         ArgumentNullException.ThrowIfNull(ids);
 
-        return await LookUpInBatchesAsync<PublishedFileDetailsResponse, PublishedFileDetailsEntry, WorkshopItemLookup>(
-            ids,
-            SteamWebApiPaths.PublishedFileDetails,
-            "itemcount",
-            response => response.Result,
-            response => response.PublishedFileDetails,
-            entry => entry.PublishedFileId,
-            ToLookup,
-            cancellationToken).ConfigureAwait(false);
+        return await LookUpInBatchesAsync(ids, _details, ToLookup, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -57,26 +63,14 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
     {
         ArgumentNullException.ThrowIfNull(ids);
 
-        return await LookUpInBatchesAsync<CollectionDetailsResponse, CollectionDetailsEntry, WorkshopCollectionLookup>(
-            ids,
-            SteamWebApiPaths.CollectionDetails,
-            "collectioncount",
-            response => response.Result,
-            response => response.CollectionDetails,
-            entry => entry.PublishedFileId,
-            ToCollection,
-            cancellationToken).ConfigureAwait(false);
+        return await LookUpInBatchesAsync(ids, _collections, ToCollection, cancellationToken).ConfigureAwait(false);
     }
 
     // Posts the distinct IDs in batches of MaxBatchSize (at least 1) and maps each ID to its entry in Steam's answer (or to null).
     // The first failed or rejected batch fails the whole lookup.
     private async Task<WorkshopApiResult<IReadOnlyList<TLookup>>> LookUpInBatchesAsync<TResponse, TEntry, TLookup>(
         IEnumerable<ulong> ids,
-        string path,
-        string countField,
-        Func<TResponse, int> resultOf,
-        Func<TResponse, IReadOnlyList<TEntry>?> entriesOf,
-        Func<TEntry, ulong> idOf,
+        Endpoint<TResponse, TEntry> endpoint,
         Func<ulong, TEntry?, TLookup> map,
         CancellationToken cancellationToken)
         where TResponse : class
@@ -86,8 +80,8 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
         foreach (var batch in ids.Distinct().Chunk(Math.Max(1, _options.MaxBatchSize)))
         {
             var result = await _transport.PostAsync<SteamResponseEnvelope<TResponse>>(
-                    path,
-                    BuildForm(countField, batch),
+                    endpoint.Path,
+                    BuildForm(endpoint.CountField, batch),
                     cancellationToken)
                 .ConfigureAwait(false);
             if (!result.IsSuccess)
@@ -95,12 +89,12 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
                 return new(result.Error);
             }
 
-            if (result.Value.Response is not { } response || resultOf(response) != SteamOk)
+            if (result.Value.Response is not { } response || endpoint.ResultOf(response) != SteamOk)
             {
-                return new(RequestRejected(result.Value.Response is { } rejected ? resultOf(rejected) : null));
+                return new(RequestRejected(result.Value.Response is { } rejected ? endpoint.ResultOf(rejected) : null));
             }
 
-            var entries = IndexById(entriesOf(response), idOf);
+            var entries = IndexById(endpoint.EntriesOf(response), endpoint.IdOf);
             lookups.AddRange(batch.Select(id => map(id, entries.GetValueOrDefault(id))));
         }
 
@@ -210,4 +204,19 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
 
         return clamped;
     }
+
+    /// <summary>
+    /// One batched Steam Web API method: where to post, how the form counts the IDs, and how to read the answer.
+    /// </summary>
+    /// <param name="Path">The method's path, relative to <see cref="WorkshopApiOptions.BaseAddress" />.</param>
+    /// <param name="CountField">The form field that holds the number of IDs.</param>
+    /// <param name="ResultOf">The answer's result code (1 is OK).</param>
+    /// <param name="EntriesOf">The answer's entries.</param>
+    /// <param name="IdOf">An entry's Workshop ID.</param>
+    private sealed record Endpoint<TResponse, TEntry>(
+        string Path,
+        string CountField,
+        Func<TResponse, int> ResultOf,
+        Func<TResponse, IReadOnlyList<TEntry>?> EntriesOf,
+        Func<TEntry, ulong> IdOf);
 }
