@@ -36,7 +36,8 @@ public class ForModManifestReader
 
         var result = await Reader.ReadAsync(_folder);
 
-        await Assert.That(result.Path).IsEqualTo(path);
+        // A file system that ignores case finds the file under the name asked for.
+        await Assert.That(result.Path).IsEqualTo(path, StringComparison.OrdinalIgnoreCase);
         await Assert.That(result.ReadError).IsNull();
         await Assert.That(result.Manifest!.Status).IsEqualTo(ManifestStatus.Valid);
         await Assert.That(result.Manifest.Manifest!.UniqueModName).IsEqualTo("CaseMod");

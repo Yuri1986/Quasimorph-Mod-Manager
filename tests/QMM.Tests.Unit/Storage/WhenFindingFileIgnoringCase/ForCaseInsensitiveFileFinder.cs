@@ -29,7 +29,8 @@ public class ForCaseInsensitiveFileFinder
     {
         var path = Write("ModManifest.JSON");
 
-        await Assert.That(Finder.Find(_folder, "modmanifest.json")).IsEqualTo(path);
+        // A file system that ignores case finds the file under the name asked for.
+        await Assert.That(Finder.Find(_folder, "modmanifest.json")).IsEqualTo(path, StringComparison.OrdinalIgnoreCase);
     }
 
     [Test]
