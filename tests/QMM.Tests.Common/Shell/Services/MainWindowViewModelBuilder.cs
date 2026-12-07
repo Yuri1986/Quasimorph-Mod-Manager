@@ -253,16 +253,22 @@ public sealed class MainWindowViewModelBuilder
     public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null, IStatusNotes? notes = null) => new(
         session ?? new ModListSession(ModLists, NullLogger<ModListSession>.Instance),
         new ModListComposer(),
-        new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem)),
+        new ModListFileTransfer(
+            new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem)),
+            FilePicker,
+            Dialogs,
+            NullLogger<ModListFileTransfer>.Instance),
+        new MissingModsOffer(
+            new ModListComposer(),
+            Dialogs,
+            new ShortListFormatter(),
+            new ModInputClassifier(new WorkshopUrls(new QueryStringReader())),
+            AddToQueue,
+            new ModPageLinks(new WorkshopUrls(new QueryStringReader()))),
         library,
         library,
         Dialogs,
-        FilePicker,
-        new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
-        AddToQueue,
         notes ?? new StatusNotes(Dispatcher),
-        new ShortListFormatter(),
-        new ModPageLinks(new WorkshopAddresses()),
         NullLogger<ModListMenuViewModel>.Instance);
 
     /// <summary>
