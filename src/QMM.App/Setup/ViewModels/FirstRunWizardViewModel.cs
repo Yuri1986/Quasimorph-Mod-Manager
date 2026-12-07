@@ -219,6 +219,9 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
             return;
         }
 
+        // The step marks and the summary show validation results: bring them up to date first.
+        FlushValidation();
+
         CurrentStep = step;
         OnPropertyChanged(nameof(CurrentStep));
         OnPropertyChanged(nameof(IsWelcomeStep));
@@ -306,6 +309,13 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
 
     private async Task SaveAndCloseAsync(bool finished)
     {
+        // "Finish" may have been enabled by a result still waiting for typing to pause.
+        FlushValidation();
+        if (finished && !CanFinish)
+        {
+            return;
+        }
+
         if (await SaveAsync(editor => editor.IsValid))
         {
             // A failed switch has been reported; the settings are saved, so the wizard still closes.

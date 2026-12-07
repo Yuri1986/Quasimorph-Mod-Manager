@@ -74,6 +74,11 @@ public sealed class NativeWorkshopWebView : IWorkshopWebView
     public Task<string?> RunScriptAsync(string script) => _view.InvokeScript(script);
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Only removes the handlers. <see cref="NativeWebView" /> (Avalonia.Controls.WebView 12.1.2) is not
+    /// <see cref="IDisposable" /> and has no public teardown: its host disposes the native engine adapter when the
+    /// control leaves the visual tree, which happens when the browser window closes.
+    /// </remarks>
     public void Dispose()
     {
         _view.EnvironmentRequested -= OnEnvironmentRequested;

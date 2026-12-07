@@ -204,6 +204,12 @@ public sealed class SettingsFormFixture : IDisposable
     public FakeDesktopIntegration Desktop { get; } = new();
 
     /// <summary>
+    /// The forms' debouncer. It validates at once by default, as if typing had paused; set
+    /// <see cref="ManualDebouncer.RunsAtOnce" /> to <see langword="false" /> to test what happens while typing goes on.
+    /// </summary>
+    public ManualDebouncer Debouncer { get; } = new() { RunsAtOnce = true };
+
+    /// <summary>
     /// Changes the registrations after the fixture's own, before the container is built (for example to replace the
     /// settings store).
     /// </summary>
@@ -241,6 +247,7 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddSingleton<ISteamCmdBootstrapper>(SteamCmd);
         services.AddSingleton<ISteamCmdHealthChecker>(SteamCmdCheck);
         services.AddSingleton<IUiDispatcher>(new ImmediateUiDispatcher());
+        services.AddSingleton<IDebouncer>(Debouncer);
         services.AddTransient<SteamCmdDownloadViewModel>();
         services.AddSingleton<IDesktopIntegration>(Desktop);
         services.AddTransient<DesktopIntegrationViewModel>();

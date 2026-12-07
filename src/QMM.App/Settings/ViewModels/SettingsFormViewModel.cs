@@ -10,10 +10,18 @@ namespace QMM.App.Settings.ViewModels;
 
 /// <summary>
 /// Base of the Settings window and the first-run wizard: applies every editor to a copy of the effective settings,
-/// validates that draft whenever a value changes, and saves only what the user changed.
+/// validates that draft whenever a value changes, and saves only what the user changed. The validators touch the file
+/// system, so typing in a text box validates once typing pauses (<see cref="ValidationDelay" />); a picked value, leaving
+/// the box, and every action that reads the result (saving, "Create folder", Open, moving between wizard steps)
+/// validate at once.
 /// </summary>
 public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
 {
+    /// <summary>
+    /// How long typing must pause before the form validates.
+    /// </summary>
+    private static readonly TimeSpan ValidationDelay = TimeSpan.FromMilliseconds(250);
+
     private readonly SettingsFormServices _services;
     private readonly ILogger _logger;
     private readonly QmmSettings _baseline;
@@ -42,7 +50,8 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         foreach (var editor in editors)
         {
             editor.Load(_baseline);
-            editor.ValueChanged += (_, _) => Revalidate();
+            editor.ValueChanged += (_, _) => OnEditorValueChanged(editor);
+            editor.EditCommitted += (_, _) => FlushValidation();
             if (editor is FolderSettingViewModel folder)
             {
                 folder.CreateFolderRequested += async (_, _) => await CreateFolderAsync(folder);
@@ -76,10 +85,12 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     protected SettingEditorViewModel Editor(SettingKey key) => _byKey[key];
 
     /// <summary>
-    /// Applies every editor to a fresh draft and shows each one's validation result.
+    /// Applies every editor to a fresh draft and shows each one's validation result. Drops a validation still waiting
+    /// for typing to pause, which this one replaces.
     /// </summary>
     protected void Revalidate()
     {
+        _services.Debouncer.Cancel();
         var draft = _baseline.Clone();
         var parseErrors = new Dictionary<SettingKey, string>();
         foreach (var editor in Editors)
@@ -144,15 +155,32 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     }
 
     /// <summary>
-    /// Called by the opener once the window has closed: stops a SteamCMD download or check that is still running and
-    /// completes after the user was told. Never throws.
+    /// Runs the validation still waiting for typing to pause, if any, so what follows sees the current values.
     /// </summary>
-    public Task OnWindowClosedAsync() => _steamCmdDownload?.StopForClosedWindowAsync() ?? Task.CompletedTask;
+    protected void FlushValidation() => _services.Debouncer.Flush();
+
+    /// <summary>
+    /// Called by the opener once the window has closed: drops a validation still waiting for typing to pause, stops a
+    /// SteamCMD download or check that is still running and completes after the user was told. Never throws.
+    /// </summary>
+    public Task OnWindowClosedAsync()
+    {
+        _services.Debouncer.Cancel();
+        return _steamCmdDownload?.StopForClosedWindowAsync() ?? Task.CompletedTask;
+    }
 
     /// <summary>
     /// Called after every validation, for derived state such as whether "Finish" is enabled.
     /// </summary>
     protected virtual void OnRevalidated()
+    {
+    }
+
+    /// <summary>
+    /// Called when a value is typed, before it is validated, for state that doesn't depend on validation (such as how
+    /// many values changed).
+    /// </summary>
+    protected virtual void OnValuesChanged()
     {
     }
 
@@ -163,6 +191,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     protected async Task<bool> SaveAsync(Func<SettingEditorViewModel, bool> include)
     {
         ArgumentNullException.ThrowIfNull(include);
+        FlushValidation();
 
         var changed = Editors.Where(editor => editor.IsChanged && include(editor)).ToList();
         if (changed.Count == 0)
@@ -193,8 +222,24 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         return true;
     }
 
+    // Text boxes validate once typing pauses; a choice or a switch at once.
+    private void OnEditorValueChanged(SettingEditorViewModel editor)
+    {
+        if (editor is TextSettingViewModel)
+        {
+            _services.Debouncer.Schedule(ValidationDelay, Revalidate);
+            OnPropertyChanged(nameof(HasChanges));
+            OnValuesChanged();
+        }
+        else
+        {
+            Revalidate();
+        }
+    }
+
     private async Task CreateFolderAsync(FolderSettingViewModel folder)
     {
+        FlushValidation();
         var result = _services.FolderCreator.CreateFolder(Draft, folder.Key);
         if (!result.IsValid)
         {

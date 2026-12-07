@@ -18,19 +18,6 @@ public static class PlatformSecretsServiceCollectionExtensions
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatformSecrets(this IServiceCollection services)
     {
-        if (OperatingSystem.IsWindows())
-        {
-            services.AddTransient<ISecretStore, WindowsSecretStore>();
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            services.AddTransient<ISecretStore, LinuxSecretStore>();
-        }
-        else
-        {
-            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
-        }
-
-        return services;
+        return services.AddPerOs<ISecretStore>(typeof(WindowsSecretStore), typeof(LinuxSecretStore), ServiceLifetime.Transient);
     }
 }

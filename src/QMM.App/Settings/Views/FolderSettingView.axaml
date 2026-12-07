@@ -14,7 +14,7 @@
                        AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Status'}" />
         </StackPanel>
         <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
-            <TextBox Grid.Column="0" Classes="setting" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
+            <TextBox LostFocus="OnTextLostFocus" Grid.Column="0" Classes="setting" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
                      FontFamily="{DynamicResource Qmm.MonoFont}" FontSize="12.5"
                      AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Text'}" />
             <Button Grid.Column="1" Classes="raised field" Command="{Binding BrowseCommand}"

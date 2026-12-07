@@ -13,23 +13,11 @@ namespace QMM.Platform.Shared.DependencyInjection;
 public static class SelfRemovalServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IQmmRemoval" />.
+    /// Adds <see cref="IQmmRemoval" />. Transient: it holds no state and nothing to dispose.
     /// </summary>
+    /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatformSelfRemoval(this IServiceCollection services)
     {
-        if (OperatingSystem.IsWindows())
-        {
-            services.AddTransient<IQmmRemoval, WindowsQmmRemoval>();
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            services.AddTransient<IQmmRemoval, LinuxQmmRemoval>();
-        }
-        else
-        {
-            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
-        }
-
-        return services;
+        return services.AddPerOs<IQmmRemoval>(typeof(WindowsQmmRemoval), typeof(LinuxQmmRemoval), ServiceLifetime.Transient);
     }
 }

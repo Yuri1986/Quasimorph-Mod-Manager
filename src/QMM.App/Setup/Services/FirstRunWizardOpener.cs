@@ -4,23 +4,23 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Setup.ViewModels;
 using QMM.App.Theme.Abstractions;
+using QMM.App.Threading.Abstractions;
 
 namespace QMM.App.Setup.Services;
 
 /// <summary>
 /// <see cref="IFirstRunWizardOpener" /> that shows the wizard as a modal dialog. Only one wizard is open at a time.
-/// Register it as a singleton (it remembers whether the wizard is open). After the wizard closes it ends the look
-/// preview, so a look that was not saved goes away, and when it was finished runs the
-/// <see cref="IFirstRunWizardFollowUp" /> before it completes.
+/// Register it as a singleton (it remembers whether the wizard is open, through its own <see cref="IExclusiveGate" />).
+/// After the wizard closes it ends the look preview, so a look that was not saved goes away, and when it was finished
+/// runs the <see cref="IFirstRunWizardFollowUp" /> before it completes.
 /// </summary>
 public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
 {
-    private bool _isOpen;
-
     private readonly Func<FirstRunWizardViewModel> _createViewModel;
     private readonly IDialogService _dialogs;
     private readonly IAppearanceSync _appearance;
     private readonly IFirstRunWizardFollowUp _followUp;
+    private readonly IExclusiveGate _gate;
     private readonly ILogger<FirstRunWizardOpener> _logger;
 
     public FirstRunWizardOpener(
@@ -28,29 +28,31 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
         IDialogService dialogs,
         IAppearanceSync appearance,
         IFirstRunWizardFollowUp followUp,
+        IExclusiveGate gate,
         ILogger<FirstRunWizardOpener> logger)
     {
         ArgumentNullException.ThrowIfNull(createViewModel);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(appearance);
         ArgumentNullException.ThrowIfNull(followUp);
+        ArgumentNullException.ThrowIfNull(gate);
         ArgumentNullException.ThrowIfNull(logger);
         _createViewModel = createViewModel;
         _dialogs = dialogs;
         _appearance = appearance;
         _followUp = followUp;
+        _gate = gate;
         _logger = logger;
     }
 
     /// <inheritdoc />
     public async Task OpenAsync()
     {
-        if (_isOpen)
+        if (_gate.TryEnter() is not { } open)
         {
             return;
         }
 
-        _isOpen = true;
         var finished = false;
         FirstRunWizardViewModel? wizard = null;
         try
@@ -73,7 +75,7 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
 
             // The look step previews without saving; show the saved look again (unchanged when it was saved).
             _appearance.EndPreview();
-            _isOpen = false;
+            open.Dispose();
         }
 
         // Awaited, so the startup sequence goes on to the update checks only after the library has scanned.

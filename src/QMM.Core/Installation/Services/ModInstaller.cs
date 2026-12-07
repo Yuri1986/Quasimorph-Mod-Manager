@@ -87,11 +87,7 @@ public sealed class ModInstaller : IModInstaller
     public async Task<ModInstallResult> InstallAsync(IModSource source, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var modsFolder = _modsFolderResolver.Resolve(_settings.CurrentValue);
-        if (string.IsNullOrWhiteSpace(modsFolder) || !_fileSystem.Directory.Exists(modsFolder))
-        {
-            throw new ModInstallException($"The mods folder {modsFolder} doesn't exist.");
-        }
+        var modsFolder = ResolveModsFolder();
 
         // Step 2: the mod root and its manifest.
         var root = await _rootLocator.LocateAsync(source.SourceFolder, cancellationToken).ConfigureAwait(false);
@@ -99,64 +95,31 @@ public sealed class ModInstaller : IModInstaller
         var title = string.IsNullOrWhiteSpace(source.Title) ? manifest.UniqueModName : source.Title;
 
         // Step 3: the target folder.
-        IReadOnlyDictionary<string, ModStateEntry> state;
-        try
-        {
-            state = await _stateStore.LoadAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (JsonFileVersionTooNewException exception)
-        {
-            throw new ModInstallException(exception.Message, exception);
-        }
-
+        var state = await LoadStateAsync(cancellationToken).ConfigureAwait(false);
         var mods = await _scanner.ScanAsync(modsFolder, cancellationToken).ConfigureAwait(false);
         var target = _targetSelector.Select(source, manifest, mods, state);
 
         // Step 4: the duplicate check.
-        var otherMods = mods
-            .Where(mod => !string.Equals(mod.Folder, target.Folder, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(mod.UniqueModName, manifest.UniqueModName, StringComparison.Ordinal))
-            .ToList();
+        var otherMods = FindDuplicates(mods, manifest.UniqueModName, target.Folder);
         var others = otherMods.Select(mod => mod.Folder).ToList();
-        var resolution = DuplicateResolution.KeepBoth;
-        if (others.Count > 0)
+        var resolution = await ResolveDuplicatesAsync(source, manifest, title, target, otherMods, cancellationToken)
+            .ConfigureAwait(false);
+        if (resolution == DuplicateResolution.Cancel)
         {
-            resolution = await _duplicateResolver.ResolveAsync(
-                new DuplicateConflict(
-                    manifest.UniqueModName,
-                    title,
-                    target.Folder,
-                    others,
-                    source.Source.IsUpdatable
-                        ? []
-                        : [.. otherMods.Where(mod => mod.Source.IsUpdatable).Select(mod => mod.Folder)]),
-                cancellationToken).ConfigureAwait(false);
-            if (resolution == DuplicateResolution.Cancel)
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation(
-                        "Cancelled installing {UniqueModName}: it duplicates {OtherFolders}",
-                        manifest.UniqueModName,
-                        others);
-                }
-
-                return new ModInstallResult(
-                    ModInstallStatus.Cancelled, target.Folder, manifest.UniqueModName, target.Reason, [], [], false, [], []);
+                _logger.LogInformation(
+                    "Cancelled installing {UniqueModName}: it duplicates {OtherFolders}",
+                    manifest.UniqueModName,
+                    others);
             }
+
+            return new ModInstallResult(
+                ModInstallStatus.Cancelled, target.Folder, manifest.UniqueModName, target.Reason, [], [], false, [], []);
         }
 
         // Step 5: the safe swap, keeping user files.
-        var targetPath = _fileSystem.Path.Combine(modsFolder, target.Folder);
-        IReadOnlyList<string> restored;
-        try
-        {
-            restored = await _swapper.SwapAsync(root.Path, targetPath, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            throw new ModInstallException($"Couldn't install {title} into {targetPath}: {exception.Message}", exception);
-        }
+        var restored = await SwapAsync(root.Path, modsFolder, target.Folder, title, cancellationToken).ConfigureAwait(false);
 
         var warnings = new List<string>();
 
@@ -172,13 +135,7 @@ public sealed class ModInstaller : IModInstaller
         var addedToOrder = await AppendToOrderAsync(manifest.UniqueModName, title, warnings).ConfigureAwait(false);
 
         // Step 8: dependencies.
-        var provided = mods
-            .Where(mod => !replaced.Contains(mod.Folder, StringComparer.OrdinalIgnoreCase))
-            .Select(mod => mod.UniqueModName)
-            .OfType<string>()
-            .Append(manifest.UniqueModName)
-            .ToHashSet(StringComparer.Ordinal);
-        var missing = manifest.Dependencies.Where(dependency => !provided.Contains(dependency)).Distinct().ToList();
+        var missing = FindMissingDependencies(manifest, mods, replaced);
         if (missing.Count > 0)
         {
             warnings.Add($"{title} needs mods that aren't installed: {string.Join(", ", missing)}.");
@@ -190,20 +147,7 @@ public sealed class ModInstaller : IModInstaller
             await CleanUpSourceAsync(source).ConfigureAwait(false);
         }
 
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Installed {UniqueModName} into {ModFolder} ({TargetReason})",
-                manifest.UniqueModName,
-                target.Folder,
-                target.Reason);
-        }
-
-        foreach (var warning in warnings)
-        {
-            _logger.LogWarning("{InstallWarning}", warning);
-        }
-
+        LogInstalled(manifest.UniqueModName, target, warnings);
         return new ModInstallResult(
             ModInstallStatus.Installed,
             target.Folder,
@@ -214,6 +158,108 @@ public sealed class ModInstaller : IModInstaller
             addedToOrder,
             missing,
             warnings);
+    }
+
+    // Step 1: the mods folder must exist.
+    private string ResolveModsFolder()
+    {
+        var modsFolder = _modsFolderResolver.Resolve(_settings.CurrentValue);
+        return string.IsNullOrWhiteSpace(modsFolder) || !_fileSystem.Directory.Exists(modsFolder)
+            ? throw new ModInstallException($"The mods folder {modsFolder} doesn't exist.")
+            : modsFolder;
+    }
+
+    private async Task<IReadOnlyDictionary<string, ModStateEntry>> LoadStateAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _stateStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (JsonFileVersionTooNewException exception)
+        {
+            throw new ModInstallException(exception.Message, exception);
+        }
+    }
+
+    // Other folders with the same UniqueModName.
+    private static List<InstalledMod> FindDuplicates(
+        IReadOnlyList<InstalledMod> mods,
+        string uniqueModName,
+        string targetFolder) =>
+        [.. mods.Where(mod => !string.Equals(mod.Folder, targetFolder, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(mod.UniqueModName, uniqueModName, StringComparison.Ordinal))];
+
+    // Asks what to do only when there are duplicates; without any, both stay (there is nothing to replace).
+    private async Task<DuplicateResolution> ResolveDuplicatesAsync(
+        IModSource source,
+        ModManifest manifest,
+        string title,
+        TargetFolder target,
+        List<InstalledMod> otherMods,
+        CancellationToken cancellationToken)
+    {
+        return otherMods.Count == 0
+            ? DuplicateResolution.KeepBoth
+            : await _duplicateResolver.ResolveAsync(
+            new DuplicateConflict(
+                manifest.UniqueModName,
+                title,
+                target.Folder,
+                [.. otherMods.Select(mod => mod.Folder)],
+                source.Source.IsUpdatable
+                    ? []
+                    : [.. otherMods.Where(mod => mod.Source.IsUpdatable).Select(mod => mod.Folder)]),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<string>> SwapAsync(
+        string rootPath,
+        string modsFolder,
+        string targetFolder,
+        string title,
+        CancellationToken cancellationToken)
+    {
+        var targetPath = _fileSystem.Path.Combine(modsFolder, targetFolder);
+        try
+        {
+            return await _swapper.SwapAsync(rootPath, targetPath, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ModInstallException($"Couldn't install {title} into {targetPath}: {exception.Message}", exception);
+        }
+    }
+
+    // The manifest's dependencies that no installed mod (other than a replaced one) nor the mod itself provides.
+    private static List<string> FindMissingDependencies(
+        ModManifest manifest,
+        IReadOnlyList<InstalledMod> mods,
+        List<string> replaced)
+    {
+        var provided = mods
+            .Where(mod => !replaced.Contains(mod.Folder, StringComparer.OrdinalIgnoreCase))
+            .Select(mod => mod.UniqueModName)
+            .OfType<string>()
+            .Append(manifest.UniqueModName)
+            .ToHashSet(StringComparer.Ordinal);
+        return [.. manifest.Dependencies.Where(dependency => !provided.Contains(dependency)).Distinct()];
+    }
+
+    private void LogInstalled(string uniqueModName, TargetFolder target, List<string> warnings)
+    {
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Installed {UniqueModName} into {ModFolder} ({TargetReason})",
+                uniqueModName,
+                target.Folder,
+                target.Reason);
+        }
+
+        foreach (var warning in warnings)
+        {
+            _logger.LogWarning("{InstallWarning}", warning);
+        }
     }
 
     private async Task<bool> RecordStateAsync(ModStateEntry entry, List<string> warnings)

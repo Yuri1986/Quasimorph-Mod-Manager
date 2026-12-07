@@ -9,6 +9,7 @@ using QMM.App.Setup.Services;
 using QMM.App.Setup.ViewModels;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Services;
+using QMM.App.Threading.Services;
 using QMM.Core.DesktopIntegration.Abstractions;
 using QMM.Core.Installer.Abstractions;
 using QMM.Core.Operations.Abstractions;
@@ -59,6 +60,7 @@ public sealed class ForAFinishedFirstRunWizard : IDisposable
             _fixture.Dialogs,
             _fixture.Appearance,
             new FirstRunWizardFollowUp(() => new StartupCoordinator([library], NullLogger<StartupCoordinator>.Instance)),
+            new ExclusiveGate(),
             NullLogger<FirstRunWizardOpener>.Instance);
 
         var selfUpdate = Substitute.For<IStartupSelfUpdateCheck>();

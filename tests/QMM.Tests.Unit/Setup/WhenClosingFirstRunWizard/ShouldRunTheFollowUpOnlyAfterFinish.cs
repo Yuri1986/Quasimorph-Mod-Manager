@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Setup.Services;
 using QMM.App.Setup.ViewModels;
+using QMM.App.Threading.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Setup.Services;
 
@@ -61,6 +62,7 @@ public sealed class ShouldRunTheFollowUpOnlyAfterFinish : IDisposable
         _fixture.Dialogs,
         _fixture.Appearance,
         followUp,
+        new ExclusiveGate(),
         NullLogger<FirstRunWizardOpener>.Instance);
 
     private sealed class GatedFollowUp : IFirstRunWizardFollowUp
