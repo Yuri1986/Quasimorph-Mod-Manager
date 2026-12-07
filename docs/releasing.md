@@ -235,8 +235,11 @@ Nightly tests `main` and publishes it as the next developer build when everythin
 published release of any kind** (stable, RC or developer build; `scripts/ci/latest-release.sh`) is always one it, or
 the Release workflow, tested in full. When `main` is already that release, a scheduled run skips, unless the last
 one was red. Health checks that
-newest release's packages (vulnerabilities, licences) and its Workshop script against Steam; CodeQL and the link check run on
-`main`. Before the first release they test `main`.
+newest release's packages (vulnerabilities, licences) and its Workshop script against Steam; the link check runs on
+`main`. CodeQL scans both `main` and the newest release's tag (its own category; in the Security tab, filter code
+scanning by that tag), and the "CodeQL fixes not yet released" check fails while an alert is open in the release but
+no longer on `main`, so a fix that hasn't shipped yet stays visible until the next release. The release scan is skipped
+when the tag is the commit being tested. Before the first release they test `main`.
 
 ## Known gaps
 

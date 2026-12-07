@@ -3,15 +3,19 @@ name: Health
 # Group 4 of the CI groups (plan 131, ADR 0011): problems that come from outside QMM's own changes, checked every day
 # (ADR 0017; weekly until 2026-12-07) instead of on every pull request. Each check that fails on a scheduled run opens
 # its own issue (or comments on the open one) and closes it when it is green again (scripts/ci/report-issue.sh).
-# - CodeQL: C#, the Workshop page script (JavaScript) and the workflows themselves (actions). Results in the Security
-#   tab. The C# database is built on Windows, where every project builds; the Linux code is compiled there too.
+# - CodeQL: C#, the Workshop page script (JavaScript) and the workflows themselves (actions), on main and on the
+#   newest release. Results in the Security tab. The C# database is built on Windows, where every project builds; the
+#   Linux code is compiled there too.
+# - CodeQL alerts open in the newest release but no longer on main: flaws fixed on main that users still run.
 # - Vulnerable NuGet packages, direct and transitive, restored on Windows and Linux.
 # - Licences of every shipped package against an allow-list (QMM is MIT and ships its dependencies in one file).
 # - Broken links in the README and docs.
 # - The Workshop page script against the real Steam pages (CLAUDE.md, UI testing layer 3).
 # The package, licence and Steam markup checks test the newest published release of any kind (ADR 0013,
-# scripts/ci/latest-release.sh), what users actually run; CodeQL and the links check main, whose code and docs the
-# Security tab and the repository page show.
+# scripts/ci/latest-release.sh), what users actually run; the links check tests main, whose docs the repository page
+# shows. CodeQL scans both: main, whose results the Security tab shows by default, and the newest release, uploaded
+# against its tag (Security tab, Code scanning, filter by that tag) under its own category. The release scan is
+# skipped when there is no release or the tag is the commit this run tests.
 # Started every day by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
 # docs/releasing.md); GitHub's own cron is not used. Scheduled runs are named "Health (scheduled)", which is how the
 # Steam markup skip streak and the watchdog (watchdog.yml, ADR 0017) find them in the history.
@@ -43,6 +47,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.find.outputs.tag }}
+      sha: ${{ steps.find.outputs.sha }}
+      codeql-targets: ${{ steps.find.outputs.codeql-targets }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -57,9 +63,20 @@ jobs:
           read -r tag _ <<< "$latest" || true
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Testing ${tag:-main (no release yet)}"
+          # CodeQL scans the release too, unless there is none or it is the commit this run already scans.
+          targets='["main"]'
+          if [ -n "$tag" ]; then
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            if [ "$sha" != "$GITHUB_SHA" ]; then targets='["main","release"]'; else echo "CodeQL: $tag is this commit, one scan"; fi
+          fi
+          echo "codeql-targets=$targets" >> "$GITHUB_OUTPUT"
 
+  # "main" scans the commit the run was started on (main for scheduled runs); "release" scans the newest release's tag
+  # and uploads the results against that tag, with a category of its own so neither replaces the other's results.
   codeql:
-    name: CodeQL (${{ matrix.language }})
+    name: CodeQL (${{ matrix.language }}, ${{ matrix.target }})
+    needs: target
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     permissions:
@@ -68,6 +85,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        language: [csharp, javascript-typescript, actions]
+        target: ${{ fromJSON(needs.target.outputs.codeql-targets) }}
         include:
           - language: csharp
             os: windows-latest
@@ -80,6 +99,8 @@ jobs:
             build-mode: none
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.target == 'release' && needs.target.outputs.tag || '' }}
 
       - uses: actions/setup-dotnet@v6
         if: matrix.language == 'csharp'
@@ -96,9 +117,61 @@ jobs:
         if: matrix.build-mode == 'manual'
         run: dotnet build QMM.slnx -p:TreatWarningsAsErrors=false
 
+      # Empty ref and sha (the main target) mean the commit the run was started on.
       - uses: github/codeql-action/analyze@v4
         with:
-          category: /language:${{ matrix.language }}
+          category: /language:${{ matrix.language }}${{ matrix.target == 'release' && '/release' || '' }}
+          ref: ${{ matrix.target == 'release' && format('refs/tags/{0}', needs.target.outputs.tag) || '' }}
+          sha: ${{ matrix.target == 'release' && needs.target.outputs.sha || '' }}
+
+  # The gap the release scan is for: CodeQL alerts open on the newest release's tag but not on main, so fixed on main
+  # and still shipped. Fails (and, on scheduled runs, opens an issue) while there are any; a new release closes it.
+  # Succeeds with nothing to compare when there is no release or the release is this commit.
+  codeql-release-gap:
+    name: CodeQL fixes not yet released
+    needs: [target, codeql]
+    if: always() && needs.target.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.target.outputs.tag }}
+      TARGETS: ${{ needs.target.outputs.codeql-targets }}
+    steps:
+      - name: Compare the release's open alerts with main's
+        run: |
+          if [ "$TARGETS" != '["main","release"]' ]; then echo "No separate release to compare."; exit 0; fi
+          open_alerts() {
+            local page=1 batch
+            while :; do
+              batch=$(gh api "repos/$GITHUB_REPOSITORY/code-scanning/alerts?tool_name=CodeQL&state=open&ref=$1&per_page=100&page=$page" \
+                --jq '.[] | select(.most_recent_instance.state == "open") | "\(.number)\t\(.rule.id)\t\(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)"')
+              [ -z "$batch" ] && break
+              echo "$batch"
+              page=$((page + 1))
+            done
+          }
+          open_alerts "refs/tags/$TAG" | sort > release.tsv
+          open_alerts "refs/heads/main" | cut -f1 | sort > main.txt
+          join -t $'\t' -v 1 release.tsv main.txt > gap.tsv || true
+          count=$(wc -l < gap.tsv)
+          echo "Open in $TAG: $(wc -l < release.tsv); open on main: $(wc -l < main.txt); fixed on main only: $count"
+          if [ "$count" -gt 0 ]; then
+            {
+              echo "### CodeQL alerts fixed on main but still in $TAG"
+              echo
+              echo "| Alert | Rule | Location |"
+              echo "| --- | --- | --- |"
+              while IFS=$'\t' read -r number rule location; do
+                echo "| [#$number]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/security/code-scanning/$number) | $rule | $location |"
+              done < gap.tsv
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$count CodeQL alerts are fixed on main but still in the newest release ($TAG); publish a release to ship the fixes."
+            exit 1
+          fi
 
   packages:
     name: Vulnerable packages (${{ matrix.os }})
@@ -167,7 +240,7 @@ jobs:
   # check keeps its own issues below.
   report:
     name: Tracking issues
-    needs: [codeql, packages, licenses, links]
+    needs: [codeql, codeql-release-gap, packages, licenses, links]
     if: always() && inputs.scheduled
     runs-on: ubuntu-latest
     permissions:
@@ -176,6 +249,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       CODEQL: ${{ needs.codeql.result }}
+      CODEQL_GAP: ${{ needs.codeql-release-gap.result }}
       PACKAGES: ${{ needs.packages.result }}
       LICENSES: ${{ needs.licenses.result }}
       LINKS: ${{ needs.links.result }}
@@ -193,6 +267,7 @@ jobs:
             fi
           }
           report "$CODEQL" "Health: CodeQL failed" "The CodeQL analysis failed to run: $RUN_URL. Findings themselves are in the Security tab."
+          report "$CODEQL_GAP" "Health: CodeQL fixes not yet released" "Some CodeQL alerts are fixed on main but still open in the newest release: $RUN_URL (the run summary lists them). Publish a release to ship the fixes."
           report "$PACKAGES" "Health: vulnerable NuGet packages" "A direct or transitive NuGet package has a known vulnerability: $RUN_URL. Update it in Directory.Packages.props."
           report "$LICENSES" "Health: package licence not allowed" "A shipped package has a licence outside .github/license-allowlist.json: $RUN_URL."
           report "$LINKS" "Health: broken links in the docs" "Some links in the README or docs are broken: $RUN_URL."
