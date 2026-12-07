@@ -16,4 +16,7 @@ public sealed class FixedAppDataLocation : IAppDataLocation
 
     /// <inheritdoc />
     public string GetDefaultRoot() => _root;
+
+    /// <inheritdoc />
+    public StringComparison PathComparison { get; init; } = StringComparison.Ordinal;
 }

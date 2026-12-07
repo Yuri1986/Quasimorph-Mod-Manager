@@ -14,13 +14,23 @@ public sealed class AppDataPaths : IAppDataPaths
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(location);
 
-        Root = string.IsNullOrWhiteSpace(options.RootOverride)
-            ? location.GetDefaultRoot()
-            : Path.GetFullPath(options.RootOverride);
+        if (string.IsNullOrWhiteSpace(options.RootOverride))
+        {
+            Root = location.GetDefaultRoot();
+            IsDefaultRoot = true;
+        }
+        else
+        {
+            Root = Path.GetFullPath(options.RootOverride);
+            IsDefaultRoot = IsDefault(Root, location);
+        }
     }
 
     /// <inheritdoc />
     public string Root { get; }
+
+    /// <inheritdoc />
+    public bool IsDefaultRoot { get; }
 
     /// <inheritdoc />
     public string SettingsFile => Path.Combine(Root, "settings.json");
@@ -54,4 +64,23 @@ public sealed class AppDataPaths : IAppDataPaths
 
     /// <inheritdoc />
     public string WorkshopScriptFile => Path.Combine(Root, "workshop.js");
+
+    private static bool IsDefault(string root, IAppDataLocation location)
+    {
+        string defaultRoot;
+        try
+        {
+            defaultRoot = location.GetDefaultRoot();
+        }
+        catch (InvalidOperationException)
+        {
+            // No default folder (no home folder): the --app-data folder can't be it.
+            return false;
+        }
+
+        return string.Equals(
+            Path.TrimEndingDirectorySeparator(root),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(defaultRoot)),
+            location.PathComparison);
+    }
 }

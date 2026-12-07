@@ -111,7 +111,7 @@ public class ForWindowLifetime
         await Assert.That(browser.IsOpen).IsFalse();
         await Assert.That(browser.IsEngineMissing).IsTrue();
         await Assert.That(browser.EngineMissingMessage).Contains("WebKitGtk library is not installed.");
-        await Assert.That(browser.EngineMissingMessage).Contains(FixedWebViewEnginePlatform.Hint);
+        await Assert.That(browser.EngineMissingMessage).Contains(WorkshopBrowserViewModelBuilder.EngineHint);
         await Assert.That(browser.EngineMissingMessage).Contains("Add by ID/URL");
         await Assert.That(_builder.WebViews.Created).IsEmpty();
         await Assert.That(browser.HomeCommand.CanExecute(null)).IsFalse();

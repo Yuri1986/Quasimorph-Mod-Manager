@@ -2,14 +2,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 using QMM.Core.GameProcess.Abstractions;
 using QMM.Core.Processes.Abstractions;
-using QMM.Core.Shell.Abstractions;
+using QMM.Core.Shell.Models;
 using QMM.Core.Trash.Abstractions;
 using QMM.Platform.Linux.GameProcess.Services;
-using QMM.Platform.Linux.Shell.Services;
 using QMM.Platform.Linux.Trash.Services;
 using QMM.Platform.Shared.Processes.Services;
 using QMM.Platform.Windows.GameProcess.Services;
-using QMM.Platform.Windows.Shell.Services;
 using QMM.Platform.Windows.Trash.Services;
 
 namespace QMM.Platform.Shared.DependencyInjection;
@@ -21,7 +19,10 @@ namespace QMM.Platform.Shared.DependencyInjection;
 public static class PlatformSystemIntegrationServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the running OS's system trashes (in the order they are tried), game-process detector and shell opener.
+    /// Adds the running OS's system trashes (in the order they are tried), game-process detector and
+    /// <see cref="ShellOpener" />: <c>explorer</c> on Windows, which returns exit code 1 even after opening a window (so
+    /// its exit code is ignored), and <c>xdg-open</c> on Linux. The opener is a singleton instance (constant values);
+    /// the rest is transient.
     /// </summary>
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatformSystemIntegration(this IServiceCollection services)
@@ -32,14 +33,14 @@ public static class PlatformSystemIntegrationServiceCollectionExtensions
         {
             services.AddTransient<ISystemTrash, WindowsRecycleBin>();
             services.AddTransient<IGameProcessDetector, WindowsGameProcessDetector>();
-            services.AddTransient<IShellOpenCommandFactory, WindowsShellOpenCommandFactory>();
+            services.AddSingleton(new ShellOpener("explorer", ExitCodeIsReliable: false));
         }
         else if (OperatingSystem.IsLinux())
         {
             services.AddTransient<ISystemTrash, GioTrash>();
             services.AddTransient<ISystemTrash, FreedesktopHomeTrash>();
             services.AddTransient<IGameProcessDetector, LinuxGameProcessDetector>();
-            services.AddTransient<IShellOpenCommandFactory, LinuxShellOpenCommandFactory>();
+            services.AddSingleton(new ShellOpener("xdg-open", ExitCodeIsReliable: true));
         }
         else
         {

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Host.Abstractions;
+using QMM.Core.Host.Exceptions;
 using QMM.Platform.Shared.GameDetection.Models;
 using QMM.Platform.Shared.GameDetection.Services;
 
@@ -17,19 +18,19 @@ namespace QMM.Platform.Linux.GameDetection.Services;
 public sealed class LinuxGameLocator : FolderLocatorBase, IGameLocator
 {
     private readonly IHeroicGogLibrary _heroic;
-    private readonly ISystemEnvironment _environment;
+    private readonly IXdgDirectories _xdg;
 
     public LinuxGameLocator(
         IFileSystem fileSystem,
         IHeroicGogLibrary heroic,
-        ISystemEnvironment environment,
+        IXdgDirectories xdg,
         ILogger<LinuxGameLocator> logger)
         : base(fileSystem, logger)
     {
         ArgumentNullException.ThrowIfNull(heroic);
-        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(xdg);
         _heroic = heroic;
-        _environment = environment;
+        _xdg = xdg;
     }
 
     /// <inheritdoc />
@@ -47,10 +48,17 @@ public sealed class LinuxGameLocator : FolderLocatorBase, IGameLocator
 
     private IEnumerable<DetectedFolder> FromCommonFolders()
     {
-        var home = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return string.IsNullOrEmpty(home)
-            ? []
-            :
+        string home;
+        try
+        {
+            home = _xdg.Home;
+        }
+        catch (HomeFolderNotFoundException)
+        {
+            return [];
+        }
+
+        return
             [
                 new DetectedFolder(
                     FileSystem.Path.Combine(home, "Games", "Heroic", QuasimorphGame.Name),

@@ -29,6 +29,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
 
     private readonly IFileSystem _fileSystem;
     private readonly ISystemEnvironment _environment;
+    private readonly IXdgDirectories _xdg;
     private readonly IProcessRunner _processes;
     private readonly IApplicationIcon _icon;
     private readonly ApplicationExecutable _executable;
@@ -38,6 +39,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     public LinuxDesktopIntegration(
         IFileSystem fileSystem,
         ISystemEnvironment environment,
+        IXdgDirectories xdg,
         IProcessRunner processes,
         IApplicationIcon icon,
         ApplicationExecutable executable,
@@ -46,6 +48,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(xdg);
         ArgumentNullException.ThrowIfNull(processes);
         ArgumentNullException.ThrowIfNull(icon);
         ArgumentNullException.ThrowIfNull(executable);
@@ -53,6 +56,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _environment = environment;
+        _xdg = xdg;
         _processes = processes;
         _icon = icon;
         _executable = executable;
@@ -63,16 +67,9 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     /// <inheritdoc />
     public bool IsAvailable => true;
 
-    private string Home => _environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 0 } home
-        ? home
-        : throw new IOException("The home folder is unknown.");
+    private string MenuEntryPath => Path.Combine(_xdg.DataHome, "applications", FileName);
 
-    private string DataHome => Absolute(_environment.GetEnvironmentVariable("XDG_DATA_HOME"))
-        ?? Path.Combine(Home, ".local", "share");
-
-    private string MenuEntryPath => Path.Combine(DataHome, "applications", FileName);
-
-    private string IconPath => Path.Combine(DataHome, "icons", "hicolor", "512x512", "apps", DesktopEntryFormatter.Id + ".png");
+    private string IconPath => Path.Combine(_xdg.DataHome, "icons", "hicolor", "512x512", "apps", DesktopEntryFormatter.Id + ".png");
 
     private string DesktopShortcutPath => Path.Combine(DesktopFolder(), FileName);
 
@@ -80,7 +77,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
 
     /// <inheritdoc />
     public DesktopIntegrationState GetState() =>
-        new(IsOurs(MenuEntryPath), IsOurs(DesktopShortcutPath));
+        new(ReadOurEntry(MenuEntryPath) is not null, ReadOurEntry(DesktopShortcutPath) is not null);
 
     /// <inheritdoc />
     public async Task ApplyAsync(DesktopIntegrationState wanted, CancellationToken cancellationToken = default)
@@ -105,19 +102,19 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     {
         try
         {
-            var state = GetState();
+            // Each entry is read once: whether it is ours and where it points both come from that text.
+            var menuEntry = ReadOurEntry(MenuEntryPath);
+            var desktopShortcut = ReadOurEntry(DesktopShortcutPath);
+            var state = new DesktopIntegrationState(menuEntry is not null, desktopShortcut is not null);
             if (state == DesktopIntegrationState.None)
             {
                 return;
             }
 
             var target = _formatter.QuoteExec(TargetPath);
-            if (Exec(MenuEntryPath) is not { } menuExec || menuExec == target)
+            if (!PointsElsewhere(menuEntry, target) && !PointsElsewhere(desktopShortcut, target))
             {
-                if (Exec(DesktopShortcutPath) is not { } desktopExec || desktopExec == target)
-                {
-                    return;
-                }
+                return;
             }
 
             await ApplyAsync(state, cancellationToken).ConfigureAwait(false);
@@ -135,26 +132,34 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     private static string? Absolute(string? path) =>
         !string.IsNullOrEmpty(path) && Path.IsPathFullyQualified(path) ? path : null;
 
-    private bool IsOurs(string path)
+    // The entry's text when the file exists and QMM wrote it, otherwise null.
+    private string? ReadOurEntry(string path)
     {
         try
         {
-            return _fileSystem.File.Exists(path)
-                && _fileSystem.File.ReadAllText(path).Contains(DesktopEntryFormatter.ManagedKey + "=true", StringComparison.Ordinal);
+            if (!_fileSystem.File.Exists(path))
+            {
+                return null;
+            }
+
+            var text = _fileSystem.File.ReadAllText(path);
+            return text.Contains(DesktopEntryFormatter.ManagedKey + "=true", StringComparison.Ordinal) ? text : null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return false;
+            return null;
         }
     }
 
-    private string? Exec(string path) => IsOurs(path) ? _formatter.ReadExec(_fileSystem.File.ReadAllText(path)) : null;
+    // True when the entry is ours and runs another program than target; no entry or no Exec line counts as false.
+    private bool PointsElsewhere(string? entry, string target) =>
+        entry is not null && _formatter.ReadExec(entry) is { } exec && exec != target;
 
     private async Task SetAsync(string path, bool wanted, string entry, bool trust, CancellationToken cancellationToken)
     {
         if (!wanted)
         {
-            if (IsOurs(path))
+            if (ReadOurEntry(path) is not null)
             {
                 _fileSystem.File.Delete(path);
             }
@@ -215,8 +220,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     // user-dirs.dirs holds lines such as XDG_DESKTOP_DIR="$HOME/Desktop" (only $HOME is allowed as a variable).
     private string DesktopFolder()
     {
-        var configHome = Absolute(_environment.GetEnvironmentVariable("XDG_CONFIG_HOME")) ?? Path.Combine(Home, ".config");
-        var userDirs = Path.Combine(configHome, "user-dirs.dirs");
+        var userDirs = Path.Combine(_xdg.ConfigHome, "user-dirs.dirs");
         if (_fileSystem.File.Exists(userDirs))
         {
             foreach (var line in _fileSystem.File.ReadAllLines(userDirs))
@@ -228,7 +232,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
                 }
 
                 var value = trimmed["XDG_DESKTOP_DIR=".Length..].Trim('"');
-                value = value.StartsWith("$HOME", StringComparison.Ordinal) ? Home + value["$HOME".Length..] : value;
+                value = value.StartsWith("$HOME", StringComparison.Ordinal) ? _xdg.Home + value["$HOME".Length..] : value;
                 if (Path.IsPathFullyQualified(value))
                 {
                     return value;
@@ -236,6 +240,6 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
             }
         }
 
-        return Path.Combine(Home, "Desktop");
+        return Path.Combine(_xdg.Home, "Desktop");
     }
 }

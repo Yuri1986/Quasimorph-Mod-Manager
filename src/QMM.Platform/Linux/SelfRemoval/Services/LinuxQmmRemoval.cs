@@ -25,7 +25,6 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
     private readonly ISystemEnvironment _environment;
     private readonly ApplicationExecutable _executable;
     private readonly IAppDataPaths _paths;
-    private readonly IAppDataLocation _location;
     private readonly ILogger<LinuxQmmRemoval> _logger;
 
     public LinuxQmmRemoval(
@@ -34,7 +33,6 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
         ISystemEnvironment environment,
         ApplicationExecutable executable,
         IAppDataPaths paths,
-        IAppDataLocation location,
         ILogger<LinuxQmmRemoval> logger)
     {
         ArgumentNullException.ThrowIfNull(desktopIntegration);
@@ -42,14 +40,12 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(executable);
         ArgumentNullException.ThrowIfNull(paths);
-        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _desktopIntegration = desktopIntegration;
         _fileSystem = fileSystem;
         _environment = environment;
         _executable = executable;
         _paths = paths;
-        _location = location;
         _logger = logger;
     }
 
@@ -98,14 +94,5 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
             ? path
             : null;
 
-    private string? DefaultDataFolder()
-    {
-        var defaultRoot = _location.GetDefaultRoot();
-        return string.Equals(
-            Path.TrimEndingDirectorySeparator(Path.GetFullPath(_paths.Root)),
-            Path.TrimEndingDirectorySeparator(Path.GetFullPath(defaultRoot)),
-            StringComparison.Ordinal)
-            ? defaultRoot
-            : null;
-    }
+    private string? DefaultDataFolder() => _paths.IsDefaultRoot ? _paths.Root : null;
 }

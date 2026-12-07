@@ -18,14 +18,14 @@ public sealed class SteamCmdProcess : ISteamCmdProcess
 {
     private readonly IProcessRunner _processRunner;
     private readonly IFileSystem _fileSystem;
-    private readonly ISteamCmdPlatform _platform;
+    private readonly SteamCmdPlatform _platform;
     private readonly ISteamCmdMissingLibraryDetector _missingLibraryDetector;
     private readonly ILogger<SteamCmdProcess> _logger;
 
     public SteamCmdProcess(
         IProcessRunner processRunner,
         IFileSystem fileSystem,
-        ISteamCmdPlatform platform,
+        SteamCmdPlatform platform,
         ISteamCmdMissingLibraryDetector missingLibraryDetector,
         ILogger<SteamCmdProcess> logger)
     {

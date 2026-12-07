@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Host.Abstractions;
+using QMM.Core.Host.Exceptions;
 using QMM.Platform.Shared.GameDetection.Models;
 using QMM.Platform.Shared.GameDetection.Services;
 
@@ -18,19 +19,19 @@ namespace QMM.Platform.Linux.GameDetection.Services;
 public sealed class LinuxGameDataLocator : FolderLocatorBase, IGameDataLocator
 {
     private readonly IHeroicGogLibrary _heroic;
-    private readonly ISystemEnvironment _environment;
+    private readonly IXdgDirectories _xdg;
 
     public LinuxGameDataLocator(
         IFileSystem fileSystem,
         IHeroicGogLibrary heroic,
-        ISystemEnvironment environment,
+        IXdgDirectories xdg,
         ILogger<LinuxGameDataLocator> logger)
         : base(fileSystem, logger)
     {
         ArgumentNullException.ThrowIfNull(heroic);
-        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(xdg);
         _heroic = heroic;
-        _environment = environment;
+        _xdg = xdg;
     }
 
     /// <inheritdoc />
@@ -57,16 +58,14 @@ public sealed class LinuxGameDataLocator : FolderLocatorBase, IGameDataLocator
 
     private IEnumerable<DetectedFolder> FromUnityDefault()
     {
-        var configHome = _environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        if (string.IsNullOrEmpty(configHome) || !FileSystem.Path.IsPathFullyQualified(configHome))
+        string configHome;
+        try
         {
-            var home = _environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (string.IsNullOrEmpty(home))
-            {
-                return [];
-            }
-
-            configHome = FileSystem.Path.Combine(home, ".config");
+            configHome = _xdg.ConfigHome;
+        }
+        catch (HomeFolderNotFoundException)
+        {
+            return [];
         }
 
         return

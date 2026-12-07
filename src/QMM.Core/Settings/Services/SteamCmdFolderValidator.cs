@@ -1,7 +1,7 @@
 using System.IO.Abstractions;
 
 using QMM.Core.Settings.Models;
-using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Models;
 
 namespace QMM.Core.Settings.Services;
 
@@ -10,9 +10,9 @@ namespace QMM.Core.Settings.Services;
 /// </summary>
 public sealed class SteamCmdFolderValidator : FolderSettingValidatorBase
 {
-    private readonly ISteamCmdPlatform _platform;
+    private readonly SteamCmdPlatform _platform;
 
-    public SteamCmdFolderValidator(IFileSystem fileSystem, ISteamCmdPlatform platform)
+    public SteamCmdFolderValidator(IFileSystem fileSystem, SteamCmdPlatform platform)
         : base(fileSystem)
     {
         ArgumentNullException.ThrowIfNull(platform);

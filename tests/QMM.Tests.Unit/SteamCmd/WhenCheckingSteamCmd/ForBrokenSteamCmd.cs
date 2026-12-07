@@ -14,7 +14,7 @@ public sealed class ForBrokenSteamCmd : CheckTestBase
         var result = await CheckAsync();
 
         await Assert.That(result.Problem!.Message).IsEqualTo("SteamCMD can't start because system libraries are missing.");
-        await Assert.That(result.Problem.Hint).IsEqualTo(FakeSteamCmdPlatform.Hint);
+        await Assert.That(result.Problem.Hint).IsEqualTo(Hint);
         await Assert.That(Runner.Requests.Count).IsEqualTo(1);
     }
 

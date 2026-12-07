@@ -1,3 +1,5 @@
+using System.IO.Abstractions;
+
 using QMM.Core.SteamCmd.Abstractions;
 
 namespace QMM.Platform.Windows.SteamCmd.Services;
@@ -8,11 +10,19 @@ namespace QMM.Platform.Windows.SteamCmd.Services;
 /// </summary>
 public sealed class WindowsExecutableFileMarker : IExecutableFileMarker
 {
+    private readonly IFileSystem _fileSystem;
+
+    public WindowsExecutableFileMarker(IFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        _fileSystem = fileSystem;
+    }
+
     /// <inheritdoc />
     public void MarkExecutable(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        if (!File.Exists(path))
+        if (!_fileSystem.File.Exists(path))
         {
             throw new FileNotFoundException("The file to mark as executable doesn't exist.", path);
         }

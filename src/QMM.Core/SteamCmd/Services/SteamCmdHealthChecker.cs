@@ -20,13 +20,13 @@ public sealed class SteamCmdHealthChecker : ISteamCmdHealthChecker
     public const string ReinstallHint = "Use \"Download SteamCMD\" to install it again.";
 
     private readonly IFileSystem _fileSystem;
-    private readonly ISteamCmdPlatform _platform;
+    private readonly SteamCmdPlatform _platform;
     private readonly ISteamCmdSelfUpdater _selfUpdater;
     private readonly ILogger<SteamCmdHealthChecker> _logger;
 
     public SteamCmdHealthChecker(
         IFileSystem fileSystem,
-        ISteamCmdPlatform platform,
+        SteamCmdPlatform platform,
         ISteamCmdSelfUpdater selfUpdater,
         ILogger<SteamCmdHealthChecker> logger)
     {

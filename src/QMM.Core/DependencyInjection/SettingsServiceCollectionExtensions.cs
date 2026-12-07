@@ -16,7 +16,7 @@ public static class SettingsServiceCollectionExtensions
     /// <summary>
     /// Adds the layered settings configuration, <c>IOptionsMonitor&lt;QmmSettings&gt;</c>, the store, one validator
     /// per setting and the validation service. Needs <c>AddQmmCore</c>, <c>AddQmmAppData</c>, an
-    /// <c>ISystemEnvironment</c> and an <c>ISteamCmdPlatform</c>.
+    /// <c>ISystemEnvironment</c> and an <c>SteamCmdPlatform</c>.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <param name="settingArguments">The <c>--Name=value</c> command-line arguments.</param>

@@ -1,6 +1,7 @@
 using NSubstitute;
 
 using QMM.Core.Time.Abstractions;
+using QMM.Platform.Linux.Host.Services;
 using QMM.Platform.Linux.Trash.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -23,7 +24,7 @@ public class ShouldNotBlockTheCaller : FreedesktopTrashTestBase
             return FakeClock.DefaultStart;
         });
 
-        var moving = new FreedesktopHomeTrash(FileSystem, Environment, clock).MoveToTrashAsync(folder, CancellationToken.None);
+        var moving = new FreedesktopHomeTrash(FileSystem, new XdgDirectories(Environment), clock).MoveToTrashAsync(folder, CancellationToken.None);
         var completedWhenReturned = moving.IsCompleted;
         gate.Set();
         await moving;

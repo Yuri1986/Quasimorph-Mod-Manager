@@ -3,7 +3,7 @@ using NSubstitute;
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Settings.Services;
-using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Models;
 using QMM.Core.Workshop.Services;
 
 namespace QMM.Tests.Unit.Settings;
@@ -16,12 +16,11 @@ public abstract class ValidatorTestBase : SettingsTestBase
     protected ValidatorTestBase()
     {
         Probe.CanWrite(Arg.Any<string>()).Returns(true);
-        SteamCmd.ExecutableName.Returns("steamcmd.sh");
     }
 
     protected IWriteAccessProbe Probe { get; } = Substitute.For<IWriteAccessProbe>();
 
-    protected ISteamCmdPlatform SteamCmd { get; } = Substitute.For<ISteamCmdPlatform>();
+    protected SteamCmdPlatform SteamCmd { get; set; } = new("steamcmd.sh", new Uri("https://steamcmd.invalid/steamcmd.tar.gz"), null);
 
     /// <summary>
     /// Returns the validator for <paramref name="key" />, built like the container builds it.

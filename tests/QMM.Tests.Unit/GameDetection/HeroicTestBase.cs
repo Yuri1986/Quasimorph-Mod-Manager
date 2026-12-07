@@ -1,4 +1,5 @@
 using QMM.Platform.Linux.GameDetection.Services;
+using QMM.Platform.Linux.Host.Services;
 
 namespace QMM.Tests.Unit.GameDetection;
 
@@ -20,5 +21,10 @@ public abstract class HeroicTestBase : LocatorTestBase
 
     protected HeroicFixture Fixture { get; } = new();
 
-    protected HeroicGogLibrary CreateHeroic() => new(FileSystem, Environment, Logger<HeroicGogLibrary>());
+    /// <summary>
+    /// The XDG folders read from <see cref="LocatorTestBase.Environment" />.
+    /// </summary>
+    protected XdgDirectories Xdg => new(Environment);
+
+    protected HeroicGogLibrary CreateHeroic() => new(FileSystem, Xdg, Logger<HeroicGogLibrary>());
 }

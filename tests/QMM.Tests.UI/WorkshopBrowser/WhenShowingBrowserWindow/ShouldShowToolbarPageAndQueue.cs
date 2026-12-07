@@ -90,7 +90,7 @@ public class ShouldShowToolbarPageAndQueue
             return (text, add, home, viewModel.IsOpen);
         });
 
-        await Assert.That(message).Contains(FixedWebViewEnginePlatform.Hint);
+        await Assert.That(message).Contains(WorkshopBrowserViewModelBuilder.EngineHint);
         await Assert.That(addEnabled).IsFalse();
         await Assert.That(homeEnabled).IsFalse();
         await Assert.That(closedViewModel).IsFalse();

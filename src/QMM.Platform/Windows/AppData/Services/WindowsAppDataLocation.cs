@@ -21,6 +21,9 @@ public sealed class WindowsAppDataLocation : IAppDataLocation
     }
 
     /// <inheritdoc />
+    public StringComparison PathComparison => StringComparison.OrdinalIgnoreCase;
+
+    /// <inheritdoc />
     public string GetDefaultRoot()
     {
         var localAppData = _environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

@@ -3,6 +3,7 @@ using System.IO.Abstractions;
 
 using QMM.Core.Processes.Abstractions;
 using QMM.Core.Processes.Exceptions;
+using QMM.Core.Processes.Models;
 using QMM.Core.Shell.Abstractions;
 using QMM.Core.Shell.Exceptions;
 using QMM.Core.Shell.Models;
@@ -10,7 +11,7 @@ using QMM.Core.Shell.Models;
 namespace QMM.Core.Shell.Services;
 
 /// <summary>
-/// <see cref="IShellLauncher" /> that runs the OS opener from <see cref="IShellOpenCommandFactory" />.
+/// <see cref="IShellLauncher" /> that runs the OS's <see cref="ShellOpener" /> with the folder, URL or file as its argument.
 /// </summary>
 public sealed class ShellLauncher : IShellLauncher
 {
@@ -21,22 +22,22 @@ public sealed class ShellLauncher : IShellLauncher
 
     private static readonly string[] LogExtensions = [".log", ".txt"];
 
-    private readonly IShellOpenCommandFactory _commands;
+    private readonly ShellOpener _opener;
     private readonly IEarlyExitWatcher _watcher;
     private readonly IFileSystem _fileSystem;
     private readonly ShellLauncherOptions _options;
 
     public ShellLauncher(
-        IShellOpenCommandFactory commands,
+        ShellOpener opener,
         IEarlyExitWatcher watcher,
         IFileSystem fileSystem,
         ShellLauncherOptions options)
     {
-        ArgumentNullException.ThrowIfNull(commands);
+        ArgumentNullException.ThrowIfNull(opener);
         ArgumentNullException.ThrowIfNull(watcher);
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(options);
-        _commands = commands;
+        _opener = opener;
         _watcher = watcher;
         _fileSystem = fileSystem;
         _options = options;
@@ -82,18 +83,18 @@ public sealed class ShellLauncher : IShellLauncher
 
     private async Task OpenAsync(string target, CancellationToken cancellationToken)
     {
-        var command = _commands.Create(target);
+        var request = new ProcessRequest(_opener.FileName, [target]);
         try
         {
             // The opener is started detached: cancelling doesn't kill it (its tree may be the browser), and a browser it
             // starts doesn't inherit QMM's pipes.
-            var exitCode = await _watcher.StartAndWatchAsync(command.Request, _options.ExitWait, cancellationToken)
+            var exitCode = await _watcher.StartAndWatchAsync(request, _options.ExitWait, cancellationToken)
                 .ConfigureAwait(false);
-            if (command.ExitCodeIsReliable && exitCode is { } code && code != 0)
+            if (_opener.ExitCodeIsReliable && exitCode is { } code && code != 0)
             {
                 throw new ShellLaunchException(string.Create(
                     CultureInfo.InvariantCulture,
-                    $"{command.Request.FileName} couldn't open {target} (exit code {code})."));
+                    $"{request.FileName} couldn't open {target} (exit code {code})."));
             }
         }
         catch (ProcessStartException exception)

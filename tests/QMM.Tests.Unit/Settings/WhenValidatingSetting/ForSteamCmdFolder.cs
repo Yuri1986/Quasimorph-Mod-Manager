@@ -1,5 +1,3 @@
-using NSubstitute;
-
 using QMM.Core.Settings.Models;
 
 namespace QMM.Tests.Unit.Settings.WhenValidatingSetting;
@@ -20,7 +18,7 @@ public class ForSteamCmdFolder : ValidatorTestBase
     [Test]
     public async Task FolderWithAnotherPlatformsExecutable_IsInvalid()
     {
-        SteamCmd.ExecutableName.Returns("steamcmd.exe");
+        SteamCmd = SteamCmd with { ExecutableName = "steamcmd.exe" };
         var steamCmd = CreateFolder("steamcmd");
         CreateFile(steamCmd, "steamcmd.sh");
 

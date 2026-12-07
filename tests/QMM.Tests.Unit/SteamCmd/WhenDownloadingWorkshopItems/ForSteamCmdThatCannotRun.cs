@@ -15,7 +15,7 @@ public sealed class ForSteamCmdThatCannotRun : SteamCmdTestBase
 
         await Assert.That(result.Problem).IsNotNull();
         await Assert.That(result.Problem!.Message).IsEqualTo("SteamCMD can't start because system libraries are missing.");
-        await Assert.That(result.Problem.Hint).IsEqualTo(FakeSteamCmdPlatform.Hint);
+        await Assert.That(result.Problem.Hint).IsEqualTo(Hint);
         await Assert.That(result.Items.All(item => item.Error == result.Problem.FullText)).IsTrue();
     }
 

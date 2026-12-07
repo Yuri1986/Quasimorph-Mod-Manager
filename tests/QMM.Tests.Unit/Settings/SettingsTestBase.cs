@@ -7,7 +7,7 @@ using NSubstitute;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.DependencyInjection;
 using QMM.Core.Host.Abstractions;
-using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Models;
 using QMM.Core.Time.Abstractions;
 using QMM.Tests.Common.Host.Services;
 using QMM.Tests.Common.Storage.Services;
@@ -84,8 +84,7 @@ public abstract class SettingsTestBase
     {
         var location = Substitute.For<IAppDataLocation>();
         location.GetDefaultRoot().Returns(AppData);
-        var steamCmd = Substitute.For<ISteamCmdPlatform>();
-        steamCmd.ExecutableName.Returns("steamcmd.sh");
+        var steamCmd = new SteamCmdPlatform("steamcmd.sh", new Uri("https://steamcmd.invalid/steamcmd.tar.gz"), null);
 
         var services = new ServiceCollection();
         services.AddQmmCore();

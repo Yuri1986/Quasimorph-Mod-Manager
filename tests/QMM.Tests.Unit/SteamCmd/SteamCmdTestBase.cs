@@ -31,7 +31,14 @@ public abstract class SteamCmdTestBase
 
     protected ScriptedProcessRunner Runner { get; } = new();
 
-    protected FakeSteamCmdPlatform Platform { get; init; } = new();
+    /// <summary>
+    /// The missing-library hint of <see cref="Platform" />, set like on Linux.
+    /// </summary>
+    protected const string Hint = "Install the 32-bit libraries.";
+
+    // steamcmd.sh from a .tar.gz on every OS, so the tests don't depend on the host.
+    protected SteamCmdPlatform Platform { get; init; } =
+        new("steamcmd.sh", new Uri("https://steamcmd.invalid/steamcmd_test.tar.gz"), Hint);
 
     protected FakeSettingsMonitor Settings { get; } = new();
 

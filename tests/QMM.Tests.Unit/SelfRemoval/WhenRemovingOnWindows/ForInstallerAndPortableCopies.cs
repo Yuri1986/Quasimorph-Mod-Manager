@@ -20,7 +20,6 @@ public class ForInstallerAndPortableCopies
     private readonly IInstalledCopy _installed = Substitute.For<IInstalledCopy>();
     private readonly FakeProcessStarter _processes = new();
     private readonly IAppDataPaths _paths = Substitute.For<IAppDataPaths>();
-    private readonly IAppDataLocation _location = Substitute.For<IAppDataLocation>();
     private readonly string _root;
     private readonly string _dataFolder;
 
@@ -29,7 +28,7 @@ public class ForInstallerAndPortableCopies
         _root = _fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "qmm-removal");
         _dataFolder = _fileSystem.Path.Combine(_root, "QuasimorphModManager");
         _paths.Root.Returns(_dataFolder);
-        _location.GetDefaultRoot().Returns(_dataFolder);
+        _paths.IsDefaultRoot.Returns(true);
     }
 
     private string InstallFolder => _fileSystem.Path.Combine(_root, "Quasimorph Mod Manager");
@@ -95,6 +94,7 @@ public class ForInstallerAndPortableCopies
     public async Task ACustomDataFolderIsNotOffered()
     {
         _paths.Root.Returns(_fileSystem.Path.Combine(_root, "custom"));
+        _paths.IsDefaultRoot.Returns(false);
 
         await Assert.That(Create(_root).GetOptions().DataFolder).IsNull();
     }
@@ -107,5 +107,5 @@ public class ForInstallerAndPortableCopies
     }
 
     private WindowsQmmRemoval Create(string executableFolder) =>
-        new(_installed, _processes, _fileSystem, new ApplicationFolder(executableFolder), _paths, _location, NullLogger<WindowsQmmRemoval>.Instance);
+        new(_installed, _processes, _fileSystem, new ApplicationFolder(executableFolder), _paths, NullLogger<WindowsQmmRemoval>.Instance);
 }

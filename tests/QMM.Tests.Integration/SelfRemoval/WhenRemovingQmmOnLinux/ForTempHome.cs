@@ -28,7 +28,6 @@ public sealed class ForTempHome : IDisposable
     private readonly FakeDesktopIntegration _desktop = new() { IsAvailable = true, State = new DesktopIntegrationState(true, true) };
     private readonly FakeSystemEnvironment _environment = new();
     private readonly IAppDataPaths _paths = Substitute.For<IAppDataPaths>();
-    private readonly IAppDataLocation _location = Substitute.For<IAppDataLocation>();
 
     public ForTempHome()
     {
@@ -38,7 +37,7 @@ public sealed class ForTempHome : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(AppImage)!);
         File.WriteAllText(AppImage, "AppImage");
         _paths.Root.Returns(DataFolder);
-        _location.GetDefaultRoot().Returns(DataFolder);
+        _paths.IsDefaultRoot.Returns(true);
     }
 
     private string DataFolder => Path.Combine(_home, ".local", "share", "quasimorph-mod-manager");
@@ -95,6 +94,7 @@ public sealed class ForTempHome : IDisposable
         var custom = Path.Combine(_home, "custom-data");
         Directory.CreateDirectory(custom);
         _paths.Root.Returns(custom);
+        _paths.IsDefaultRoot.Returns(false);
 
         var removal = Create();
         await Assert.That(removal.GetOptions().DataFolder).IsNull();
@@ -122,6 +122,5 @@ public sealed class ForTempHome : IDisposable
             _environment,
             new ApplicationExecutable("/opt/qmm/QMM"),
             _paths,
-            _location,
             NullLogger<LinuxQmmRemoval>.Instance);
 }
