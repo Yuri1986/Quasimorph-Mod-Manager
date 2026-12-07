@@ -20,6 +20,7 @@ using QMM.Core.LoadOrder.Services;
 using QMM.Core.Logging.Services;
 using QMM.Core.ModLists.Services;
 using QMM.Core.ModUpdates.Services;
+using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Services;
 using QMM.Core.Workshop.Services;
@@ -321,7 +322,6 @@ public sealed class MainWindowViewModelBuilder
         var tracker = new OperationTracker();
         var stagedOrder = new StagedLoadOrder(new LoadOrderStaging());
         return new(
-            LibraryLoader,
             stagedOrder,
             new StagedOrderEditor(
                 stagedOrder,
@@ -336,8 +336,6 @@ public sealed class MainWindowViewModelBuilder
             formatter,
             BuildDetailsFactory(),
             Guard,
-            Preflight,
-            tracker,
             Removal,
             new ModListCleanUpWorkflow(
                 LibraryLoader,
@@ -347,14 +345,29 @@ public sealed class MainWindowViewModelBuilder
                 Dialogs,
                 NullLogger<ModListCleanUpWorkflow>.Instance),
             BuildPlayerLogCheck(),
-            Dialogs,
             UpdateStatuses,
-            RefreshRequests,
+            BuildScanCoordinatorFactory(tracker),
             modUpdates,
             Clock,
-            Dispatcher,
-            NullLogger<LibraryViewModel>.Instance);
+            Dispatcher);
     }
+
+    /// <summary>
+    /// Builds the library's scan coordinator factory over <see cref="LibraryLoader" />, the Player.log check,
+    /// <see cref="Guard" />, <see cref="Preflight" />, <paramref name="tracker" />, <see cref="Dialogs" />,
+    /// <see cref="RefreshRequests" /> and <see cref="Dispatcher" />.
+    /// </summary>
+    public LibraryScanCoordinatorFactory BuildScanCoordinatorFactory(IOperationTracker tracker) =>
+        new(
+            LibraryLoader,
+            BuildPlayerLogCheck(),
+            Guard,
+            Preflight,
+            tracker,
+            Dialogs,
+            RefreshRequests,
+            Dispatcher,
+            NullLogger<LibraryScanCoordinator>.Instance);
 
     /// <summary>
     /// Builds the library's text formatter.
