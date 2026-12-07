@@ -45,6 +45,9 @@ public sealed class SettingsFileReader : ISettingsFileReader
         Volatile.Write(ref _saved, saved);
     }
 
+    /// <inheritdoc />
+    public void ForgetSaved() => Volatile.Write(ref _saved, null);
+
     private SettingsFileReadResult ReadFile()
     {
         try

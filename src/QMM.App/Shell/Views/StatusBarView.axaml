@@ -75,7 +75,7 @@
                                 Background="{DynamicResource Qmm.WarnBrush}" VerticalAlignment="Center"
                                 IsVisible="{Binding LogPane.ShowsProblemBadge}">
                             <TextBlock Text="{Binding LogPane.ProblemCount}" FontSize="10" FontWeight="Bold"
-                                       Foreground="{DynamicResource Qmm.OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Qmm.OnWarnBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                        AutomationProperties.AutomationId="StatusBar.Log.ProblemCount" />
                         </Border>
                     </StackPanel>

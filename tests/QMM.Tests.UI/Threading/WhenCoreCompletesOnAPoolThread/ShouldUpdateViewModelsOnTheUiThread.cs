@@ -92,7 +92,7 @@ public class ShouldUpdateViewModelsOnTheUiThread
             builder.LibraryLoader.Snapshot = new LibraryFixture().ExistingInstall();
             using var library = builder.BuildLibrary();
             var recorder = new ThreadRecorder();
-            library.Mods.CollectionChanged += recorder.OnCollectionChanged;
+            library.ModsChanged += recorder.OnCollectionChanged;
             library.PropertyChanged += recorder.OnPropertyChanged;
 
             await Task.Run(builder.RefreshRequests.Request);

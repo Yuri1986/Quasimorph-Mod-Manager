@@ -41,7 +41,7 @@ public sealed class InstallPipeline : IDisposable
 
         var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
         SystemTrash = new FakeSystemTrash("test trash", fileSystem);
-        var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem)), fileSystem);
+        var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem), NullLogger<AppDataTrashFallback>.Instance), fileSystem);
         var fileFinder = new CaseInsensitiveFileFinder(fileSystem);
         var manifestReader = new ModManifestReader(fileSystem, fileFinder, new ModManifestParser());
         StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), []), paths, NullLogger<ModStateStore>.Instance);

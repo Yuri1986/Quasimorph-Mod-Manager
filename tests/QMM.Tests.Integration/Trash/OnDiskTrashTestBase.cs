@@ -1,5 +1,7 @@
 using System.IO.Abstractions;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
 using QMM.Core.Storage.Services;
@@ -28,7 +30,7 @@ public abstract class OnDiskTrashTestBase : IDisposable
 
     protected AppDataPaths Paths { get; }
 
-    protected AppDataTrashFallback Fallback => new(FileSystem, new FakeClock(), Paths, new FreePathFinder(FileSystem));
+    protected AppDataTrashFallback Fallback => new(FileSystem, new FakeClock(), Paths, new FreePathFinder(FileSystem), NullLogger<AppDataTrashFallback>.Instance);
 
     protected TrashWithFallback Trash(params ISystemTrash[] systemTrashes) => new(systemTrashes, Fallback, FileSystem);
 

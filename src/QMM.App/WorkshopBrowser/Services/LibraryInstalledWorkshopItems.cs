@@ -17,7 +17,7 @@ public sealed class LibraryInstalledWorkshopItems : IInstalledWorkshopItems, IDi
     public LibraryInstalledWorkshopItems(ILibraryState library)
     {
         _library = library;
-        _library.Mods.CollectionChanged += OnModsChanged;
+        _library.ModsChanged += OnModsChanged;
     }
 
     /// <inheritdoc />
@@ -28,7 +28,7 @@ public sealed class LibraryInstalledWorkshopItems : IInstalledWorkshopItems, IDi
         _library.Mods.Select(row => row.Mod.Source).OfType<WorkshopModSource>().Select(source => source.WorkshopId).ToHashSet();
 
     /// <inheritdoc />
-    public void Dispose() => _library.Mods.CollectionChanged -= OnModsChanged;
+    public void Dispose() => _library.ModsChanged -= OnModsChanged;
 
     private void OnModsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Changed?.Invoke(this, EventArgs.Empty);
 }

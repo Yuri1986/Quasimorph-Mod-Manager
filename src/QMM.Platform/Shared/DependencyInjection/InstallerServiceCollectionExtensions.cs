@@ -20,19 +20,15 @@ public static class InstallerServiceCollectionExtensions
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatformInstaller(this IServiceCollection services)
     {
+        services.AddPerOs<IInstallerEntryVersionSync>(
+            typeof(InstallerEntryVersionSync),
+            typeof(LinuxInstallerEntryVersionSync),
+            ServiceLifetime.Transient);
+
         if (OperatingSystem.IsWindows())
         {
             services.AddTransient<ICurrentUserRegistry, WindowsCurrentUserRegistry>();
             services.AddTransient<IInstalledCopy, InstalledCopy>();
-            services.AddTransient<IInstallerEntryVersionSync, InstallerEntryVersionSync>();
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            services.AddTransient<IInstallerEntryVersionSync, LinuxInstallerEntryVersionSync>();
-        }
-        else
-        {
-            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
         }
 
         return services;

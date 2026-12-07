@@ -53,12 +53,12 @@ public sealed class ShouldRunOnceCallsPause
     {
         _debouncer.Schedule(Delay, () => _runs.Add("a"));
 
-        var flushed = _debouncer.Flush();
+        _debouncer.Flush();
+        var afterFlush = _runs.ToList();
         _time.Advance(Delay);
-        var flushedAgain = _debouncer.Flush();
+        _debouncer.Flush();
 
-        await Assert.That(flushed).IsTrue();
-        await Assert.That(flushedAgain).IsFalse();
+        await Assert.That(afterFlush).IsEquivalentTo(["a"]);
         await Assert.That(_runs).IsEquivalentTo(["a"]);
     }
 
@@ -69,9 +69,9 @@ public sealed class ShouldRunOnceCallsPause
 
         _debouncer.Cancel();
         _time.Advance(Delay);
+        _debouncer.Flush();
 
         await Assert.That(_runs).IsEmpty();
-        await Assert.That(_debouncer.Flush()).IsFalse();
     }
 
     [Test]

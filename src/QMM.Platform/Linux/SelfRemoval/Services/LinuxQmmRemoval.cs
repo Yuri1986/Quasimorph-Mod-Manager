@@ -22,7 +22,7 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
 {
     private readonly IDesktopIntegration _desktopIntegration;
     private readonly IFileSystem _fileSystem;
-    private readonly ISystemEnvironment _environment;
+    private readonly IRunningAppImage _appImage;
     private readonly ApplicationExecutable _executable;
     private readonly IAppDataPaths _paths;
     private readonly ILogger<LinuxQmmRemoval> _logger;
@@ -30,20 +30,20 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
     public LinuxQmmRemoval(
         IDesktopIntegration desktopIntegration,
         IFileSystem fileSystem,
-        ISystemEnvironment environment,
+        IRunningAppImage appImage,
         ApplicationExecutable executable,
         IAppDataPaths paths,
         ILogger<LinuxQmmRemoval> logger)
     {
         ArgumentNullException.ThrowIfNull(desktopIntegration);
         ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(appImage);
         ArgumentNullException.ThrowIfNull(executable);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(logger);
         _desktopIntegration = desktopIntegration;
         _fileSystem = fileSystem;
-        _environment = environment;
+        _appImage = appImage;
         _executable = executable;
         _paths = paths;
         _logger = logger;
@@ -88,11 +88,7 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
     }
 
     private string? AppImageFile() =>
-        _environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } path
-            && Path.IsPathFullyQualified(path)
-            && _fileSystem.File.Exists(path)
-            ? path
-            : null;
+        _appImage.FilePath is { } path && _fileSystem.File.Exists(path) ? path : null;
 
     private string? DefaultDataFolder() => _paths.IsDefaultRoot ? _paths.Root : null;
 }

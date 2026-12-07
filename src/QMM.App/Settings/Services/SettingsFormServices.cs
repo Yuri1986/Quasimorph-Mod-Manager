@@ -10,7 +10,8 @@ namespace QMM.App.Settings.Services;
 
 /// <summary>
 /// The services every settings form (the Settings window and the first-run wizard) uses, passed as one parameter.
-/// Holds no state of its own. Transient: each form gets its own instance, so its own <see cref="Debouncer" />.
+/// Transient: each form gets its own instance, so its own <see cref="Debouncer" />, the one piece of per-form state it
+/// carries (the validation waiting for typing to pause).
 /// </summary>
 public sealed class SettingsFormServices
 {

@@ -13,8 +13,8 @@ namespace QMM.App.DependencyInjection;
 public static class LibraryViewServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the library view model with its details panel factory, row decorator, Clean up and Player.log workflows,
-    /// text formatter and thumbnail loader. Needs <c>AddQmmLibrary</c>,
+    /// Adds the library view model with its details panel factory, row decorator, staged load-order editor, Clean up
+    /// and Player.log workflows, text formatter and thumbnail loader. Needs <c>AddQmmLibrary</c>,
     /// <c>AddQmmOperationGuard</c>, <c>AddQmmDialogs</c>, <c>AddQmmAppModUpdates</c> and the removal workflow.
     /// </summary>
     public static IServiceCollection AddQmmLibraryView(this IServiceCollection services)
@@ -22,6 +22,7 @@ public static class LibraryViewServiceCollectionExtensions
         services.AddTransient<IModDisplayFormatter, ModDisplayFormatter>();
         services.AddTransient<IThumbnailLoader, ThumbnailLoader>();
         services.AddTransient<IModRowDecorator, ModRowDecorator>();
+        services.AddTransient<IStagedOrderEditor, StagedOrderEditor>();
         services.AddTransient<IModDetailsViewModelFactory, ModDetailsViewModelFactory>();
         services.AddTransient<IModListCleanUpWorkflow, ModListCleanUpWorkflow>();
         services.AddTransient<IPlayerLogCheckWorkflow, PlayerLogCheckWorkflow>();

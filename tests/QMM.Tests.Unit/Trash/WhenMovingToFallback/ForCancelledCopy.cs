@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 namespace QMM.Tests.Unit.Trash.WhenMovingToFallback;
 
 /// <summary>
@@ -28,6 +30,23 @@ public class ForCancelledCopy : TrashTestBase
         await Assert.That(FileSystem.File.ReadAllText(FileSystem.Path.Combine(folder, "modmanifest.json"))).IsEqualTo("{}");
         await Assert.That(FileSystem.File.ReadAllText(FileSystem.Path.Combine(folder, "data", "items.txt"))).IsEqualTo("items");
         await Assert.That(FileSystem.Directory.Exists(FallbackPath(DefaultStamp))).IsFalse();
+    }
+
+    [Test]
+    public async Task StillReportsTheCancellation_WhenThePartialCopyCannotBeRemoved()
+    {
+        var folder = CreateModFolder("Mod");
+        FileSystem.DirectoryMoveFault = (_, _) => new IOException("Not the same device.");
+        FileSystem.DirectoryDeleteFault = _ => new IOException("The folder is in use.");
+        using var cancellation = new CancellationTokenSource();
+        FileSystem.BeforeCopy = (_, _) => cancellation.Cancel();
+
+        await Assert.That(() => Fallback.MoveToFallbackAsync(folder, cancellation.Token))
+            .Throws<OperationCanceledException>();
+
+        await Assert.That(FileSystem.File.ReadAllText(FileSystem.Path.Combine(folder, "modmanifest.json"))).IsEqualTo("{}");
+        await Assert.That(FallbackLogger.LatestRecord.Level).IsEqualTo(LogLevel.Warning);
+        await Assert.That(FallbackLogger.LatestRecord.Exception).IsTypeOf<IOException>();
     }
 
     [Test]

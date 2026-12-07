@@ -64,7 +64,15 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
             await _store.SaveAsync(_paths.SettingsFile, changed, cancellationToken).ConfigureAwait(false);
             // The reload takes the content just written instead of reading the file a second time.
             _reader.UseSaved(changed);
-            _configuration.Reload();
+            try
+            {
+                _configuration.Reload();
+            }
+            finally
+            {
+                // Taken by the reload's read; still there only when the reload failed before reading.
+                _reader.ForgetSaved();
+            }
         }
         finally
         {

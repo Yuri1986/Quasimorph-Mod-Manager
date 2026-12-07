@@ -8,6 +8,7 @@ using NSubstitute;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.DesktopIntegration.Models;
 using QMM.Core.SelfRemoval.Models;
+using QMM.Platform.Linux.Host.Services;
 using QMM.Platform.Linux.SelfRemoval.Services;
 using QMM.Tests.Common.DesktopIntegration.Services;
 using QMM.Tests.Common.Host.Services;
@@ -119,7 +120,7 @@ public sealed class ForTempHome : IDisposable
         new(
             _desktop,
             new FileSystem(),
-            _environment,
+            new RunningAppImage(_environment),
             new ApplicationExecutable("/opt/qmm/QMM"),
             _paths,
             NullLogger<LinuxQmmRemoval>.Instance);

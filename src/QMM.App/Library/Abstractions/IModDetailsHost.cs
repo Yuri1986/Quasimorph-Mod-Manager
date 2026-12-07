@@ -11,7 +11,7 @@ namespace QMM.App.Library.Abstractions;
 public interface IModDetailsHost
 {
     /// <summary>
-    /// Every row, in scan order.
+    /// Every row, in scan order (read-only, the same view as <see cref="ILibraryState.Mods" />).
     /// </summary>
     IReadOnlyList<ModRowViewModel> Mods { get; }
 

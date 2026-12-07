@@ -28,18 +28,20 @@ public static class PlatformSystemIntegrationServiceCollectionExtensions
     public static IServiceCollection AddQmmPlatformSystemIntegration(this IServiceCollection services)
     {
         services.AddTransient<IRunningProcessList, SystemRunningProcessList>();
+        services.AddPerOs<IGameProcessDetector>(
+            typeof(WindowsGameProcessDetector),
+            typeof(LinuxGameProcessDetector),
+            ServiceLifetime.Transient);
 
         if (OperatingSystem.IsWindows())
         {
             services.AddTransient<ISystemTrash, WindowsRecycleBin>();
-            services.AddTransient<IGameProcessDetector, WindowsGameProcessDetector>();
             services.AddSingleton(new ShellOpener("explorer", ExitCodeIsReliable: false));
         }
         else if (OperatingSystem.IsLinux())
         {
             services.AddTransient<ISystemTrash, GioTrash>();
             services.AddTransient<ISystemTrash, FreedesktopHomeTrash>();
-            services.AddTransient<IGameProcessDetector, LinuxGameProcessDetector>();
             services.AddSingleton(new ShellOpener("xdg-open", ExitCodeIsReliable: true));
         }
         else

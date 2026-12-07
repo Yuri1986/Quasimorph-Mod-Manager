@@ -1,0 +1,18 @@
+namespace QMM.Tests.Unit.Secrets.WhenStoringSecret;
+
+/// <summary>
+/// A write that fails part-way leaves the secret stored before untouched.
+/// </summary>
+public sealed class ForAFailedWrite : FileSecretStoreTestBase
+{
+    [Test]
+    public async Task KeepsTheOldSecret()
+    {
+        Store.Set(SecretName, "old value");
+        Store.FailWrites = true;
+
+        await Assert.That(() => Store.Set(SecretName, "new value")).Throws<IOException>();
+
+        await Assert.That(Store.Get(SecretName)).IsEqualTo("old value");
+    }
+}

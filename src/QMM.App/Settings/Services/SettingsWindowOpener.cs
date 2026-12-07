@@ -46,23 +46,25 @@ public sealed class SettingsWindowOpener : ISettingsWindowOpener
             return;
         }
 
+        // The handle frees the gate even when the clean-up below throws, so Settings can always open again.
         SettingsWindowResult result;
-        SettingsWindowViewModel? viewModel = null;
-        try
+        using (open)
         {
-            viewModel = _createViewModel();
-            result = await _dialogs.ShowDialogAsync(viewModel);
-        }
-        finally
-        {
-            // A SteamCMD download or check still running in the closed window is stopped, and the user is told,
-            // before anything else happens (the wizard opening next, for example).
-            if (viewModel is not null)
+            SettingsWindowViewModel? viewModel = null;
+            try
             {
-                await viewModel.OnWindowClosedAsync();
+                viewModel = _createViewModel();
+                result = await _dialogs.ShowDialogAsync(viewModel);
             }
-
-            open.Dispose();
+            finally
+            {
+                // A SteamCMD download or check still running in the closed window is stopped, and the user is told,
+                // before anything else happens (the wizard opening next, for example).
+                if (viewModel is not null)
+                {
+                    await viewModel.OnWindowClosedAsync();
+                }
+            }
         }
 
         Closed?.Invoke(this, EventArgs.Empty);

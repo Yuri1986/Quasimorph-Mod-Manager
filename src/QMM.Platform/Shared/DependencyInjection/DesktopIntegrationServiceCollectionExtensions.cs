@@ -19,18 +19,14 @@ public static class DesktopIntegrationServiceCollectionExtensions
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatformDesktopIntegration(this IServiceCollection services)
     {
-        if (OperatingSystem.IsWindows())
-        {
-            services.AddTransient<IDesktopIntegration, WindowsDesktopIntegration>();
-        }
-        else if (OperatingSystem.IsLinux())
+        services.AddPerOs<IDesktopIntegration>(
+            typeof(WindowsDesktopIntegration),
+            typeof(LinuxDesktopIntegration),
+            ServiceLifetime.Transient);
+
+        if (OperatingSystem.IsLinux())
         {
             services.AddTransient<IDesktopEntryFormatter, DesktopEntryFormatter>();
-            services.AddTransient<IDesktopIntegration, LinuxDesktopIntegration>();
-        }
-        else
-        {
-            throw new PlatformNotSupportedException("QMM runs on Windows and Linux.");
         }
 
         return services;

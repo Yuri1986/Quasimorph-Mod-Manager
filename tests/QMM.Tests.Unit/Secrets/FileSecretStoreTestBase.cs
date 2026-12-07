@@ -1,0 +1,34 @@
+using Microsoft.Extensions.Logging.Testing;
+
+using NSubstitute;
+
+using QMM.Core.AppData.Abstractions;
+using QMM.Tests.Common.Storage.Services;
+
+namespace QMM.Tests.Unit.Secrets;
+
+/// <summary>
+/// A <see cref="TestFileSecretStore" /> on a fake file system, with its secrets in <c>&lt;AppData&gt;/secrets</c>.
+/// </summary>
+public abstract class FileSecretStoreTestBase
+{
+    protected const string SecretName = "github-token";
+
+    protected FileSecretStoreTestBase()
+    {
+        var paths = Substitute.For<IAppDataPaths>();
+        paths.Root.Returns(FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-appdata"));
+        SecretFile = FileSystem.Path.Combine(paths.Root, "secrets", SecretName);
+        Store = new TestFileSecretStore(FileSystem, paths, Logger);
+    }
+
+    protected FakeFileSystem FileSystem { get; } = new();
+
+    protected FakeLogger<TestFileSecretStore> Logger { get; } = new();
+
+    protected TestFileSecretStore Store { get; }
+
+    protected string SecretFile { get; }
+
+    protected string TempFile => SecretFile + ".tmp";
+}

@@ -102,8 +102,8 @@ public sealed class ModInstaller : IModInstaller
         // Step 4: the duplicate check.
         var otherMods = FindDuplicates(mods, manifest.UniqueModName, target.Folder);
         var others = otherMods.Select(mod => mod.Folder).ToList();
-        var resolution = await ResolveDuplicatesAsync(source, manifest, title, target, otherMods, cancellationToken)
-            .ConfigureAwait(false);
+        var resolution = await ResolveDuplicatesAsync(
+            source, manifest, title, target, otherMods, others, cancellationToken).ConfigureAwait(false);
         if (resolution == DuplicateResolution.Cancel)
         {
             if (_logger.IsEnabled(LogLevel.Information))
@@ -196,20 +196,23 @@ public sealed class ModInstaller : IModInstaller
         string title,
         TargetFolder target,
         List<InstalledMod> otherMods,
+        List<string> otherFolders,
         CancellationToken cancellationToken)
     {
-        return otherMods.Count == 0
-            ? DuplicateResolution.KeepBoth
-            : await _duplicateResolver.ResolveAsync(
-            new DuplicateConflict(
-                manifest.UniqueModName,
-                title,
-                target.Folder,
-                [.. otherMods.Select(mod => mod.Folder)],
-                source.Source.IsUpdatable
-                    ? []
-                    : [.. otherMods.Where(mod => mod.Source.IsUpdatable).Select(mod => mod.Folder)]),
-            cancellationToken).ConfigureAwait(false);
+        if (otherMods.Count == 0)
+        {
+            return DuplicateResolution.KeepBoth;
+        }
+
+        var conflict = new DuplicateConflict(
+            manifest.UniqueModName,
+            title,
+            target.Folder,
+            otherFolders,
+            source.Source.IsUpdatable
+                ? []
+                : [.. otherMods.Where(mod => mod.Source.IsUpdatable).Select(mod => mod.Folder)]);
+        return await _duplicateResolver.ResolveAsync(conflict, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyList<string>> SwapAsync(

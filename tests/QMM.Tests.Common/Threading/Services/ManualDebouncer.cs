@@ -40,16 +40,15 @@ public sealed class ManualDebouncer : IDebouncer
     }
 
     /// <inheritdoc />
-    public bool Flush()
+    public void Flush()
     {
         if (_pending is not { } action)
         {
-            return false;
+            return;
         }
 
         _pending = null;
         action();
-        return true;
     }
 
     /// <inheritdoc />

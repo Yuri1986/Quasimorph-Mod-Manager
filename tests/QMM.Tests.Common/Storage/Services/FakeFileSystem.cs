@@ -62,6 +62,15 @@ public sealed class FakeFileSystem : MockFileSystem
         set => _file.DeleteFault = value;
     }
 
+    /// <summary>
+    /// When set, every <c>Directory.Delete</c> for which it returns an exception throws it instead of deleting.
+    /// </summary>
+    public Func<string, Exception?>? DirectoryDeleteFault
+    {
+        get => _directory!.DeleteFault;
+        set => _directory!.DeleteFault = value;
+    }
+
     private sealed class FaultInjectingFile : MockFile
     {
         public FaultInjectingFile(MockFileSystem fileSystem)
@@ -116,6 +125,20 @@ public sealed class FakeFileSystem : MockFileSystem
         }
 
         public Func<string, string, Exception?>? MoveFault { get; set; }
+
+        public Func<string, Exception?>? DeleteFault { get; set; }
+
+        public override void Delete(string path) => Delete(path, recursive: false);
+
+        public override void Delete(string path, bool recursive)
+        {
+            if (DeleteFault?.Invoke(path) is { } fault)
+            {
+                throw fault;
+            }
+
+            base.Delete(path, recursive);
+        }
 
         public override void Move(string sourceDirName, string destDirName)
         {

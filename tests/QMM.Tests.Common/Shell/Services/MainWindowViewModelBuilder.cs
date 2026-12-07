@@ -232,6 +232,11 @@ public sealed class MainWindowViewModelBuilder
     public InMemorySettingsStore Settings { get; } = new();
 
     /// <summary>
+    /// When set, the library decorates its rows with it instead of <see cref="BuildRowDecorator" />.
+    /// </summary>
+    public IModRowDecorator? RowDecorator { get; set; }
+
+    /// <summary>
     /// Builds the pane sizes over <see cref="Settings" />.
     /// </summary>
     public PaneLayoutViewModel BuildPanes() => new(Settings, NullLogger<PaneLayoutViewModel>.Instance);
@@ -314,13 +319,20 @@ public sealed class MainWindowViewModelBuilder
         var formatter = BuildFormatter();
         var loadOrderService = new LoadOrderService(ModPrefs, new LoadOrderEditor(), NullLogger<LoadOrderService>.Instance);
         var tracker = new OperationTracker();
+        var stagedOrder = new StagedLoadOrder(new LoadOrderStaging());
         return new(
             LibraryLoader,
-            loadOrderService,
-            new LoadOrderStaging(),
-            new LoadOrderSorter(),
-            new StagedLoadOrder(new LoadOrderStaging()),
-            BuildRowDecorator(),
+            stagedOrder,
+            new StagedOrderEditor(
+                stagedOrder,
+                new LoadOrderStaging(),
+                new LoadOrderSorter(),
+                loadOrderService,
+                Guard,
+                tracker,
+                Dialogs,
+                NullLogger<StagedOrderEditor>.Instance),
+            RowDecorator ?? BuildRowDecorator(),
             formatter,
             BuildDetailsFactory(),
             Guard,

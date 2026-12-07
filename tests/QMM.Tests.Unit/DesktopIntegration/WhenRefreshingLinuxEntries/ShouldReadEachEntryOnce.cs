@@ -11,6 +11,7 @@ using QMM.Core.DesktopIntegration.Services;
 using QMM.Core.Host.Abstractions;
 using QMM.Core.Processes.Abstractions;
 using QMM.Platform.Linux.DesktopIntegration.Services;
+using QMM.Platform.Linux.Host.Services;
 using QMM.Tests.Common.Host.Services;
 
 using TUnit.Core.Enums;
@@ -76,7 +77,7 @@ public class ShouldReadEachEntryOnce
     private LinuxDesktopIntegration Create() =>
         new(
             _fileSystem,
-            new FakeSystemEnvironment(),
+            new RunningAppImage(new FakeSystemEnvironment()),
             _xdg,
             Substitute.For<IProcessRunner>(),
             Substitute.For<IApplicationIcon>(),

@@ -69,8 +69,9 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
                 }
             }
         }
-        catch (InvalidDataException exception)
+        catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException)
         {
+            // EndOfStreamException: the archive was cut short, for example by an interrupted download.
             throw new SteamCmdArchiveException($"The SteamCMD archive is damaged: {exception.Message}", exception);
         }
 

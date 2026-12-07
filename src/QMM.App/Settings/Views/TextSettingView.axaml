@@ -11,7 +11,7 @@
                        Classes.invalid="{Binding IsInvalid}" Text="{Binding StatusSymbol}"
                        AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Status'}" />
         </StackPanel>
-        <TextBox LostFocus="OnTextLostFocus" Classes="setting" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
+        <TextBox LostFocus="OnTextLostFocus" KeyDown="OnTextKeyDown" Classes="setting" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
                  AutomationProperties.AutomationId="{Binding AutomationId, StringFormat='{}{0}.Text'}" />
         <TextBlock Classes="reason" Classes.invalid="{Binding IsInvalid}" Text="{Binding Reason}"
                    IsVisible="{Binding HasReason}"

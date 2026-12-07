@@ -100,7 +100,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         OpenPageCommand = new AsyncRelayCommand<QueueEntryViewModel>(OpenPageAsync);
 
         _queue.Changed += OnQueueChanged;
-        _library.Mods.CollectionChanged += OnLibraryChanged;
+        _library.ModsChanged += OnLibraryChanged;
     }
 
     /// <summary>
@@ -243,7 +243,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     public void Dispose()
     {
         _queue.Changed -= OnQueueChanged;
-        _library.Mods.CollectionChanged -= OnLibraryChanged;
+        _library.ModsChanged -= OnLibraryChanged;
         Updates.PropertyChanged -= OnUpdatesChanged;
     }
 
@@ -292,7 +292,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
                 : $"Installed {result.Installed.Count} mods; {result.Failures.Count} failed and stay in the queue.";
             if (result.Installed.Count > 0)
             {
-                await _libraryCommands.RefreshCommand.ExecuteAsync(null);
+                await _libraryCommands.RefreshAsync();
             }
         }
         finally
