@@ -26,16 +26,11 @@ public class ForDialog : LibraryViewModelTestBase
         _time.SetLocalTimeZone(PlusTwo);
     }
 
-    // Windows' path comparison unless a test says otherwise; the rows' folders exist in the fake file system only once.
-    private PlayerLogCheckViewModel Create(
-        PlayerLogReport report,
-        IReadOnlyList<ModRowViewModel> rows,
-        StringComparison folderComparison = StringComparison.OrdinalIgnoreCase) => new(
+    private PlayerLogCheckViewModel Create(PlayerLogReport report, IReadOnlyList<ModRowViewModel> rows) => new(
         report,
         rows,
         new LogFileOpener(_shell, NullLogger<LogFileOpener>.Instance),
-        new ModDisplayFormatter(new ModSourceDetector(), _time),
-        folderComparison);
+        new ModDisplayFormatter(new ModSourceDetector(), _time));
 
     private async Task<PlayerLogCheckViewModel> Dialog(params ModLoadFailure[] failures)
     {
@@ -58,18 +53,16 @@ public class ForDialog : LibraryViewModelTestBase
         await Assert.That(dialog.HasNoFailures).IsFalse();
     }
 
+    // The game's log may spell the folder in another case than the folder on disk, also on Linux (Wine or Proton).
     [Test]
-    public async Task WhereTheOsComparesPathsExactly_AFolderInAnotherCase_IsNotTheMod()
+    public async Task AFolderInAnotherCase_IsTheMod_OnEveryOs()
     {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
+        var dialog = await Dialog(new ModLoadFailure("mcm", "Could not load MCM"));
 
-        var dialog = Create(
-            new PlayerLogReport(LoggedAt, [new ModLoadFailure("mcm", "Could not load MCM")], LogPath),
-            library.Mods,
-            StringComparison.Ordinal);
-
-        await Assert.That(dialog.Failures.Single().Hint).IsEqualTo(PlayerLogCheckViewModel.NotInstalledHint);
-        await Assert.That(dialog.Failures.Single().ShowCommand.CanExecute(null)).IsFalse();
+        var failure = dialog.Failures.Single();
+        await Assert.That(failure.Folder).IsEqualTo("MCM");
+        await Assert.That(failure.Hint).IsNotEqualTo(PlayerLogCheckViewModel.NotInstalledHint);
+        await Assert.That(failure.ShowCommand.CanExecute(null)).IsTrue();
     }
 
     [Test]

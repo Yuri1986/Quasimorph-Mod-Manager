@@ -43,8 +43,7 @@ public class ShouldListTheFailures
                     report,
                     [],
                     new LogFileOpener(new RecordingShellLauncher(), NullLogger<LogFileOpener>.Instance),
-                    new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System),
-                    StringComparison.Ordinal),
+                    new ModDisplayFormatter(new ModSourceDetector(), TimeProvider.System)),
             };
             var window = new Window { Content = view };
             window.Show();

@@ -1,7 +1,4 @@
 using QMM.Core.LoadFailures.Services;
-using QMM.Tests.Common.AppData.Services;
-
-using TUnit.Assertions.Enums;
 
 namespace QMM.Tests.Unit.LoadFailures.WhenParsingPlayerLog;
 
@@ -20,13 +17,10 @@ public class ForFailureLines
         Failed init mod in Mods\blvcknwh1te_QM_MCM_IngameMenu directory, reason: a second report
         """;
 
-    private static async Task<IReadOnlyList<Core.LoadFailures.Models.ModLoadFailure>> ParseAsync(
-        string text,
-        StringComparison pathComparison = StringComparison.Ordinal)
+    private static async Task<IReadOnlyList<Core.LoadFailures.Models.ModLoadFailure>> ParseAsync(string text)
     {
         using var reader = new StringReader(text);
-        var location = new FixedAppDataLocation(Path.GetTempPath()) { PathComparison = pathComparison };
-        return await new PlayerLogParser(location).ParseAsync(reader);
+        return await new PlayerLogParser().ParseAsync(reader);
     }
 
     [Test]
@@ -55,22 +49,12 @@ public class ForFailureLines
         await Assert.That(failure.Reason).IsEqualTo("x");
     }
 
+    // The game writes Player.log as a Windows program (also under Wine or Proton), so case never tells folders apart.
     [Test]
-    public async Task FoldersDifferingInCase_AreTwoFailures_WhenTheOsComparesPathsExactly()
+    public async Task FoldersDifferingInCase_AreOneFailure_OnEveryOs()
     {
         var failures = await ParseAsync(
-            "Failed init mod in Mods\\Mod directory, reason: a\nFailed init mod in Mods\\mod directory, reason: b\n",
-            StringComparison.Ordinal);
-
-        await Assert.That(failures.Select(failure => failure.Folder)).IsEquivalentTo(["Mod", "mod"], CollectionOrdering.Matching);
-    }
-
-    [Test]
-    public async Task FoldersDifferingInCase_AreOneFailure_WhenTheOsIgnoresCase()
-    {
-        var failures = await ParseAsync(
-            "Failed init mod in Mods\\Mod directory, reason: a\nFailed init mod in Mods\\mod directory, reason: b\n",
-            StringComparison.OrdinalIgnoreCase);
+            "Failed init mod in Mods\\Mod directory, reason: a\nFailed init mod in Mods\\mod directory, reason: b\n");
 
         var failure = failures.Single();
         await Assert.That(failure.Folder).IsEqualTo("Mod");

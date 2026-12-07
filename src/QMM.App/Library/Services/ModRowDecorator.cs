@@ -1,7 +1,6 @@
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.Models;
 using QMM.App.Library.ViewModels;
-using QMM.Core.AppData.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Abstractions;
@@ -12,7 +11,7 @@ namespace QMM.App.Library.Services;
 /// <summary>
 /// <see cref="IModRowDecorator" /> over <see cref="IModStatusResolver" />, <see cref="IModProblemDetector" />, the
 /// last update check (<see cref="IModUpdateStatusCache" />) and <see cref="IModDisplayFormatter" />. A load failure's
-/// folder is matched to a row the way the OS compares paths (<see cref="IAppDataLocation.PathComparison" />).
+/// folder is matched to a row ignoring case on every OS, because the game's Player.log may spell it in another case.
 /// </summary>
 public sealed class ModRowDecorator : IModRowDecorator
 {
@@ -20,25 +19,21 @@ public sealed class ModRowDecorator : IModRowDecorator
     private readonly IModProblemDetector _problemDetector;
     private readonly IModUpdateStatusCache _updateStatuses;
     private readonly IModDisplayFormatter _formatter;
-    private readonly StringComparison _folderComparison;
 
     public ModRowDecorator(
         IModStatusResolver statusResolver,
         IModProblemDetector problemDetector,
         IModUpdateStatusCache updateStatuses,
-        IModDisplayFormatter formatter,
-        IAppDataLocation location)
+        IModDisplayFormatter formatter)
     {
         ArgumentNullException.ThrowIfNull(statusResolver);
         ArgumentNullException.ThrowIfNull(problemDetector);
         ArgumentNullException.ThrowIfNull(updateStatuses);
         ArgumentNullException.ThrowIfNull(formatter);
-        ArgumentNullException.ThrowIfNull(location);
         _statusResolver = statusResolver;
         _problemDetector = problemDetector;
         _updateStatuses = updateStatuses;
         _formatter = formatter;
-        _folderComparison = location.PathComparison;
     }
 
     /// <inheritdoc />
@@ -81,5 +76,6 @@ public sealed class ModRowDecorator : IModRowDecorator
         }
     }
 
-    private bool IsSameFolder(string left, string right) => string.Equals(left, right, _folderComparison);
+    private static bool IsSameFolder(string left, string right) =>
+        string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }

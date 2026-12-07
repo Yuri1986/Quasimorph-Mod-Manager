@@ -6,7 +6,6 @@ using QMM.App.Library.ViewModels;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Shell.Abstractions;
-using QMM.Core.AppData.Abstractions;
 using QMM.Core.LoadFailures.Abstractions;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.Operations.Abstractions;
@@ -26,7 +25,6 @@ public sealed class PlayerLogCheckWorkflow : IPlayerLogCheckWorkflow
     private readonly IDialogService _dialogs;
     private readonly ILogFileOpener _logFiles;
     private readonly IModDisplayFormatter _formatter;
-    private readonly IAppDataLocation _location;
     private readonly ILogger<PlayerLogCheckWorkflow> _logger;
 
     public PlayerLogCheckWorkflow(
@@ -36,7 +34,6 @@ public sealed class PlayerLogCheckWorkflow : IPlayerLogCheckWorkflow
         IDialogService dialogs,
         ILogFileOpener logFiles,
         IModDisplayFormatter formatter,
-        IAppDataLocation location,
         ILogger<PlayerLogCheckWorkflow> logger)
     {
         ArgumentNullException.ThrowIfNull(guard);
@@ -45,7 +42,6 @@ public sealed class PlayerLogCheckWorkflow : IPlayerLogCheckWorkflow
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(logFiles);
         ArgumentNullException.ThrowIfNull(formatter);
-        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _guard = guard;
         _preflight = preflight;
@@ -53,7 +49,6 @@ public sealed class PlayerLogCheckWorkflow : IPlayerLogCheckWorkflow
         _dialogs = dialogs;
         _logFiles = logFiles;
         _formatter = formatter;
-        _location = location;
         _logger = logger;
     }
 
@@ -107,6 +102,6 @@ public sealed class PlayerLogCheckWorkflow : IPlayerLogCheckWorkflow
             return null;
         }
 
-        return await _dialogs.ShowDialogAsync(new PlayerLogCheckViewModel(report, rows, _logFiles, _formatter, _location.PathComparison));
+        return await _dialogs.ShowDialogAsync(new PlayerLogCheckViewModel(report, rows, _logFiles, _formatter));
     }
 }

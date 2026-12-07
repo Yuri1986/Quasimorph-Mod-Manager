@@ -31,15 +31,14 @@ public sealed partial class PlayerLogCheckViewModel : DialogViewModel<string>
 
     /// <summary>
     /// Creates the dialog for <paramref name="report" />; <paramref name="rows" /> are the library's rows, which give
-    /// the titles and the hints (the scan's other problems with the mod). A failure's folder is matched to a row with
-    /// <paramref name="folderComparison" />, the OS's path comparison.
+    /// the titles and the hints (the scan's other problems with the mod). A failure's folder is matched to a row ignoring
+    /// case on every OS, because the game's log may spell it in another case.
     /// </summary>
     public PlayerLogCheckViewModel(
         PlayerLogReport report,
         IReadOnlyList<ModRowViewModel> rows,
         ILogFileOpener logFiles,
-        IModDisplayFormatter formatter,
-        StringComparison folderComparison)
+        IModDisplayFormatter formatter)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
@@ -49,7 +48,7 @@ public sealed partial class PlayerLogCheckViewModel : DialogViewModel<string>
         _logPath = report.Path;
         Failures = [.. report.Failures.Select(failure =>
         {
-            var row = rows.FirstOrDefault(item => string.Equals(item.Folder, failure.Folder, folderComparison));
+            var row = rows.FirstOrDefault(item => string.Equals(item.Folder, failure.Folder, StringComparison.OrdinalIgnoreCase));
             return new PlayerLogFailureViewModel(
                 row?.Folder ?? failure.Folder,
                 row?.Title ?? failure.Folder,
