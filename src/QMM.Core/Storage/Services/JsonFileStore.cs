@@ -28,18 +28,31 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
         WriteIndented = true,
     };
 
+    private const string TemporarySuffix = ".tmp-";
+
     private readonly IFileSystem _fileSystem;
     private readonly IClock _clock;
+    private readonly IAtomicFileWriter _writer;
+    private readonly IFreePathFinder _freePathFinder;
     private readonly IReadOnlyList<IJsonFileMigration<T>> _migrations;
 
-    public JsonFileStore(IFileSystem fileSystem, IClock clock, IEnumerable<IJsonFileMigration<T>> migrations)
+    public JsonFileStore(
+        IFileSystem fileSystem,
+        IClock clock,
+        IAtomicFileWriter writer,
+        IFreePathFinder freePathFinder,
+        IEnumerable<IJsonFileMigration<T>> migrations)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(freePathFinder);
         ArgumentNullException.ThrowIfNull(migrations);
 
         _fileSystem = fileSystem;
         _clock = clock;
+        _writer = writer;
+        _freePathFinder = freePathFinder;
         _migrations = [.. migrations.OrderBy(migration => migration.FromVersion)];
         for (var i = 0; i < _migrations.Count; i++)
         {
@@ -116,23 +129,12 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
             await GuardExistingFileAsync(fullPath, cancellationToken).ConfigureAwait(false);
         }
 
-        var temporaryPath = $"{fullPath}.tmp-{Guid.NewGuid():N}";
-        try
-        {
-            var stream = _fileSystem.FileStream.New(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            await using (stream.ConfigureAwait(false))
-            {
-                await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-                stream.Flush(flushToDisk: true);
-            }
-
-            _fileSystem.File.Move(temporaryPath, fullPath, overwrite: true);
-        }
-        catch
-        {
-            DeleteQuietly(temporaryPath);
-            throw;
-        }
+        await _writer.WriteAsync(
+                fullPath,
+                TemporarySuffix,
+                (stream, token) => stream.WriteAsync(bytes, token).AsTask(),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private static (JsonObject? Content, int Version, ParseProblem? Problem) Parse(string text)
@@ -201,30 +203,12 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
     private JsonFileCorruptException MoveAsideAsCorrupt(string path, string reason, Exception? innerException)
     {
         var stamp = _clock.UtcNow.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
-        var backupPath = $"{path}.corrupt-{stamp}";
-        for (var suffix = 1; _fileSystem.File.Exists(backupPath); suffix++)
-        {
-            backupPath = string.Create(CultureInfo.InvariantCulture, $"{path}.corrupt-{stamp}_{suffix}");
-        }
+        var backupPath = _freePathFinder.Find(attempt => attempt == 0
+            ? $"{path}.corrupt-{stamp}"
+            : string.Create(CultureInfo.InvariantCulture, $"{path}.corrupt-{stamp}_{attempt}"));
 
         _fileSystem.File.Move(path, backupPath);
         return new JsonFileCorruptException(path, backupPath, reason, innerException);
-    }
-
-    private void DeleteQuietly(string path)
-    {
-        try
-        {
-            _fileSystem.File.Delete(path);
-        }
-        catch (IOException)
-        {
-            // The temporary file is only litter; the original error is the one that matters.
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Same as above.
-        }
     }
 
     private sealed record ParseProblem(string Reason, Exception? Exception);

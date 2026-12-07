@@ -8,6 +8,7 @@ using QMM.Core.Archives.Models;
 using QMM.Core.Archives.Services;
 using QMM.Core.Import.Services;
 using QMM.Core.Library.Services;
+using QMM.Core.Storage.Services;
 using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -28,9 +29,9 @@ public sealed class ImportFixture
         var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
         StagingFolder = paths.StagingFolder;
         Staging = new StagingArea(fileSystem, paths, NullLogger<StagingArea>.Instance);
-        Extractor = new ArchiveExtractor(fileSystem, new ArchiveEntryPathResolver(fileSystem), Limits);
-        RootFinder = new ModRootFinder(fileSystem, new ModManifestParser());
-        Preparer = new ImportPreparer(fileSystem, Extractor, Staging, RootFinder, Clock, Limits, NullLogger<ImportPreparer>.Instance);
+        Extractor = new ArchiveExtractor(fileSystem, new ArchiveEntryPathResolver(fileSystem), new LimitedStreamCopier(fileSystem), Limits);
+        RootFinder = new ModRootFinder(fileSystem, new ModManifestReader(fileSystem, new CaseInsensitiveFileFinder(fileSystem), new ModManifestParser()));
+        Preparer = new ImportPreparer(fileSystem, Extractor, Staging, RootFinder, Clock, new LimitedStreamCopier(fileSystem), Limits, NullLogger<ImportPreparer>.Instance);
     }
 
     public IFileSystem FileSystem { get; }

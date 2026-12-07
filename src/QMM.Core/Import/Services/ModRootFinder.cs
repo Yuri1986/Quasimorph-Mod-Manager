@@ -13,17 +13,15 @@ namespace QMM.Core.Import.Services;
 /// </summary>
 public sealed class ModRootFinder : IModRootFinder
 {
-    private const string ManifestFileName = "modmanifest.json";
-
     private readonly IFileSystem _fileSystem;
-    private readonly IModManifestParser _parser;
+    private readonly IModManifestReader _manifestReader;
 
-    public ModRootFinder(IFileSystem fileSystem, IModManifestParser parser)
+    public ModRootFinder(IFileSystem fileSystem, IModManifestReader manifestReader)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(parser);
+        ArgumentNullException.ThrowIfNull(manifestReader);
         _fileSystem = fileSystem;
-        _parser = parser;
+        _manifestReader = manifestReader;
     }
 
     /// <inheritdoc />
@@ -38,14 +36,14 @@ public sealed class ModRootFinder : IModRootFinder
     private async Task VisitAsync(string top, string folder, List<FoundModRoot> found, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var manifest = _fileSystem.Directory.EnumerateFiles(folder)
-            .Where(file => string.Equals(_fileSystem.Path.GetFileName(file), ManifestFileName, StringComparison.OrdinalIgnoreCase))
-            .Order(StringComparer.Ordinal)
-            .FirstOrDefault();
-        if (manifest is not null)
+        var file = await _manifestReader.ReadAsync(folder, cancellationToken).ConfigureAwait(false);
+        if (file.Found)
         {
             var relative = _fileSystem.Path.GetRelativePath(top, folder).Replace('\\', '/');
-            found.Add(new FoundModRoot(folder, relative, await ReadAsync(manifest, cancellationToken).ConfigureAwait(false)));
+            var manifest = file.ReadError is { } exception
+                ? new ManifestReadResult(ManifestStatus.Invalid, null, $"it couldn't be read: {exception.Message}")
+                : file.Manifest!;
+            found.Add(new FoundModRoot(folder, relative, manifest));
             return;
         }
 
@@ -55,18 +53,6 @@ public sealed class ModRootFinder : IModRootFinder
             {
                 await VisitAsync(top, subfolder, found, cancellationToken).ConfigureAwait(false);
             }
-        }
-    }
-
-    private async Task<ManifestReadResult> ReadAsync(string path, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return _parser.Parse(await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return new ManifestReadResult(ManifestStatus.Invalid, null, $"it couldn't be read: {exception.Message}");
         }
     }
 }

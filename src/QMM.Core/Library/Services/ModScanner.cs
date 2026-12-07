@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
+using QMM.Core.Storage.Abstractions;
 using QMM.Core.Storage.Exceptions;
 
 namespace QMM.Core.Library.Services;
@@ -16,32 +17,35 @@ namespace QMM.Core.Library.Services;
 /// </summary>
 public sealed class ModScanner : IModScanner
 {
-    private const string ManifestFileName = "modmanifest.json";
     private const string ThumbnailFileName = "thumbnail.png";
 
     private static readonly string[] LeftoverSuffixes = [SwapSuffixes.Copy, SwapSuffixes.OldVersion];
 
     private readonly IFileSystem _fileSystem;
-    private readonly IModManifestParser _parser;
+    private readonly IModManifestReader _manifestReader;
+    private readonly ICaseInsensitiveFileFinder _fileFinder;
     private readonly IModSourceDetector _sourceDetector;
     private readonly IModStateStore _stateStore;
     private readonly ILogger<ModScanner> _logger;
 
     public ModScanner(
         IFileSystem fileSystem,
-        IModManifestParser parser,
+        IModManifestReader manifestReader,
+        ICaseInsensitiveFileFinder fileFinder,
         IModSourceDetector sourceDetector,
         IModStateStore stateStore,
         ILogger<ModScanner> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(parser);
+        ArgumentNullException.ThrowIfNull(manifestReader);
+        ArgumentNullException.ThrowIfNull(fileFinder);
         ArgumentNullException.ThrowIfNull(sourceDetector);
         ArgumentNullException.ThrowIfNull(stateStore);
         ArgumentNullException.ThrowIfNull(logger);
 
         _fileSystem = fileSystem;
-        _parser = parser;
+        _manifestReader = manifestReader;
+        _fileFinder = fileFinder;
         _sourceDetector = sourceDetector;
         _stateStore = stateStore;
         _logger = logger;
@@ -81,7 +85,7 @@ public sealed class ModScanner : IModScanner
                 await ReadManifestAsync(folderPath, cancellationToken).ConfigureAwait(false),
                 _sourceDetector.Detect(folder, entry),
                 entry,
-                FindFile(folderPath, ThumbnailFileName)));
+                _fileFinder.Find(folderPath, ThumbnailFileName)));
         }
 
         mods.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Folder, right.Folder));
@@ -110,39 +114,13 @@ public sealed class ModScanner : IModScanner
 
     private async Task<ManifestReadResult> ReadManifestAsync(string folderPath, CancellationToken cancellationToken)
     {
-        var path = FindFile(folderPath, ManifestFileName);
-        if (path is null)
+        var file = await _manifestReader.ReadAsync(folderPath, cancellationToken).ConfigureAwait(false);
+        if (file.ReadError is { } exception)
         {
-            return ManifestReadResult.Missing;
-        }
-
-        string json;
-        try
-        {
-            json = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(exception, "Couldn't read {ManifestPath}", path);
+            _logger.LogWarning(exception, "Couldn't read {ManifestPath}", file.Path);
             return new ManifestReadResult(ManifestStatus.Invalid, null, $"modmanifest.json couldn't be read: {exception.Message}");
         }
 
-        return _parser.Parse(json);
-    }
-
-    /// <summary>
-    /// Finds <paramref name="fileName" /> in <paramref name="folderPath" />, matching the name case-insensitively
-    /// (mods made on Windows may ship <c>ModManifest.json</c>, which a Linux file system tells apart).
-    /// </summary>
-    private string? FindFile(string folderPath, string fileName)
-    {
-        var exact = _fileSystem.Path.Combine(folderPath, fileName);
-        return _fileSystem.File.Exists(exact)
-            ? exact
-            : _fileSystem.Directory.EnumerateFiles(folderPath)
-                .FirstOrDefault(file => string.Equals(
-                    _fileSystem.Path.GetFileName(file),
-                    fileName,
-                    StringComparison.OrdinalIgnoreCase));
+        return file.Manifest ?? ManifestReadResult.Missing;
     }
 }

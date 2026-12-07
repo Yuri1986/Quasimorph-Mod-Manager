@@ -60,7 +60,7 @@ public sealed class ForUnsafeOrUnknownArchives
             new TestArchiveBuilder().File("steamcmd.exe", "MZ").File("tool.sh", "#!", executable: true).ToZip());
         var destination = _fileSystem.Path.Combine(_root, "out");
 
-        var executables = await new SteamCmdArchiveExtractor(_fileSystem)
+        var executables = await new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem))
             .ExtractAsync(archive, destination, CancellationToken.None);
 
         await Assert.That(_fileSystem.File.ReadAllText(_fileSystem.Path.Combine(destination, "steamcmd.exe"))).IsEqualTo("MZ");
@@ -75,7 +75,7 @@ public sealed class ForUnsafeOrUnknownArchives
     }
 
     private Task<IReadOnlyList<string>> Extract(string archive) =>
-        new SteamCmdArchiveExtractor(_fileSystem).ExtractAsync(
+        new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem)).ExtractAsync(
             archive,
             _fileSystem.Path.Combine(_root, "out"),
             CancellationToken.None);

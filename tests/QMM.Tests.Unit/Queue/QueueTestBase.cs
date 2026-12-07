@@ -36,7 +36,7 @@ public abstract class QueueTestBase
         new(new WorkshopModSource(id), title, timeUpdated, FakeClock.DefaultStart, error);
 
     protected DownloadQueue CreateQueue(ILogger<DownloadQueue>? logger = null) =>
-        new(new JsonFileStore<QueueDocument>(FileSystem, Clock, []), Paths, logger ?? NullLogger<DownloadQueue>.Instance);
+        new(new JsonFileStore<QueueDocument>(FileSystem, Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), []), Paths, logger ?? NullLogger<DownloadQueue>.Instance);
 
     protected void WriteQueueFile(string json)
     {

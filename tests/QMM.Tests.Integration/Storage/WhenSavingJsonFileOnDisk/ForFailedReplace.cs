@@ -12,7 +12,9 @@ public class ForFailedReplace : OnDiskStoreTestBase
     {
         await Store.SaveAsync(FilePath, new DiskDocument("Old"));
         var previous = await File.ReadAllTextAsync(FilePath);
-        var failingStore = new JsonFileStore<DiskDocument>(new FailingFileSystem(), new FakeClock(), []);
+        var fileSystem = new FailingFileSystem();
+        var failingStore = new JsonFileStore<DiskDocument>(
+            fileSystem, new FakeClock(), new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), []);
 
         await Assert.That(() => failingStore.SaveAsync(FilePath, new DiskDocument("New"))).Throws<IOException>();
 

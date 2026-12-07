@@ -28,7 +28,7 @@ public class ForModListStore
     }
 
     private ModListStore Store() =>
-        new(new JsonFileStore<ModListsDocument>(_fileSystem, new FakeClock(), []), _paths, NullLogger<ModListStore>.Instance);
+        new(new JsonFileStore<ModListsDocument>(_fileSystem, new FakeClock(), new AtomicFileWriter(_fileSystem), new FreePathFinder(_fileSystem), []), _paths, NullLogger<ModListStore>.Instance);
 
     [Test]
     public async Task WithoutAFile_ThereAreNoLists()

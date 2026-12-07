@@ -11,6 +11,7 @@ using QMM.Core.Library.Models;
 using QMM.Core.ModPrefs.Abstractions;
 using QMM.Core.ModPrefs.Exceptions;
 using QMM.Core.Settings.Models;
+using QMM.Core.Storage.Abstractions;
 using QMM.Core.Time.Abstractions;
 
 namespace QMM.Core.ModPrefs.Services;
@@ -36,11 +37,14 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
     private const string DisabledKey = "Disabled";
     private const string BackupPrefix = FileName + ".qmm-";
     private const string BackupSuffix = ".bak";
+    private const string TemporarySuffix = ".qmm-tmp-";
 
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
     private readonly IFileSystem _fileSystem;
     private readonly IClock _clock;
+    private readonly IAtomicFileWriter _writer;
+    private readonly IFreePathFinder _freePathFinder;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly ILogger<ModPrefsStore> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -48,15 +52,21 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
     public ModPrefsStore(
         IFileSystem fileSystem,
         IClock clock,
+        IAtomicFileWriter writer,
+        IFreePathFinder freePathFinder,
         IOptionsMonitor<QmmSettings> settings,
         ILogger<ModPrefsStore> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(freePathFinder);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _clock = clock;
+        _writer = writer;
+        _freePathFinder = freePathFinder;
         _settings = settings;
         _logger = logger;
     }
@@ -194,13 +204,11 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
     {
         var folder = _fileSystem.Path.GetDirectoryName(path)!;
         var stamp = _clock.UtcNow.UtcDateTime.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-        var backupPath = _fileSystem.Path.Combine(folder, $"{BackupPrefix}{stamp}{BackupSuffix}");
-        for (var suffix = 1; _fileSystem.File.Exists(backupPath); suffix++)
-        {
-            backupPath = _fileSystem.Path.Combine(
-                folder,
-                string.Create(CultureInfo.InvariantCulture, $"{BackupPrefix}{stamp}_{suffix}{BackupSuffix}"));
-        }
+        var backupPath = _freePathFinder.Find(attempt => _fileSystem.Path.Combine(
+            folder,
+            attempt == 0
+                ? $"{BackupPrefix}{stamp}{BackupSuffix}"
+                : string.Create(CultureInfo.InvariantCulture, $"{BackupPrefix}{stamp}_{attempt}{BackupSuffix}")));
 
         _fileSystem.File.Copy(path, backupPath);
         var stale = _fileSystem.Directory.EnumerateFiles(folder, $"{BackupPrefix}*{BackupSuffix}")
@@ -217,26 +225,11 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
     private async Task WriteAtomicallyAsync(string path, JsonObject document, CancellationToken cancellationToken)
     {
         var bytes = Encoding.UTF8.GetBytes(document.ToJsonString(WriteOptions));
-        var temporaryPath = $"{path}.qmm-tmp-{Guid.NewGuid():N}";
-        try
-        {
-            var stream = _fileSystem.FileStream.New(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            await using (stream.ConfigureAwait(false))
-            {
-                await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-                stream.Flush(flushToDisk: true);
-            }
-
-            _fileSystem.File.Move(temporaryPath, path, overwrite: true);
-        }
-        catch
-        {
-            if (_fileSystem.File.Exists(temporaryPath))
-            {
-                _fileSystem.File.Delete(temporaryPath);
-            }
-
-            throw;
-        }
+        await _writer.WriteAsync(
+                path,
+                TemporarySuffix,
+                (stream, token) => stream.WriteAsync(bytes, token).AsTask(),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 }

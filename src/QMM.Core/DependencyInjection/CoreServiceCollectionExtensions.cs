@@ -23,7 +23,8 @@ namespace QMM.Core.DependencyInjection;
 public static class CoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the clock, the time provider, version, user agent, named HTTP client and the JSON file store.
+    /// Adds the clock, the time provider, version, user agent, named HTTP client, the JSON file store and the shared
+    /// file helpers (atomic writer, free-name finder, case-insensitive file finder, limited stream copier).
     /// </summary>
     public static IServiceCollection AddQmmCore(this IServiceCollection services)
     {
@@ -33,6 +34,10 @@ public static class CoreServiceCollectionExtensions
         // Singletons: both compute a value once (shared state).
         services.AddSingleton<IVersionProvider, AssemblyVersionProvider>();
         services.AddSingleton<IUserAgent, UserAgent>();
+        services.AddTransient<IAtomicFileWriter, AtomicFileWriter>();
+        services.AddTransient<IFreePathFinder, FreePathFinder>();
+        services.AddTransient<ICaseInsensitiveFileFinder, CaseInsensitiveFileFinder>();
+        services.AddTransient<ILimitedStreamCopier, LimitedStreamCopier>();
         services.AddTransient(typeof(IJsonFileStore<>), typeof(JsonFileStore<>));
         services.AddHttpClient(HttpClientNames.Default)
             .ConfigureHttpClient((provider, client) => AddUserAgent(client.DefaultRequestHeaders.UserAgent, provider));

@@ -19,7 +19,7 @@ public sealed class ForDownloadedArchives
             .File("linux32/steamcmd", "ELF", executable: true)
             .ToTarGz());
 
-        await new SteamCmdArchiveVerifier(_fileSystem).VerifyAsync(path, "steamcmd.sh", CancellationToken.None);
+        await new SteamCmdArchiveVerifier(new SteamCmdArchiveReader(_fileSystem)).VerifyAsync(path, "steamcmd.sh", CancellationToken.None);
     }
 
     [Test]
@@ -27,7 +27,7 @@ public sealed class ForDownloadedArchives
     {
         var path = Write("steamcmd.zip", new TestArchiveBuilder().File("./steamcmd.exe", "MZ").ToZip());
 
-        await new SteamCmdArchiveVerifier(_fileSystem).VerifyAsync(path, "steamcmd.exe", CancellationToken.None);
+        await new SteamCmdArchiveVerifier(new SteamCmdArchiveReader(_fileSystem)).VerifyAsync(path, "steamcmd.exe", CancellationToken.None);
     }
 
     [Test]
@@ -92,7 +92,7 @@ public sealed class ForDownloadedArchives
     }
 
     private Task Verify(string path, string executable) =>
-        new SteamCmdArchiveVerifier(_fileSystem).VerifyAsync(path, executable, CancellationToken.None);
+        new SteamCmdArchiveVerifier(new SteamCmdArchiveReader(_fileSystem)).VerifyAsync(path, executable, CancellationToken.None);
 
     private string Write(string name, byte[] content)
     {

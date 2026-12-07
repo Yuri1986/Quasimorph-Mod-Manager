@@ -5,7 +5,8 @@ namespace QMM.Tests.Common.Storage.Services;
 
 /// <summary>
 /// In-memory <see cref="IFileSystem" /> (TestableIO's <see cref="MockFileSystem" />) that can be told to fail a
-/// file or folder move, to simulate a crash, a locked file or another volume, and to run code before each file copy.
+/// file or folder move or a file delete, to simulate a crash, a locked file or another volume, and to run code before
+/// each file copy.
 /// </summary>
 public sealed class FakeFileSystem : MockFileSystem
 {
@@ -52,6 +53,15 @@ public sealed class FakeFileSystem : MockFileSystem
         set => _file.MoveFault = value;
     }
 
+    /// <summary>
+    /// When set, every <c>File.Delete</c> for which it returns an exception throws it instead of deleting.
+    /// </summary>
+    public Func<string, Exception?>? DeleteFault
+    {
+        get => _file.DeleteFault;
+        set => _file.DeleteFault = value;
+    }
+
     private sealed class FaultInjectingFile : MockFile
     {
         public FaultInjectingFile(MockFileSystem fileSystem)
@@ -62,6 +72,18 @@ public sealed class FakeFileSystem : MockFileSystem
         public Func<string, string, Exception?>? MoveFault { get; set; }
 
         public Action<string, string>? BeforeCopy { get; set; }
+
+        public Func<string, Exception?>? DeleteFault { get; set; }
+
+        public override void Delete(string path)
+        {
+            if (DeleteFault?.Invoke(path) is { } fault)
+            {
+                throw fault;
+            }
+
+            base.Delete(path);
+        }
 
         public override void Copy(string sourceFileName, string destFileName) =>
             Copy(sourceFileName, destFileName, overwrite: false);

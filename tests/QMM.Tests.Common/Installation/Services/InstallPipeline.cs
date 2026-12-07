@@ -41,11 +41,12 @@ public sealed class InstallPipeline : IDisposable
 
         var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
         SystemTrash = new FakeSystemTrash("test trash", fileSystem);
-        var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths), fileSystem);
-        var parser = new ModManifestParser();
-        StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, []), paths, NullLogger<ModStateStore>.Instance);
-        ModPrefs = new ModPrefsStore(fileSystem, Clock, Settings, NullLogger<ModPrefsStore>.Instance);
-        Scanner = new ModScanner(fileSystem, parser, new ModSourceDetector(), StateStore, NullLogger<ModScanner>.Instance);
+        var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem)), fileSystem);
+        var fileFinder = new CaseInsensitiveFileFinder(fileSystem);
+        var manifestReader = new ModManifestReader(fileSystem, fileFinder, new ModManifestParser());
+        StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), []), paths, NullLogger<ModStateStore>.Instance);
+        ModPrefs = new ModPrefsStore(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), Settings, NullLogger<ModPrefsStore>.Instance);
+        Scanner = new ModScanner(fileSystem, manifestReader, fileFinder, new ModSourceDetector(), StateStore, NullLogger<ModScanner>.Instance);
         var scanner = Scanner;
         var modsFolderResolver = new ModsFolderResolver(fileSystem);
         Swapper = new ModFolderSwapper(fileSystem, trash, NullLogger<ModFolderSwapper>.Instance);
@@ -54,7 +55,7 @@ public sealed class InstallPipeline : IDisposable
             Clock,
             Settings,
             modsFolderResolver,
-            new ModRootLocator(fileSystem, parser),
+            new ModRootLocator(fileSystem, manifestReader),
             scanner,
             StateStore,
             new TargetFolderSelector(new FolderNameSanitizer()),
