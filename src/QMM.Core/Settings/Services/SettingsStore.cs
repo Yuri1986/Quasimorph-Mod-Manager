@@ -17,16 +17,23 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
     private readonly IJsonFileStore<SettingsFile> _store;
     private readonly IAppDataPaths _paths;
     private readonly IConfigurationRoot _configuration;
+    private readonly ISettingsFileReader _reader;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
-    public SettingsStore(IJsonFileStore<SettingsFile> store, IAppDataPaths paths, IConfigurationRoot configuration)
+    public SettingsStore(
+        IJsonFileStore<SettingsFile> store,
+        IAppDataPaths paths,
+        IConfigurationRoot configuration,
+        ISettingsFileReader reader)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(reader);
         _store = store;
         _paths = paths;
         _configuration = configuration;
+        _reader = reader;
     }
 
     /// <inheritdoc />
@@ -34,7 +41,7 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
     {
         try
         {
-            return await _store.LoadAsync(_paths.SettingsFile, cancellationToken) ?? new SettingsFile();
+            return await _store.LoadAsync(_paths.SettingsFile, cancellationToken).ConfigureAwait(false) ?? new SettingsFile();
         }
         catch (JsonFileCorruptException)
         {
@@ -48,13 +55,15 @@ public sealed class SettingsStore : ISettingsStore, IDisposable
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        await _lock.WaitAsync(cancellationToken);
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var current = await LoadAsync(cancellationToken);
+            var current = await LoadAsync(cancellationToken).ConfigureAwait(false);
             var changed = change(current)
                 ?? throw new InvalidOperationException("The settings change returned no settings.");
-            await _store.SaveAsync(_paths.SettingsFile, changed, cancellationToken);
+            await _store.SaveAsync(_paths.SettingsFile, changed, cancellationToken).ConfigureAwait(false);
+            // The reload takes the content just written instead of reading the file a second time.
+            _reader.UseSaved(changed);
             _configuration.Reload();
         }
         finally

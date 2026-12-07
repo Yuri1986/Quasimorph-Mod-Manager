@@ -21,7 +21,8 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new();
 
-    private bool _announcedTestApi;
+    // 1 once the test API was announced; requests may run on several threads at once.
+    private int _announcedTestApi;
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IGitHubResponseCache _cache;
@@ -63,7 +64,7 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
         if (tag is not null)
         {
             var path = $"{basePath}/tags/{string.Join('/', tag.Split('/').Select(Uri.EscapeDataString))}";
-            var lookup = await GetAsync<GitHubRelease>(path, name, $"{name} has no release tagged {tag}.", cancellationToken);
+            var lookup = await GetAsync<GitHubRelease>(path, name, $"{name} has no release tagged {tag}.", cancellationToken).ConfigureAwait(false);
             return lookup.Value is { Draft: false } release
                 ? GitHubReleaseLookup.Found(release)
                 : GitHubReleaseLookup.Failed(lookup.Error ?? NotFound($"{name} has no published release tagged {tag}."));
@@ -71,11 +72,11 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
 
         if (!includePrerelease)
         {
-            var latest = await GetAsync<GitHubRelease>($"{basePath}/latest", name, $"{name} has no published release, or the repository doesn't exist.", cancellationToken);
+            var latest = await GetAsync<GitHubRelease>($"{basePath}/latest", name, $"{name} has no published release, or the repository doesn't exist.", cancellationToken).ConfigureAwait(false);
             return latest.Value is { } release ? GitHubReleaseLookup.Found(release) : GitHubReleaseLookup.Failed(latest.Error!);
         }
 
-        var list = await ListReleasesAsync(owner, repository, _options.ReleasesPageSize, cancellationToken);
+        var list = await ListReleasesAsync(owner, repository, _options.ReleasesPageSize, cancellationToken).ConfigureAwait(false);
         return !list.IsSuccess
             ? GitHubReleaseLookup.Failed(list.Error)
             : list.Releases.Count == 0
@@ -98,7 +99,7 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
         var page = string.Create(
             CultureInfo.InvariantCulture,
             $"repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository)}/releases?per_page={pageSize}");
-        var list = await GetAsync<List<GitHubRelease>>(page, name, $"The repository {name} doesn't exist.", cancellationToken);
+        var list = await GetAsync<List<GitHubRelease>>(page, name, $"The repository {name} doesn't exist.", cancellationToken).ConfigureAwait(false);
         return list.Value is not { } releases
             ? GitHubReleaseListLookup.Failed(list.Error!)
             : GitHubReleaseListLookup.Found([.. releases
@@ -109,12 +110,11 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
     // A test-only API address (--github-api) is logged as a warning once per run, like the other test switches.
     private void AnnounceTestApi()
     {
-        if (_announcedTestApi || _options.BaseAddress == GitHubApiOptions.GitHubBaseAddress)
+        if (_options.BaseAddress == GitHubApiOptions.GitHubBaseAddress || Interlocked.Exchange(ref _announcedTestApi, 1) == 1)
         {
             return;
         }
 
-        _announcedTestApi = true;
         _logger.LogWarning("GitHub requests go to the test API {GitHubApi} (--github-api), not to GitHub", _options.BaseAddress);
     }
 
@@ -126,7 +126,7 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
         AnnounceTestApi();
         var uri = new Uri(_options.BaseAddress, path);
         var key = uri.AbsoluteUri;
-        var cached = await _cache.GetAsync(key, cancellationToken);
+        var cached = await _cache.GetAsync(key, cancellationToken).ConfigureAwait(false);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(_options.Timeout);
         try
@@ -151,7 +151,7 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
                 _logger.LogDebug("GET {Uri}", uri);
             }
 
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.NotModified && cached is not null)
             {
                 if (_logger.IsEnabled(LogLevel.Debug))
@@ -169,11 +169,11 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
                 return new Answer<T>(null, error);
             }
 
-            var body = await response.Content.ReadAsStringAsync(timeout.Token);
+            var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
             var answer = Parse<T>(body, name);
             if (answer.Value is not null && response.Headers.ETag is { } etag)
             {
-                await _cache.SetAsync(key, new GitHubCacheEntry(etag.ToString(), body), CancellationToken.None);
+                await _cache.SetAsync(key, new GitHubCacheEntry(etag.ToString(), body), CancellationToken.None).ConfigureAwait(false);
             }
 
             return answer;

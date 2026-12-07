@@ -12,7 +12,8 @@ public interface IStagingArea
 
     /// <summary>
     /// Deletes <paramref name="folder" /> with everything in it, if it exists. A folder outside the staging folder is
-    /// refused. A failure is logged, not thrown, so clean-up never hides the import's own result.
+    /// refused. A failure is logged, not thrown, so clean-up never hides the import's own result. The delete runs off
+    /// the caller's thread.
     /// </summary>
-    void DeleteFolder(string folder);
+    Task DeleteFolderAsync(string folder);
 }

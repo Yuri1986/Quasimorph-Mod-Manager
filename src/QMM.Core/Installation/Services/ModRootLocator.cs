@@ -54,7 +54,7 @@ public sealed class ModRootLocator : IModRootLocator
         string json;
         try
         {
-            json = await _fileSystem.File.ReadAllTextAsync(manifestPath, cancellationToken);
+            json = await _fileSystem.File.ReadAllTextAsync(manifestPath, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -35,7 +35,7 @@ public sealed class GitHubQueueRunner : IGitHubQueueRunner
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
-        await _queue.LoadAsync(cancellationToken);
+        await _queue.LoadAsync(cancellationToken).ConfigureAwait(false);
         var entries = _queue.Entries.Where(entry => entry.Source is GitHubModSource).ToList();
         if (entries.Count == 0)
         {
@@ -50,13 +50,13 @@ public sealed class GitHubQueueRunner : IGitHubQueueRunner
         {
             var source = (GitHubModSource)entry.Source;
             var name = $"{source.Owner}/{source.Repo}";
-            var outcome = await _releaseInstaller.InstallAsync(source, progress, cancellationToken);
+            var outcome = await _releaseInstaller.InstallAsync(source, progress, cancellationToken).ConfigureAwait(false);
             installed.AddRange(outcome.Installed);
             warnings.AddRange(outcome.Warnings);
             switch (outcome.Status)
             {
                 case InstallOutcomeStatus.Installed:
-                    await _queue.RemoveAsync([entry.Key], CancellationToken.None);
+                    await _queue.RemoveAsync([entry.Key], CancellationToken.None).ConfigureAwait(false);
                     break;
                 case InstallOutcomeStatus.Cancelled:
                     if (_logger.IsEnabled(LogLevel.Information))
@@ -65,13 +65,13 @@ public sealed class GitHubQueueRunner : IGitHubQueueRunner
                     }
 
                     cancelled.Add(entry.DisplayTitle);
-                    await _queue.MarkQueuedAsync(entry.Key, CancellationToken.None);
+                    await _queue.MarkQueuedAsync(entry.Key, CancellationToken.None).ConfigureAwait(false);
                     break;
                 default:
                     var error = outcome.Error ?? string.Empty;
                     _logger.LogWarning("GitHub entry {QueueItem} failed: {Error}", name, error);
                     failures.Add(new QueueItemFailure(entry.DisplayTitle, error));
-                    await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None);
+                    await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
                     break;
             }
         }

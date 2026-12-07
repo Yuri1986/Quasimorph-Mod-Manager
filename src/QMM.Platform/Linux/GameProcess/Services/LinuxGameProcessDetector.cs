@@ -41,11 +41,17 @@ public sealed class LinuxGameProcessDetector : IGameProcessDetector
         ArgumentNullException.ThrowIfNull(gameNames);
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Listing the processes and reading every command line block, so keep them off the caller's (UI) thread.
+        return Task.Run(() => FindRunningGame(gameNames, cancellationToken), cancellationToken);
+    }
+
+    private RunningProcessInfo? FindRunningGame(IReadOnlyCollection<string> gameNames, CancellationToken cancellationToken)
+    {
         var running = _processes.GetProcesses();
         var byName = running.FirstOrDefault(process => _matcher.MatchesProcessName(process.Name, gameNames));
         if (byName is not null)
         {
-            return Task.FromResult<RunningProcessInfo?>(byName);
+            return byName;
         }
 
         foreach (var (id, commandLine) in ReadCommandLines())
@@ -54,11 +60,11 @@ public sealed class LinuxGameProcessDetector : IGameProcessDetector
             if (_matcher.MatchesCommandLine(commandLine, gameNames))
             {
                 var name = running.FirstOrDefault(process => process.Id == id)?.Name ?? commandLine;
-                return Task.FromResult<RunningProcessInfo?>(new RunningProcessInfo(id, name));
+                return new RunningProcessInfo(id, name);
             }
         }
 
-        return Task.FromResult<RunningProcessInfo?>(null);
+        return null;
     }
 
     private IEnumerable<(int Id, string CommandLine)> ReadCommandLines()

@@ -27,7 +27,10 @@ public sealed class WindowsGameProcessDetector : IGameProcessDetector
     {
         ArgumentNullException.ThrowIfNull(gameNames);
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(
-            _processes.GetProcesses().FirstOrDefault(process => _matcher.MatchesProcessName(process.Name, gameNames)));
+
+        // Listing the processes blocks, so keep it off the caller's (UI) thread.
+        return Task.Run(
+            () => _processes.GetProcesses().FirstOrDefault(process => _matcher.MatchesProcessName(process.Name, gameNames)),
+            cancellationToken);
     }
 }

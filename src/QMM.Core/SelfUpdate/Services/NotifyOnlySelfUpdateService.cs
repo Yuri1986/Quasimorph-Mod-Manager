@@ -56,7 +56,7 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
     public async Task<SelfUpdateCheckResult> CheckAsync(QmmUpdateChannel channel, CancellationToken cancellationToken = default)
     {
         var current = _version.InformationalVersion;
-        var lookup = await FindNewestAsync(channel, cancellationToken);
+        var lookup = await FindNewestAsync(channel, cancellationToken).ConfigureAwait(false);
         if (lookup.Error is { Kind: GitHubApiErrorKind.NotFound })
         {
             // No published release yet (or, with pre-releases off, only pre-releases): nothing to offer.
@@ -119,7 +119,7 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(offer);
-        await _shell.OpenUrlAsync(offer.ReleasePage, cancellationToken);
+        await _shell.OpenUrlAsync(offer.ReleasePage, cancellationToken).ConfigureAwait(false);
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Opened the release page of QMM {NewVersion}: {Page}", offer.NewVersion, offer.ReleasePage);
@@ -136,10 +136,10 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
         var (owner, repository) = SplitRepository();
         if (channel == QmmUpdateChannel.Stable)
         {
-            return await _releases.GetReleaseAsync(owner, repository, tag: null, includePrerelease: false, cancellationToken);
+            return await _releases.GetReleaseAsync(owner, repository, tag: null, includePrerelease: false, cancellationToken).ConfigureAwait(false);
         }
 
-        var list = await _releases.ListReleasesAsync(owner, repository, ReleasesPageSize, cancellationToken);
+        var list = await _releases.ListReleasesAsync(owner, repository, ReleasesPageSize, cancellationToken).ConfigureAwait(false);
         if (!list.IsSuccess)
         {
             return GitHubReleaseLookup.Failed(list.Error);

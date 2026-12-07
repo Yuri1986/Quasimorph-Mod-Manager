@@ -27,9 +27,17 @@ public sealed class AppDataTrashFallback : ITrashFallback
     }
 
     /// <inheritdoc />
-    public string MoveToFallback(string path)
+    public Task<string> MoveToFallbackAsync(string path, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // A copy across volumes can take long, so keep the whole move off the caller's (UI) thread.
+        return Task.Run(() => MoveToFallback(path, cancellationToken), cancellationToken);
+    }
+
+    private string MoveToFallback(string path, CancellationToken cancellationToken)
+    {
         var source = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(path));
         var isFolder = _fileSystem.Directory.Exists(source);
         if (!isFolder && !_fileSystem.File.Exists(source))
@@ -46,7 +54,7 @@ public sealed class AppDataTrashFallback : ITrashFallback
         catch (IOException) when (Exists(source) && !Exists(target))
         {
             // Most likely another volume, where a move isn't possible: copy, then delete the original.
-            CopyThenDelete(source, target, isFolder);
+            CopyThenDelete(source, folder, target, isFolder, cancellationToken);
         }
 
         return target;
@@ -79,31 +87,51 @@ public sealed class AppDataTrashFallback : ITrashFallback
         }
     }
 
-    private void CopyThenDelete(string source, string target, bool isFolder)
+    // The original is deleted only after the copy is complete. A cancelled copy is removed with its new timestamp
+    // folder, so neither a half copy nor a half-deleted original is left behind.
+    private void CopyThenDelete(string source, string timestampFolder, string target, bool isFolder, CancellationToken cancellationToken)
     {
+        try
+        {
+            if (isFolder)
+            {
+                CopyFolder(source, target, cancellationToken);
+            }
+            else
+            {
+                _fileSystem.File.Copy(source, target);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException)
+        {
+            _fileSystem.Directory.Delete(timestampFolder, recursive: true);
+            throw;
+        }
+
         if (isFolder)
         {
-            CopyFolder(source, target);
             _fileSystem.Directory.Delete(source, recursive: true);
         }
         else
         {
-            _fileSystem.File.Copy(source, target);
             _fileSystem.File.Delete(source);
         }
     }
 
-    private void CopyFolder(string source, string target)
+    private void CopyFolder(string source, string target, CancellationToken cancellationToken)
     {
         _fileSystem.Directory.CreateDirectory(target);
         foreach (var file in _fileSystem.Directory.EnumerateFiles(source))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             _fileSystem.File.Copy(file, _fileSystem.Path.Combine(target, _fileSystem.Path.GetFileName(file)));
         }
 
         foreach (var folder in _fileSystem.Directory.EnumerateDirectories(source))
         {
-            CopyFolder(folder, _fileSystem.Path.Combine(target, _fileSystem.Path.GetFileName(folder)));
+            CopyFolder(folder, _fileSystem.Path.Combine(target, _fileSystem.Path.GetFileName(folder)), cancellationToken);
         }
     }
 

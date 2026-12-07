@@ -41,10 +41,10 @@ public sealed class GitHubResponseCache : IGitHubResponseCache, IDisposable
     public async Task<GitHubCacheEntry?> GetAsync(string url, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(url);
-        await _lock.WaitAsync(cancellationToken);
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return (await LoadAsync(cancellationToken)).GetValueOrDefault(url);
+            return (await LoadAsync(cancellationToken).ConfigureAwait(false)).GetValueOrDefault(url);
         }
         finally
         {
@@ -57,10 +57,10 @@ public sealed class GitHubResponseCache : IGitHubResponseCache, IDisposable
     {
         ArgumentNullException.ThrowIfNull(url);
         ArgumentNullException.ThrowIfNull(entry);
-        await _lock.WaitAsync(cancellationToken);
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var entries = await LoadAsync(cancellationToken);
+            var entries = await LoadAsync(cancellationToken).ConfigureAwait(false);
             entries[url] = entry;
             if (_readOnly)
             {
@@ -69,7 +69,7 @@ public sealed class GitHubResponseCache : IGitHubResponseCache, IDisposable
 
             try
             {
-                await _store.SaveAsync(_path, new GitHubCacheDocument(entries), CancellationToken.None);
+                await _store.SaveAsync(_path, new GitHubCacheDocument(entries), CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonFileException)
             {
@@ -94,7 +94,7 @@ public sealed class GitHubResponseCache : IGitHubResponseCache, IDisposable
 
         try
         {
-            var document = await _store.LoadAsync(_path, cancellationToken);
+            var document = await _store.LoadAsync(_path, cancellationToken).ConfigureAwait(false);
             _entries = document is null ? [] : new Dictionary<string, GitHubCacheEntry>(document.Entries, StringComparer.Ordinal);
         }
         catch (JsonFileCorruptException exception)

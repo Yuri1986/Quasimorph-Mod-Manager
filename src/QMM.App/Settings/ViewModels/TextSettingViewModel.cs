@@ -59,7 +59,12 @@ public partial class TextSettingViewModel : SettingEditorViewModel
     public override string? ApplyTo(QmmSettings draft) => _accessor.Apply(draft, Text);
 
     /// <inheritdoc />
-    public override SettingsFile WriteTo(SettingsFile file) => _accessor.Write(file, Text);
+    public override Func<SettingsFile, SettingsFile> CaptureWrite()
+    {
+        var accessor = _accessor;
+        var text = Text;
+        return file => accessor.Write(file, text);
+    }
 
     /// <summary>
     /// Called when the text changes, before <see cref="SettingEditorViewModel.ValueChanged" /> is raised.

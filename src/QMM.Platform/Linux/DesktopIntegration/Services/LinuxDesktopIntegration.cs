@@ -89,8 +89,8 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
 
         var hasIcon = wanted.MenuEntry || wanted.DesktopShortcut ? WriteIcon() : DeleteIcon();
         var entry = _formatter.Format(TargetPath, hasIcon);
-        await SetAsync(MenuEntryPath, wanted.MenuEntry, entry, trust: false, cancellationToken);
-        await SetAsync(DesktopShortcutPath, wanted.DesktopShortcut, entry, trust: true, cancellationToken);
+        await SetAsync(MenuEntryPath, wanted.MenuEntry, entry, trust: false, cancellationToken).ConfigureAwait(false);
+        await SetAsync(DesktopShortcutPath, wanted.DesktopShortcut, entry, trust: true, cancellationToken).ConfigureAwait(false);
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation(
@@ -120,7 +120,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
                 }
             }
 
-            await ApplyAsync(state, cancellationToken);
+            await ApplyAsync(state, cancellationToken).ConfigureAwait(false);
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("Pointed QMM's desktop entries at {Executable}", TargetPath);
@@ -173,7 +173,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
         _fileSystem.File.SetUnixFileMode(path, EntryMode);
         if (trust)
         {
-            await TrustAsync(path, cancellationToken);
+            await TrustAsync(path, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -182,7 +182,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     {
         try
         {
-            await _processes.RunAsync(new ProcessRequest("gio", ["set", path, "metadata::trusted", "true"]), null, cancellationToken);
+            await _processes.RunAsync(new ProcessRequest("gio", ["set", path, "metadata::trusted", "true"]), null, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

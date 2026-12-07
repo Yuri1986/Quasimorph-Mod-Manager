@@ -54,7 +54,7 @@ public sealed class WorkshopQueueCandidateResolver : IWorkshopQueueCandidateReso
         }
 
         var now = _clock.UtcNow;
-        var result = await _api.GetDetailsAsync(distinct, cancellationToken);
+        var result = await _api.GetDetailsAsync(distinct, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
             _logger.LogWarning("Couldn't read Workshop details for {WorkshopIds}: {Error}", distinct, result.Error.Message);

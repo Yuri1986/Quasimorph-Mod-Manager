@@ -172,7 +172,9 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
 
         try
         {
-            await _services.Store.UpdateAsync(file => changed.Aggregate(file, (current, editor) => editor.WriteTo(current)));
+            // The store runs the edit after its own awaits, possibly on a pool thread: read the editors here.
+            var writes = changed.Select(editor => editor.CaptureWrite()).ToList();
+            await _services.Store.UpdateAsync(file => writes.Aggregate(file, (current, write) => write(current)));
         }
         catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
         {

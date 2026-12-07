@@ -58,8 +58,8 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         var versions = new Dictionary<string, RemoteModVersion>(StringComparer.OrdinalIgnoreCase);
         var titles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var errors = new List<string>();
-        await CheckWorkshopAsync(mods, versions, titles, errors, cancellationToken);
-        await CheckGitHubAsync(mods, versions, errors, cancellationToken);
+        await CheckWorkshopAsync(mods, versions, titles, errors, cancellationToken).ConfigureAwait(false);
+        await CheckGitHubAsync(mods, versions, errors, cancellationToken).ConfigureAwait(false);
 
         var updates = mods
             .Where(mod => versions.TryGetValue(mod.Folder, out var remote) && _comparer.IsOutdated(mod, remote))
@@ -94,7 +94,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
 
         var result = await _workshop.GetDetailsAsync(
             checkable.Select(mod => ((WorkshopModSource)mod.Source).WorkshopId),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
             _logger.LogWarning("Couldn't check Workshop mods for updates: {Error}", result.Error.Message);

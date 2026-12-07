@@ -26,7 +26,7 @@ public class ForSpecAcceptance : OnDiskInstallTestBase
         }
         finally
         {
-            Import.Staging.DeleteFolder(package.StagingFolder);
+            await Import.Staging.DeleteFolderAsync(package.StagingFolder);
         }
     }
 

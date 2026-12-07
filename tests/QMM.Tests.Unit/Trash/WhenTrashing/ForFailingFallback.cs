@@ -19,7 +19,7 @@ public class ForFailingFallback : TrashTestBase
         var trash = new FakeSystemTrash("Recycle Bin", FileSystem, failure: "failed");
         var fallback = Substitute.For<ITrashFallback>();
         Exception failure = accessDenied ? new UnauthorizedAccessException("denied") : new IOException("disk full");
-        fallback.MoveToFallback(Arg.Any<string>()).Returns(_ => throw failure);
+        fallback.MoveToFallbackAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<string>(failure));
 
         var exception = await Assert.That(() => new TrashWithFallback([trash], fallback, FileSystem)
                 .MoveToTrashAsync(file, CancellationToken.None))

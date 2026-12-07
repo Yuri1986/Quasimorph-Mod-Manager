@@ -8,7 +8,7 @@ public class ForFile : TrashTestBase
         var file = FileSystem.Path.Combine(ModsFolder, "notes.txt");
         FileSystem.File.WriteAllText(file, "notes");
 
-        var newPath = Fallback.MoveToFallback(file);
+        var newPath = await Fallback.MoveToFallbackAsync(file, CancellationToken.None);
 
         await Assert.That(FileSystem.File.ReadAllText(newPath)).IsEqualTo("notes");
         await Assert.That(FileSystem.File.Exists(file)).IsFalse();
@@ -22,7 +22,7 @@ public class ForFile : TrashTestBase
         FileSystem.File.WriteAllText(file, "notes");
         FileSystem.MoveFault = (_, _) => new IOException("Not the same device.");
 
-        var newPath = Fallback.MoveToFallback(file);
+        var newPath = await Fallback.MoveToFallbackAsync(file, CancellationToken.None);
 
         await Assert.That(FileSystem.File.ReadAllText(newPath)).IsEqualTo("notes");
         await Assert.That(FileSystem.File.Exists(file)).IsFalse();
@@ -31,7 +31,7 @@ public class ForFile : TrashTestBase
     [Test]
     public async Task ThrowsFileNotFound_WhenItIsMissing()
     {
-        await Assert.That(() => Fallback.MoveToFallback(FileSystem.Path.Combine(ModsFolder, "missing.txt")))
+        await Assert.That(() => Fallback.MoveToFallbackAsync(FileSystem.Path.Combine(ModsFolder, "missing.txt"), CancellationToken.None))
             .Throws<FileNotFoundException>();
     }
 }

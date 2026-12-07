@@ -8,8 +8,9 @@ namespace QMM.Core.LoadFailures.Abstractions;
 public interface IPlayerLogParser
 {
     /// <summary>
-    /// Reads every <c>Failed init mod in Mods\&lt;folder&gt; directory, reason: ...</c> line.
+    /// Reads every <c>Failed init mod in Mods\&lt;folder&gt; directory, reason: ...</c> line, one line at a time, so
+    /// the log is never held in memory as a whole.
     /// </summary>
     /// <returns>One entry per folder (the first line about it), in log order.</returns>
-    IReadOnlyList<ModLoadFailure> Parse(TextReader log);
+    Task<IReadOnlyList<ModLoadFailure>> ParseAsync(TextReader log, CancellationToken cancellationToken = default);
 }

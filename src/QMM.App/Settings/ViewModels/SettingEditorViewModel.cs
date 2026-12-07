@@ -115,9 +115,10 @@ public abstract partial class SettingEditorViewModel : ObservableObject
     public abstract string? ApplyTo(QmmSettings draft);
 
     /// <summary>
-    /// Puts the value into the content of <c>settings.json</c>.
+    /// Captures the current value as an edit that puts it into the content of <c>settings.json</c>. Call it on the UI
+    /// thread; the edit reads nothing from the editor, so the settings store may run it on any thread.
     /// </summary>
-    public abstract SettingsFile WriteTo(SettingsFile file);
+    public abstract Func<SettingsFile, SettingsFile> CaptureWrite();
 
     /// <summary>
     /// Shows the validator's result for the draft.

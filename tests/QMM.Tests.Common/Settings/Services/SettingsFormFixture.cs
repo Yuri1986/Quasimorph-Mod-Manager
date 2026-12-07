@@ -202,6 +202,12 @@ public sealed class SettingsFormFixture : IDisposable
     /// </summary>
     public FakeDesktopIntegration Desktop { get; } = new();
 
+    /// <summary>
+    /// Changes the registrations after the fixture's own, before the container is built (for example to replace the
+    /// settings store).
+    /// </summary>
+    public Action<IServiceCollection>? ConfigureServices { get; set; }
+
     /// <inheritdoc />
     public void Dispose() => _services?.Dispose();
 
@@ -237,6 +243,7 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddTransient<SteamCmdDownloadViewModel>();
         services.AddSingleton<IDesktopIntegration>(Desktop);
         services.AddTransient<DesktopIntegrationViewModel>();
+        ConfigureServices?.Invoke(services);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
 }

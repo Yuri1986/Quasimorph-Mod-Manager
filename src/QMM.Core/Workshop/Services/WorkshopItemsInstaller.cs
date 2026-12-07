@@ -56,7 +56,7 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
         }
 
         progress?.Report($"Downloading {requests.Count} Workshop items with SteamCMD");
-        var download = await _steamCmd.DownloadAsync(requests.Select(request => request.Id), progress, cancellationToken);
+        var download = await _steamCmd.DownloadAsync(requests.Select(request => request.Id), progress, cancellationToken).ConfigureAwait(false);
         var results = download.Items.ToDictionary(item => item.Id);
         foreach (var request in requests)
         {
@@ -69,7 +69,7 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
             }
 
             progress?.Report($"Installing {title}");
-            yield return await InstallOneAsync(request, title, path, cancellationToken);
+            yield return await InstallOneAsync(request, title, path, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -82,19 +82,19 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
         var source = _sources.Create(request.Id, path, request.Details);
         try
         {
-            var result = await _installer.InstallAsync(source, cancellationToken);
+            var result = await _installer.InstallAsync(source, cancellationToken).ConfigureAwait(false);
             if (result.Status == ModInstallStatus.Installed)
             {
                 return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Installed, null, result.Warnings);
             }
 
-            await CleanUpAsync(source);
+            await CleanUpAsync(source).ConfigureAwait(false);
             return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Cancelled, null, []);
         }
         catch (ModInstallException exception)
         {
             _logger.LogError(exception, "Couldn't install Workshop item {WorkshopId}", request.Id);
-            await CleanUpAsync(source);
+            await CleanUpAsync(source).ConfigureAwait(false);
             return Failed(request, title, exception.Message);
         }
     }
@@ -109,7 +109,7 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
     {
         try
         {
-            await source.CleanUpAsync(CancellationToken.None);
+            await source.CleanUpAsync(CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

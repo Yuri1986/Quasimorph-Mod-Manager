@@ -7,7 +7,7 @@ public class ForFolder : TrashTestBase
     {
         var folder = CreateModFolder("3291766133 Better Mod");
 
-        var newPath = Fallback.MoveToFallback(folder);
+        var newPath = await Fallback.MoveToFallbackAsync(folder, CancellationToken.None);
 
         await Assert.That(newPath).IsEqualTo(FallbackPath(DefaultStamp, "3291766133 Better Mod"));
         await Assert.That(FileSystem.File.Exists(FileSystem.Path.Combine(newPath, "modmanifest.json"))).IsTrue();
@@ -17,8 +17,8 @@ public class ForFolder : TrashTestBase
     [Test]
     public async Task UsesANewTimestampFolder_WhenTheSameMillisecondIsTaken()
     {
-        var first = Fallback.MoveToFallback(CreateModFolder("Mod"));
-        var second = Fallback.MoveToFallback(CreateModFolder("Mod"));
+        var first = await Fallback.MoveToFallbackAsync(CreateModFolder("Mod"), CancellationToken.None);
+        var second = await Fallback.MoveToFallbackAsync(CreateModFolder("Mod"), CancellationToken.None);
 
         await Assert.That(first).IsEqualTo(FallbackPath(DefaultStamp, "Mod"));
         await Assert.That(second).IsEqualTo(FallbackPath(DefaultStamp + "-2", "Mod"));
@@ -29,7 +29,7 @@ public class ForFolder : TrashTestBase
     {
         var folder = CreateModFolder("Mod");
 
-        var newPath = Fallback.MoveToFallback(folder + FileSystem.Path.DirectorySeparatorChar);
+        var newPath = await Fallback.MoveToFallbackAsync(folder + FileSystem.Path.DirectorySeparatorChar, CancellationToken.None);
 
         await Assert.That(newPath).IsEqualTo(FallbackPath(DefaultStamp, "Mod"));
     }

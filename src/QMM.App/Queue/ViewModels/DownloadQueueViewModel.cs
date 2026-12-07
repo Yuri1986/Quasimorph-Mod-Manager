@@ -47,7 +47,8 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private readonly IUiDispatcher _dispatcher;
     private readonly IPageOpener _pages;
     private readonly IRequiredItemsCheck _requiredItems;
-    private bool _rebuildPending;
+    // 1 while a rebuild is posted; set from the queue's Changed event, which may arrive on any thread.
+    private int _rebuildPending;
 
     public DownloadQueueViewModel(
         IDownloadQueue queue,
@@ -342,18 +343,17 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     // A library refresh replaces every row one by one; the rebuild runs once after them.
     private void ScheduleRebuild()
     {
-        if (_rebuildPending)
+        if (Interlocked.Exchange(ref _rebuildPending, 1) == 1)
         {
             return;
         }
 
-        _rebuildPending = true;
         _dispatcher.Post(Rebuild);
     }
 
     private void Rebuild()
     {
-        _rebuildPending = false;
+        Volatile.Write(ref _rebuildPending, 0);
         var mods = _library.Mods.Select(row => row.Mod).ToList();
         var selected = SelectedEntry?.Entry.Key;
         Entries.Clear();

@@ -41,13 +41,9 @@ public sealed class InstallLeftoverCleaner : IInstallLeftoverCleaner
             return new LeftoverCleanupResult(deleted, trashed, restored, failures);
         }
 
-        var leftovers = _fileSystem.Directory.EnumerateDirectories(modsFolder)
-            .Select(_fileSystem.Path.GetFileName)
-            .OfType<string>()
-            .Where(name => name.EndsWith(SwapSuffixes.Copy, StringComparison.OrdinalIgnoreCase)
-                || name.EndsWith(SwapSuffixes.OldVersion, StringComparison.OrdinalIgnoreCase))
-            .Order(StringComparer.Ordinal)
-            .ToList();
+        // The folder work is synchronous (listing, recursive deletes), so it runs on the thread pool, off the caller's
+        // (UI) thread.
+        var leftovers = await Task.Run(() => FindLeftovers(modsFolder), CancellationToken.None).ConfigureAwait(false);
         foreach (var name in leftovers)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -56,7 +52,7 @@ public sealed class InstallLeftoverCleaner : IInstallLeftoverCleaner
             {
                 if (name.EndsWith(SwapSuffixes.Copy, StringComparison.OrdinalIgnoreCase))
                 {
-                    _fileSystem.Directory.Delete(path, recursive: true);
+                    await Task.Run(() => _fileSystem.Directory.Delete(path, recursive: true), CancellationToken.None).ConfigureAwait(false);
                     deleted.Add(name);
                     continue;
                 }
@@ -64,7 +60,7 @@ public sealed class InstallLeftoverCleaner : IInstallLeftoverCleaner
                 var modPath = path[..^SwapSuffixes.OldVersion.Length];
                 if (_fileSystem.Directory.Exists(modPath))
                 {
-                    await _trash.MoveToTrashAsync(path, cancellationToken);
+                    await _trash.MoveToTrashAsync(path, cancellationToken).ConfigureAwait(false);
                     trashed.Add(name);
                 }
                 else
@@ -92,4 +88,12 @@ public sealed class InstallLeftoverCleaner : IInstallLeftoverCleaner
 
         return new LeftoverCleanupResult(deleted, trashed, restored, failures);
     }
+
+    private List<string> FindLeftovers(string modsFolder) =>
+        [.. _fileSystem.Directory.EnumerateDirectories(modsFolder)
+            .Select(_fileSystem.Path.GetFileName)
+            .OfType<string>()
+            .Where(name => name.EndsWith(SwapSuffixes.Copy, StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith(SwapSuffixes.OldVersion, StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal)];
 }

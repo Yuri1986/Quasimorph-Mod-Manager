@@ -46,20 +46,53 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         var copyPath = targetPath + SwapSuffixes.Copy;
         var oldPath = targetPath + SwapSuffixes.OldVersion;
 
-        // Leftovers of an earlier interrupted swap of this folder.
-        DeleteFolder(copyPath);
-        if (_fileSystem.Directory.Exists(oldPath))
+        // The folder work is synchronous and can take a while (recursive copies and deletes), so each synchronous
+        // phase runs on the thread pool, off the caller's (UI) thread. The phases and their order are unchanged.
+        if (await Task.Run(() => RecoverLeftovers(copyPath, oldPath, targetPath), CancellationToken.None).ConfigureAwait(false))
         {
-            if (_fileSystem.Directory.Exists(targetPath))
-            {
-                await TrashOldVersionAsync(oldPath);
-            }
-            else
-            {
-                _fileSystem.Directory.Move(oldPath, targetPath);
-            }
+            await TrashOldVersionAsync(oldPath).ConfigureAwait(false);
         }
 
+        var restored = await Task.Run(
+                () => CopyIntoPlace(modRoot, copyPath, oldPath, targetPath, cancellationToken),
+                CancellationToken.None)
+            .ConfigureAwait(false);
+        if (restored is null)
+        {
+            return [];
+        }
+
+        await TrashOldVersionAsync(oldPath).ConfigureAwait(false);
+        return restored;
+    }
+
+    // Leftovers of an earlier interrupted swap of this folder. Returns true when the old version must be trashed.
+    private bool RecoverLeftovers(string copyPath, string oldPath, string targetPath)
+    {
+        DeleteFolder(copyPath);
+        if (!_fileSystem.Directory.Exists(oldPath))
+        {
+            return false;
+        }
+
+        if (_fileSystem.Directory.Exists(targetPath))
+        {
+            return true;
+        }
+
+        _fileSystem.Directory.Move(oldPath, targetPath);
+        return false;
+    }
+
+    // Copies the mod next to the target and swaps it in. Returns the restored user files, or null when there was no
+    // old version (then nothing is left to trash).
+    private List<string>? CopyIntoPlace(
+        string modRoot,
+        string copyPath,
+        string oldPath,
+        string targetPath,
+        CancellationToken cancellationToken)
+    {
         try
         {
             CopyFolder(modRoot, copyPath, cancellationToken);
@@ -95,14 +128,7 @@ public sealed class ModFolderSwapper : IModFolderSwapper
             throw;
         }
 
-        if (!hadOldVersion)
-        {
-            return [];
-        }
-
-        var restored = RestoreUserFiles(oldPath, targetPath);
-        await TrashOldVersionAsync(oldPath);
-        return restored;
+        return hadOldVersion ? RestoreUserFiles(oldPath, targetPath) : null;
     }
 
     private void CopyFolder(string source, string destination, CancellationToken cancellationToken)
@@ -188,7 +214,7 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         try
         {
             // The new version is in place: the old one goes even if the operation is cancelled now.
-            await _trash.MoveToTrashAsync(oldPath, CancellationToken.None);
+            await _trash.MoveToTrashAsync(oldPath, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is TrashFailedException or IOException or UnauthorizedAccessException)
         {

@@ -85,6 +85,14 @@ public sealed class ChoiceSettingViewModel : SettingEditorViewModel
         _selected is null ? $"{DisplayName}: choose a value" : _accessor.Apply(draft, _selected.Value);
 
     /// <inheritdoc />
-    public override SettingsFile WriteTo(SettingsFile file) =>
-        _selected is null ? file : _accessor.Write(file, _selected.Value);
+    public override Func<SettingsFile, SettingsFile> CaptureWrite()
+    {
+        if (_selected is not { } selected)
+        {
+            return file => file;
+        }
+
+        var accessor = _accessor;
+        return file => accessor.Write(file, selected.Value);
+    }
 }

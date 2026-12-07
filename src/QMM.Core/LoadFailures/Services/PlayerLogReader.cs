@@ -52,10 +52,10 @@ public sealed class PlayerLogReader : IPlayerLogReader
         }
 
         var loggedAt = new DateTimeOffset(_fileSystem.File.GetLastWriteTimeUtc(path), TimeSpan.Zero);
-        await using var stream = _fileSystem.FileStream.New(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var stream = _fileSystem.FileStream.New(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        await using var streamScope = stream.ConfigureAwait(false);
         using var reader = new StreamReader(stream);
-        var text = await reader.ReadToEndAsync(cancellationToken);
-        using var lines = new StringReader(text);
-        return new PlayerLogReport(loggedAt, _parser.Parse(lines), path);
+        var failures = await _parser.ParseAsync(reader, cancellationToken).ConfigureAwait(false);
+        return new PlayerLogReport(loggedAt, failures, path);
     }
 }

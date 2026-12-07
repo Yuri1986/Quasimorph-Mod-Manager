@@ -45,7 +45,7 @@ public sealed class TrashWithFallback : ITrash
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                await systemTrash.MoveToTrashAsync(fullPath, cancellationToken);
+                await systemTrash.MoveToTrashAsync(fullPath, cancellationToken).ConfigureAwait(false);
                 return new TrashResult(TrashDestination.SystemTrash, null, failures);
             }
             catch (SystemTrashException exception)
@@ -63,7 +63,7 @@ public sealed class TrashWithFallback : ITrash
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            var newPath = _fallback.MoveToFallback(fullPath);
+            var newPath = await _fallback.MoveToFallbackAsync(fullPath, cancellationToken).ConfigureAwait(false);
             return new TrashResult(TrashDestination.FallbackFolder, newPath, failures);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

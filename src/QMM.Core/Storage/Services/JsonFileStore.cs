@@ -65,7 +65,7 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
             return null;
         }
 
-        var text = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken);
+        var text = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
         var (content, version, problem) = Parse(text);
         if (content is null)
         {
@@ -113,19 +113,16 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
 
         if (_fileSystem.File.Exists(fullPath))
         {
-            await GuardExistingFileAsync(fullPath, cancellationToken);
+            await GuardExistingFileAsync(fullPath, cancellationToken).ConfigureAwait(false);
         }
 
         var temporaryPath = $"{fullPath}.tmp-{Guid.NewGuid():N}";
         try
         {
-            await using (var stream = _fileSystem.FileStream.New(
-                             temporaryPath,
-                             FileMode.CreateNew,
-                             FileAccess.Write,
-                             FileShare.None))
+            var stream = _fileSystem.FileStream.New(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await using (stream.ConfigureAwait(false))
             {
-                await stream.WriteAsync(bytes, cancellationToken);
+                await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
                 stream.Flush(flushToDisk: true);
             }
 
@@ -190,7 +187,7 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
 
     private async Task GuardExistingFileAsync(string path, CancellationToken cancellationToken)
     {
-        var (content, version, problem) = Parse(await _fileSystem.File.ReadAllTextAsync(path, cancellationToken));
+        var (content, version, problem) = Parse(await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
         if (content is null)
         {
             MoveAsideAsCorrupt(path, problem!.Reason, problem.Exception);

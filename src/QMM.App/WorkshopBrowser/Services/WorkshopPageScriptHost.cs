@@ -26,7 +26,8 @@ public sealed class WorkshopPageScriptHost : IWorkshopPageScriptHost, IDisposabl
     private readonly ILogger<WorkshopPageScriptHost> _logger;
     private IWorkshopWebView? _webView;
     private bool _missingLogged;
-    private bool _pushPending;
+    // 1 while a push is posted; set from the queue's and the library's Changed events, which may arrive on any thread.
+    private int _pushPending;
 
     public WorkshopPageScriptHost(
         IWorkshopScriptSource source,
@@ -113,15 +114,14 @@ public sealed class WorkshopPageScriptHost : IWorkshopPageScriptHost, IDisposabl
 
     private void OnStateChanged(object? sender, EventArgs e)
     {
-        if (_pushPending)
+        if (Interlocked.Exchange(ref _pushPending, 1) == 1)
         {
             return;
         }
 
-        _pushPending = true;
         _dispatcher.Post(() =>
         {
-            _pushPending = false;
+            Volatile.Write(ref _pushPending, 0);
             if (_webView is { } webView)
             {
                 Observe(PushStateAsync(webView), "send the queue and the installed mods to the page");
