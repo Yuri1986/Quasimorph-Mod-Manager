@@ -158,12 +158,13 @@ public sealed partial class LibraryViewModel
     public bool IsScanning => _scans.IsScanning;
 
     /// <summary>
-    /// Whether the staged load order differs from <c>modprefs.json</c>.
+    /// Whether Save has anything to write: the staged load order differs from <c>modprefs.json</c>, or the current mod
+    /// list names mods that were removed.
     /// </summary>
     public bool HasChanges => _stagedOrder.HasChanges;
 
     /// <summary>
-    /// The number of changed mods.
+    /// The number of changed mods, in the load order and in the current mod list.
     /// </summary>
     public int ChangeCount => _stagedOrder.ChangeCount;
 
@@ -238,6 +239,8 @@ public sealed partial class LibraryViewModel
     public IReadOnlyList<string> SavedActiveNames => _stagedOrder.SavedActiveNames;
 
     private bool CanRefresh => !IsScanning;
+
+    private bool CanRestore => _stagedOrder.HasOrderChanges;
 
     private bool HasSelectedMod => SelectedMod is not null;
 
@@ -453,9 +456,9 @@ public sealed partial class LibraryViewModel
     private async Task SaveAsync() => await SaveChangesAsync();
 
     /// <summary>
-    /// Restore: drops the staged edits.
+    /// Restore: drops the staged edits of the load order.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(HasChanges))]
+    [RelayCommand(CanExecute = nameof(CanRestore))]
     private void Restore() => _stagedOrder.Restore();
 
     // The load order must be known to stage edits; otherwise the guard says what is missing and a scan reads it.
@@ -564,7 +567,7 @@ public sealed partial class LibraryViewModel
     [RelayCommand]
     private async Task CleanUpAsync()
     {
-        if (!await _cleanUp.CanStartAsync(HasChanges) || IsScanning)
+        if (!await _cleanUp.CanStartAsync(_stagedOrder.HasOrderChanges) || IsScanning)
         {
             return;
         }

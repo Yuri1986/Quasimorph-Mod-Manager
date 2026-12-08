@@ -44,7 +44,8 @@ public interface IStagedOrderEditor
     /// <summary>
     /// Save: writes the staged load order to <c>modprefs.json</c> through the operation guard (the Enable/disable
     /// operation), and reports a failure. <paramref name="saved" /> runs right after the write, while the operation is
-    /// still tracked. Returns whether nothing is left unsaved (also when there was nothing to save).
+    /// still tracked. When only the current mod list is out of date, nothing is written and <paramref name="saved" /> runs
+    /// at once. Returns whether nothing is left unsaved (also when there was nothing to save).
     /// </summary>
     Task<bool> SaveAsync(Action saved);
 }

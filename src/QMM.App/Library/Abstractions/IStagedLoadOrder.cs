@@ -38,7 +38,8 @@ public interface IStagedLoadOrder
     IReadOnlyList<string> SavedActiveNames { get; }
 
     /// <summary>
-    /// How many mods Save would change.
+    /// How many mods Save would change: in the load order (<see cref="OrderChangeCount" />) plus in the current mod list
+    /// (<see cref="ListChangeCount" />).
     /// </summary>
     int ChangeCount { get; }
 
@@ -48,8 +49,31 @@ public interface IStagedLoadOrder
     bool HasChanges { get; }
 
     /// <summary>
+    /// How many mods the staged edits change in the load order.
+    /// </summary>
+    int OrderChangeCount { get; }
+
+    /// <summary>
+    /// Whether the staged load order differs from <c>modprefs.json</c>, so Save writes the file and Restore has
+    /// something to drop.
+    /// </summary>
+    bool HasOrderChanges { get; }
+
+    /// <summary>
+    /// How many mods of the current mod list are no longer installed (removed during this run), so Save has to write
+    /// the list even when the load order has no staged edits (issue #132).
+    /// </summary>
+    int ListChangeCount { get; }
+
+    /// <summary>
+    /// Sets <see cref="ListChangeCount" />; raises <see cref="Changed" /> only when it differs.
+    /// </summary>
+    void SetListChanges(int count);
+
+    /// <summary>
     /// After a scan: takes <paramref name="saved" /> as the file's load order. The staged edits stay when
-    /// <paramref name="edits" /> keeps them and there are any, otherwise the staged copy starts from the file.
+    /// <paramref name="edits" /> keeps them and there are any, otherwise the staged copy starts from the file. Kept edits
+    /// take the file's entries for mods they don't mention (a mod installed meanwhile), so a new mod stays inactive.
     /// </summary>
     void Reset(ModLoadOrder? saved, IReadOnlyList<string> installed, StagedEdits edits);
 
@@ -72,7 +96,7 @@ public interface IStagedLoadOrder
     void MarkSaved(ModLoadOrder written, ModLoadOrder basis);
 
     /// <summary>
-    /// Restore: drops the staged edits.
+    /// Restore: drops the staged edits of the load order.
     /// </summary>
     void Restore();
 }

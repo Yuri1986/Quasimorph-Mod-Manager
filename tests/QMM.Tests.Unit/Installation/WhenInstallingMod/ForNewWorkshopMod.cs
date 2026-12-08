@@ -40,7 +40,7 @@ public class ForNewWorkshopMod : InstallTestBase
     }
 
     [Test]
-    public async Task AppendsToOrder_KeepingUnknownKeys()
+    public async Task AppendsToOrder_Inactive_KeepingUnknownKeys()
     {
         Pipeline.WriteModPrefs("""{ "Order": ["ItemIntelligence"], "Disabled": ["Old"], "Volume": 5 }""");
 
@@ -49,7 +49,7 @@ public class ForNewWorkshopMod : InstallTestBase
         var prefs = await Pipeline.ModPrefs.LoadAsync();
         await Assert.That(result.AddedToLoadOrder).IsTrue();
         await Assert.That(prefs!.Order).IsEquivalentTo(["ItemIntelligence", "DoubleBackpack"]);
-        await Assert.That(prefs.Disabled).IsEquivalentTo(["Old"]);
+        await Assert.That(prefs.Disabled).IsEquivalentTo(["Old", "DoubleBackpack"]);
         await Assert.That(FileSystem.File.ReadAllText(Pipeline.ModPrefsFile)).Contains("\"Volume\": 5");
     }
 
@@ -61,6 +61,16 @@ public class ForNewWorkshopMod : InstallTestBase
         await Pipeline.Installer.InstallAsync(Pipeline.Stage("3348894966", "DoubleBackpack", "Double Backpack Size", 3348894966));
 
         await Assert.That((await Pipeline.ModPrefs.LoadAsync())!.Order).IsEquivalentTo(["DoubleBackpack", "Other"]);
+    }
+
+    [Test]
+    public async Task ModAlreadyActive_StaysActive()
+    {
+        Pipeline.WriteModPrefs("""{ "Order": ["DoubleBackpack"], "Disabled": [] }""");
+
+        await Pipeline.Installer.InstallAsync(Pipeline.Stage("3348894966", "DoubleBackpack", "Double Backpack Size", 3348894966));
+
+        await Assert.That((await Pipeline.ModPrefs.LoadAsync())!.Disabled).IsEmpty();
     }
 
     [Test]

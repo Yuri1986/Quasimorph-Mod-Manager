@@ -13,7 +13,13 @@ public interface IInstallBookkeeper
     /// <summary>
     /// Records <paramref name="entry" />, trashes each of <paramref name="foldersToReplace" /> (folder names under
     /// <paramref name="modsFolder" />) and forgets it in <c>state.json</c>, then appends the mod's
-    /// <c>UniqueModName</c> to <c>Order</c> when it isn't there yet.
+    /// <c>UniqueModName</c> to <c>Order</c> when it isn't there yet: inactive (also in <c>Disabled</c>) when
+    /// <paramref name="reason" /> is a new folder, active when it updates a folder already there (whose new version may
+    /// carry another <c>UniqueModName</c>).
     /// </summary>
-    Task<InstallBookkeeping> RecordAsync(string modsFolder, ModStateEntry entry, IReadOnlyList<string> foldersToReplace);
+    Task<InstallBookkeeping> RecordAsync(
+        string modsFolder,
+        ModStateEntry entry,
+        TargetFolderReason reason,
+        IReadOnlyList<string> foldersToReplace);
 }

@@ -42,8 +42,9 @@ public class ShouldInstallTheChosenMods
         }
 
         await qmm.WaitUntilAsync(
-            () => Task.FromResult(game.ReadModPrefs().Order.Count == 2),
-            "both mods to be appended to Order");
-        await screens.WaitForLibraryAsync(2);
+            () => Task.FromResult(game.ReadModPrefs().Order.Count == 2 && game.ReadModPrefs().Disabled.Count == 2),
+            "both mods to be appended to Order, disabled");
+        await screens.WaitForInactiveAsync(2);
+        await screens.WaitForLibraryAsync(0);
     }
 }

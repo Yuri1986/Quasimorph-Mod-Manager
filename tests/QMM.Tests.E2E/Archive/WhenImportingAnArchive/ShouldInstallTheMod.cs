@@ -44,6 +44,7 @@ public class ShouldInstallTheMod
         await qmm.WaitUntilAsync(
             () => Task.FromResult(game.ReadModPrefs().Order.Contains(UniqueModName)),
             $"{UniqueModName} to be appended to Order");
+        await Assert.That(game.ReadModPrefs().Disabled).Contains(UniqueModName).Because("a new mod starts inactive");
         await qmm.WaitForAsync($"Library.Mod.{UniqueModName}");
         var state = JsonNode.Parse(File.ReadAllText(Path.Combine(game.AppDataFolder, "state.json")))!.ToJsonString();
         await Assert.That(state).Contains("\"archive\"").Because("state.json records the mod's source as archive");

@@ -62,6 +62,7 @@ public class ShouldInstallTheMod
         var installed = InstalledFolder(game)!;
         await Assert.That(File.Exists(Path.Combine(installed, "modmanifest.json"))).IsTrue();
         await Assert.That(game.ReadModPrefs().Order).IsNotEmpty().Because("an install appends the mod to Order");
+        await Assert.That(game.ReadModPrefs().Disabled).IsEquivalentTo(game.ReadModPrefs().Order).Because("a new mod starts inactive");
         await qmm.WaitForAsync($"Library.Mod.{Path.GetFileName(installed)}");
         cancellationToken.ThrowIfCancellationRequested();
     }
