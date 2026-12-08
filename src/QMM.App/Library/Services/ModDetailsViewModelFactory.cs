@@ -5,6 +5,7 @@ using QMM.App.Library.ViewModels;
 using QMM.App.ModBackups.Abstractions;
 using QMM.App.Removal.Abstractions;
 using QMM.App.Shell.Abstractions;
+using QMM.Core.Authors.Abstractions;
 using QMM.Core.Library.Abstractions;
 
 namespace QMM.App.Library.Services;
@@ -20,6 +21,7 @@ public sealed class ModDetailsViewModelFactory : IModDetailsViewModelFactory
     private readonly IFolderOpener _folders;
     private readonly IModRemovalWorkflow _removal;
     private readonly IModBackupWorkflow _backup;
+    private readonly IModAuthorResolver _authors;
     private readonly ILogger<ModDetailsViewModel> _logger;
 
     public ModDetailsViewModelFactory(
@@ -29,6 +31,7 @@ public sealed class ModDetailsViewModelFactory : IModDetailsViewModelFactory
         IFolderOpener folders,
         IModRemovalWorkflow removal,
         IModBackupWorkflow backup,
+        IModAuthorResolver authors,
         ILogger<ModDetailsViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(thumbnails);
@@ -37,6 +40,7 @@ public sealed class ModDetailsViewModelFactory : IModDetailsViewModelFactory
         ArgumentNullException.ThrowIfNull(folders);
         ArgumentNullException.ThrowIfNull(removal);
         ArgumentNullException.ThrowIfNull(backup);
+        ArgumentNullException.ThrowIfNull(authors);
         ArgumentNullException.ThrowIfNull(logger);
         _thumbnails = thumbnails;
         _pageLinks = pageLinks;
@@ -44,10 +48,11 @@ public sealed class ModDetailsViewModelFactory : IModDetailsViewModelFactory
         _folders = folders;
         _removal = removal;
         _backup = backup;
+        _authors = authors;
         _logger = logger;
     }
 
     /// <inheritdoc />
     public ModDetailsViewModel Create(IModDetailsHost host) =>
-        new(host, _thumbnails, _pageLinks, _pages, _folders, _removal, _backup, _logger);
+        new(host, _thumbnails, _pageLinks, _pages, _folders, _removal, _backup, _authors, _logger);
 }

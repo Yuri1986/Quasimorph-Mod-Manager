@@ -179,7 +179,8 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
         var details = new WorkshopItemDetails(
             id,
             entry.Title ?? string.Empty,
-            DateTimeOffset.FromUnixTimeSeconds(UpdateTimeOf(id, entry.TimeUpdated)));
+            DateTimeOffset.FromUnixTimeSeconds(UpdateTimeOf(id, entry.TimeUpdated)),
+            entry.Creator == 0 ? null : entry.Creator);
         if (entry.Banned)
         {
             _logger.LogWarning("Workshop item {WorkshopId} is banned on Steam: {BanReason}", id, entry.BanReason);

@@ -159,17 +159,30 @@
                                 </StackPanel>
                             </DockPanel>
                         </Border>
-                        <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                        <Grid ColumnDefinitions="96,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
                             <TextBlock Grid.Row="0" Grid.Column="0" Classes="term" Text="Source" />
                             <TextBlock Grid.Row="0" Grid.Column="1" Classes="value"
                                        Text="{Binding SelectedMod.Source, FallbackValue=''}"
                                        AutomationProperties.AutomationId="Details.Source" />
-                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="term" Text="State" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="value"
+                            <!-- A link to the author's Steam profile, GitHub page or manifest AuthorUrl when there is one. -->
+                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="term" Text="Author" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding AuthorText}"
+                                       IsVisible="{Binding !HasAuthorPage}"
+                                       AutomationProperties.AutomationId="Details.Author" />
+                            <HyperlinkButton Grid.Row="1" Grid.Column="1" Padding="0" Margin="0,0,0,8"
+                                             HorizontalAlignment="Left" VerticalAlignment="Top"
+                                             IsVisible="{Binding HasAuthorPage}"
+                                             Command="{Binding OpenAuthorPageCommand}"
+                                             ToolTip.Tip="{Binding AuthorPage}"
+                                             AutomationProperties.AutomationId="Details.AuthorLink">
+                                <TextBlock Text="{Binding AuthorText}" TextWrapping="Wrap" />
+                            </HyperlinkButton>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Classes="term" Text="State" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="value"
                                        Text="{Binding SelectedMod.StateText, FallbackValue=''}"
                                        AutomationProperties.AutomationId="Details.State" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Classes="term" Text="Version" />
-                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" Margin="0,0,0,8">
+                            <TextBlock Grid.Row="3" Grid.Column="0" Classes="term" Text="Version" />
+                            <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4" Margin="0,0,0,8">
                                 <TextBlock TextWrapping="Wrap"
                                            Text="{Binding SelectedMod.VersionText, FallbackValue=''}"
                                            AutomationProperties.AutomationId="Details.Version" />
@@ -187,12 +200,12 @@
                                         ToolTip.Tip="Keep this release: update checks skip the mod until it is unpinned"
                                         AutomationProperties.AutomationId="Details.Pin" />
                             </StackPanel>
-                            <TextBlock Grid.Row="3" Grid.Column="0" Classes="term" Text="Folder" />
-                            <SelectableTextBlock Grid.Row="3" Grid.Column="1" Classes="mono" TextWrapping="Wrap"
+                            <TextBlock Grid.Row="4" Grid.Column="0" Classes="term" Text="Folder" />
+                            <SelectableTextBlock Grid.Row="4" Grid.Column="1" Classes="mono" TextWrapping="Wrap"
                                                  Margin="0,0,0,8" Text="{Binding SelectedMod.Folder, FallbackValue=''}"
                                                  AutomationProperties.AutomationId="Details.Folder" />
-                            <TextBlock Grid.Row="4" Grid.Column="0" Classes="term" Text="Needs" />
-                            <TextBlock Grid.Row="4" Grid.Column="1" Classes="value"
+                            <TextBlock Grid.Row="5" Grid.Column="0" Classes="term" Text="Needs" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Classes="value"
                                        Text="{Binding SelectedMod.Dependencies, FallbackValue=''}"
                                        AutomationProperties.AutomationId="Details.Needs" />
                         </Grid>

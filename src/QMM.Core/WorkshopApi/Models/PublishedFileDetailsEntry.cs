@@ -28,6 +28,12 @@ public sealed class PublishedFileDetailsEntry
     public string? Title { get; init; }
 
     /// <summary>
+    /// The author's SteamID64; 0 when Steam didn't send one.
+    /// </summary>
+    [JsonPropertyName("creator")]
+    public ulong Creator { get; init; }
+
+    /// <summary>
     /// Last update, in Unix seconds.
     /// </summary>
     [JsonPropertyName("time_updated")]

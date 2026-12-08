@@ -16,4 +16,12 @@ public sealed class WorkshopAddresses : IWorkshopAddresses
     /// <inheritdoc />
     public Uri ChangeNotesPage(ulong id) =>
         new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/sharedfiles/filedetails/changelog/{id}"));
+
+    /// <inheritdoc />
+    public Uri ProfilePage(ulong steamId) =>
+        new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/profiles/{steamId}"));
+
+    /// <inheritdoc />
+    public Uri ProfileXml(ulong steamId) =>
+        new(string.Create(CultureInfo.InvariantCulture, $"https://steamcommunity.com/profiles/{steamId}/?xml=1"));
 }

@@ -38,7 +38,12 @@ public sealed class ModManifestParser : IModManifestParser
             ? Invalid("modmanifest.json has no UniqueModName.")
             : new ManifestReadResult(
             ManifestStatus.Valid,
-            new ModManifest(document.UniqueModName.Trim(), Clean(document.Assemblies), Clean(document.Dependencies)),
+            new ModManifest(
+                document.UniqueModName.Trim(),
+                Clean(document.Assemblies),
+                Clean(document.Dependencies),
+                Text(document.Author),
+                WebAddress(Text(document.AuthorUrl))),
             null);
     }
 
@@ -47,6 +52,18 @@ public sealed class ModManifestParser : IModManifestParser
     private static string[] Clean(List<string?>? values) =>
         values is null ? [] : [.. values.Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value!.Trim())];
 
+    private static string? Text(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.String } element && element.GetString() is { } text && !string.IsNullOrWhiteSpace(text)
+            ? text.Trim()
+            : null;
+
+    // A manifest comes from any archive or folder, so only a web address is kept: never a file:// or custom scheme that
+    // "open the author's page" would hand to the OS.
+    private static Uri? WebAddress(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? uri
+            : null;
+
     private sealed class ManifestDocument
     {
         public string? UniqueModName { get; set; }
@@ -54,5 +71,10 @@ public sealed class ModManifestParser : IModManifestParser
         public List<string?>? Assemblies { get; set; }
 
         public List<string?>? Dependencies { get; set; }
+
+        // Read as JSON elements: a number or an object in these optional fields must not make the manifest invalid.
+        public JsonElement? Author { get; set; }
+
+        public JsonElement? AuthorUrl { get; set; }
     }
 }

@@ -3,6 +3,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 
 using QMM.App.Shell.Views;
+using QMM.Core.Authors.Models;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Shell.Services;
@@ -31,6 +32,8 @@ public class ShouldMatchTheGoldenScreenshot
         {
             var builder = new MainWindowViewModelBuilder();
             builder.LibraryLoader.Snapshot = new LibraryFixture().ExistingInstall();
+            builder.Authors.Respond = (_, _) => Task.FromResult<ModAuthor?>(
+                new ModAuthor("Crynano", new Uri("https://steamcommunity.com/profiles/76561197960287930")));
             var viewModel = builder.Build();
             var window = new MainWindow { DataContext = viewModel };
             window.Show();
@@ -40,6 +43,7 @@ public class ShouldMatchTheGoldenScreenshot
             viewModel.Library.Active.Select([viewModel.Library.Mods.Single(row => row.Folder == "3469678797 Mod Configuration Menu")]);
             await viewModel.Library.Mods.Single(row => row.Folder == "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
             viewModel.Library.Active.Select([viewModel.Library.Mods.Single(row => row.Folder == "3469678797 Mod Configuration Menu")]);
+            await viewModel.Library.Details.AuthorLoading;
             Dispatcher.UIThread.RunJobs();
             using Bitmap frame = window.CaptureRenderedFrame()
                 ?? throw new InvalidOperationException("The headless window rendered no frame.");
