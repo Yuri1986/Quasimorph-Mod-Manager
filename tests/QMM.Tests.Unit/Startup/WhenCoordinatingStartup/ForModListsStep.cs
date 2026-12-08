@@ -15,7 +15,7 @@ namespace QMM.Tests.Unit.Startup.WhenCoordinatingStartup;
 public class ForModListsStep
 {
     [Test]
-    public async Task TheExitTokenReachesTheModListsRead()
+    public async Task TheExitTokenReachesTheModListsRead_AndTheTrackerStarts()
     {
         var session = Substitute.For<IModListSession>();
         using var exiting = new CancellationTokenSource();
@@ -30,8 +30,11 @@ public class ForModListsStep
             Substitute.For<IStatusNotes>(),
             NullLogger<ModListMenuViewModel>.Instance);
 
-        await new ModListsStartupStep(modLists).RunAsync(exiting.Token);
+        var tracker = Substitute.For<ICurrentListTracker>();
+
+        await new ModListsStartupStep(modLists, tracker).RunAsync(exiting.Token);
 
         await session.Received(1).LoadAsync(exiting.Token);
+        tracker.Received(1).Start();
     }
 }

@@ -204,6 +204,11 @@ public sealed class MainWindowViewModelBuilder
     public RecordingModUpdateWorkflow ModUpdateWorkflow { get; } = new();
 
     /// <summary>
+    /// The Pin and Unpin behind the details panel, recording its calls.
+    /// </summary>
+    public RecordingModPinWorkflow PinWorkflow { get; } = new();
+
+    /// <summary>
     /// The update tiles of the download strip.
     /// </summary>
     public UpdateStripViewModel UpdateStrip => field ??= new UpdateStripViewModel(Dispatcher);
@@ -340,11 +345,11 @@ public sealed class MainWindowViewModelBuilder
     public LibraryViewModel BuildLibrary() => BuildLibrary(BuildModUpdates());
 
     /// <summary>
-    /// Builds the mod update commands over <see cref="ModUpdateWorkflow" />, logging to <paramref name="logger" /> when
+    /// Builds the mod update commands over <see cref="ModUpdateWorkflow" /> and <see cref="PinWorkflow" />, logging to <paramref name="logger" /> when
     /// given.
     /// </summary>
     public ModUpdatesViewModel BuildModUpdates(ILogger<ModUpdatesViewModel>? logger = null) =>
-        new(ModUpdateWorkflow, Dispatcher, logger ?? NullLogger<ModUpdatesViewModel>.Instance);
+        new(ModUpdateWorkflow, PinWorkflow, Dispatcher, logger ?? NullLogger<ModUpdatesViewModel>.Instance);
 
     /// <summary>
     /// Builds the library view model alone, with <paramref name="modUpdates" /> behind the rows' Update and Sync.

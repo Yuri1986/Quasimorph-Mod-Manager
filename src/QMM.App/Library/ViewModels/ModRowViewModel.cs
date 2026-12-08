@@ -27,6 +27,8 @@ public sealed partial class ModRowViewModel : ObservableObject
         MoveDownCommand = new RelayCommand(() => actions.MoveDown(this));
         UpdateCommand = new AsyncRelayCommand(() => actions.UpdateAsync(this), () => CanUpdate && !AreUpdatesRunning);
         SyncCommand = new AsyncRelayCommand(() => actions.SyncAsync(this), () => CanSync && !AreUpdatesRunning);
+        PinCommand = new AsyncRelayCommand(() => actions.PinAsync(this), () => CanPin && !AreUpdatesRunning);
+        UnpinCommand = new AsyncRelayCommand(() => actions.UnpinAsync(this), () => CanUnpin && !AreUpdatesRunning);
         BackUpCommand = new AsyncRelayCommand(() => actions.BackUpAsync(this));
         RemoveCommand = new AsyncRelayCommand(() => actions.RemoveAsync(this));
     }
@@ -82,6 +84,16 @@ public sealed partial class ModRowViewModel : ObservableObject
     public bool IsLocal => !IsWorkshop && !IsGitHub;
 
     /// <summary>
+    /// Whether the mod is a GitHub mod that follows new releases, so it can be pinned to the one it has.
+    /// </summary>
+    public bool CanPin => Mod.Source is GitHubModSource { Pinned: false };
+
+    /// <summary>
+    /// Whether the mod is a GitHub mod pinned to its release, so it can be unpinned.
+    /// </summary>
+    public bool CanUnpin => Mod.Source is GitHubModSource { Pinned: true };
+
+    /// <summary>
     /// The update status.
     /// </summary>
     [ObservableProperty]
@@ -94,7 +106,7 @@ public sealed partial class ModRowViewModel : ObservableObject
     /// finished. The library sets it.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(UpdateCommand), nameof(SyncCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UpdateCommand), nameof(SyncCommand), nameof(PinCommand), nameof(UnpinCommand))]
     public partial bool AreUpdatesRunning { get; set; }
 
     /// <summary>
@@ -108,10 +120,17 @@ public sealed partial class ModRowViewModel : ObservableObject
     public bool CanSync => Status == ModStatus.UnknownBaseline;
 
     /// <summary>
-    /// The status in words ("Update available"), shown as the details panel's Version.
+    /// The status in words ("Update available").
     /// </summary>
     [ObservableProperty]
     public partial string StatusText { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// The details panel's Version: the status, after the installed release's tag for a GitHub mod
+    /// ("v1.5.5 · Pinned", "v1.5.5 · Update available: v1.6.0").
+    /// </summary>
+    [ObservableProperty]
+    public partial string VersionText { get; private set; } = string.Empty;
 
     /// <summary>
     /// Whether the staged load order loads the mod (it is in the Active list).
@@ -225,6 +244,16 @@ public sealed partial class ModRowViewModel : ObservableObject
     public IAsyncRelayCommand SyncCommand { get; }
 
     /// <summary>
+    /// Pins the GitHub mod to the release it has installed.
+    /// </summary>
+    public IAsyncRelayCommand PinCommand { get; }
+
+    /// <summary>
+    /// Unpins the GitHub mod, so update checks follow new releases.
+    /// </summary>
+    public IAsyncRelayCommand UnpinCommand { get; }
+
+    /// <summary>
     /// Backs up the mod (with the rest of the selection when it is one of several selected rows).
     /// </summary>
     public IAsyncRelayCommand BackUpCommand { get; }
@@ -235,14 +264,15 @@ public sealed partial class ModRowViewModel : ObservableObject
     public IAsyncRelayCommand RemoveCommand { get; }
 
     /// <summary>
-    /// Sets the staged active state, the place in the Active list and the update status.
+    /// Sets the staged active state, the place in the Active list, the update status and the Version text.
     /// </summary>
-    public void SetLoadState(bool isActive, int? loadPosition, ModStatus status, string statusText)
+    public void SetLoadState(bool isActive, int? loadPosition, ModStatus status, string statusText, string versionText)
     {
         IsActive = isActive;
         LoadPosition = isActive ? loadPosition : null;
         Status = status;
         StatusText = statusText;
+        VersionText = versionText;
     }
 
     /// <summary>

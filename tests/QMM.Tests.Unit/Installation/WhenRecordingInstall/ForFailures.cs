@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
+using QMM.Core.Installation.Models;
 using QMM.Core.Installation.Services;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
@@ -41,7 +42,7 @@ public class ForFailures
     [Test]
     public async Task WithoutFailures_EachStepRuns_WithoutCancellation()
     {
-        var result = await _bookkeeper.RecordAsync(_modsFolder, Entry, ["Old"]);
+        var result = await _bookkeeper.RecordAsync(_modsFolder, Entry, TargetFolderReason.New, ["Old"]);
 
         await Assert.That(result.Recorded).IsTrue();
         await Assert.That(result.ReplacedFolders).IsEquivalentTo(["Old"]);
@@ -59,11 +60,27 @@ public class ForFailures
         _modPrefs.UpdateAsync(Arg.Do<Func<ModLoadOrder, ModLoadOrder>>(given => change = given), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        await _bookkeeper.RecordAsync(_modsFolder, Entry, []);
+        await _bookkeeper.RecordAsync(_modsFolder, Entry, TargetFolderReason.New, []);
 
         await Assert.That(change!(new ModLoadOrder(["NiceMod"], [])).Order).IsEquivalentTo(["NiceMod"]);
         await Assert.That(change!(new ModLoadOrder(["Other"], [])).Order)
             .IsEquivalentTo(["Other", "NiceMod"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments(TargetFolderReason.New, true)]
+    [Arguments(TargetFolderReason.Tracked, false)]
+    [Arguments(TargetFolderReason.AdoptedByFolderName, false)]
+    [Arguments(TargetFolderReason.AdoptedByUniqueModName, false)]
+    public async Task ANameNewToTheLoadOrder_IsInactive_OnlyInANewFolder(TargetFolderReason reason, bool disabled)
+    {
+        Func<ModLoadOrder, ModLoadOrder>? change = null;
+        _modPrefs.UpdateAsync(Arg.Do<Func<ModLoadOrder, ModLoadOrder>>(given => change = given), Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        await _bookkeeper.RecordAsync(_modsFolder, Entry, reason, []);
+
+        await Assert.That(change!(new ModLoadOrder(["Other"], [])).Disabled.Contains("NiceMod")).IsEqualTo(disabled);
     }
 
     [Test]
@@ -72,7 +89,7 @@ public class ForFailures
         _stateStore.SetAsync(Entry, Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("disk full"));
         _trash.MoveToTrashAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("in use"));
 
-        var result = await _bookkeeper.RecordAsync(_modsFolder, Entry, ["Old"]);
+        var result = await _bookkeeper.RecordAsync(_modsFolder, Entry, TargetFolderReason.New, ["Old"]);
 
         await Assert.That(result.Recorded).IsFalse();
         await Assert.That(result.ReplacedFolders).IsEmpty();
@@ -93,7 +110,7 @@ public class ForFailures
     {
         _modPrefs.UpdateAsync(Arg.Any<Func<ModLoadOrder, ModLoadOrder>>(), Arg.Any<CancellationToken>()).Returns(false);
 
-        var result = await _bookkeeper.RecordAsync(_modsFolder, Entry, []);
+        var result = await _bookkeeper.RecordAsync(_modsFolder, Entry, TargetFolderReason.New, []);
 
         await Assert.That(result.AddedToLoadOrder).IsFalse();
         await Assert.That(result.Warnings).IsEquivalentTo(

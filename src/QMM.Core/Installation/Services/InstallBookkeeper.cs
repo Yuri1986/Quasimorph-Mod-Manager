@@ -49,6 +49,7 @@ public sealed class InstallBookkeeper : IInstallBookkeeper
     public async Task<InstallBookkeeping> RecordAsync(
         string modsFolder,
         ModStateEntry entry,
+        TargetFolderReason reason,
         IReadOnlyList<string> foldersToReplace)
     {
         ArgumentNullException.ThrowIfNull(modsFolder);
@@ -57,7 +58,7 @@ public sealed class InstallBookkeeper : IInstallBookkeeper
         var warnings = new List<string>();
         var recorded = await RecordStateAsync(entry, warnings).ConfigureAwait(false);
         var replaced = await TrashReplacedAsync(modsFolder, foldersToReplace, warnings).ConfigureAwait(false);
-        var addedToOrder = await AppendToOrderAsync(entry.UniqueModName, entry.Title, warnings).ConfigureAwait(false);
+        var addedToOrder = await AppendToOrderAsync(entry.UniqueModName, entry.Title, reason, warnings).ConfigureAwait(false);
         return new InstallBookkeeping(recorded, replaced, addedToOrder, warnings);
     }
 
@@ -105,14 +106,28 @@ public sealed class InstallBookkeeper : IInstallBookkeeper
         return replaced;
     }
 
-    private async Task<bool> AppendToOrderAsync(string uniqueModName, string title, List<string> warnings)
+    private async Task<bool> AppendToOrderAsync(
+        string uniqueModName,
+        string title,
+        TargetFolderReason reason,
+        List<string> warnings)
     {
         try
         {
+            // A new mod joins the load order inactive (issue #133): the game never loads it before the user activates
+            // it. A mod already in Order (a reinstall) keeps its place and its state, and an update or sync of a folder
+            // already there that brings a new UniqueModName joins active, as the folder's mod was loaded before.
+            var inactive = reason == TargetFolderReason.New;
             var written = await _modPrefs.UpdateAsync(
                 prefs => prefs.Order.Contains(uniqueModName, StringComparer.Ordinal)
                     ? prefs
-                    : prefs with { Order = [.. prefs.Order, uniqueModName] },
+                    : prefs with
+                    {
+                        Order = [.. prefs.Order, uniqueModName],
+                        Disabled = !inactive || prefs.Disabled.Contains(uniqueModName, StringComparer.Ordinal)
+                            ? prefs.Disabled
+                            : [.. prefs.Disabled, uniqueModName],
+                    },
                 CancellationToken.None).ConfigureAwait(false);
             if (!written)
             {

@@ -131,6 +131,7 @@ public sealed class ModInstaller : IModInstaller
         var bookkeeping = await _bookkeeper.RecordAsync(
             modsFolder,
             new ModStateEntry(target.Folder, title, manifest.UniqueModName, source.Source, source.TimeUpdated, _clock.UtcNow),
+            target.Reason,
             resolution == DuplicateResolution.Replace ? others : []).ConfigureAwait(false);
         warnings.AddRange(bookkeeping.Warnings);
 

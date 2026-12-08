@@ -29,6 +29,19 @@ public class ForSave : StagedOrderEditorTestBase
     }
 
     [Test]
+    public async Task WithOnlyListChanges_NothingIsWritten_ButSavedRuns()
+    {
+        var savedCalls = 0;
+        Staged.SetListChanges(1);
+
+        await Assert.That(await Editor.SaveAsync(() => savedCalls++)).IsTrue();
+
+        await Assert.That(Guard.Requests).IsEmpty();
+        await Assert.That(ModPrefs.WriteCount).IsEqualTo(0);
+        await Assert.That(savedCalls).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task WritesTheStagedOrder_ThenRunsSaved_WhileTheSaveIsTracked()
     {
         Editor.Deactivate(["A"]);

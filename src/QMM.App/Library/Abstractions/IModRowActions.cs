@@ -23,6 +23,16 @@ public interface IModRowActions
     Task SyncAsync(ModRowViewModel row);
 
     /// <summary>
+    /// Pins the row's GitHub mod to the release it has installed.
+    /// </summary>
+    Task PinAsync(ModRowViewModel row);
+
+    /// <summary>
+    /// Unpins the row's GitHub mod, so update checks follow new releases.
+    /// </summary>
+    Task UnpinAsync(ModRowViewModel row);
+
+    /// <summary>
     /// Moves the active row one place up in the load order (staged).
     /// </summary>
     void MoveUp(ModRowViewModel row);

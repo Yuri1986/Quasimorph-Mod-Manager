@@ -19,6 +19,7 @@ public static class AppModListsServiceCollectionExtensions
     public static IServiceCollection AddQmmAppModLists(this IServiceCollection services)
     {
         services.AddSingleton<IModListSession, ModListSession>();
+        services.AddSingleton<ICurrentListTracker, CurrentListTracker>();
         services.AddTransient<IModListFileTransfer, ModListFileTransfer>();
         services.AddTransient<IMissingModsOffer, MissingModsOffer>();
         services.AddSingleton<ModListMenuViewModel>();

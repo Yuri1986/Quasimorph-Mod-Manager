@@ -8,6 +8,7 @@ using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Models;
 using QMM.Core.Library.Abstractions;
+using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.ModUpdates.Models;
 using QMM.Core.Operations.Abstractions;
@@ -68,14 +69,47 @@ public sealed class ModUpdateCheck : IModUpdateCheck
     /// <inheritdoc />
     public async Task<ModUpdateCheckResult?> CheckAsync(CheckTrigger trigger, IProgress<string>? progress, CancellationToken cancellationToken)
     {
+        var result = await RunAsync(
+            async () => (await _loader.LoadAsync(cancellationToken)).Mods,
+            trigger,
+            progress,
+            cancellationToken);
+
+        // Only a check of every mod shows that the startup check's failure is over.
+        if (result is { Errors.Count: 0 } && _startupNote is not null)
+        {
+            _notes.Remove(_startupNote);
+            _startupNote = null;
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    public Task<ModUpdateCheckResult?> CheckModsAsync(
+        IReadOnlyList<InstalledMod> mods,
+        CheckTrigger trigger,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(mods);
+        return RunAsync(() => Task.FromResult(mods), trigger, progress, cancellationToken);
+    }
+
+    private async Task<ModUpdateCheckResult?> RunAsync(
+        Func<Task<IReadOnlyList<InstalledMod>>> modsToCheck,
+        CheckTrigger trigger,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
         ModUpdateCheckResult result;
         try
         {
             using (_tracker.Begin("Checking for mod updates"))
             {
                 progress?.Report("Checking for mod updates");
-                var snapshot = await _loader.LoadAsync(cancellationToken);
-                result = await _checker.CheckAsync(snapshot.Mods, cancellationToken);
+                var mods = await modsToCheck();
+                result = await _checker.CheckAsync(mods, cancellationToken);
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -93,11 +127,6 @@ public sealed class ModUpdateCheck : IModUpdateCheck
         if (result.Errors.Count > 0)
         {
             await ReportErrorsAsync(trigger, result.Errors);
-        }
-        else if (_startupNote is not null)
-        {
-            _notes.Remove(_startupNote);
-            _startupNote = null;
         }
 
         return result;

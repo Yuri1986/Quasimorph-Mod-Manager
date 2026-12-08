@@ -35,7 +35,7 @@ public class ShouldShowItInTheStatusBar
             var library = builder.BuildLibrary();
             var viewModel = new StatusBarViewModel(
                 notes,
-                new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance),
+                new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new RecordingModPinWorkflow(), new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance),
                 library,
                 builder.Game,
                 builder.Dialogs,

@@ -49,7 +49,8 @@ public sealed class ModRowDecorator : IModRowDecorator
         {
             var status = _statusResolver.Resolve(row.Mod, decoration.Staged);
             var place = row.Mod.UniqueModName is { } name && position.TryGetValue(name, out var found) ? found : (int?)null;
-            row.SetLoadState(place is not null, place, status, _formatter.FormatStatus(status));
+            var version = _formatter.FormatVersion(row.Mod, status, _updateStatuses.Get(row.Folder));
+            row.SetLoadState(place is not null, place, status, _formatter.FormatStatus(status), version);
             var failure = loadFailures?.Failures.FirstOrDefault(item => IsSameFolder(item.Folder, row.Folder));
             row.SetLoadFailure(failure is null ? null : _formatter.FormatLoadFailure(failure, loadFailures!.LoggedAt));
             row.SetBanWarning(
