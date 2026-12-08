@@ -6,15 +6,17 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Library.Abstractions;
+using QMM.App.ModBackups.Abstractions;
 using QMM.App.Removal.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.Core.Library.Abstractions;
+using QMM.Core.Library.Models;
 
 namespace QMM.App.Library.ViewModels;
 
 /// <summary>
 /// The details panel: the mod the library selected last, its preview image, and the panel's actions (Open folder,
-/// Source page, Keep this copy, Remove). The library creates it through <see cref="IModDetailsViewModelFactory" />,
+/// Source page, Back up, Keep this copy, Remove). The library creates it through <see cref="IModDetailsViewModelFactory" />,
 /// tells it which row to show, and disposes it with itself (it owns the shown image).
 /// </summary>
 public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
@@ -31,6 +33,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     private readonly IPageOpener _pages;
     private readonly IFolderOpener _folders;
     private readonly IModRemovalWorkflow _removal;
+    private readonly IModBackupWorkflow _backup;
     private readonly ILogger<ModDetailsViewModel> _logger;
     private CancellationTokenSource? _thumbnailLoad;
     private string? _thumbnailFolder;
@@ -42,6 +45,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         IPageOpener pages,
         IFolderOpener folders,
         IModRemovalWorkflow removal,
+        IModBackupWorkflow backup,
         ILogger<ModDetailsViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -50,6 +54,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(folders);
         ArgumentNullException.ThrowIfNull(removal);
+        ArgumentNullException.ThrowIfNull(backup);
         ArgumentNullException.ThrowIfNull(logger);
         _host = host;
         _thumbnails = thumbnails;
@@ -57,6 +62,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         _pages = pages;
         _folders = folders;
         _removal = removal;
+        _backup = backup;
         _logger = logger;
     }
 
@@ -69,6 +75,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         nameof(HasWebPage),
         nameof(HasSteamPage),
         nameof(HasDirectWebPage))]
+    [NotifyCanExecuteChangedFor(nameof(BackUpSelectedCommand))]
     public partial ModRowViewModel? SelectedMod { get; private set; }
 
     /// <summary>
@@ -148,6 +155,12 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// Backs up <paramref name="mods" /> through the backup workflow: one mod to a file, several to a folder. Used by the
+    /// details panel's Back up and by the rows' context menu.
+    /// </summary>
+    public Task BackUpAsync(IReadOnlyList<InstalledMod> mods) => _backup.BackUpAsync(mods);
+
+    /// <summary>
     /// Releases the shown thumbnail and cancels a running load.
     /// </summary>
     public void Dispose() => Show(null);
@@ -222,6 +235,12 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         SelectedMod is { } row && _pageLinks.SteamClientPage(row.Mod.Source) is { } page
             ? _pages.OpenAsync(page, "the mod's page in Steam")
             : Task.CompletedTask;
+
+    /// <summary>
+    /// "Back up...": backs up the selected mods of the list the selection is in (like Remove), or the shown mod.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(HasSelectedMod))]
+    private Task BackUpSelectedAsync() => BackUpAsync([.. _host.SelectedRows().Select(row => row.Mod)]);
 
     /// <summary>
     /// The duplicate warning's "Keep this copy": removes the other copies of the selected mod one by one through the

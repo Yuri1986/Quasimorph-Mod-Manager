@@ -18,8 +18,9 @@ namespace QMM.App.Shell.ViewModels;
 /// <summary>
 /// The log drawer: the recent entries of the log feed, newest first, updated live on the UI thread, with level
 /// filters, Copy and Export to file (both hand the filtered entries, oldest first, as plain text to
-/// <see cref="ILogExporter" />). Register it as a
-/// singleton (it holds a subscription to the feed and is disposable).
+/// <see cref="ILogExporter" />), and Clear, which empties the drawer and continues the log in a new file
+/// (<see cref="INewLogFileStarter" />). Register it as a singleton (it holds a subscription to the feed and is
+/// disposable).
 /// </summary>
 public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
 {
@@ -29,6 +30,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
     private readonly IDialogService _dialogs;
     private readonly ILogSession _logSession;
     private readonly IFolderOpener _folders;
+    private readonly INewLogFileStarter _newLogFile;
 
     // Oldest first, like the feed.
     private readonly List<LogEntryViewModel> _all;
@@ -40,7 +42,8 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
         ILogExporter exporter,
         IDialogService dialogs,
         ILogSession logSession,
-        IFolderOpener folders)
+        IFolderOpener folders,
+        INewLogFileStarter newLogFile)
     {
         ArgumentNullException.ThrowIfNull(feed);
         ArgumentNullException.ThrowIfNull(dispatcher);
@@ -48,12 +51,14 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(logSession);
         ArgumentNullException.ThrowIfNull(folders);
+        ArgumentNullException.ThrowIfNull(newLogFile);
         _feed = feed;
         _dispatcher = dispatcher;
         _exporter = exporter;
         _dialogs = dialogs;
         _logSession = logSession;
         _folders = folders;
+        _newLogFile = newLogFile;
 
         // An entry logged between the snapshot and the subscription is missing from the pane; it is still in the file.
         _all = [.. feed.GetRecent().Select(entry => new LogEntryViewModel(entry))];
@@ -62,6 +67,7 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
         Filters = [.. Enum.GetValues<LogFilter>().Select(filter => new LogFilterOptionViewModel(filter, this))];
         CopyCommand = new AsyncRelayCommand(() => _exporter.CopyAsync(FilteredText()));
         ExportCommand = new AsyncRelayCommand(() => _exporter.ExportAsync(FilteredText));
+        ClearCommand = new AsyncRelayCommand(ClearAsync);
         OpenLogFolderCommand = new AsyncRelayCommand(OpenLogFolderAsync);
         ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
         CloseCommand = new RelayCommand(() => IsOpen = false);
@@ -127,6 +133,12 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand ExportCommand { get; }
 
     /// <summary>
+    /// Removes every entry from the drawer (whatever the filter) and resets the problem badge, then continues the log
+    /// in a new file. The old file stays in the log folder.
+    /// </summary>
+    public IAsyncRelayCommand ClearCommand { get; }
+
+    /// <summary>
     /// The filtered entries as plain text, oldest first, one line per entry plus exception lines.
     /// </summary>
     public string FilteredText() =>
@@ -188,6 +200,14 @@ public sealed partial class LogPaneViewModel : ObservableObject, IDisposable
 
         OnPropertyChanged(nameof(ProblemCount));
         OnPropertyChanged(nameof(ShowsProblemBadge));
+    }
+
+    private Task ClearAsync()
+    {
+        _all.Clear();
+        ProblemCount = 0;
+        Refill();
+        return _newLogFile.StartAsync();
     }
 
     private Task OpenLogFolderAsync()

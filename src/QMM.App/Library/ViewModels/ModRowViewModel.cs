@@ -29,6 +29,7 @@ public sealed partial class ModRowViewModel : ObservableObject
         SyncCommand = new AsyncRelayCommand(() => actions.SyncAsync(this), () => CanSync && !AreUpdatesRunning);
         PinCommand = new AsyncRelayCommand(() => actions.PinAsync(this), () => CanPin && !AreUpdatesRunning);
         UnpinCommand = new AsyncRelayCommand(() => actions.UnpinAsync(this), () => CanUnpin && !AreUpdatesRunning);
+        BackUpCommand = new AsyncRelayCommand(() => actions.BackUpAsync(this));
         RemoveCommand = new AsyncRelayCommand(() => actions.RemoveAsync(this));
     }
 
@@ -251,6 +252,11 @@ public sealed partial class ModRowViewModel : ObservableObject
     /// Unpins the GitHub mod, so update checks follow new releases.
     /// </summary>
     public IAsyncRelayCommand UnpinCommand { get; }
+
+    /// <summary>
+    /// Backs up the mod (with the rest of the selection when it is one of several selected rows).
+    /// </summary>
+    public IAsyncRelayCommand BackUpCommand { get; }
 
     /// <summary>
     /// Removes the mod after a confirmation.

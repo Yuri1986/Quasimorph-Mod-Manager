@@ -82,6 +82,7 @@ public static class CompositionRoot
         services.AddQmmAppInstallation();
         services.AddQmmLibraryView();
         services.AddQmmAppImport();
+        services.AddQmmAppBackup();
         services.AddQmmAppQueue();
         services.AddQmmAppGitHub();
         services.AddQmmAppModUpdates();

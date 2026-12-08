@@ -362,6 +362,20 @@ public sealed partial class LibraryViewModel
     }
 
     /// <inheritdoc />
+    public Task BackUpAsync(ModRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var list = row.IsActive ? Active : Inactive;
+        IReadOnlyList<ModRowViewModel> rows = list.SelectedRows.Count > 1 && list.SelectedRows.Contains(row)
+            ? list.SelectedInListOrder()
+            : [row];
+        return Details.BackUpAsync([.. rows.Select(selected => selected.Mod)]);
+    }
+
+    /// <inheritdoc />
+    IReadOnlyList<ModRowViewModel> IModDetailsHost.SelectedRows() => _selection.RowsToRemove(SelectedMod);
+
+    /// <inheritdoc />
     Task IModDetailsHost.RescanAsync() => _scans.ScanAsync(CancellationToken.None);
 
     /// <summary>

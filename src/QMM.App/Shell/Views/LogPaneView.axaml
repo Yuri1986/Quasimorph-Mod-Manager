@@ -1,4 +1,4 @@
-<!-- The log drawer: level filters, Copy, Export to file, Open log folder, close, and this run's entries, newest first. -->
+<!-- The log drawer: level filters, Copy, Clear, Export to file, Open log folder, close, and this run's entries, newest first. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Shell.ViewModels"
@@ -55,6 +55,15 @@
                             <theme:LucideIcon Data="{StaticResource Icon.Copy}" Width="13" Height="13"
                                               Foreground="{DynamicResource Qmm.MutedBrush}" />
                             <TextBlock Text="Copy" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="raised tool" Command="{Binding ClearCommand}"
+                            ToolTip.Tip="Empty the log view and continue in a new log file; the old file stays in the log folder"
+                            AutomationProperties.AutomationId="LogPane.Clear">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Trash}" Width="13" Height="13"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Clear" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Classes="raised tool" Command="{Binding ExportCommand}"

@@ -32,7 +32,7 @@ public sealed class ForSettingsDraftValidator : IDisposable
         await Assert.That(baseline.LogRetentionDays).IsEqualTo(7);
         var size = Text(editors.All, SettingKey.LogFileSizeLimitBytes);
         await Assert.That(size.HasParseError).IsTrue();
-        await Assert.That(size.Reason).IsEqualTo("Log file size limit: enter a whole number");
+        await Assert.That(size.Reason).IsEqualTo("Log file size limit (kB): enter a whole number");
         await Assert.That(editors.GameFolder.IsValid).IsFalse();
         await Assert.That(editors.GameFolder.Reason).IsEqualTo("Game folder: not set");
     }

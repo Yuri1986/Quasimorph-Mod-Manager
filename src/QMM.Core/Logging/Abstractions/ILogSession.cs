@@ -18,7 +18,8 @@ public interface ILogSession
     LogTarget Target { get; }
 
     /// <summary>
-    /// The first log file of this run, or <see langword="null" /> when the run has no log file.
+    /// The first log file of this run, or <see langword="null" /> when the run has no log file. The log pane's Clear
+    /// moves logging to a newer file (<see cref="ILogFileSwitcher" />).
     /// </summary>
     string? FilePath { get; }
 

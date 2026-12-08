@@ -33,7 +33,7 @@ public class ShouldShowOnlyTheItemsForItsList
             return result;
         });
 
-        await Assert.That(shownItems).IsEqualTo("Library.Mod.Activate,Library.Mod.Remove");
+        await Assert.That(shownItems).IsEqualTo("Library.Mod.Activate,Library.Mod.BackUp,Library.Mod.Remove");
         await Assert.That(positionShown).IsFalse();
         await Assert.That(gripShown).IsFalse();
     }
@@ -52,7 +52,7 @@ public class ShouldShowOnlyTheItemsForItsList
         });
 
         await Assert.That(shownItems)
-            .IsEqualTo("Library.Mod.Deactivate,Library.Mod.MoveUp,Library.Mod.MoveDown,Library.Mod.Remove");
+            .IsEqualTo("Library.Mod.Deactivate,Library.Mod.MoveUp,Library.Mod.MoveDown,Library.Mod.BackUp,Library.Mod.Remove");
         await Assert.That(positionShown).IsTrue();
         await Assert.That(gripShown).IsTrue();
     }

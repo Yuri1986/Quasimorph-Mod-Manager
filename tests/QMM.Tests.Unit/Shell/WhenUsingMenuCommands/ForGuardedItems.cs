@@ -10,7 +10,7 @@ public class ForGuardedItems
 {
     // Menu commands that run no guarded operation. Opening the browser changes nothing; adding from it goes through
     // the download queue, which is guarded.
-    private static readonly string[] Unguarded = ["OpenWorkshopBrowserCommand"];
+    private static readonly string[] Unguarded = ["OpenWorkshopBrowserCommand", "BackUpAllCommand"];
 
     private static readonly MainWindowViewModelBuilder Builder = new();
 

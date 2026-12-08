@@ -8,7 +8,7 @@ using QMM.App.ModLists.Views;
 namespace QMM.App.DependencyInjection;
 
 /// <summary>
-/// Registers the top bar's Mod list ▾: the lists of this run, the menu and the Save as dialog. Needs
+/// Registers the top bar's Mod list ▾: the lists of this run, the menu and the list name dialog. Needs
 /// <c>AddQmmModLists()</c>, the library view and the dialogs.
 /// </summary>
 public static class AppModListsServiceCollectionExtensions
@@ -22,7 +22,7 @@ public static class AppModListsServiceCollectionExtensions
         services.AddTransient<IModListFileTransfer, ModListFileTransfer>();
         services.AddTransient<IMissingModsOffer, MissingModsOffer>();
         services.AddSingleton<ModListMenuViewModel>();
-        services.AddQmmView<SaveModListViewModel, SaveModListView>();
+        services.AddQmmView<ModListNameViewModel, ModListNameView>();
         return services;
     }
 }

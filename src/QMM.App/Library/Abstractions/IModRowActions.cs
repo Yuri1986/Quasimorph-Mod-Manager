@@ -43,6 +43,11 @@ public interface IModRowActions
     void MoveDown(ModRowViewModel row);
 
     /// <summary>
+    /// Backs up the row's mod, or every selected mod of its list when the row is one of several selected.
+    /// </summary>
+    Task BackUpAsync(ModRowViewModel row);
+
+    /// <summary>
     /// Removes the row's mod after a confirmation.
     /// </summary>
     Task RemoveAsync(ModRowViewModel row);

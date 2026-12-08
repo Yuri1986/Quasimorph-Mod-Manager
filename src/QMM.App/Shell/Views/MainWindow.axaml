@@ -186,6 +186,9 @@
                                 <MenuItem Header="Clean up mod _list" Command="{Binding ModsMenu.CleanUpModListCommand}"
                                           ToolTip.Tip="{Binding ModsMenu.CleanUpModListMarker.ToolTip, TargetNullValue='Remove entries for mods that are no longer installed'}"
                                           AutomationProperties.AutomationId="More.CleanUpModList" />
+                                <MenuItem Header="_Back up all mods..." Command="{Binding ModsMenu.BackUpAllCommand}"
+                                          ToolTip.Tip="Save every installed mod as a zip that QMM can install again with its source"
+                                          AutomationProperties.AutomationId="More.BackUpAllMods" />
                                 <Separator />
                                 <MenuItem Header="Open _mods folder" Command="{Binding GameMenu.OpenModsFolderCommand}"
                                           ToolTip.Tip="{Binding GameMenu.OpenModsFolderMarker.ToolTip}"

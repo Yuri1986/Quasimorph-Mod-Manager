@@ -8,6 +8,7 @@ using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.Library.Services;
+using QMM.Tests.Common.ModBackups.Services;
 using QMM.Tests.Common.Removal.Services;
 using QMM.Tests.Common.Shell.Services;
 
@@ -28,6 +29,8 @@ public abstract class ModDetailsTestBase
 
     protected RecordingModRemovalWorkflow Removal { get; } = new();
 
+    protected RecordingModBackupWorkflow Backup { get; } = new();
+
     protected LibraryFixture Fixture { get; } = new();
 
     protected ModDetailsViewModel CreateDetails() =>
@@ -38,6 +41,7 @@ public abstract class ModDetailsTestBase
             Pages,
             Folders,
             Removal,
+            Backup,
             NullLogger<ModDetailsViewModel>.Instance);
 
     protected ModRowViewModel AddRow(InstalledMod mod)
