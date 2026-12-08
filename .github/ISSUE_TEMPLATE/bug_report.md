@@ -23,7 +23,7 @@ A clear and concise description of what you expected to happen.
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
 
-**Desktop (please complete the following information):**
+**System information (please complete the following information):**
  - OS: [e.g. iOS]
  - QMM Version: [e.g. 1.0.0-dev.3]
  - Quasimorph Version: [e.g. 1.0.4.134g.969afc6]
