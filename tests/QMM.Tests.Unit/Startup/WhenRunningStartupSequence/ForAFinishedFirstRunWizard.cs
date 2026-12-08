@@ -34,11 +34,13 @@ public sealed class ForAFinishedFirstRunWizard : IDisposable
     private readonly TaskCompletionSource _scan = new();
     private readonly TaskCompletionSource _scanStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly RecordingModUpdateWorkflow _workflow = new();
+    private readonly ModUpdatesViewModel _modUpdates;
     private readonly StartupSequence _sequence;
 
     public ForAFinishedFirstRunWizard()
     {
         _fixture.Dialogs.Answer(true);
+        _modUpdates = new ModUpdatesViewModel(_workflow, new RecordingModPinWorkflow(), new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance);
 
         var library = Substitute.For<IStartupStep>();
         library.Name.Returns("library scan");
@@ -59,7 +61,10 @@ public sealed class ForAFinishedFirstRunWizard : IDisposable
             () => _fixture.Services.GetRequiredService<FirstRunWizardViewModel>(),
             _fixture.Dialogs,
             _fixture.Appearance,
-            new FirstRunWizardFollowUp(() => new StartupCoordinator([library], NullLogger<StartupCoordinator>.Instance)),
+            new FirstRunWizardFollowUp(
+                () => new StartupCoordinator([library], NullLogger<StartupCoordinator>.Instance),
+                () => _modUpdates,
+                NullLogger<FirstRunWizardFollowUp>.Instance),
             new ExclusiveGate(),
             NullLogger<FirstRunWizardOpener>.Instance);
 
@@ -79,7 +84,7 @@ public sealed class ForAFinishedFirstRunWizard : IDisposable
             new FirstRunCheck(preflight, settingsFile, opener, NullLogger<FirstRunCheck>.Instance),
             Substitute.For<IUpdatedToNotice>(),
             selfUpdate,
-            new ModUpdatesViewModel(_workflow, new RecordingModPinWorkflow(), new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance),
+            _modUpdates,
             settings,
             NullLogger<StartupSequence>.Instance);
     }
@@ -99,6 +104,25 @@ public sealed class ForAFinishedFirstRunWizard : IDisposable
 
         await Assert.That(_steps)
             .IsEquivalentTo(["scan started", "scan finished", "self-update check"], CollectionOrdering.Matching);
-        await Assert.That(_workflow.Calls).IsEquivalentTo(["CheckOnStartup"]);
+        await Assert.That(_workflow.Calls)
+            .IsEquivalentTo(["OfferSyncAfterSetup", "CheckOnStartup"], CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task IssueOneThirtySix_TheOfferToSyncFoundMods_ComesAfterTheScan_AndBeforeTheUpdateChecks()
+    {
+        _workflow.Gate = new TaskCompletionSource();
+        var running = _sequence.RunAsync();
+        await _scanStarted.Task;
+        _scan.SetResult();
+
+        // The offer (and a sync it starts) is still running: the self-update check waits for it.
+        await Assert.That(_workflow.Calls).IsEquivalentTo(["OfferSyncAfterSetup"]);
+        await Assert.That(_steps).DoesNotContain("self-update check");
+
+        _workflow.Gate.SetResult();
+        await running;
+
+        await Assert.That(_steps).Contains("self-update check");
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Services;
@@ -23,6 +24,8 @@ public static class AppStartupServiceCollectionExtensions
         services.AddTransient<IStartupCoordinator, StartupCoordinator>();
         // A factory: the coordinator's steps lead back to the wizard opener, which needs the follow-up.
         services.AddTransient<Func<IStartupCoordinator>>(provider => provider.GetRequiredService<IStartupCoordinator>);
+        // The same for the mod update commands, whose guard leads back to the wizard opener too.
+        services.AddTransient<Func<IFoundModsSyncOffer>>(provider => provider.GetRequiredService<IFoundModsSyncOffer>);
         services.AddTransient<IFirstRunWizardFollowUp, FirstRunWizardFollowUp>();
         services.AddTransient<IStartupSequence, StartupSequence>();
 

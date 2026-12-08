@@ -40,4 +40,12 @@ public interface IModUpdateWorkflow
     /// Mods → Sync all unknown: confirms, then reinstalls every Workshop mod with an unknown baseline.
     /// </summary>
     Task SyncAllUnknownAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// After a finished first-run wizard (issue #136): when Workshop mods with an unknown baseline were found, asks
+    /// whether to sync them all ("Yes, sync all") or leave them to the user ("No, I'll choose"), and syncs them on yes
+    /// (the Sync unknown operation). Asks nothing when there are none, when the Sync unknown settings are invalid, or
+    /// when the scan fails (logged).
+    /// </summary>
+    Task OfferSyncAfterSetupAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
 }

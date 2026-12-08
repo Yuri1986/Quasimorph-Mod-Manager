@@ -14,7 +14,7 @@ namespace QMM.App.ModUpdates.ViewModels;
 /// The mod update commands of the Mods menu, the library rows and the details panel (Pin, Unpin), with the current step for the status bar. Register
 /// it as a singleton (shared state: the busy flag and the step, used by the menu, the rows and the status bar).
 /// </summary>
-public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdates
+public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdates, IFoundModsSyncOffer
 {
     private readonly IModUpdateWorkflow _workflow;
     private readonly IModPinWorkflow _pins;
@@ -79,6 +79,10 @@ public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdat
     /// </summary>
     public Task CheckOnStartupAsync(CancellationToken cancellationToken = default) =>
         RunAsync(progress => _workflow.CheckOnStartupAsync(progress, cancellationToken));
+
+    /// <inheritdoc />
+    public Task OfferSyncAfterSetupAsync(CancellationToken cancellationToken = default) =>
+        RunAsync(progress => _workflow.OfferSyncAfterSetupAsync(progress, cancellationToken));
 
     /// <inheritdoc />
     public Task UpdateAsync(InstalledMod mod) => RunAsync(progress => _workflow.UpdateAsync([mod], progress));
