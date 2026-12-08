@@ -1,0 +1,51 @@
+name: Moderation
+
+# Hides malicious issues and comments from people outside the project (ADR 0020): download-and-run commands, and
+# "download the fix" lures with file-host or archive links and passwords. A matching comment is hidden as spam, not
+# deleted, so it stays as evidence for a report to GitHub; a matching issue is closed and locked as spam. The owner is
+# alerted in an issue labelled "moderation" that links to the item without repeating its text.
+# Patterns: scripts/ci/moderation/rules.js, tested by scripts/tests/moderation.test.sh in the Build workflow.
+#
+# This is clean-up after the fact, not a defence: GitHub sends the notification e-mails before this runs. The defence
+# against a wave of spam is a temporary interaction limit (Settings → Moderation options → Interaction limits).
+on:
+  issues:
+    types: [opened, edited, reopened]
+  issue_comment:
+    types: [created, edited]
+
+# One run at a time per author, so two hits from the same account add to one alert issue instead of opening two.
+concurrency:
+  group: moderation-${{ github.event.comment.user.login || github.event.issue.user.login }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  moderate:
+    name: Check content
+    # The owner, members and collaborators are never checked; the script checks again and also skips bots.
+    if: >
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+      github.event.comment.author_association || github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      # Comments on pull requests also arrive as issue_comment; hiding them needs this.
+      pull-requests: write
+    steps:
+      # Issue events always run the workflow and scripts of the default branch, never code from the event.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci/moderation
+          persist-credentials: false
+
+      # The event text is read from the payload inside the script, never put into the script's source.
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { run } = require(`${process.env.GITHUB_WORKSPACE}/scripts/ci/moderation/moderate.js`);
+            await run({ github, context, core });
