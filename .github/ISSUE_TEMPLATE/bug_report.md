@@ -25,8 +25,9 @@ If applicable, add screenshots to help explain your problem.
 
 **Desktop (please complete the following information):**
  - OS: [e.g. iOS]
- - Version [e.g. 22]
- - Launcher [e.g. Steam, GOG]
+ - QMM Version: [e.g. 1.0.0-dev.3]
+ - Quasimorph Version: [e.g. 1.0.4.134g.969afc6]
+ - Game Launcher: [e.g. Steam, GOG]
 
 **Additional context**
 Add any other context about the problem here.

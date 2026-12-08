@@ -61,7 +61,7 @@ public class ShouldShowFiltersAndActions
         await Assert.That(badgeBefore).IsEqualTo("1");
         await Assert.That(ids).IsEquivalentTo([
             "LogPane.Filter.All", "LogPane.Filter.Info", "LogPane.Filter.Warnings", "LogPane.Filter.Errors",
-            "LogPane.Copy", "LogPane.Export", "LogPane.OpenLogFolder", "LogPane.Close",
+            "LogPane.Copy", "LogPane.Clear", "LogPane.Export", "LogPane.OpenLogFolder", "LogPane.Close",
         ]);
         await Assert.That(badgeAfter).IsNull();
         await Assert.That(closed).IsTrue();

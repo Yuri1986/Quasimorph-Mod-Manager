@@ -12,9 +12,10 @@ namespace QMM.Core.DependencyInjection;
 public static class LoggingServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds file naming, folder selection, the run's log session, retention cleanup, the log feed and the startup
-    /// entries. Needs <c>AddQmmCore</c>, <c>AddQmmAppData</c>, <c>AddQmmSettings</c>, an <c>IRuntimeInfo</c> and an
-    /// <c>IGitHubTokenStatus</c> (<c>AddQmmGitHub</c>).
+    /// Adds file naming, folder selection, the run's log session, retention cleanup, the log feed, the startup entries
+    /// and starting a new log file. Needs <c>AddQmmCore</c>, <c>AddQmmAppData</c>, <c>AddQmmSettings</c>, an
+    /// <c>IRuntimeInfo</c>, an <c>IGitHubTokenStatus</c> (<c>AddQmmGitHub</c>) and an <c>ILogFileSwitcher</c>
+    /// (<c>AddQmmPlatformLogging</c>).
     /// </summary>
     public static IServiceCollection AddQmmLogging(this IServiceCollection services)
     {
@@ -23,6 +24,7 @@ public static class LoggingServiceCollectionExtensions
         services.AddTransient<ILogRetentionCleaner, LogRetentionCleaner>();
         services.AddTransient<IStartupLogWriter, StartupLogWriter>();
         services.AddTransient<ILoggingStartup, LoggingStartup>();
+        services.AddTransient<INewLogFileStarter, NewLogFileStarter>();
         // Singletons: the session is computed once per run; the feed holds the recent entries.
         services.AddSingleton<ILogSession, LogSession>();
         services.AddSingleton<LogFeed>();
