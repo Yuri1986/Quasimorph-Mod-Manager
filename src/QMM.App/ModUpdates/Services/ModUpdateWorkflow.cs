@@ -37,6 +37,21 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
     /// </summary>
     public const string SyncTitle = "Sync all unknown";
 
+    /// <summary>
+    /// The title of the question asked after the first-run wizard when it found mods with an unknown baseline.
+    /// </summary>
+    public const string FoundModsTitle = "Existing mods found";
+
+    /// <summary>
+    /// The button of that question that syncs every one of them.
+    /// </summary>
+    public const string SyncAllButton = "Yes, sync all";
+
+    /// <summary>
+    /// The button of that question that leaves them to the user.
+    /// </summary>
+    public const string ChooseMyselfButton = "No, I'll choose";
+
     private readonly IOperationGuard _guard;
     private readonly IOperationPreflight _preflight;
     private readonly ILibraryLoader _loader;
@@ -174,9 +189,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
             return;
         }
 
-        var unknown = snapshot.Mods
-            .Where(mod => mod.Source is WorkshopModSource && mod.State?.TimeUpdated is null)
-            .ToList();
+        var unknown = UnknownBaselines(snapshot);
         if (unknown.Count == 0)
         {
             await _dialogs.ShowMessageAsync(SyncTitle, "No mod has an unknown baseline.");
@@ -191,6 +204,56 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
             await _run.RunAsync(unknown, "Syncing mods", progress, cancellationToken);
         }
     }
+
+    /// <inheritdoc />
+    public async Task OfferSyncAfterSetupAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
+    {
+        // Without SteamCMD (skipped in the wizard) the sync can't run; the banner and the rows' status explain it.
+        var check = await _preflight.CheckAsync(Operation.SyncUnknown, cancellationToken);
+        if (check.InvalidSettings.Count > 0)
+        {
+            _logger.LogInformation("Didn't offer to sync the existing mods after the first-run wizard: their settings are invalid");
+            return;
+        }
+
+        LibrarySnapshot snapshot;
+        try
+        {
+            snapshot = await _loader.LoadAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Quiet, like the other startup work: the library's own scan shows what went wrong.
+            _logger.LogWarning(exception, "Couldn't scan the mods folder to offer syncing the existing mods");
+            return;
+        }
+
+        var unknown = UnknownBaselines(snapshot);
+        if (unknown.Count == 0)
+        {
+            return;
+        }
+
+        var message = string.Create(
+            CultureInfo.CurrentCulture,
+            $"QMM found {unknown.Count} Workshop mods that were installed without it, so it doesn't know which version each one is. Sync them all now? QMM downloads each from the Workshop again and reinstalls it into its folder (keeping your config files). This may take some time.\n\nYou can also sync them later, one by one with Sync or all with More → Sync all unknown.");
+        var syncAll = await _dialogs.ConfirmAsync(FoundModsTitle, message, SyncAllButton, ChooseMyselfButton);
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation(
+                "Found {Count} mods with an unknown baseline after the first-run wizard; the user chose {Choice}",
+                unknown.Count,
+                syncAll ? "to sync them all" : "to sync them by hand");
+        }
+
+        if (syncAll)
+        {
+            await GuardedUpdateAsync(Operation.SyncUnknown, unknown, "Syncing mods", progress, cancellationToken);
+        }
+    }
+
+    private static List<InstalledMod> UnknownBaselines(LibrarySnapshot snapshot) =>
+        [.. snapshot.Mods.Where(mod => mod.Source is WorkshopModSource && mod.State?.TimeUpdated is null)];
 
     private async Task PromptAndUpdateAsync(
         IReadOnlyList<ModUpdateCandidate> updates,
