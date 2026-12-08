@@ -1,5 +1,6 @@
-<!-- Download SteamCMD from Valve, or check the one in the SteamCMD folder: a card with the state, progress while it
-     runs, Download SteamCMD and Check SteamCMD. -->
+<!-- Download SteamCMD from Valve, or check the one in the SteamCMD folder: a card with the state, Download SteamCMD and
+     Check SteamCMD, and below them the progress while it runs, across the whole card. The bar has no minimum width, so
+     it never sticks out of a narrow card (the first-run wizard's is narrower than the Settings window's). -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.SteamCmd.ViewModels"
@@ -9,16 +10,17 @@
              AutomationProperties.AutomationId="SteamCmdDownload">
     <Border Padding="12,10" CornerRadius="8" BorderThickness="1" Background="{DynamicResource Qmm.PanelBrush}"
             BorderBrush="{DynamicResource Qmm.BorderBrush}">
-        <Grid ColumnDefinitions="*,Auto">
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
             <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center" Margin="0,0,10,0">
                 <TextBlock Text="SteamCMD downloads Workshop mods. QMM gets it from Valve; it is never bundled."
                            TextWrapping="Wrap" IsVisible="{Binding !HasStatus}" />
                 <TextBlock Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap"
                            AutomationProperties.AutomationId="SteamCmdDownload.Status" />
-                <ProgressBar Minimum="0" Maximum="100" Height="4" MinHeight="4" Value="{Binding ProgressPercent}"
-                             IsIndeterminate="{Binding IsProgressIndeterminate}" IsVisible="{Binding IsRunning}"
-                             AutomationProperties.AutomationId="SteamCmdDownload.Progress" />
             </StackPanel>
+            <ProgressBar Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,10,0,0" Minimum="0"
+                         Maximum="100" Height="4" MinHeight="4" MinWidth="0" Value="{Binding ProgressPercent}"
+                         IsIndeterminate="{Binding IsProgressIndeterminate}" IsVisible="{Binding IsRunning}"
+                         AutomationProperties.AutomationId="SteamCmdDownload.Progress" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <Button Classes="accent" Height="32" Padding="12,0" CornerRadius="6" VerticalContentAlignment="Center"
                         Command="{Binding DownloadCommand}"
