@@ -35,9 +35,9 @@ public class ShouldStoreTheActiveMods
         await screens.WaitForSaveTextAsync("Save (1)");
 
         await screens.ClickModListMenuAsync("ModList.SaveAs");
-        await qmm.TypeAsync("SaveModList.Name", ListName);
-        await qmm.ClickAsync("SaveModList.Save");
-        await qmm.WaitGoneAsync("SaveModList.Name");
+        await qmm.TypeAsync("ModListName.Name", ListName);
+        await qmm.ClickAsync("ModListName.Confirm");
+        await qmm.WaitGoneAsync("ModListName.Name");
 
         await qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("TopBar.ModList.Name") == ListName, "the top bar to show the new list");
         await screens.WaitForSaveTextAsync("Saved");

@@ -60,7 +60,7 @@ public class ForSaving : ModListMenuTestBase
     {
         var menu = await Menu(List("Default", SavedActive));
         await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
-        Builder.Dialogs.AnswerDialog<SaveModListViewModel>(dialog =>
+        Builder.Dialogs.AnswerDialog<ModListNameViewModel>(dialog =>
         {
             dialog.Name = "With hunger";
             return dialog.Error is null ? dialog.Name : null;

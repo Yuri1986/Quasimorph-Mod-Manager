@@ -22,6 +22,12 @@ namespace QMM.App.ModLists.ViewModels;
 /// </summary>
 public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 {
+    private static readonly ModListNamePrompt SaveAsPrompt = new(
+        "Save mod list",
+        "Save current mods as a new list",
+        "The list holds the Active list in load order. Save writes it to the game and to this list from now on.",
+        "Save list");
+
     private readonly IModListSession _session;
     private readonly IModListComposer _composer;
     private readonly IModListFileTransfer _transfer;
@@ -212,7 +218,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 
     // The new list's name; the box starts with the default name only while no list is current.
     private Task<string?> AskNameAsync() =>
-        _dialogs.ShowDialogAsync(new SaveModListViewModel(
+        _dialogs.ShowDialogAsync(new ModListNameViewModel(
+            SaveAsPrompt,
             [.. _session.Lists.Select(list => list.Name)],
             _session.Current is null ? ModListNames.Default : string.Empty));
 

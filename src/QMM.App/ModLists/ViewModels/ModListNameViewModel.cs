@@ -2,37 +2,46 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.ViewModels;
+using QMM.App.ModLists.Models;
 
 namespace QMM.App.ModLists.ViewModels;
 
 /// <summary>
-/// "Save current mods as a new list": asks for a name that no list has yet. Its result is the trimmed name, or
-/// <see langword="null" /> when cancelled.
+/// Asks for a mod list's name that no other list has yet. Its result is the trimmed name, or <see langword="null" />
+/// when cancelled.
 /// </summary>
-public sealed partial class SaveModListViewModel : DialogViewModel<string>
+public sealed partial class ModListNameViewModel : DialogViewModel<string>
 {
     private readonly IReadOnlyCollection<string> _taken;
 
-    /// <param name="taken">The names of the existing lists.</param>
+    /// <param name="prompt">The dialog's texts.</param>
+    /// <param name="taken">The names the new name must not have (ignoring case).</param>
     /// <param name="suggestedName">The name the box starts with.</param>
-    public SaveModListViewModel(IReadOnlyCollection<string> taken, string suggestedName)
+    public ModListNameViewModel(ModListNamePrompt prompt, IReadOnlyCollection<string> taken, string suggestedName)
     {
+        ArgumentNullException.ThrowIfNull(prompt);
         ArgumentNullException.ThrowIfNull(taken);
+        Prompt = prompt;
         _taken = taken;
-        SaveCommand = new RelayCommand(() => Close(Name.Trim()), () => Error is null);
+        ConfirmCommand = new RelayCommand(() => Close(Name.Trim()), () => Error is null);
         CancelCommand = new RelayCommand(() => Close(null));
         Name = suggestedName;
     }
 
     /// <inheritdoc />
-    public override string Title => "Save mod list";
+    public override string Title => Prompt.Title;
+
+    /// <summary>
+    /// The dialog's texts.
+    /// </summary>
+    public ModListNamePrompt Prompt { get; }
 
     /// <summary>
     /// The name typed.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Error), nameof(HasError))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     public partial string Name { get; set; } = string.Empty;
 
     /// <summary>
@@ -49,12 +58,12 @@ public sealed partial class SaveModListViewModel : DialogViewModel<string>
     public bool HasError => Error is not null;
 
     /// <summary>
-    /// Saves the list; available while the name is usable.
+    /// Accepts the name; available while the name is usable.
     /// </summary>
-    public IRelayCommand SaveCommand { get; }
+    public IRelayCommand ConfirmCommand { get; }
 
     /// <summary>
-    /// Saves nothing.
+    /// Changes nothing.
     /// </summary>
     public IRelayCommand CancelCommand { get; }
 }
