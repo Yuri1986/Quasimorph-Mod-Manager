@@ -84,19 +84,26 @@
                 </WrapPanel>
                 <ScrollViewer Margin="0,0,0,12">
                     <StackPanel Spacing="14">
-                        <Border CornerRadius="8" Background="{DynamicResource Qmm.RaisedBrush}"
-                                BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="1" ClipToBounds="True"
-                                Height="172">
-                            <Panel>
-                                <Image Source="{Binding SelectedThumbnail}" Stretch="UniformToFill"
-                                       IsVisible="{Binding HasSelectedThumbnail}"
+                        <!-- The preview keeps its proportions and is never enlarged: it is scaled down to fit a
+                             box of fixed height, centred in a frame that hugs it, so resizing the panel or the window
+                             neither crops nor distorts it. -->
+                        <Panel Height="172" AutomationProperties.AutomationId="Details.ThumbnailBox">
+                            <Border CornerRadius="8" BorderBrush="{DynamicResource Qmm.BorderBrush}"
+                                    BorderThickness="1" ClipToBounds="True" HorizontalAlignment="Center"
+                                    VerticalAlignment="Center" IsVisible="{Binding HasSelectedThumbnail}"
+                                    AutomationProperties.AutomationId="Details.ThumbnailFrame">
+                                <Image Source="{Binding SelectedThumbnail}" Stretch="Uniform"
+                                       StretchDirection="DownOnly"
                                        AutomationProperties.AutomationId="Details.Thumbnail" />
+                            </Border>
+                            <Border CornerRadius="8" Background="{DynamicResource Qmm.RaisedBrush}"
+                                    BorderBrush="{DynamicResource Qmm.BorderBrush}" BorderThickness="1"
+                                    IsVisible="{Binding !HasSelectedThumbnail}">
                                 <TextBlock Classes="muted" FontSize="12" Text="No preview image"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           IsVisible="{Binding !HasSelectedThumbnail}"
                                            AutomationProperties.AutomationId="Details.NoThumbnail" />
-                            </Panel>
-                        </Border>
+                            </Border>
+                        </Panel>
                         <StackPanel Spacing="4">
                             <TextBlock FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                                        Text="{Binding SelectedMod.Title, FallbackValue=''}"
