@@ -31,6 +31,17 @@ public sealed class QmmScreens
     }
 
     /// <summary>
+    /// Waits until the Inactive list's header counts <paramref name="inactiveCount" /> mods (new mods start there).
+    /// </summary>
+    public Task WaitForInactiveAsync(int inactiveCount)
+    {
+        return _qmm.WaitUntilAsync(
+            async () => (await _qmm.ReadTextAsync("Library.Inactive.Summary", LibraryTimeout)).StartsWith($"{inactiveCount} installed", StringComparison.Ordinal),
+            $"the library to list {inactiveCount} inactive mods",
+            LibraryTimeout);
+    }
+
+    /// <summary>
     /// From the wizard's "Find your game" step, with its folders filled in: types <paramref name="steamCmdFolder" /> on
     /// the SteamCMD step, steps past "Pick a look", and finishes on "Ready". UI Automation and AT-SPI expose only the
     /// current step, so the steps are taken one by one.

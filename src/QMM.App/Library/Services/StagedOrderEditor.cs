@@ -136,6 +136,14 @@ public sealed class StagedOrderEditor : IStagedOrderEditor
             return true;
         }
 
+        // Only the current mod list is out of date (a mod of it was removed): modprefs.json already matches, so Save
+        // only writes the list.
+        if (!_stagedOrder.HasOrderChanges)
+        {
+            saved();
+            return true;
+        }
+
         if (await _guard.EnsureAsync(Operation.EnableDisable) != GuardDecision.Proceed
             || _stagedOrder.Staged is not { } basis
             || _stagedOrder.ToSave() is not { } toSave)

@@ -109,10 +109,18 @@ public sealed class InstallBookkeeper : IInstallBookkeeper
     {
         try
         {
+            // A new mod joins the load order inactive (issue #133): the game never loads it before the user activates
+            // it. A mod already in Order (an update or a reinstall) keeps its place and its state.
             var written = await _modPrefs.UpdateAsync(
                 prefs => prefs.Order.Contains(uniqueModName, StringComparer.Ordinal)
                     ? prefs
-                    : prefs with { Order = [.. prefs.Order, uniqueModName] },
+                    : prefs with
+                    {
+                        Order = [.. prefs.Order, uniqueModName],
+                        Disabled = prefs.Disabled.Contains(uniqueModName, StringComparer.Ordinal)
+                            ? prefs.Disabled
+                            : [.. prefs.Disabled, uniqueModName],
+                    },
                 CancellationToken.None).ConfigureAwait(false);
             if (!written)
             {
