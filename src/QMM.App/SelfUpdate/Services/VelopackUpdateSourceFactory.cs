@@ -59,9 +59,13 @@ public sealed class VelopackUpdateSourceFactory : IVelopackUpdateSourceFactory
         logger.LogWarning("QMM updates come from the test feed {UpdateFeed} (--update-feed), not from GitHub", _feed);
     }
 
+    // Velopack's SimpleFileSource takes a System.IO.DirectoryInfo; QMM never touches the folder itself
+    // (BannedSymbols.txt, ADR 0019).
+#pragma warning disable RS0030
     /// <inheritdoc />
     public IUpdateSource Create(QmmUpdateChannel channel) =>
         _feed is not null
             ? _feedIsUrl ? new SimpleWebSource(_feed, downloader: null) : new SimpleFileSource(new DirectoryInfo(_feed))
             : new ChannelGithubSource(RepositoryUrl, _token.Get(), tag => _channels.Offers(channel, tag), _versions);
+#pragma warning restore RS0030
 }

@@ -7,6 +7,9 @@ namespace QMM.Platform.Shared.Host.Services;
 /// </summary>
 public sealed class SystemEnvironment : ISystemEnvironment
 {
+    // The real environment behind ISystemEnvironment: the one place that reads environment variables
+    // (BannedSymbols.txt, ADR 0019).
+#pragma warning disable RS0030
     /// <inheritdoc />
     public string? GetEnvironmentVariable(string name) => Environment.GetEnvironmentVariable(name);
 
@@ -28,4 +31,5 @@ public sealed class SystemEnvironment : ISystemEnvironment
 
         return variables;
     }
+#pragma warning restore RS0030
 }
