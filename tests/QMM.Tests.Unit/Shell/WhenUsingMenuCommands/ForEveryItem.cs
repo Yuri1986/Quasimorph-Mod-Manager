@@ -21,11 +21,11 @@ public class ForEveryItem
         // Exit (F06); Settings, Open mods folder, Open game data folder, Open log folder and About (F08); Clean up mod
         // list (F15); Add from archive and Add folder (F16); Add by ID/URL (F13); Open Workshop browser (F19); Check for
         // mod updates, Update all and Sync all unknown (F18); Check for QMM updates (F22); Remove QMM from this computer
-        // (ADR 0014). Refresh, Auto-sort, Download and Launch game are buttons of the status bar, the library and the
+        // (ADR 0014); Back up all mods (issue #138). Refresh, Auto-sort, Download and Launch game are buttons of the status bar, the library and the
         // download strip, not menu items.
         var available = AllMenuCommands().ToList();
 
-        await Assert.That(available.Count).IsEqualTo(16);
+        await Assert.That(available.Count).IsEqualTo(17);
         await Assert.That(available.All(command => command.CanExecute(null))).IsTrue();
     }
 }

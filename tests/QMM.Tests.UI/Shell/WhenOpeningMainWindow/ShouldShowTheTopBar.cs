@@ -23,7 +23,7 @@ public class ShouldShowTheTopBar
 
     private static readonly string[] ExpectedMoreItems =
     [
-        "More.UpdateAll", "More.SyncAllUnknown", "More.CleanUpModList", "More.OpenModsFolder",
+        "More.UpdateAll", "More.SyncAllUnknown", "More.CleanUpModList", "More.BackUpAllMods", "More.OpenModsFolder",
         "More.OpenGameDataFolder", "More.OpenLogFolder", "More.CheckForQmmUpdates", "More.About", "More.RemoveQmm", "More.Exit",
     ];
 

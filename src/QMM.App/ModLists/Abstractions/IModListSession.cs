@@ -50,4 +50,24 @@ public interface IModListSession
     /// Makes the list named <paramref name="name" /> current and saves.
     /// </summary>
     Task SetCurrentAsync(string name, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Whether the list named <paramref name="name" /> is protected against renaming and deleting: "Default", the list
+    /// QMM falls back to (ignoring case).
+    /// </summary>
+    bool IsProtected(string name);
+
+    /// <summary>
+    /// Renames the list named <paramref name="name" /> to <paramref name="newName" /> (trimmed), keeping it current if
+    /// it was, and saves. A protected list, a missing one, or a new name another list has (ignoring case) is refused
+    /// with an <see cref="ArgumentException" />. Reads the file first if that hasn't happened yet.
+    /// </summary>
+    Task RenameAsync(string name, string newName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes the list named <paramref name="name" /> and saves. When it was current, "Default" becomes current if it
+    /// exists, otherwise no list is. A protected or missing list is refused with an <see cref="ArgumentException" />.
+    /// Reads the file first if that hasn't happened yet.
+    /// </summary>
+    Task DeleteAsync(string name, CancellationToken cancellationToken = default);
 }
