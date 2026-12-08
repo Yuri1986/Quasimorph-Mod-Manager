@@ -1,4 +1,5 @@
-<!-- The Mod list ▾ flyout: the saved lists to load (the current one checked), then Save as, Import and Export. -->
+<!-- The Mod list ▾ flyout: the saved lists to load (the current one checked), then Save as, New, Copy, Rename,
+     Delete, Import and Export. "Default" can't be renamed or deleted, so those two are disabled while it is current. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.ModLists.ViewModels"
@@ -51,6 +52,15 @@
         <Border Height="1" Margin="0,4" Background="{DynamicResource Qmm.BorderBrush}" />
         <Button Classes="menuItem" Padding="34,0,10,0" Content="Save current as new list…"
                 Command="{Binding SaveAsCommand}" AutomationProperties.AutomationId="ModList.SaveAs" />
+        <Button Classes="menuItem" Padding="34,0,10,0" Content="New empty list…"
+                Command="{Binding NewCommand}" AutomationProperties.AutomationId="ModList.New" />
+        <Button Classes="menuItem" Padding="34,0,10,0" Content="Copy current list"
+                Command="{Binding CopyCommand}" AutomationProperties.AutomationId="ModList.Copy" />
+        <Button Classes="menuItem" Padding="34,0,10,0" Content="Rename current list…"
+                Command="{Binding RenameCommand}" AutomationProperties.AutomationId="ModList.Rename" />
+        <Button Classes="menuItem" Padding="34,0,10,0" Content="Delete current list…"
+                Command="{Binding DeleteCommand}" AutomationProperties.AutomationId="ModList.Delete" />
+        <Border Height="1" Margin="0,4" Background="{DynamicResource Qmm.BorderBrush}" />
         <Button Classes="menuItem" Padding="34,0,10,0" Content="Import from file…"
                 Command="{Binding ImportCommand}" AutomationProperties.AutomationId="ModList.Import" />
         <Button Classes="menuItem" Padding="34,0,10,0" Content="Export to file…"

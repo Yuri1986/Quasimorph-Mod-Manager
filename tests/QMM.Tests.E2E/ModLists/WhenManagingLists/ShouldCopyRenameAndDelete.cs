@@ -1,0 +1,61 @@
+using QMM.Platform.Shared.Host.Services;
+using QMM.Tests.E2E.Support.Abstractions;
+using QMM.Tests.E2E.Support.Models;
+using QMM.Tests.E2E.Support.Services;
+
+namespace QMM.Tests.E2E.ModLists.WhenManagingLists;
+
+/// <summary>
+/// Scenario S10, list management (spec "Mod lists", issue 141): Mod list ▾ → Copy current list adds "&lt;name&gt;_Copy"
+/// and makes it current, Rename current list… renames it, and Delete current list… removes it after the confirmation
+/// and falls back to "Default". Each step shows in the top bar and in <c>modlists.json</c>. No network.
+/// </summary>
+[NotInParallel(E2ETestGroup.Desktop)]
+public class ShouldCopyRenameAndDelete
+{
+    private const string ListName = "E2E Pair";
+    private const string CopyName = ListName + "_Copy";
+    private const string RenamedName = "E2E Renamed";
+
+    [Test]
+    [Explicit]
+    [Category("E2E")]
+    public async Task TheCurrentList()
+    {
+        using var machine = new TestMachineFactory(new SystemEnvironment()).Create();
+        var game = machine.Game;
+        game.AddMod("E2E First", "QMM_E2E_First");
+        game.AddMod("E2E Second", "QMM_E2E_Second");
+        game.WriteSettings(withSteamCmdStub: true);
+        var qmm = await machine.StartQmmAsync();
+        var screens = new QmmScreens(qmm);
+        await screens.WaitForLibraryAsync(2);
+        await screens.ClickModListMenuAsync("ModList.SaveAs");
+        await qmm.TypeAsync("ModListName.Name", ListName);
+        await qmm.ClickAsync("ModListName.Confirm");
+        await WaitForCurrentAsync(qmm, ListName);
+
+        await screens.ClickModListMenuAsync("ModList.Copy");
+        await WaitForCurrentAsync(qmm, CopyName);
+
+        await screens.ClickModListMenuAsync("ModList.Rename");
+        await qmm.TypeAsync("ModListName.Name", RenamedName);
+        await qmm.ClickAsync("ModListName.Confirm");
+        await qmm.WaitGoneAsync("ModListName.Name");
+        await WaitForCurrentAsync(qmm, RenamedName);
+        var renamed = File.ReadAllText(game.ModListsFile);
+        await Assert.That(renamed).Contains(RenamedName);
+        await Assert.That(renamed).DoesNotContain(CopyName);
+
+        await screens.ClickModListMenuAsync("ModList.Delete");
+        await qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("Dialog.Button1") == "Delete", "the delete confirmation");
+        await qmm.ClickAsync("Dialog.Button1");
+        await WaitForCurrentAsync(qmm, "Default");
+        var lists = File.ReadAllText(game.ModListsFile);
+        await Assert.That(lists).DoesNotContain(RenamedName).Because("the deleted list is gone");
+        await Assert.That(lists).Contains(ListName).Because("deleting the copy leaves the original");
+    }
+
+    private static Task WaitForCurrentAsync(IQmmDriver qmm, string name) =>
+        qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("TopBar.ModList.Name") == name, $"the top bar to show {name}");
+}

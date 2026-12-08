@@ -2,9 +2,9 @@ using Avalonia.Controls;
 
 namespace QMM.App.ModLists.Views;
 
-public partial class SaveModListView : UserControl
+public partial class ModListNameView : UserControl
 {
-    public SaveModListView()
+    public ModListNameView()
     {
         InitializeComponent();
     }
