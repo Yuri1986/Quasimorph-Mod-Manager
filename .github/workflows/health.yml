@@ -4,18 +4,20 @@ name: Health
 # (ADR 0017; weekly until 2026-12-07) instead of on every pull request. Each check that fails on a scheduled run opens
 # its own issue (or comments on the open one) and closes it when it is green again (scripts/ci/report-issue.sh).
 # - CodeQL: C#, the Workshop page script (JavaScript) and the workflows themselves (actions), on main and on the
-#   newest release. Results in the Security tab. The C# database is built on Windows, where every project builds; the
+#   newest stable release or release candidate. Results in the Security tab. The C# database is built on Windows, where every project builds; the
 #   Linux code is compiled there too.
-# - CodeQL alerts open in the newest release but no longer on main: flaws fixed on main that users still run.
+# - CodeQL alerts open in that release but no longer on main: flaws fixed on main that users still run.
 # - Vulnerable NuGet packages, direct and transitive, restored on Windows and Linux.
 # - Licences of every shipped package against an allow-list (QMM is MIT and ships its dependencies in one file).
 # - Broken links in the README and docs.
 # - The Workshop page script against the real Steam pages (CLAUDE.md, UI testing layer 3).
 # The package, licence and Steam markup checks test the newest published release of any kind (ADR 0013,
 # scripts/ci/latest-release.sh), what users actually run; the links check tests main, whose docs the repository page
-# shows. CodeQL scans both: main, whose results the Security tab shows by default, and the newest release, uploaded
-# against its tag (Security tab, Code scanning, filter by that tag) under its own category. The release scan is
-# skipped when there is no release or the tag is the commit this run tests.
+# # shows. CodeQL scans both: main, whose results the Security tab shows by default, and the newest stable release or
+# release candidate (scripts/ci/latest-release.sh --no-dev), uploaded against its tag (Security tab, Code scanning,
+# filter by that tag) under its own category. Developer builds are left out there: the nightly run publishes one of
+# every new main before this runs, so it would nearly always be the commit already scanned. The release scan is
+# skipped when there is no such release or its tag is the commit this run tests.
 # Started every day by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
 # docs/releasing.md); GitHub's own cron is not used. Scheduled runs are named "Health (scheduled)", which is how the
 # Steam markup skip streak and the watchdog (watchdog.yml, ADR 0017) find them in the history.
@@ -47,7 +49,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.find.outputs.tag }}
-      sha: ${{ steps.find.outputs.sha }}
+      codeql-tag: ${{ steps.find.outputs.codeql-tag }}
+      codeql-sha: ${{ steps.find.outputs.codeql-sha }}
       codeql-targets: ${{ steps.find.outputs.codeql-targets }}
     steps:
       - uses: actions/checkout@v7
@@ -63,16 +66,22 @@ jobs:
           read -r tag _ <<< "$latest" || true
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Testing ${tag:-main (no release yet)}"
-          # CodeQL scans the release too, unless there is none or it is the commit this run already scans.
+          # CodeQL also scans the newest stable release or release candidate, unless there is none or it is the commit
+          # this run already scans.
+          read -r codeql_tag _ <<< "$(scripts/ci/latest-release.sh --no-dev)" || true
           targets='["main"]'
-          if [ -n "$tag" ]; then
-            sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)
-            echo "sha=$sha" >> "$GITHUB_OUTPUT"
-            if [ "$sha" != "$GITHUB_SHA" ]; then targets='["main","release"]'; else echo "CodeQL: $tag is this commit, one scan"; fi
+          if [ -z "$codeql_tag" ]; then
+            echo "CodeQL: no stable release or release candidate yet, one scan"
+          else
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$codeql_tag" --jq .sha)
+            echo "codeql-tag=$codeql_tag" >> "$GITHUB_OUTPUT"
+            echo "codeql-sha=$sha" >> "$GITHUB_OUTPUT"
+            if [ "$sha" != "$GITHUB_SHA" ]; then targets='["main","release"]'; else echo "CodeQL: $codeql_tag is this commit, one scan"; fi
           fi
           echo "codeql-targets=$targets" >> "$GITHUB_OUTPUT"
 
-  # "main" scans the commit the run was started on (main for scheduled runs); "release" scans the newest release's tag
+  # "main" scans the commit the run was started on (main for scheduled runs); "release" scans the newest stable release's or
+  # release candidate's tag
   # and uploads the results against that tag, with a category of its own so neither replaces the other's results.
   codeql:
     name: CodeQL (${{ matrix.language }}, ${{ matrix.target }})
@@ -100,7 +109,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ matrix.target == 'release' && needs.target.outputs.tag || '' }}
+          ref: ${{ matrix.target == 'release' && needs.target.outputs.codeql-tag || '' }}
 
       - uses: actions/setup-dotnet@v6
         if: matrix.language == 'csharp'
@@ -121,10 +130,10 @@ jobs:
       - uses: github/codeql-action/analyze@v4
         with:
           category: /language:${{ matrix.language }}${{ matrix.target == 'release' && '/release' || '' }}
-          ref: ${{ matrix.target == 'release' && format('refs/tags/{0}', needs.target.outputs.tag) || '' }}
-          sha: ${{ matrix.target == 'release' && needs.target.outputs.sha || '' }}
+          ref: ${{ matrix.target == 'release' && format('refs/tags/{0}', needs.target.outputs.codeql-tag) || '' }}
+          sha: ${{ matrix.target == 'release' && needs.target.outputs.codeql-sha || '' }}
 
-  # The gap the release scan is for: CodeQL alerts open on the newest release's tag but not on main, so fixed on main
+  # The gap the release scan is for: CodeQL alerts open on that release's tag but not on main, so fixed on main
   # and still shipped. Fails (and, on scheduled runs, opens an issue) while there are any; a new release closes it.
   # Succeeds with nothing to compare when there is no release or the release is this commit.
   codeql-release-gap:
@@ -138,7 +147,7 @@ jobs:
       security-events: read
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ needs.target.outputs.tag }}
+      TAG: ${{ needs.target.outputs.codeql-tag }}
       TARGETS: ${{ needs.target.outputs.codeql-targets }}
     steps:
       - name: Compare the release's open alerts with main's
@@ -169,7 +178,7 @@ jobs:
                 echo "| [#$number]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/security/code-scanning/$number) | $rule | $location |"
               done < gap.tsv
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::$count CodeQL alerts are fixed on main but still in the newest release ($TAG); publish a release to ship the fixes."
+            echo "::error::$count CodeQL alerts are fixed on main but still in the newest stable release or release candidate ($TAG); publish a release to ship the fixes."
             exit 1
           fi
 
