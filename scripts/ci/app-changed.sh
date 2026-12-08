@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Decides whether the nightly run publishes a developer build (ADR 0013, amended 2026-12-08): only when what QMM ships
+# changed. Reads the paths changed since the newest developer build or stable release, one per line, on stdin and
+# prints "app=true" when any of them is on the allowlist below, else "app=false".
+# The allowlist names what goes into the release files: the app's code and resources (src), the build settings, the
+# SDK pin and package versions, the solution, the Windows installer script and packages.yml, which builds and packs the
+# assets. Everything else (docs, Markdown, tests, CI scripts and other workflows, the Docker test image, Claude's files)
+# still runs the nightly tests but publishes nothing, because the app would be the same.
+#
+#   git diff --name-only "$base_tag" HEAD | scripts/ci/app-changed.sh >> "$GITHUB_OUTPUT"
+set -euo pipefail
+
+app=false
+while IFS= read -r path || [ -n "$path" ]; do
+  [ -n "$path" ] || continue
+  case "$path" in
+    *.md) ;;
+    src/* | Directory.Build.props | Directory.Packages.props | global.json | *.slnx | *.sln | \
+      scripts/installer/* | .github/workflows/packages.yml)
+      app=true
+      ;;
+  esac
+done
+echo "app=$app"
