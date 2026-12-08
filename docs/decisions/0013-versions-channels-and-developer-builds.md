@@ -8,6 +8,9 @@
 - Amended 2026-12-06 by Jerzy, after PR 68: developer builds come from the nightly run, not from every merge to
   `main` ("otherwise there would be too many builds, but useful only most recent one"). The first version had a
   group 7, `dev-build.yml`, on every push to `main`; it is gone.
+- Amended 2026-12-08 by Jerzy: a developer build is published only when what QMM ships changed since the newest
+  developer build or stable release ("changes to documentation, mds etc, while can run Nightly, should not release
+  new developer version for what is basically the same application"). See "Workflows".
 
 ## Context
 
@@ -77,6 +80,17 @@ The setting "QMM update channel" replaces "Include QMM pre-releases":
   When `main` is already released (an earlier developer build, or a release candidate or stable release that
   `release.yml` tested in full), a scheduled run skips, unless the last scheduled run was red. A manual run always
   tests and also publishes when `main` isn't released yet, so a developer build can be had before the night.
+- **Only app changes publish (2026-12-08).** The nightly run publishes a developer build only when a path on an
+  allowlist changed between the newest release the Developer channel offers (a developer build or stable release;
+  release candidates are left out because Developer copies never see them) and `main`
+  (`scripts/ci/app-changed.sh`): `src/`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, the
+  solution, the Windows installer script and `packages.yml`, which builds and packs the assets. Docs, Markdown, tests,
+  CI scripts, other workflows and the Docker test image alone still run the full suite (with a dry-run package build)
+  but publish nothing, so Developer copies aren't asked to update to the same app. The comparison is with that
+  release, not with the previous night, so an app change is never lost behind a later docs-only night. An allowlist,
+  not a blocklist: a new kind of file publishes nothing until it is added, which is the cheaper mistake. A scheduled
+  run also skips a commit the last green scheduled run already tested. A manual run's `force_release` input publishes
+  a developer build anyway (for example to try the self-update). Dependabot bumps of package versions do publish.
   `build.yml` runs on pushes to `main` again for a quick signal.
 - **Release (`release.yml`)**: as before, plus a final step that prunes (`scripts/ci/prune-releases.sh`) after
   post-release verification. For a stable release it deletes the release and tag of every release candidate and

@@ -15,7 +15,7 @@ Everything before the tag can be repeated as often as needed.
 | --- | --- | --- | --- |
 | Stable | `vX.Y.Z` | by hand (Actions → Release) | X: major changes, possibly incompatible with cooperating apps; Y: new or changed features, backward compatible; Z: fixes only, backward compatible |
 | Release candidate | `vX.Y.Z-rc.N` | by hand (Actions → Release) | a candidate for `X.Y.Z`: stable enough to run, may still have bugs |
-| Developer build | `vX.Y.Z-dev.N` | automatically, by the nightly run when `main` changed and passed every test (`nightly.yml`) | the newest code towards `X.Y.Z`; may still have bugs |
+| Developer build | `vX.Y.Z-dev.N` | automatically, by the nightly run when the app in `main` changed and passed every test (`nightly.yml`) | the newest code towards `X.Y.Z`; may still have bugs |
 
 - The first public release is `1.0.0`, QMM's first major release (Jerzy, 2026-11-30); there is no `0.x` series.
 - SemVer orders `1.0.0-dev.N < 1.0.0-rc.N < 1.0.0`, and identifiers compare numerically, so `rc.10` comes after `rc.9`.
@@ -66,12 +66,15 @@ itself a release candidate or developer build uses at least its own channel.
 ## Developer builds
 
 Nothing to do: the nightly run makes them. When `main` has changes since its newest release, it runs the full suite
-on `main`'s commit (Live, E2E on both systems, Docker), builds the files with the next developer version and runs all
-their package tests. Only if everything is green does it publish the pre-release `QMM X.Y.Z-dev.N (developer build)`
+on `main`'s commit (Live, E2E on both systems, Docker). Only when what QMM ships changed since the newest developer
+build or stable release (`src/`, the build settings, `Directory.Packages.props`, `global.json`, the solution, the
+installer script or `packages.yml`; `scripts/ci/app-changed.sh`) does it build the files with the next developer
+version and run all their package tests; changes to docs, Markdown, tests or CI alone are tested but publish
+nothing. Only if everything is green does it publish the pre-release `QMM X.Y.Z-dev.N (developer build)`
 with generated notes, then checks that the previous developer build's installed copy is offered the new one. Several
 merges in a day give one developer build. A red night publishes nothing and opens (or comments on) "Nightly run
 failed"; the next green run closes it. For a developer build before the night: Actions → Nightly → Run workflow (on
-`main`).
+`main`). To publish one although the app didn't change (for example to try the self-update), tick `force_release`.
 
 ## RC checklist
 
