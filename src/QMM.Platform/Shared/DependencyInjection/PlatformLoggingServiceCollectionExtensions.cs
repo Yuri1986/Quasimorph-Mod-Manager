@@ -34,6 +34,7 @@ public static class PlatformLoggingServiceCollectionExtensions
         services.AddSingleton<LoggingLevelSwitch>(provider => provider.GetRequiredService<SettingsLevelSwitch>());
         services.AddSingleton<LogFileSink>();
         services.AddSingleton<ILogEventSink>(provider => provider.GetRequiredService<LogFileSink>());
+        services.AddSingleton<ILogFileSwitcher>(provider => provider.GetRequiredService<LogFileSink>());
         services.AddSingleton<ILogEventSink, LogFeedSink>();
         services.AddTransient<SerilogLoggerBuilder>();
         services.AddSingleton(provider =>

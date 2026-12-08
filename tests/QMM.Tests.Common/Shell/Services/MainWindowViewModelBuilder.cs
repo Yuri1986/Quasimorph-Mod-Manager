@@ -116,6 +116,11 @@ public sealed class MainWindowViewModelBuilder
     public FakeLogSession LogSession { get; } = new();
 
     /// <summary>
+    /// The log drawer's Clear starts its new log file here.
+    /// </summary>
+    public FakeNewLogFileStarter NewLogFile { get; } = new();
+
+    /// <summary>
     /// The URLs opened from the About dialog.
     /// </summary>
     public RecordingShellLauncher Shell { get; } = new();
@@ -438,7 +443,7 @@ public sealed class MainWindowViewModelBuilder
     /// Builds the log drawer over <see cref="LogFeed" />.
     /// </summary>
     public LogPaneViewModel BuildLogPane() =>
-        new(LogFeed, Dispatcher, BuildLogExporter(), Dialogs, LogSession, Folders);
+        new(LogFeed, Dispatcher, BuildLogExporter(), Dialogs, LogSession, Folders, NewLogFile);
 
     /// <summary>
     /// Builds the log drawer's Copy and Export over <see cref="Clipboard" />, <see cref="FilePicker" /> and

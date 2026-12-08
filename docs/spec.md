@@ -76,7 +76,7 @@ Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each 
 - `settings.json` is the only settings file the user edits, through the Settings window. QMM ships **no `appsettings.json` next to the executable**: self-update replaces that folder, and it is often read-only.
 - Code reads settings with `Microsoft.Extensions.Configuration` and `IOptionsMonitor<T>`, layered with later sources winning: defaults compiled into the app, then `<AppData>/settings.json`, then environment variables prefixed `QMM_` (tests and CI), then the command line.
 - Settings beyond the table (for example Serilog sinks or output templates) are not configurable.
-- Configuration keys are the setting names in PascalCase without spaces (`GameFolder`, `LogRetentionDays`; case-insensitive, so the camelCase keys of `settings.json` match). An environment variable overrides one as `QMM_<Key>` (`__` separates list items: `QMM_GameProcessNames__0`), and a command-line argument as `--<Key>=<value>`.
+- Configuration keys are the setting names in PascalCase without spaces (`GameFolder`, `LogRetentionDays`; case-insensitive, so the camelCase keys of `settings.json` match). An environment variable overrides one as `QMM_<Key>` (`__` separates list items: `QMM_GameProcessNames__0`), and a command-line argument as `--<Key>=<value>`. Two settings are stored differently from how the Settings window shows them (issues #135, #137): the Log file size limit is stored and overridden in bytes under `LogFileSizeLimitBytes` (`settings.json`: `logFileSizeLimitBytes`), while the window shows and takes whole kB (1 kB = 1024 bytes); Log level is stored and overridden by the level names (`--LogLevel=Debug`), while the window shows Full, Basic, Warnings and errors, Errors only.
 - `settings.json` holds only what the user set; everything else falls back to the default. A list in the file replaces the default list as a whole. Keys QMM doesn't know are kept on save and are never used as settings. A value of the wrong type (for example `"logRetentionDays": "abc"`) makes the file unreadable, so it is handled like any unreadable file (see QMM's own JSON files): moved aside, defaults apply, and the UI says so.
 - Environment and command-line overrides apply to the current run only and are never written to `settings.json`.
 - Path settings must be absolute. Each validator's reason names the setting and the path, for example "Mods folder: \<path\> doesn't exist".
@@ -103,9 +103,9 @@ Settings are stored in `<AppData>/settings.json` (see Platform specifics). Each 
 | Theme | `System` | `System`, `Dark` or `Light` | — |
 | Accent colour | `Orange` | `Orange`, `Red`, `Green`, `Teal`, `Blue` or `Purple` | — |
 | Log folder | `<AppData>/logs` | exists and is writable, or can be created | — |
-| Log file size limit (bytes) | `10485760` (10 MB) | 1 MB to 1 GB | — |
+| Log file size limit (kB) | `10240` kB (10 MB) | 1 MB to 1 GB | — |
 | Log retention (days) | `14` | 1 to 365 | — |
-| Log level | `Information` | `Debug`, `Information`, `Warning` or `Error` | — |
+| Log level | `Information` (shown as Basic) | `Debug`, `Information`, `Warning` or `Error` (shown as Full, Basic, Warnings and errors, Errors only) | — |
 
 ### Auto-detection
 
@@ -586,6 +586,7 @@ The look approved by Jerzy on 2026-12-04 (design canvas "QMM UI redesign"): a ne
 - A drawer above the status bar, opened and closed with the status bar's **Log** button (or the drawer's ×). While the drawer is closed, the Log button shows a badge with the number of warnings and errors of this run.
 - Stream SteamCMD output and app actions live, **newest first**: time, level and message, in a monospace font; warnings and errors are coloured, and an exception shows as a tooltip. The same entries go to the log file (see Logging). The drawer holds this run only ("This session · full logs in the log folder").
 - **Filters:** All, Info (Information and below), Warnings, Errors.
+- **Clear** (next to Copy, issue #143) removes every entry from the drawer, whatever the filter, and resets the Log button's badge. Logging then continues in a new log file (see Logging); the old file stays in the log folder, so nothing is lost.
 - **Copy** puts the entries the filter shows on the clipboard as plain text, oldest first, one line per entry (`HH:mm:ss LVL message`) followed by any exception lines.
 - **Export to file…** opens a save dialog that suggests `qmm-log-<yyyy-MM-dd>.txt` with the types "Text file (*.txt)" (default) and "All files (*.*)", where any extension can be typed. The file always holds the same plain text as Copy.
 - **Open log folder** opens the folder this run logs to, or says why there is none (also in the More menu).
@@ -597,6 +598,7 @@ QMM writes one log file per start into the log folder, starts a new file when th
 - **Folder:** the Log folder setting, default `<AppData>/logs`. Not the working folder or the executable's folder: the working folder depends on how QMM was launched, and the executable's folder is often read-only (Program Files). `--app-data` moves the default with the rest of `<AppData>`.
 - **One file per start**, named by the UTC start time: `qmm-<yyyyMMdd>T<HHmmss>Z.log`. A bug report then needs exactly one file, and two QMM instances never share a file.
 - **Size limit:** when the file reaches the Log file size limit, logging continues in `qmm-<start>_001.log`, `_002`, and so on.
+- **Clear in the log pane** closes the current file and continues in a new one named by the current UTC time (`qmm-<now>.log`, with the same size limit), which starts with the same first entries as a new run's file. The old file stays; the old file notes the switch and the new file names the old one. A new file that can't be opened leaves logging in the old file, with a warning. Retention treats the left-behind file like any earlier run's file.
 - **Retention:** at startup, delete `qmm-*.log` files in the log folder whose last write is older than the retention time. Never delete the current run's files or any file that doesn't match the pattern.
 - **Each entry:** timestamp in ISO 8601 with UTC offset (local time), level, source (logger category), message, and exception with stack trace.
 - **First entries of each file:** QMM version, OS and version, RID, .NET version, and the effective settings, with the GitHub token shown only as set or not set. They are written whatever the log level, followed by a warning if the log folder fell back or `settings.json` couldn't be used.
