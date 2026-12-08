@@ -5,6 +5,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Library.ViewModels"
              xmlns:theme="using:QMM.App.Theme.Views"
+             xmlns:views="using:QMM.App.Library.Views"
              x:Class="QMM.App.Library.Views.ModListView"
              x:Name="Root">
     <UserControl.Styles>
@@ -131,7 +132,24 @@
                                 <Grid.ContextMenu>
                                     <ContextMenu>
                                         <!-- The menu holds the items of both lists. A hidden item is also disabled, so its
-                                             access key can't run it. -->
+                                             access key can't run it. With several rows selected, the selection bar's
+                                             actions come first (issue #156); the items below them act on this row. -->
+                                        <MenuItem Header="{Binding $parent[views:ModListView].PrimaryText, StringFormat='{}{0} selected'}"
+                                                  Command="{Binding $parent[views:ModListView].PrimaryCommand}"
+                                                  IsVisible="{Binding $parent[views:ModListView].List.HasMultiSelection, FallbackValue=False}"
+                                                  IsEnabled="{Binding $parent[views:ModListView].List.HasMultiSelection, FallbackValue=False}"
+                                                  AutomationProperties.AutomationId="Library.Mod.Selection.Primary" />
+                                        <MenuItem Header="{Binding $parent[views:ModListView].List.SyncableCount, StringFormat='Sync selected ({0})'}"
+                                                  Command="{Binding $parent[views:ModListView].SyncCommand}"
+                                                  IsVisible="{Binding $parent[views:ModListView].List.HasMultiSelection, FallbackValue=False}"
+                                                  IsEnabled="{Binding $parent[views:ModListView].List.HasMultiSelection, FallbackValue=False}"
+                                                  AutomationProperties.AutomationId="Library.Mod.Selection.Sync" />
+                                        <MenuItem Header="{Binding $parent[views:ModListView].List.SelectedRows.Count, StringFormat='Remove selected ({0})...'}"
+                                                  Command="{Binding $parent[views:ModListView].RemoveCommand}"
+                                                  IsVisible="{Binding $parent[views:ModListView].List.HasMultiSelection, FallbackValue=False}"
+                                                  IsEnabled="{Binding $parent[views:ModListView].List.HasMultiSelection, FallbackValue=False}"
+                                                  AutomationProperties.AutomationId="Library.Mod.Selection.Remove" />
+                                        <Separator IsVisible="{Binding $parent[views:ModListView].List.HasMultiSelection, FallbackValue=False}" />
                                         <MenuItem Header="_Activate" InputGesture="Enter"
                                                   Command="{Binding ToggleActiveCommand}" IsVisible="{Binding !IsActive}"
                                                   AutomationProperties.AutomationId="Library.Mod.Activate">
