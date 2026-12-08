@@ -158,7 +158,8 @@ public sealed class ModImportWorkflow : IModImportWorkflow
             {
                 try
                 {
-                    var result = await _installer.InstallAsync(new ImportedModSource(root.Path, package.Source), cancellationToken);
+                    // The mod of a QMM backup keeps its recorded Workshop or GitHub source; any other mod is an archive mod.
+                    var result = await _installer.InstallAsync(package.SourceFor(root), cancellationToken);
                     if (result.Status == ModInstallStatus.Installed)
                     {
                         installed++;

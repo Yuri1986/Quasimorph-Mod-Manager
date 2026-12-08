@@ -22,6 +22,14 @@ public sealed class FakeModDetailsHost : IModDetailsHost
     public IAsyncRelayCommand RemoveSelectedCommand { get; } = new AsyncRelayCommand(() => Task.CompletedTask);
 
     /// <summary>
+    /// The rows <see cref="SelectedRows" /> answers. Empty until a test sets some.
+    /// </summary>
+    public List<ModRowViewModel> Selected { get; } = [];
+
+    /// <inheritdoc />
+    public IReadOnlyList<ModRowViewModel> SelectedRows() => Selected;
+
+    /// <summary>
     /// How often <see cref="RescanAsync" /> was called.
     /// </summary>
     public int RescanCount { get; private set; }

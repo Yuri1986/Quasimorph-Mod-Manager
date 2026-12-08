@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.ViewModels;
+using QMM.App.ModBackups.Abstractions;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Operations.ViewModels;
 using QMM.App.Queue.ViewModels;
@@ -23,7 +24,8 @@ public sealed class ModsMenuViewModel
         ModImportViewModel import,
         DownloadQueueViewModel queue,
         ModUpdatesViewModel updates,
-        IWorkshopBrowserOpener browser)
+        IWorkshopBrowserOpener browser,
+        IModBackupWorkflow backup)
     {
         ArgumentNullException.ThrowIfNull(markers);
         ArgumentNullException.ThrowIfNull(library);
@@ -31,6 +33,7 @@ public sealed class ModsMenuViewModel
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(browser);
+        ArgumentNullException.ThrowIfNull(backup);
         AddByIdCommand = queue.AddByIdCommand;
         AddFromArchiveCommand = import.AddFromArchiveCommand;
         AddFolderCommand = import.AddFolderCommand;
@@ -39,6 +42,7 @@ public sealed class ModsMenuViewModel
         UpdateAllCommand = updates.UpdateAllCommand;
         SyncAllUnknownCommand = updates.SyncAllUnknownCommand;
         CleanUpModListCommand = library.CleanUpCommand;
+        BackUpAllCommand = new AsyncRelayCommand(() => backup.BackUpAsync(library.InstalledMods));
         AddByIdMarker = markers[Operation.AddFromWorkshop];
         AddFromArchiveMarker = markers[Operation.Install];
         AddFolderMarker = markers[Operation.Install];
@@ -87,6 +91,12 @@ public sealed class ModsMenuViewModel
     /// Mods → Clean up mod list: removes the entries for mods that aren't installed (guarded).
     /// </summary>
     public ICommand CleanUpModListCommand { get; }
+
+    /// <summary>
+    /// More → Back up all mods: every mod of the last scan, each to its own zip in a folder the user picks (not guarded:
+    /// it only reads the mods folder the scan already read).
+    /// </summary>
+    public IAsyncRelayCommand BackUpAllCommand { get; }
 
     /// <summary>
     /// The marker of <see cref="AddByIdCommand" />.

@@ -27,6 +27,7 @@ public sealed partial class ModRowViewModel : ObservableObject
         MoveDownCommand = new RelayCommand(() => actions.MoveDown(this));
         UpdateCommand = new AsyncRelayCommand(() => actions.UpdateAsync(this), () => CanUpdate && !AreUpdatesRunning);
         SyncCommand = new AsyncRelayCommand(() => actions.SyncAsync(this), () => CanSync && !AreUpdatesRunning);
+        BackUpCommand = new AsyncRelayCommand(() => actions.BackUpAsync(this));
         RemoveCommand = new AsyncRelayCommand(() => actions.RemoveAsync(this));
     }
 
@@ -222,6 +223,11 @@ public sealed partial class ModRowViewModel : ObservableObject
     /// Reinstalls an unknown-baseline Workshop mod.
     /// </summary>
     public IAsyncRelayCommand SyncCommand { get; }
+
+    /// <summary>
+    /// Backs up the mod (with the rest of the selection when it is one of several selected rows).
+    /// </summary>
+    public IAsyncRelayCommand BackUpCommand { get; }
 
     /// <summary>
     /// Removes the mod after a confirmation.

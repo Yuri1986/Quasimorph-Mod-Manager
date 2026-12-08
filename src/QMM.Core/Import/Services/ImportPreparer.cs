@@ -10,6 +10,7 @@ using QMM.Core.Import.Abstractions;
 using QMM.Core.Import.Exceptions;
 using QMM.Core.Import.Models;
 using QMM.Core.Library.Models;
+using QMM.Core.ModBackups.Abstractions;
 using QMM.Core.Storage.Abstractions;
 using QMM.Core.Storage.Models;
 using QMM.Core.Time.Abstractions;
@@ -18,7 +19,8 @@ namespace QMM.Core.Import.Services;
 
 /// <summary>
 /// <see cref="IImportPreparer" />: a staging folder from <see cref="IStagingArea" />, extraction by
-/// <see cref="IArchiveExtractor" /> or a capped copy, then <see cref="IModRootFinder" />. Every failure deletes the
+/// <see cref="IArchiveExtractor" /> or a capped copy, then <see cref="IModRootFinder" /> and, for a QMM backup,
+/// <see cref="IModBackupReader" />. Every failure deletes the
 /// staging folder before it is reported. The file work (checks, the staging folder, hashing, copying) runs on the
 /// thread pool, off the caller's (UI) thread.
 /// </summary>
@@ -34,6 +36,7 @@ public sealed class ImportPreparer : IImportPreparer
     private readonly IFolderCopier _folderCopier;
     private readonly IPathContainment _containment;
     private readonly ArchiveLimits _limits;
+    private readonly IModBackupReader _backups;
     private readonly ILogger<ImportPreparer> _logger;
 
     public ImportPreparer(
@@ -45,6 +48,7 @@ public sealed class ImportPreparer : IImportPreparer
         IFolderCopier folderCopier,
         IPathContainment containment,
         ArchiveLimits limits,
+        IModBackupReader backups,
         ILogger<ImportPreparer> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
@@ -55,6 +59,7 @@ public sealed class ImportPreparer : IImportPreparer
         ArgumentNullException.ThrowIfNull(folderCopier);
         ArgumentNullException.ThrowIfNull(containment);
         ArgumentNullException.ThrowIfNull(limits);
+        ArgumentNullException.ThrowIfNull(backups);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _extractor = extractor;
@@ -64,6 +69,7 @@ public sealed class ImportPreparer : IImportPreparer
         _folderCopier = folderCopier;
         _containment = containment;
         _limits = limits;
+        _backups = backups;
         _logger = logger;
     }
 
@@ -173,8 +179,9 @@ public sealed class ImportPreparer : IImportPreparer
                 _logger.LogInformation("Prepared {ImportName} for import: {ModCount} mods found", name, roots.Count);
             }
 
+            var restored = await _backups.ReadAsync(staging, roots, cancellationToken).ConfigureAwait(false);
             prepared = true;
-            return new ImportPackage(name, staging, roots, source);
+            return new ImportPackage(name, staging, roots, source, restored);
         }
         catch (ArchiveExtractionException exception)
         {

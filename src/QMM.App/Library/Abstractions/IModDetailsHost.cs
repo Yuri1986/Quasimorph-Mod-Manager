@@ -21,6 +21,12 @@ public interface IModDetailsHost
     IAsyncRelayCommand RemoveSelectedCommand { get; }
 
     /// <summary>
+    /// The rows the details panel's Back up acts on: the selected rows of the list the selection is in, in list order,
+    /// or else the shown mod (the same rows Remove removes).
+    /// </summary>
+    IReadOnlyList<ModRowViewModel> SelectedRows();
+
+    /// <summary>
     /// Scans the mods folder again after the details panel removed a mod; returns once the fresh library is shown.
     /// </summary>
     Task RescanAsync();
