@@ -16,8 +16,8 @@ public static class AppModUpdatesServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="IModUpdateWorkflow" />, <see cref="IModUpdatePrompt" />, <see cref="IGitHubRateLimitPrompt" />,
-    /// both dialogs' views,
-    /// <see cref="ModUpdatesViewModel" /> and <see cref="UpdateStripViewModel" /> (also as <see cref="IUpdateStrip" />).
+    /// both dialogs' views, <see cref="ModUpdatesViewModel" /> (also as <see cref="IModRowUpdates" /> and
+    /// <see cref="IFoundModsSyncOffer" />) and <see cref="UpdateStripViewModel" /> (also as <see cref="IUpdateStrip" />).
     /// Needs <c>AddQmmModUpdates</c>, <c>AddQmmLibrary</c>, <c>AddQmmDialogs</c>, <c>AddQmmOperationGuard</c>,
     /// <c>AddQmmAppShell</c> and <c>AddQmmLibraryView</c>.
     /// </summary>
@@ -31,6 +31,7 @@ public static class AppModUpdatesServiceCollectionExtensions
         // Singleton: shared state (the busy flag and the step), used by the menu, the rows and the status bar.
         services.AddSingleton<ModUpdatesViewModel>();
         services.AddSingleton<IModRowUpdates>(provider => provider.GetRequiredService<ModUpdatesViewModel>());
+        services.AddSingleton<IFoundModsSyncOffer>(provider => provider.GetRequiredService<ModUpdatesViewModel>());
         // Singleton: shared state (the update tiles), filled by the workflow and shown by the download strip.
         services.AddSingleton<UpdateStripViewModel>();
         services.AddSingleton<IUpdateStrip>(provider => provider.GetRequiredService<UpdateStripViewModel>());
