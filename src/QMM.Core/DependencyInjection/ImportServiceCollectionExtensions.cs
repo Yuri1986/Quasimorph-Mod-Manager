@@ -11,7 +11,8 @@ namespace QMM.Core.DependencyInjection;
 
 /// <summary>
 /// Registers the safe archive extractor and the archive and folder import (F16). Needs <c>AddQmmCore()</c>,
-/// <c>AddQmmAppData()</c>, <c>AddQmmLibrary()</c> and an <c>IFileSystem</c>.
+/// <c>AddQmmAppData()</c>, <c>AddQmmLibrary()</c>, <c>AddQmmGitHub()</c> (for reading backups) and an
+/// <c>IFileSystem</c>.
 /// </summary>
 public static class ImportServiceCollectionExtensions
 {
@@ -29,11 +30,12 @@ public static class ImportServiceCollectionExtensions
 
     /// <summary>
     /// Adds the archive extractor, the staging area, mod-root discovery, the import preparer and the archive mod
-    /// source factory.
+    /// source factory, and the mod backups whose metadata an import reads (<c>AddQmmBackup</c>).
     /// </summary>
     public static IServiceCollection AddQmmImport(this IServiceCollection services)
     {
         services.AddQmmArchives();
+        services.AddQmmBackup();
         services.AddTransient<IStagingArea, StagingArea>();
         services.AddTransient<IModRootFinder, ModRootFinder>();
         services.AddTransient<IImportPreparer, ImportPreparer>();

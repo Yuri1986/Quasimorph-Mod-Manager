@@ -160,6 +160,8 @@
                                         <MenuItem Header="_Sync" Command="{Binding SyncCommand}"
                                                   IsVisible="{Binding CanSync}"
                                                   AutomationProperties.AutomationId="Library.Mod.SyncMenu" />
+                                        <MenuItem Header="_Back up..." Command="{Binding BackUpCommand}"
+                                                  AutomationProperties.AutomationId="Library.Mod.BackUp" />
                                         <Separator />
                                         <MenuItem Header="_Remove..." InputGesture="Delete"
                                                   Command="{Binding RemoveCommand}"

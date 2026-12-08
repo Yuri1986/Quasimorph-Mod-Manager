@@ -6,8 +6,10 @@ using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
 using QMM.Core.Archives.Models;
 using QMM.Core.Archives.Services;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Import.Services;
 using QMM.Core.Library.Services;
+using QMM.Core.ModBackups.Services;
 using QMM.Core.Storage.Services;
 using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Time.Services;
@@ -37,7 +39,8 @@ public sealed class ImportFixture
         Staging = new StagingArea(fileSystem, paths, containment, NullLogger<StagingArea>.Instance);
         Extractor = new ArchiveExtractor(fileSystem, new ArchiveEntryPathResolver(fileSystem, containment), new LimitedStreamCopier(fileSystem), Limits);
         RootFinder = new ModRootFinder(fileSystem, new ModManifestReader(fileSystem, new CaseInsensitiveFileFinder(fileSystem), new ModManifestParser()));
-        Preparer = new ImportPreparer(fileSystem, Extractor, Staging, RootFinder, Clock, new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance), containment, Limits, NullLogger<ImportPreparer>.Instance);
+        BackupReader = new ModBackupReader(fileSystem, new FolderNameSanitizer(), new GitHubUrls(), location, NullLogger<ModBackupReader>.Instance);
+        Preparer = new ImportPreparer(fileSystem, Extractor, Staging, RootFinder, Clock, new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance), containment, Limits, BackupReader, NullLogger<ImportPreparer>.Instance);
     }
 
     public IFileSystem FileSystem { get; }
@@ -58,6 +61,8 @@ public sealed class ImportFixture
     public ArchiveExtractor Extractor { get; }
 
     public ModRootFinder RootFinder { get; }
+
+    public ModBackupReader BackupReader { get; }
 
     public ImportPreparer Preparer { get; }
 

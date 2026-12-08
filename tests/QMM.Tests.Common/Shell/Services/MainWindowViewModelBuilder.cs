@@ -36,6 +36,7 @@ using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Lifetime.Services;
 using QMM.Tests.Common.LoadFailures.Services;
 using QMM.Tests.Common.Logging.Services;
+using QMM.Tests.Common.ModBackups.Services;
 using QMM.Tests.Common.ModLists.Services;
 using QMM.Tests.Common.ModPrefs.Services;
 using QMM.Tests.Common.ModUpdates.Services;
@@ -165,6 +166,11 @@ public sealed class MainWindowViewModelBuilder
     /// The removal workflow behind "keep one". Records the calls.
     /// </summary>
     public RecordingModRemovalWorkflow Removal { get; } = new();
+
+    /// <summary>
+    /// The backup workflow behind the details panel, the rows and More → Back up all mods.
+    /// </summary>
+    public RecordingModBackupWorkflow Backup { get; } = new();
 
     /// <summary>
     /// The file system thumbnails are read from.
@@ -408,8 +414,8 @@ public sealed class MainWindowViewModelBuilder
             new ModStateFormatter(BuildLocalTimeFormatter()));
 
     /// <summary>
-    /// Builds the details panel factory over <see cref="Thumbnails" />, <see cref="Pages" />, <see cref="Folders" />
-    /// and <see cref="Removal" />.
+    /// Builds the details panel factory over <see cref="Thumbnails" />, <see cref="Pages" />, <see cref="Folders" />,
+    /// <see cref="Removal" /> and <see cref="Backup" />.
     /// </summary>
     public ModDetailsViewModelFactory BuildDetailsFactory() =>
         new(
@@ -418,6 +424,7 @@ public sealed class MainWindowViewModelBuilder
             Pages,
             Folders,
             Removal,
+            Backup,
             NullLogger<ModDetailsViewModel>.Instance);
 
     /// <summary>
@@ -459,7 +466,7 @@ public sealed class MainWindowViewModelBuilder
         var logPane = BuildLogPane();
         return new MainWindowViewModel(
             new FileMenuViewModel(Lifetime, SettingsWindow, QmmRemoval),
-            new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser),
+            new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser, Backup),
             new GameMenuViewModel(Markers, Game),
             new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), SelfUpdate),
             new SetupBannerViewModel(SettingsWindow),

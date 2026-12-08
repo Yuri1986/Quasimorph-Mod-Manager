@@ -73,6 +73,15 @@
                                               Foreground="{DynamicResource Qmm.MutedBrush}" />
                         </StackPanel>
                     </Button>
+                    <Button Classes="raised action" Command="{Binding BackUpSelectedCommand}"
+                            ToolTip.Tip="Save the selected mods as zips that QMM can install again with their source"
+                            AutomationProperties.AutomationId="Details.BackUp">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <theme:LucideIcon Data="{StaticResource Icon.Package}" Width="14" Height="14"
+                                              Foreground="{DynamicResource Qmm.MutedBrush}" />
+                            <TextBlock Text="Back up..." VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <Button Classes="ghost action" Command="{Binding RemoveSelectedCommand}"
                             Foreground="{DynamicResource Qmm.ErrBrush}"
                             AutomationProperties.AutomationId="Details.Remove">
