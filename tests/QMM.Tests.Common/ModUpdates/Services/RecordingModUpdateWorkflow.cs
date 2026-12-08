@@ -12,7 +12,7 @@ public sealed class RecordingModUpdateWorkflow : IModUpdateWorkflow
     private readonly List<string> _calls = [];
 
     /// <summary>
-    /// The calls, in order: <c>CheckOnStartup</c>, <c>Check</c>, <c>UpdateAll</c>, <c>SyncAllUnknown</c>,
+    /// The calls, in order: <c>CheckOnStartup</c>, <c>Check</c>, <c>UpdateAll</c>, <c>SyncAllUnknown</c>, <c>OfferSyncAfterSetup</c>,
     /// <c>Update:&lt;folders&gt;</c> and <c>Sync:&lt;folders&gt;</c>.
     /// </summary>
     public IReadOnlyList<string> Calls => _calls;
@@ -50,6 +50,10 @@ public sealed class RecordingModUpdateWorkflow : IModUpdateWorkflow
     /// <inheritdoc />
     public Task SyncAllUnknownAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default) =>
         RecordAsync("SyncAllUnknown", progress);
+
+    /// <inheritdoc />
+    public Task OfferSyncAfterSetupAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default) =>
+        RecordAsync("OfferSyncAfterSetup", progress);
 
     private async Task RecordAsync(string call, IProgress<string>? progress)
     {

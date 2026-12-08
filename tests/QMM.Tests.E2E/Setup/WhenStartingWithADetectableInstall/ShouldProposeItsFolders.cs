@@ -9,6 +9,7 @@ namespace QMM.Tests.E2E.Setup.WhenStartingWithADetectableInstall;
 /// system's detection can find (GOG's registry key and <c>LocalLow</c> on Windows; Heroic from a package, from Flathub
 /// and with a Proton-style prefix on Linux, against a <c>wineboot</c> prefix), holding a Workshop-named mod and a
 /// manual <c>MCM</c>. The wizard fills in the game folder and the game data folder by itself; after Finish the library
+/// offers to sync the Workshop mod, whose baseline is unknown (issue #136), and after "No, I'll choose" the library
 /// lists both mods, the Workshop one with its ID and <c>MCM</c> as Manual. No network.
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop)]
@@ -45,6 +46,9 @@ public class ShouldProposeItsFolders
             $"the detected folders (game folder '{gameFolder}', game data folder '{gameDataFolder}')");
 
         await screens.FinishWizardFromGameStepAsync(machine.Game.SteamCmdStubFolder);
+        var offer = await screens.WaitForDialogAsync("QMM found 1 Workshop mods", TimeSpan.FromSeconds(60));
+        await Assert.That(offer).Contains("Sync them all now?");
+        await screens.AnswerDialogAsync("No, I'll choose");
         await screens.WaitForLibraryAsync(2);
         await qmm.SelectRowAsync($"Library.Mod.{WorkshopFolder}");
         await qmm.WaitUntilAsync(
