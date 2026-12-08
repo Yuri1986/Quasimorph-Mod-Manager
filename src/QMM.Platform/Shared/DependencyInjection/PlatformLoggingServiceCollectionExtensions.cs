@@ -28,10 +28,12 @@ public static class PlatformLoggingServiceCollectionExtensions
 
         // Serilog's level switch decides; MEL passes everything on.
         services.AddLogging(builder => builder.ClearProviders().SetMinimumLevel(LogLevel.Trace));
-        // Singletons: the switch holds a settings subscription; the sink feeds the shared feed for the whole run;
-        // the provider owns the logger and its open file.
+        // Singletons: the switch holds a settings subscription; the file sink holds the open file; the feed sink feeds
+        // the shared feed for the whole run; the provider owns the logger. The file sink comes first, as before.
         services.AddSingleton<SettingsLevelSwitch>();
         services.AddSingleton<LoggingLevelSwitch>(provider => provider.GetRequiredService<SettingsLevelSwitch>());
+        services.AddSingleton<LogFileSink>();
+        services.AddSingleton<ILogEventSink>(provider => provider.GetRequiredService<LogFileSink>());
         services.AddSingleton<ILogEventSink, LogFeedSink>();
         services.AddTransient<SerilogLoggerBuilder>();
         services.AddSingleton(provider =>

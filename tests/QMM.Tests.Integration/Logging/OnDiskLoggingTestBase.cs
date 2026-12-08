@@ -39,7 +39,7 @@ public abstract class OnDiskLoggingTestBase : IDisposable
         session.FilePath.Returns(Path.Combine(LogFolder, new LogFileNaming().FileName(Start)));
         session.FileSizeLimitBytes.Returns(fileSizeLimitBytes);
 
-        var builder = new SerilogLoggerBuilder(session, new LoggingLevelSwitch(LogEventLevel.Debug), []);
+        var builder = new SerilogLoggerBuilder(new LoggingLevelSwitch(LogEventLevel.Debug), [new LogFileSink(session)]);
         using var provider = new SerilogLoggerProvider(builder.Build(), dispose: true);
         write(provider.CreateLogger("QMM.Tests.Category"));
     }
