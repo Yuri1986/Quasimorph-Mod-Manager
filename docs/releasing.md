@@ -236,10 +236,12 @@ published release of any kind** (stable, RC or developer build; `scripts/ci/late
 the Release workflow, tested in full. When `main` is already that release, a scheduled run skips, unless the last
 one was red. Health checks that
 newest release's packages (vulnerabilities, licences) and its Workshop script against Steam; the link check runs on
-`main`. CodeQL scans both `main` and the newest release's tag (its own category; in the Security tab, filter code
-scanning by that tag), and the "CodeQL fixes not yet released" check fails while an alert is open in the release but
-no longer on `main`, so a fix that hasn't shipped yet stays visible until the next release. The release scan is skipped
-when the tag is the commit being tested. Before the first release they test `main`.
+`main`. CodeQL scans both `main` and the tag of the newest stable release or release candidate (its own category; in
+the Security tab, filter code scanning by that tag), and the "CodeQL fixes not yet released" check fails while an alert
+is open in that release but no longer on `main`, so a fix that hasn't shipped yet stays visible until the next release
+candidate or stable release. Developer builds are left out of this comparison, because Nightly publishes one of every
+new `main` before Health runs, so it would nearly always be the commit already scanned. The release scan is skipped
+when there is no such release yet or its tag is the commit being tested. Before the first release they test `main`.
 
 ## Known gaps
 

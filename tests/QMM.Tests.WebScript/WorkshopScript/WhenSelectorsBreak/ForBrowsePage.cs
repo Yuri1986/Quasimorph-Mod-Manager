@@ -57,16 +57,18 @@ public class ForBrowsePage : IAsyncDisposable
     [Test]
     public async Task ThePreviousAddressesCheck_DoesntReportThePageReachedMeanwhile()
     {
-        await _page.LoadAsync(Url, "browse-broken.html");
-        var loaded = System.Diagnostics.Stopwatch.StartNew();
-        await Task.Delay(TimeSpan.FromSeconds(2));
+        // A paused clock, so the check's timing doesn't depend on how fast the machine is: on a busy runner a wall-clock
+        // read meant for 5.8 s came late enough to see the new address's own (correct) report.
+        await _page.LoadAsync(Url, "browse-broken.html", pausedClock: true);
+        await _page.Page.Clock.RunForAsync(2000);
 
         await _page.Page.EvaluateAsync("() => history.pushState({}, '', '/workshop/browse/?appid=2059170&p=2')");
         await _page.RunScriptAsync();
-        // The first address's check was due 5 s after the load; the new address's comes 5 s after its refresh.
-        await Task.Delay(TimeSpan.FromSeconds(5.8) - loaded.Elapsed);
+        // The first address's check was due 5 s after the load; the new address's comes 5 s after its refresh (7 s).
+        await _page.Page.Clock.RunForAsync(3800);
         var early = (await _page.MessagesAsync()).Count(item => item.Type == WorkshopPageMessageType.NoTiles);
-        var message = await _page.WaitForMessageAsync(WorkshopPageMessageType.NoTiles, TimeSpan.FromSeconds(8));
+        await _page.Page.Clock.RunForAsync(1500);
+        var message = (await _page.MessagesAsync()).FirstOrDefault(item => item.Type == WorkshopPageMessageType.NoTiles);
 
         await Assert.That(early).IsEqualTo(0);
         await Assert.That(message!.Url).IsEqualTo(new Uri("https://steamcommunity.com/workshop/browse/?appid=2059170&p=2"));

@@ -20,6 +20,8 @@ public sealed class WorkshopScriptPage : IAsyncDisposable
         window.invokeCSharpAction = function (body) { window.__qmmMessages.push(body); };
         """;
 
+    private static readonly DateTime ClockStart = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     private readonly WorkshopPageMessageParser _parser = new(new WorkshopUrls(new QueryStringReader()));
     private readonly WorkshopPageStateScript _stateScript = new();
     private IPlaywright? _playwright;
@@ -50,12 +52,23 @@ public sealed class WorkshopScriptPage : IAsyncDisposable
     /// </summary>
     /// <remarks><c>QMM_SKIP_WEBKIT=1</c> skips the WebKit runs on a machine where Playwright's WebKit can't be
     /// installed; CI runs both browsers.</remarks>
-    public async Task LoadAsync(string url, string? fixture)
+    /// <param name="url">The page's address.</param>
+    /// <param name="fixture">The file in <c>Fixtures/</c> that answers <paramref name="url" />, or <see langword="null" />.</param>
+    /// <param name="pausedClock">Installs Playwright's fake clock, paused, before the page loads: the page's timers then
+    /// run only when the test moves <see cref="IPage.Clock" /> on (<c>RunForAsync</c>), so a test of timing doesn't
+    /// depend on how fast the machine is.</param>
+    public async Task LoadAsync(string url, string? fixture, bool pausedClock = false)
     {
         Skip.When(
             _browserName == "webkit" && Environment.GetEnvironmentVariable("QMM_SKIP_WEBKIT") == "1",
             "QMM_SKIP_WEBKIT=1: WebKit isn't installed on this machine.");
         await OpenAsync();
+        if (pausedClock)
+        {
+            await Page.Clock.InstallAsync(new ClockInstallOptions { TimeDate = ClockStart });
+            await Page.Clock.PauseAtAsync(ClockStart.AddSeconds(1));
+        }
+
         if (fixture is not null)
         {
             var html = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
