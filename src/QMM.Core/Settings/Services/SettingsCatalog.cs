@@ -32,7 +32,7 @@ public sealed class SettingsCatalog : ISettingsCatalog
             new(SettingKey.Theme, "Theme", s => s.Theme.ToString()),
             new(SettingKey.Accent, "Accent colour", s => s.Accent.ToString()),
             new(SettingKey.LogFolder, "Log folder", s => s.LogFolder ?? string.Empty),
-            new(SettingKey.LogFileSizeLimitBytes, "Log file size limit", s => Format(s.LogFileSizeLimitBytes)),
+            new(SettingKey.LogFileSizeLimitBytes, "Log file size limit (kB)", s => Format(s.LogFileSizeLimitBytes)),
             new(SettingKey.LogRetentionDays, "Log retention", s => Format(s.LogRetentionDays)),
             new(SettingKey.LogLevel, "Log level", s => s.LogLevel.ToString()),
         ];

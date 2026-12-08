@@ -10,6 +10,7 @@ using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
+using QMM.Core.Settings.Services;
 
 namespace QMM.App.Settings.Services;
 
@@ -128,7 +129,10 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
                 SettingKey.LogFileSizeLimitBytes,
                 s => s.LogFileSizeLimitBytes,
                 (s, value) => s.LogFileSizeLimitBytes = value,
-                (f, value) => f with { LogFileSizeLimitBytes = value }),
+                (f, value) => f with { LogFileSizeLimitBytes = value },
+                long.MinValue / LogFileSizeLimitValidator.BytesPerKilobyte,
+                long.MaxValue / LogFileSizeLimitValidator.BytesPerKilobyte,
+                LogFileSizeLimitValidator.BytesPerKilobyte),
             Number(
                 SettingKey.LogRetentionDays,
                 s => s.LogRetentionDays,
@@ -138,7 +142,12 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
                 int.MaxValue),
             Choice(
                 SettingKey.LogLevel,
-                [.. Enum.GetNames<LogLevelSetting>().Select(name => new ChoiceOption(name, name))],
+                [
+                    new ChoiceOption(nameof(LogLevelSetting.Debug), "Full"),
+                    new ChoiceOption(nameof(LogLevelSetting.Information), "Basic"),
+                    new ChoiceOption(nameof(LogLevelSetting.Warning), "Warnings and errors"),
+                    new ChoiceOption(nameof(LogLevelSetting.Error), "Errors only"),
+                ],
                 s => s.LogLevel.ToString(),
                 (s, value) => s.LogLevel = Enum.Parse<LogLevelSetting>(value),
                 (f, value) => f with { LogLevel = Enum.Parse<LogLevelSetting>(value) }),
@@ -262,13 +271,16 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
                 },
                 write));
 
+    // A number shown and typed in a larger unit than it is stored in (kB for bytes) passes scale, the stored units per
+    // shown unit; minimum and maximum are in shown units. A stored value that isn't a whole multiple shows rounded down.
     private TextSettingViewModel Number(
         SettingKey key,
         Func<QmmSettings, long> read,
         Action<QmmSettings, long> apply,
         Func<SettingsFile, long, SettingsFile> write,
         long minimum = long.MinValue,
-        long maximum = long.MaxValue)
+        long maximum = long.MaxValue,
+        long scale = 1)
     {
         var displayName = _validation.GetDisplayName(key);
         bool TryParse(string text, out long value) =>
@@ -280,7 +292,7 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
             key,
             displayName,
             new TextSettingAccessor(
-                s => read(s).ToString(CultureInfo.InvariantCulture),
+                s => (read(s) / scale).ToString(CultureInfo.InvariantCulture),
                 (s, text) =>
                 {
                     if (!TryParse(text, out var value))
@@ -288,10 +300,10 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
                         return $"{displayName}: enter a whole number";
                     }
 
-                    apply(s, value);
+                    apply(s, value * scale);
                     return null;
                 },
-                (f, text) => TryParse(text, out var value) ? write(f, value) : f));
+                (f, text) => TryParse(text, out var value) ? write(f, value * scale) : f));
     }
 
     private ChoiceSettingViewModel Choice(
