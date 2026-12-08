@@ -24,8 +24,8 @@ Four machine checks, run by every build or every unit test run:
     (openers, factories and the dialog service legitimately create the view models of their concern; 17 types did
     when this was measured, too many for an allow-list).
   - Types in a `Models` namespace don't name `Services`, `ViewModels` or `Views` types.
-- **Constructor size** (`ShouldKeepConstructorsSmall`): no public or internal constructor of a src class or struct has
-  more than 10 parameters. The classes above the limit today are a ratchet: each keeps its current count as its own
+- **Constructor size** (`ShouldKeepConstructorsSmall`): no non-private constructor of a src class or struct (positional
+  records included) has more than 10 parameters. The classes above the limit today are a ratchet: each keeps its current count as its own
   ceiling, and the test fails when one grows or when an entry could come down.
 - **Banned APIs**: `Microsoft.CodeAnalysis.BannedApiAnalyzers` (MIT, build-time only) in the three src projects, with
   one shared `src/BannedSymbols.txt`. It bans `System.IO.File`, `Directory`, `FileInfo`, `DirectoryInfo`,

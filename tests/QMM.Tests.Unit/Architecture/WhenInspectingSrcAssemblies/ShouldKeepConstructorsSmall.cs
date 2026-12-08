@@ -3,7 +3,7 @@ using System.Reflection;
 namespace QMM.Tests.Unit.Architecture.WhenInspectingSrcAssemblies;
 
 /// <summary>
-/// No class in the src assemblies takes more than <see cref="Limit" /> parameters in a public or internal constructor
+/// No class in the src assemblies takes more than <see cref="Limit" /> parameters in a non-private constructor
 /// (ADR 0019). Today's larger classes are a ratchet: each keeps its current count as its own ceiling, and an entry is
 /// removed once the class is back under the limit.
 /// </summary>
@@ -53,7 +53,7 @@ public class ShouldKeepConstructorsSmall : ArchitectureTestBase
             .Where(type => type.IsClass || (type.IsValueType && !type.IsEnum))
             .Select(type => (Name: type.FullName!, Count: type
                 .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
-                .Where(c => c.IsPublic || c.IsAssembly || c.IsFamilyOrAssembly)
+                .Where(c => !c.IsPrivate)
                 .Select(c => c.GetParameters().Length)
                 .DefaultIfEmpty(0)
                 .Max()))

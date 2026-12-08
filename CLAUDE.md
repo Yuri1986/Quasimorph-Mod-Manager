@@ -182,10 +182,10 @@ Avalonia code-behind that only wires the view to its view model (`InitializeComp
 
 Four checks catch what two code reviews found that prose rules had not prevented (2026-12-08; `docs/decisions/0019-guardrail-checks.md`). Each is a tripwire, not a target: when one fails, fix the design, and if that isn't reasonable ask Jerzy before adding an allow-list entry or a suppression. Don't split a class into forwarding pieces only to pass a check.
 
-- **Banned APIs** (build, `src/BannedSymbols.txt`): `File`, `Directory`, `FileInfo`, `DirectoryInfo`, `DateTime.Now` and its relatives, `Process.Start`, `new HttpClient`, `Environment.GetEnvironmentVariable(s)` and `Thread.Sleep` don't compile in `src`. Use the injected abstraction the error message names. Only the class that implements the abstraction suppresses RS0030, with a comment.
-- **Dependency direction** (`Architecture` tests): Core references no Avalonia, Platform or App; Platform references no Avalonia or App; `Windows` and `Linux` code don't reference each other; a service references no view, and view models only of its own concern; models reference no services, view models or views.
-- **Constructor size**: more than 10 constructor parameters fails. Classes over the limit today are listed with their current count as a ceiling that may only go down.
-- **Equality**: a type that writes its own `Equals` has a sample pair in the equality test (equal values built from different input), which must be equal both ways and hash alike.
+- **Banned APIs** (build, `src/BannedSymbols.txt`): `File`, `Directory`, `FileInfo`, `DirectoryInfo`, `DateTime.Now` and its relatives, `Process.Start`, `new HttpClient`, `Environment.GetEnvironmentVariable(s)` and `Thread.Sleep` don't compile in `src`. Use the injected abstraction the error message names. RS0030 is suppressed only in the class that implements the abstraction, or around a call into a third-party API that demands the banned type (`VelopackUpdateSourceFactory`), each with a comment.
+- **Dependency direction** (`Architecture` tests, by the types named in signatures; method bodies are not seen, so reviews still look): Core references no Avalonia, Platform or App; Platform references no Avalonia or App; `Windows` and `Linux` code don't reference each other; a service references no view, and view models only of its own concern; models reference no services, view models or views. The few exceptions that exist today are listed in the test.
+- **Constructor size**: a non-private constructor with more than 10 parameters fails, positional records included. Classes over the limit today are listed with their current count as a ceiling that may only go down.
+- **Equality**: a non-record type that overrides `Equals(object)` has a sample pair in the equality test (equal values built from different input), which must be equal both ways and hash alike.
 
 ## Rules the reviews added
 

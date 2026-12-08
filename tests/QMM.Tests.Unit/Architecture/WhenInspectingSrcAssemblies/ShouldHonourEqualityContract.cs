@@ -30,6 +30,18 @@ public class ShouldHonourEqualityContract : ArchitectureTestBase
     }
 
     [Test]
+    public async Task ForSamplePairsOfTypesWithoutTheirOwnEquals()
+    {
+        var found = AllSourceTypes().Where(DeclaresOwnEquals).ToHashSet();
+        var stale = SamplePairs.Keys.Where(type => !found.Contains(type)).Select(type => type.FullName).ToList();
+
+        await Assert.That(found).IsNotEmpty()
+            .Because("the search for types that override Equals(object) must find something, or this check tests nothing");
+        await Assert.That(stale).IsEmpty()
+            .Because("a sample pair for a type that no longer overrides Equals(object) should be removed");
+    }
+
+    [Test]
     public async Task ForEverySamplePair()
     {
         var broken = new List<string>();

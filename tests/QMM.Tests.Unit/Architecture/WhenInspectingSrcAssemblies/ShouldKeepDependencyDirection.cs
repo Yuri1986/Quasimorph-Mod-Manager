@@ -138,10 +138,8 @@ public class ShouldKeepDependencyDirection : ArchitectureTestBase
     private static string Concern(Type type) => type.Namespace!.Split('.') is { Length: > 2 } parts ? parts[2] : string.Empty;
 
     private static string? Os(Type type) =>
-        type.Namespace switch
-        {
-            { } ns when ns.StartsWith("QMM.Platform.Windows", StringComparison.Ordinal) => "Windows",
-            { } ns when ns.StartsWith("QMM.Platform.Linux", StringComparison.Ordinal) => "Linux",
-            _ => null,
-        };
+        type.Assembly != PlatformAssembly ? null
+        : InNamespace(type, "Windows") ? "Windows"
+        : InNamespace(type, "Linux") ? "Linux"
+        : null;
 }
