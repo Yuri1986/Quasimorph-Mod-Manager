@@ -79,7 +79,7 @@ public sealed class ForAFinishedFirstRunWizard : IDisposable
             new FirstRunCheck(preflight, settingsFile, opener, NullLogger<FirstRunCheck>.Instance),
             Substitute.For<IUpdatedToNotice>(),
             selfUpdate,
-            new ModUpdatesViewModel(_workflow, new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance),
+            new ModUpdatesViewModel(_workflow, new RecordingModPinWorkflow(), new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance),
             settings,
             NullLogger<StartupSequence>.Instance);
     }

@@ -1,5 +1,6 @@
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Models;
+using QMM.Core.ModUpdates.Models;
 
 namespace QMM.App.Library.Abstractions;
 
@@ -13,6 +14,15 @@ public interface IModStateFormatter
     /// The status as the library shows it, for example "Up to date" or "Unknown baseline".
     /// </summary>
     string FormatStatus(ModStatus status);
+
+    /// <summary>
+    /// The details panel's Version: the status, after the installed release's tag for a GitHub mod ("v1.5.5 · Pinned"),
+    /// with the newer release's tag when <paramref name="remote" /> found one ("v1.5.5 · Update available: v1.6.0").
+    /// </summary>
+    /// <param name="mod">The mod.</param>
+    /// <param name="status">Its status.</param>
+    /// <param name="remote">What the last update check found for it, or <see langword="null" />.</param>
+    string FormatVersion(InstalledMod mod, ModStatus status, RemoteModVersion? remote);
 
     /// <summary>
     /// One sentence that describes <paramref name="problem" />.

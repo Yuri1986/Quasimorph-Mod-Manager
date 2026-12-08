@@ -11,21 +11,28 @@ using QMM.Core.Library.Models;
 namespace QMM.App.ModUpdates.ViewModels;
 
 /// <summary>
-/// The mod update commands of the Mods menu and the library rows, with the current step for the status bar. Register
+/// The mod update commands of the Mods menu, the library rows and the details panel (Pin, Unpin), with the current step for the status bar. Register
 /// it as a singleton (shared state: the busy flag and the step, used by the menu, the rows and the status bar).
 /// </summary>
 public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdates
 {
     private readonly IModUpdateWorkflow _workflow;
+    private readonly IModPinWorkflow _pins;
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<ModUpdatesViewModel> _logger;
 
-    public ModUpdatesViewModel(IModUpdateWorkflow workflow, IUiDispatcher dispatcher, ILogger<ModUpdatesViewModel> logger)
+    public ModUpdatesViewModel(
+        IModUpdateWorkflow workflow,
+        IModPinWorkflow pins,
+        IUiDispatcher dispatcher,
+        ILogger<ModUpdatesViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(workflow);
+        ArgumentNullException.ThrowIfNull(pins);
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(logger);
         _workflow = workflow;
+        _pins = pins;
         _dispatcher = dispatcher;
         _logger = logger;
         CheckCommand = new AsyncRelayCommand(() => RunAsync(progress => _workflow.CheckAsync(progress)), () => !IsBusy);
@@ -81,6 +88,12 @@ public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdat
 
     /// <inheritdoc />
     public Task SyncAsync(IReadOnlyList<InstalledMod> mods) => RunAsync(progress => _workflow.SyncAsync(mods, progress));
+
+    /// <inheritdoc />
+    public Task PinAsync(InstalledMod mod) => RunAsync(_ => _pins.PinAsync(mod));
+
+    /// <inheritdoc />
+    public Task UnpinAsync(InstalledMod mod) => RunAsync(progress => _pins.UnpinAsync(mod, progress));
 
     private async Task RunAsync(Func<IProgress<string>, Task> command)
     {

@@ -15,16 +15,17 @@ namespace QMM.App.DependencyInjection;
 public static class AppModUpdatesServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IModUpdateWorkflow" />, <see cref="IModUpdatePrompt" />, <see cref="IGitHubRateLimitPrompt" />,
+    /// Adds <see cref="IModUpdateWorkflow" />, <see cref="IModPinWorkflow" />, <see cref="IModUpdatePrompt" />, <see cref="IGitHubRateLimitPrompt" />,
     /// both dialogs' views,
     /// <see cref="ModUpdatesViewModel" /> and <see cref="UpdateStripViewModel" /> (also as <see cref="IUpdateStrip" />).
-    /// Needs <c>AddQmmModUpdates</c>, <c>AddQmmLibrary</c>, <c>AddQmmDialogs</c>, <c>AddQmmOperationGuard</c>,
+    /// Needs <c>AddQmmModUpdates</c>, <c>AddQmmGitHub</c>, <c>AddQmmLibrary</c>, <c>AddQmmDialogs</c>, <c>AddQmmOperationGuard</c>,
     /// <c>AddQmmAppShell</c> and <c>AddQmmLibraryView</c>.
     /// </summary>
     public static IServiceCollection AddQmmAppModUpdates(this IServiceCollection services)
     {
         services.AddTransient<IModUpdatePrompt, DialogModUpdatePrompt>();
         services.AddTransient<IModUpdateWorkflow, ModUpdateWorkflow>();
+        services.AddTransient<IModPinWorkflow, ModPinWorkflow>();
         services.AddTransient<IModUpdateRun, ModUpdateRun>();
         // Singleton: shared state (the startup note it showed, which the next successful check removes).
         services.AddSingleton<IModUpdateCheck, ModUpdateCheck>();

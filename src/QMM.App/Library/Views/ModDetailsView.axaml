@@ -153,9 +153,24 @@
                                        Text="{Binding SelectedMod.StateText, FallbackValue=''}"
                                        AutomationProperties.AutomationId="Details.State" />
                             <TextBlock Grid.Row="2" Grid.Column="0" Classes="term" Text="Version" />
-                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="value"
-                                       Text="{Binding SelectedMod.StatusText, FallbackValue=''}"
-                                       AutomationProperties.AutomationId="Details.Version" />
+                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4" Margin="0,0,0,8">
+                                <TextBlock TextWrapping="Wrap"
+                                           Text="{Binding SelectedMod.VersionText, FallbackValue=''}"
+                                           AutomationProperties.AutomationId="Details.Version" />
+                                <!-- GitHub: a pinned mod gets no updates until it is unpinned. -->
+                                <Button Classes="raised" Height="26" Padding="10,0" Content="Unpin"
+                                        VerticalContentAlignment="Center" HorizontalAlignment="Left"
+                                        Command="{Binding SelectedMod.UnpinCommand, FallbackValue={x:Null}}"
+                                        IsVisible="{Binding SelectedMod.CanUnpin, FallbackValue=False}"
+                                        ToolTip.Tip="Follow new releases of this repository and check for one now"
+                                        AutomationProperties.AutomationId="Details.Unpin" />
+                                <Button Classes="ghost" Height="26" Padding="10,0" Content="Pin to this release"
+                                        VerticalContentAlignment="Center" HorizontalAlignment="Left"
+                                        Command="{Binding SelectedMod.PinCommand, FallbackValue={x:Null}}"
+                                        IsVisible="{Binding SelectedMod.CanPin, FallbackValue=False}"
+                                        ToolTip.Tip="Keep this release: update checks skip the mod until it is unpinned"
+                                        AutomationProperties.AutomationId="Details.Pin" />
+                            </StackPanel>
                             <TextBlock Grid.Row="3" Grid.Column="0" Classes="term" Text="Folder" />
                             <SelectableTextBlock Grid.Row="3" Grid.Column="1" Classes="mono" TextWrapping="Wrap"
                                                  Margin="0,0,0,8" Text="{Binding SelectedMod.Folder, FallbackValue=''}"

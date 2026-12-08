@@ -330,6 +330,20 @@ public sealed partial class LibraryViewModel
     }
 
     /// <inheritdoc />
+    public Task PinAsync(ModRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return _updates.PinAsync(row.Mod);
+    }
+
+    /// <inheritdoc />
+    public Task UnpinAsync(ModRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return _updates.UnpinAsync(row.Mod);
+    }
+
+    /// <inheritdoc />
     public void MoveUp(ModRowViewModel row) => MoveBy(row, -1);
 
     /// <inheritdoc />
