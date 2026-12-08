@@ -1,0 +1,25 @@
+T:System.IO.File;Use IFileSystem.File (System.IO.Abstractions, ADR 0006) so the code can be tested
+T:System.IO.Directory;Use IFileSystem.Directory (System.IO.Abstractions, ADR 0006) so the code can be tested
+T:System.IO.FileInfo;Use IFileSystem.FileInfo (System.IO.Abstractions, ADR 0006) so the code can be tested
+T:System.IO.DirectoryInfo;Use IFileSystem.DirectoryInfo (System.IO.Abstractions, ADR 0006) so the code can be tested
+P:System.DateTime.Now;Use IClock (or TimeProvider for timers and delays), and UTC for stored times
+P:System.DateTime.UtcNow;Use IClock (or TimeProvider for timers and delays)
+P:System.DateTime.Today;Use IClock (or TimeProvider for timers and delays)
+P:System.DateTimeOffset.Now;Use IClock (or TimeProvider for timers and delays), and UTC for stored times
+P:System.DateTimeOffset.UtcNow;Use IClock (or TimeProvider for timers and delays)
+M:System.Diagnostics.Process.Start;Use IProcessRunner, IProcessStarter or IShellLauncher so the code can be tested
+M:System.Diagnostics.Process.Start(System.Diagnostics.ProcessStartInfo);Use IProcessRunner, IProcessStarter or IShellLauncher so the code can be tested
+M:System.Diagnostics.Process.Start(System.String);Use IProcessRunner, IProcessStarter or IShellLauncher so the code can be tested
+M:System.Diagnostics.Process.Start(System.String,System.String);Use IProcessRunner, IProcessStarter or IShellLauncher so the code can be tested
+M:System.Diagnostics.Process.Start(System.String,System.Collections.Generic.IEnumerable{System.String});Use IProcessRunner, IProcessStarter or IShellLauncher so the code can be tested
+M:System.Diagnostics.Process.Start(System.String,System.String,System.Security.SecureString,System.String);Use IProcessRunner, IProcessStarter or IShellLauncher so the code can be tested
+M:System.Diagnostics.Process.Start(System.String,System.String,System.String,System.Security.SecureString,System.String);Use IProcessRunner, IProcessStarter or IShellLauncher so the code can be tested
+M:System.Net.Http.HttpClient.#ctor;Use IHttpClientFactory.CreateClient per request (CLAUDE.md, service lifetimes)
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler);Use IHttpClientFactory.CreateClient per request (CLAUDE.md, service lifetimes)
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler,System.Boolean);Use IHttpClientFactory.CreateClient per request (CLAUDE.md, service lifetimes)
+M:System.Environment.GetEnvironmentVariable(System.String);Use ISystemEnvironment so the code can be tested
+M:System.Environment.GetEnvironmentVariable(System.String,System.EnvironmentVariableTarget);Use ISystemEnvironment so the code can be tested
+M:System.Environment.GetEnvironmentVariables;Use ISystemEnvironment so the code can be tested
+M:System.Environment.GetEnvironmentVariables(System.EnvironmentVariableTarget);Use ISystemEnvironment so the code can be tested
+M:System.Threading.Thread.Sleep(System.Int32);Await a delay on the injected TimeProvider instead of blocking a thread
+M:System.Threading.Thread.Sleep(System.TimeSpan);Await a delay on the injected TimeProvider instead of blocking a thread

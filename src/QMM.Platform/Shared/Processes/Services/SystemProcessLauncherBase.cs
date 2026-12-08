@@ -28,7 +28,10 @@ public abstract class SystemProcessLauncherBase
         var process = new Process { StartInfo = CreateStartInfo(request, redirectStreams) };
         try
         {
+            // The real start behind IProcessRunner and IProcessStarter (BannedSymbols.txt, ADR 0019).
+#pragma warning disable RS0030
             process.Start();
+#pragma warning restore RS0030
             return process;
         }
         catch (Win32Exception exception)

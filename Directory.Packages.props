@@ -34,6 +34,11 @@
     <!-- MIT. Install and self-update (ADR 0007); keep in step with the vpk version in release.yml. -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
   </ItemGroup>
+  <ItemGroup Label="Analyzers">
+    <!-- MIT. Build-time only (PrivateAssets=all, not shipped): bans APIs that bypass QMM's abstractions
+         (src/BannedSymbols.txt, ADR 0019). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+  </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="Avalonia.Headless" Version="12.2.0" />
     <PackageVersion Include="TUnit" Version="1.88.0" />

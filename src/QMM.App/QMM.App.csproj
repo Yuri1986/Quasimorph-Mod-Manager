@@ -34,4 +34,10 @@
     <PackageReference Include="Velopack" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Banned APIs, shared by the three src projects (ADR 0019). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="..\BannedSymbols.txt" Link="BannedSymbols.txt" />
+  </ItemGroup>
+
 </Project>

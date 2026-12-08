@@ -155,6 +155,7 @@ All code follows SOLID. Any exception needs Jerzy's approval before the code is 
 - the entry point (`Program`) and the composition root, which create the container;
 - constants and `static readonly` values with no behaviour (for example `ProductInfo`);
 - extension methods that only adapt syntax and hold no logic worth replacing;
+- parsing factories on a value type (`SemanticVersion.TryParse`), like the framework's own `int.TryParse`;
 - statics a framework requires (for example Avalonia's `BuildAvaloniaApp`, or the headless test app builder).
 
 Where code runs before the container exists (argument parsing in `Program`), use an instance of the interface's implementation directly rather than a static helper. Any other static class is a SOLID exception and needs Jerzy's approval.
@@ -176,6 +177,27 @@ Where code runs before the container exists (argument parsing in `Program`), use
 **Exceptions:** when a SOLID principle can't reasonably be followed, **stop and ask Jerzy before writing the code.** Give the class, the principle, why, and the alternative considered. Record each approved exception in `docs/solid-exceptions.md` (date, class, principle, reason, "approved by Jerzy") and mention its entry in a code comment on the class. Unapproved violations aren't merged.
 
 Avalonia code-behind that only wires the view to its view model (`InitializeComponent`, needed event hookups) is not an exception.
+
+## Guardrails checked by the build and the tests
+
+Four checks catch what two code reviews found that prose rules had not prevented (2026-12-08; `docs/decisions/0019-guardrail-checks.md`). Each is a tripwire, not a target: when one fails, fix the design, and if that isn't reasonable ask Jerzy before adding an allow-list entry or a suppression. Don't split a class into forwarding pieces only to pass a check.
+
+- **Banned APIs** (build, `src/BannedSymbols.txt`): `File`, `Directory`, `FileInfo`, `DirectoryInfo`, `DateTime.Now` and its relatives, `Process.Start`, `new HttpClient`, `Environment.GetEnvironmentVariable(s)` and `Thread.Sleep` don't compile in `src`. Use the injected abstraction the error message names. RS0030 is suppressed only in the class that implements the abstraction, or around a call into a third-party API that demands the banned type (`VelopackUpdateSourceFactory`), each with a comment.
+- **Dependency direction** (`Architecture` tests, by the types named in signatures; method bodies are not seen, so reviews still look): Core references no Avalonia, Platform or App; Platform references no Avalonia or App; `Windows` and `Linux` code don't reference each other; a service references no view, and view models only of its own concern; models reference no services, view models or views. The few exceptions that exist today are listed in the test.
+- **Constructor size**: a non-private constructor with more than 10 parameters fails, positional records included. Classes over the limit today are listed with their current count as a ceiling that may only go down.
+- **Equality**: a non-record type that overrides `Equals(object)` has a sample pair in the equality test (equal values built from different input), which must be equal both ways and hash alike.
+
+## Rules the reviews added
+
+These have no automatic check, so reviews look for them (Jerzy, 2026-12-08).
+
+- **A store never writes over what it couldn't read.** A read that failed or was cancelled doesn't count as loaded. The store stays read-only for the run, or repeats the read, and reports the problem.
+- **No flags or text codes in signatures.** No `bool` parameter that switches behaviour, no string that stands for a choice, no tuple across a class boundary. Use an enum or a small record. A result that is "this or that" is a type that says which.
+- **"No change" is explicit.** Return a value that says so (`null`, an enum, a result record). Never infer it from reference identity or by comparing texts.
+- **Cancellation.** Clean-up sits in one `finally` and runs on every exit path. `OperationCanceledException` is never swallowed or turned into another error. An exception that wraps another keeps it as the inner exception.
+- **Events.** Subscribe with a named handler and unsubscribe in `Dispose`, unless both objects live as long as the app.
+- **One home per fact.** An address grammar, a file-name rule, a default name or a comparison rule lives in one place and is asked there. Paths compare through `IAppDataLocation.PathComparison`; a deliberate exception (Player.log folder names ignore case on every OS) carries a comment with its reason.
+- **Refactoring commits change no behaviour.** Log entries, the order of operations and the moment a value is read count as behaviour. A move or split is its own commit, and a behaviour change is a separate one with its test and spec update.
 
 ## Async: ConfigureAwait(false) in library code
 
@@ -247,5 +269,6 @@ NovaWindows isn't documented for Avalonia, so F23 proved it in a spike: it finds
 - [ ] A cleanup run produces no diff.
 - [ ] New code has tests.
 - [ ] No unapproved SOLID exception.
+- [ ] No new allow-list entry or RS0030 suppression in the guardrail checks without Jerzy's approval.
 - [ ] Service lifetimes follow the rule above (transient only without shared state or disposables); one type per file.
 - [ ] `docs/spec.md` is updated if behaviour changed.
