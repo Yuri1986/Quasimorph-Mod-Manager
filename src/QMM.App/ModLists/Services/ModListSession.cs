@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using QMM.App.ModLists.Abstractions;
+using QMM.App.ModLists.Models;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Models;
 
@@ -118,6 +119,50 @@ public sealed class ModListSession : IModListSession, IDisposable
         var list = Find(name) ?? throw new ArgumentException($"There is no mod list named {name}.", nameof(name));
         return SaveAsync(_document with { Current = list.Name }, cancellationToken);
     }
+
+    /// <inheritdoc />
+    public bool IsProtected(string name) => string.Equals(name, ModListNames.Default, StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    public async Task RenameAsync(string name, string newName, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newName);
+
+        await LoadAsync(cancellationToken);
+        var list = Changeable(name);
+        var trimmed = newName.Trim();
+        if (_document.Lists.Any(item => !ReferenceEquals(item, list) && string.Equals(item.Name, trimmed, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ArgumentException($"A mod list named {trimmed} already exists.", nameof(newName));
+        }
+
+        var lists = _document.Lists.Select(item => ReferenceEquals(item, list) ? item with { Name = trimmed } : item).ToList();
+        var current = IsCurrent(list) ? trimmed : _document.Current;
+        await SaveAsync(new ModListsDocument(current, lists), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task DeleteAsync(string name, CancellationToken cancellationToken = default)
+    {
+        await LoadAsync(cancellationToken);
+        var list = Changeable(name);
+        var lists = _document.Lists.Where(item => !ReferenceEquals(item, list)).ToList();
+        var current = IsCurrent(list)
+            ? lists.FirstOrDefault(item => IsProtected(item.Name))?.Name
+            : _document.Current;
+        await SaveAsync(new ModListsDocument(current, lists), cancellationToken);
+    }
+
+    // The list named name, when it exists and may be renamed or deleted.
+    private ModList Changeable(string name)
+    {
+        var list = Find(name) ?? throw new ArgumentException($"There is no mod list named {name}.", nameof(name));
+        return IsProtected(list.Name)
+            ? throw new ArgumentException($"The mod list {list.Name} can't be renamed or deleted.", nameof(name))
+            : list;
+    }
+
+    private bool IsCurrent(ModList list) => string.Equals(list.Name, _document.Current, StringComparison.OrdinalIgnoreCase);
 
     // The new lists apply even when the file can't be written; the caller reports the error. A file that couldn't be
     // read is left alone (Problem says so).

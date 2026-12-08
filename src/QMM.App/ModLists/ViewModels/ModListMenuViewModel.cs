@@ -18,7 +18,8 @@ namespace QMM.App.ModLists.ViewModels;
 
 /// <summary>
 /// The top bar's Mod list ▾ (spec "Mod lists"): the current list's name, the saved lists to load, Save current as new
-/// list..., Import from file... and Export to file.... Save in the status bar also writes the current list.
+/// list..., New empty list..., Copy, Rename... and Delete... of the current list, Import from file... and Export to
+/// file.... Save in the status bar also writes the current list. "Default" can't be renamed or deleted.
 /// </summary>
 public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 {
@@ -27,6 +28,12 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         "Save current mods as a new list",
         "The list holds the Active list in load order. Save writes it to the game and to this list from now on.",
         "Save list");
+
+    private static readonly ModListNamePrompt NewPrompt = new(
+        "New mod list",
+        "New empty mod list",
+        "The new list starts with no active mods: every installed mod moves to Inactive. Save writes it to the game.",
+        "Create list");
 
     private readonly IModListSession _session;
     private readonly IModListComposer _composer;
@@ -37,6 +44,9 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     private readonly IDialogService _dialogs;
     private readonly IStatusNotes _notes;
     private readonly ILogger<ModListMenuViewModel> _logger;
+
+    // Appended to a list's name by Copy (then " (2)", " (3)", ... while that name is taken).
+    private const string CopySuffix = "_Copy";
 
     // The list "Save as" has just written, while it saves the load order (see OnLoadOrderSaved).
     private ModList? _savingAs;
@@ -75,6 +85,10 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         SaveAsCommand = new AsyncRelayCommand(SaveAsAsync);
         ImportCommand = new AsyncRelayCommand(ImportAsync);
         ExportCommand = new AsyncRelayCommand(ExportAsync);
+        NewCommand = new AsyncRelayCommand(NewEmptyAsync);
+        CopyCommand = new AsyncRelayCommand(CopyAsync, () => CurrentList is not null);
+        RenameCommand = new AsyncRelayCommand(RenameAsync, () => ChangeableList is not null);
+        DeleteCommand = new AsyncRelayCommand(DeleteAsync, () => ChangeableList is not null);
         _session.Changed += OnSessionChanged;
         _library.LoadOrderSaved += OnLoadOrderSaved;
         ShowLists();
@@ -116,6 +130,28 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand ExportCommand { get; }
 
     /// <summary>
+    /// New empty list...: a list with no active mods, made current; every installed mod becomes inactive (staged).
+    /// </summary>
+    public IAsyncRelayCommand NewCommand { get; }
+
+    /// <summary>
+    /// Copy current list: the saved current list under its name with "_Copy" appended, made current. Available while a
+    /// list is current.
+    /// </summary>
+    public IAsyncRelayCommand CopyCommand { get; }
+
+    /// <summary>
+    /// Rename current list...: available while a list other than "Default" is current.
+    /// </summary>
+    public IAsyncRelayCommand RenameCommand { get; }
+
+    /// <summary>
+    /// Delete current list...: after a confirmation, deletes it and loads "Default". Available while a list other than
+    /// "Default" is current.
+    /// </summary>
+    public IAsyncRelayCommand DeleteCommand { get; }
+
+    /// <summary>
     /// Reads the saved lists (once, when the main window opens); a problem with the file becomes a status-bar note.
     /// </summary>
     public async Task LoadAsync(CancellationToken cancellationToken = default)
@@ -147,7 +183,16 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 
         OnPropertyChanged(nameof(HasLists));
         OnPropertyChanged(nameof(CurrentName));
+        CopyCommand.NotifyCanExecuteChanged();
+        RenameCommand.NotifyCanExecuteChanged();
+        DeleteCommand.NotifyCanExecuteChanged();
     }
+
+    // The saved current list, or null before the first Save.
+    private ModList? CurrentList => _session.Current is { } current ? _session.Find(current) : null;
+
+    // The current list when it may be renamed or deleted.
+    private ModList? ChangeableList => CurrentList is { } list && !_session.IsProtected(list.Name) ? list : null;
 
     // Save wrote modprefs.json: the current list follows what was written, not edits staged while it was written (they
     // stay unsaved, and the next Save brings them to the list too). During "Save as" the list was just written with the
@@ -180,7 +225,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 
     private async Task LoadByNameAsync(string name)
     {
-        if (_session.Find(name) is not { } list || !await _libraryCommands.StageActiveOrderAsync([.. list.Mods.Select(mod => mod.UniqueModName)]))
+        if (_session.Find(name) is not { } list || !await StageAsync(list))
         {
             return;
         }
@@ -192,6 +237,85 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         }
 
         await _missingOffer.OfferAsync(list, _library.InstalledMods);
+    }
+
+    private Task<bool> StageAsync(ModList list) =>
+        _libraryCommands.StageActiveOrderAsync([.. list.Mods.Select(mod => mod.UniqueModName)]);
+
+    private async Task NewEmptyAsync()
+    {
+        if (await _dialogs.ShowDialogAsync(new ModListNameViewModel(NewPrompt, [.. _session.Lists.Select(list => list.Name)], string.Empty)) is not { } name
+            || !await _libraryCommands.StageActiveOrderAsync([]))
+        {
+            return;
+        }
+
+        await PersistAsync(() => _session.PutAsync(new ModList(name, []), makeCurrent: true));
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Created the empty mod list {ModList}", name);
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        if (CurrentList is not { } list)
+        {
+            return;
+        }
+
+        var copy = list with { Name = _composer.UniqueName(list.Name + CopySuffix, _session.Lists) };
+        await PersistAsync(() => _session.PutAsync(copy, makeCurrent: true));
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Copied the mod list {ModList} to {Copy}", list.Name, copy.Name);
+        }
+    }
+
+    private async Task RenameAsync()
+    {
+        if (ChangeableList is not { } list)
+        {
+            return;
+        }
+
+        var prompt = new ModListNamePrompt("Rename mod list", $"Rename “{list.Name}”", "The list keeps its mods.", "Rename");
+        var others = _session.Lists.Where(item => !ReferenceEquals(item, list)).Select(item => item.Name).ToList();
+        if (await _dialogs.ShowDialogAsync(new ModListNameViewModel(prompt, others, list.Name)) is not { } name)
+        {
+            return;
+        }
+
+        await PersistAsync(() => _session.RenameAsync(list.Name, name));
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Renamed the mod list {ModList} to {NewName}", list.Name, name);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (ChangeableList is not { } list
+            || !await _dialogs.ConfirmAsync(
+                "Delete mod list",
+                $"Delete the mod list “{list.Name}”? Its saved mods are forgotten; the installed mods stay. QMM switches to “{ModListNames.Default}”.",
+                "Delete",
+                "Cancel"))
+        {
+            return;
+        }
+
+        await PersistAsync(() => _session.DeleteAsync(list.Name));
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Deleted the mod list {ModList}", list.Name);
+        }
+
+        // Without a saved "Default" the Active list stays as it is, and the next Save creates "Default" from it.
+        if (CurrentList is { } fallback && await StageAsync(fallback))
+        {
+            await _missingOffer.OfferAsync(fallback, _library.InstalledMods);
+        }
     }
 
     private async Task SaveAsAsync()
