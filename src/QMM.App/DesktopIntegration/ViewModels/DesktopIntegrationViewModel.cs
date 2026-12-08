@@ -65,7 +65,7 @@ public sealed partial class DesktopIntegrationViewModel : ObservableObject
     public int ChangeCount => (MenuEntry != _saved.MenuEntry ? 1 : 0) + (DesktopShortcut != _saved.DesktopShortcut ? 1 : 0);
 
     /// <summary>
-    /// The first-run wizard's proposal when QMM has no entries yet: the menu entry and the desktop shortcut.
+    /// The first-run wizard's proposal when QMM has no entries yet: the menu entry, no desktop shortcut.
     /// </summary>
     public void ProposeDefaults()
     {

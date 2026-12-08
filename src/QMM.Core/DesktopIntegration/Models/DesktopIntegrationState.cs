@@ -13,8 +13,7 @@ public sealed record DesktopIntegrationState(bool MenuEntry, bool DesktopShortcu
     public static readonly DesktopIntegrationState None = new(false, false);
 
     /// <summary>
-    /// What the first-run wizard proposes: the menu entry and the desktop shortcut, like the Windows installer's
-    /// defaults (issue #129).
+    /// What the first-run wizard proposes: the menu entry, no desktop shortcut.
     /// </summary>
-    public static readonly DesktopIntegrationState Proposed = new(true, true);
+    public static readonly DesktopIntegrationState Proposed = new(true, false);
 }

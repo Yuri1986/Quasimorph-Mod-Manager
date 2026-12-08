@@ -25,15 +25,15 @@ public class ForSwitches
     }
 
     [Test]
-    public async Task WithoutEntries_TheProposalIsBothEntries()
+    public async Task WithoutEntries_TheProposalIsTheMenuEntryOnly()
     {
         var switches = Create();
 
         switches.ProposeDefaults();
 
         await Assert.That(switches.MenuEntry).IsTrue();
-        await Assert.That(switches.DesktopShortcut).IsTrue();
-        await Assert.That(switches.ChangeCount).IsEqualTo(2);
+        await Assert.That(switches.DesktopShortcut).IsFalse();
+        await Assert.That(switches.ChangeCount).IsEqualTo(1);
     }
 
     [Test]
