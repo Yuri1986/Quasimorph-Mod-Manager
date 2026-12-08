@@ -11,9 +11,11 @@ $QmmAppData = Join-Path $env:LOCALAPPDATA 'QuasimorphModManager'
 $QmmStartMenuShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Quasimorph Mod Manager.lnk'
 $QmmDesktopShortcut = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Quasimorph Mod Manager.lnk'
 
-# Installs silently and returns the install folder from the uninstall entry. -Folder empty = the wizard's default.
+# Installs silently and returns the install folder from the uninstall entry. -Folder empty = the wizard's default;
+# -Tasks empty = the wizard's default tasks (both shortcuts).
 function Install-Qmm([string] $Setup, [string] $Folder = '', [string] $Tasks = 'startmenuicon') {
-    $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/TASKS=`"$Tasks`"", "/LOG=`"$env:RUNNER_TEMP\qmm-setup.log`"")
+    $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$env:RUNNER_TEMP\qmm-setup.log`"")
+    if ($Tasks) { $arguments += "/TASKS=`"$Tasks`"" }
     if ($Folder) { $arguments += "/DIR=`"$Folder`"" }
     $process = Start-Process -FilePath (Get-Item $Setup).FullName -ArgumentList $arguments -PassThru -Wait
     if ($process.ExitCode -ne 0) {
