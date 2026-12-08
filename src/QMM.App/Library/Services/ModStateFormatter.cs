@@ -1,6 +1,7 @@
 using QMM.App.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Models;
+using QMM.Core.ModUpdates.Models;
 
 namespace QMM.App.Library.Services;
 
@@ -32,6 +33,17 @@ public sealed class ModStateFormatter : IModStateFormatter
         ModStatus.Disabled => "Disabled",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown mod status."),
     };
+
+    /// <inheritdoc />
+    public string FormatVersion(InstalledMod mod, ModStatus status, RemoteModVersion? remote)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+
+        var statusText = status == ModStatus.UpdateAvailable && remote?.Tag is { Length: > 0 } newTag
+            ? $"{FormatStatus(status)}: {newTag}"
+            : FormatStatus(status);
+        return mod.Source is GitHubModSource { Tag: { Length: > 0 } tag } ? $"{tag} · {statusText}" : statusText;
+    }
 
     /// <inheritdoc />
     public string FormatProblem(ModProblem problem)

@@ -5,7 +5,7 @@ using QMM.Core.Library.Models;
 namespace QMM.App.ModUpdates.Abstractions;
 
 /// <summary>
-/// The mod update commands the library's rows and selection bars run, and whether one is running (raised through
+/// The mod update commands the library's rows, selection bars and details panel run, and whether one is running (raised through
 /// <see cref="INotifyPropertyChanged.PropertyChanged" /> for <see cref="IsBusy" />, on the UI thread).
 /// </summary>
 public interface IModRowUpdates : INotifyPropertyChanged
@@ -29,4 +29,14 @@ public interface IModRowUpdates : INotifyPropertyChanged
     /// The library's Sync for the selected rows: the mods are synced together.
     /// </summary>
     Task SyncAsync(IReadOnlyList<InstalledMod> mods);
+
+    /// <summary>
+    /// The details panel's Pin of a GitHub mod.
+    /// </summary>
+    Task PinAsync(InstalledMod mod);
+
+    /// <summary>
+    /// The details panel's Unpin of a GitHub mod, followed by a check of its repository.
+    /// </summary>
+    Task UnpinAsync(InstalledMod mod);
 }
