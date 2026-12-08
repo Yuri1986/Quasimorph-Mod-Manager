@@ -38,7 +38,14 @@ public sealed class ModPageLinks : IModPageLinks
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(owner);
         ArgumentException.ThrowIfNullOrWhiteSpace(repo);
-        return new Uri($"https://github.com/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repo)}");
+        return new Uri($"{GitHubOwnerPage(owner).AbsoluteUri}/{Uri.EscapeDataString(repo)}");
+    }
+
+    /// <inheritdoc />
+    public Uri GitHubOwnerPage(string owner)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+        return new Uri($"https://github.com/{Uri.EscapeDataString(owner)}");
     }
 
     /// <inheritdoc />

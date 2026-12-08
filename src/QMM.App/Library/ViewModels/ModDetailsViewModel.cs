@@ -8,13 +8,15 @@ using Microsoft.Extensions.Logging;
 using QMM.App.Library.Abstractions;
 using QMM.App.Removal.Abstractions;
 using QMM.App.Shell.Abstractions;
+using QMM.Core.Authors.Abstractions;
+using QMM.Core.Authors.Models;
 using QMM.Core.Library.Abstractions;
 
 namespace QMM.App.Library.ViewModels;
 
 /// <summary>
-/// The details panel: the mod the library selected last, its preview image, and the panel's actions (Open folder,
-/// Source page, Keep this copy, Remove). The library creates it through <see cref="IModDetailsViewModelFactory" />,
+/// The details panel: the mod the library selected last, its preview image, its author, and the panel's actions (Open
+/// folder, Source page, Keep this copy, Remove). The library creates it through <see cref="IModDetailsViewModelFactory" />,
 /// tells it which row to show, and disposes it with itself (it owns the shown image).
 /// </summary>
 public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
@@ -25,14 +27,31 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     // display scaling, without decoding a large Workshop preview at full size.
     private const int ThumbnailWidth = 480;
 
+    /// <summary>
+    /// The author line while the lookup runs.
+    /// </summary>
+    public const string AuthorLookingUpText = "Looking up…";
+
+    /// <summary>
+    /// The author line when nobody is named: no Steam creator, GitHub owner or manifest <c>Author</c>.
+    /// </summary>
+    public const string AuthorUnknownText = "Unknown";
+
+    /// <summary>
+    /// The author line for a Steam profile whose name couldn't be read.
+    /// </summary>
+    public const string AuthorSteamProfileText = "Steam profile";
+
     private readonly IModDetailsHost _host;
     private readonly IThumbnailLoader _thumbnails;
     private readonly IModPageLinks _pageLinks;
     private readonly IPageOpener _pages;
     private readonly IFolderOpener _folders;
     private readonly IModRemovalWorkflow _removal;
+    private readonly IModAuthorResolver _authors;
     private readonly ILogger<ModDetailsViewModel> _logger;
     private CancellationTokenSource? _thumbnailLoad;
+    private CancellationTokenSource? _authorLoad;
     private string? _thumbnailFolder;
 
     public ModDetailsViewModel(
@@ -42,6 +61,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         IPageOpener pages,
         IFolderOpener folders,
         IModRemovalWorkflow removal,
+        IModAuthorResolver authors,
         ILogger<ModDetailsViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(host);
@@ -50,6 +70,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(folders);
         ArgumentNullException.ThrowIfNull(removal);
+        ArgumentNullException.ThrowIfNull(authors);
         ArgumentNullException.ThrowIfNull(logger);
         _host = host;
         _thumbnails = thumbnails;
@@ -57,6 +78,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         _pages = pages;
         _folders = folders;
         _removal = removal;
+        _authors = authors;
         _logger = logger;
     }
 
@@ -91,6 +113,31 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     public Task ThumbnailLoading { get; private set; } = Task.CompletedTask;
 
     /// <summary>
+    /// The selected mod's author as shown: the name, <see cref="AuthorSteamProfileText" /> for a Steam profile without a
+    /// readable name, <see cref="AuthorLookingUpText" /> while the lookup runs, or <see cref="AuthorUnknownText" />.
+    /// </summary>
+    [ObservableProperty]
+    public partial string AuthorText { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// The author's page (Steam profile, GitHub owner or the manifest's <c>AuthorUrl</c>); <see langword="null" />
+    /// when there is none or the lookup still runs.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAuthorPage))]
+    public partial Uri? AuthorPage { get; private set; }
+
+    /// <summary>
+    /// Whether the author line is a link to <see cref="AuthorPage" />.
+    /// </summary>
+    public bool HasAuthorPage => AuthorPage is not null;
+
+    /// <summary>
+    /// The lookup of the selected mod's author; completes once it is shown or dropped. For tests.
+    /// </summary>
+    public Task AuthorLoading { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
     /// Whether the details panel shows a mod.
     /// </summary>
     public bool HasSelectedMod => SelectedMod is not null;
@@ -116,13 +163,36 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand RemoveSelectedCommand => _host.RemoveSelectedCommand;
 
     /// <summary>
-    /// Shows <paramref name="row" /> and loads its thumbnail: the bitmap of the same folder stays until the new one
+    /// Shows <paramref name="row" />, looks up its author and loads its thumbnail: the bitmap of the same folder stays until the new one
     /// arrives (a rescan reloads it without a blank frame); any other bitmap goes at once. The load of the previous
     /// selection is cancelled, and a bitmap that arrives after the selection moved on is disposed.
     /// </summary>
     public void Show(ModRowViewModel? row)
     {
+        var previousFolder = SelectedMod?.Folder;
         SelectedMod = row;
+
+        // The author: the lookup of the previous selection is cancelled. The same folder again (a rescan) keeps the
+        // shown author until the new answer arrives, so the line doesn't flash "Looking up…".
+        var previousAuthorLoad = _authorLoad;
+        _authorLoad = null;
+        previousAuthorLoad?.Cancel();
+        if (row is null || row.Folder != previousFolder)
+        {
+            AuthorPage = null;
+            AuthorText = row is null ? string.Empty : AuthorLookingUpText;
+        }
+
+        if (row is null)
+        {
+            AuthorLoading = Task.CompletedTask;
+        }
+        else
+        {
+            var authorLoad = new CancellationTokenSource();
+            _authorLoad = authorLoad;
+            AuthorLoading = LoadAuthorAsync(row, authorLoad);
+        }
 
         // Cleared first: a cancelled load checks this field to see that it is no longer the current one.
         var previousLoad = _thumbnailLoad;
@@ -148,7 +218,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Releases the shown thumbnail and cancels a running load.
+    /// Releases the shown thumbnail and cancels the running loads.
     /// </summary>
     public void Dispose() => Show(null);
 
@@ -191,6 +261,49 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         }
     }
 
+    // Shows the author of row, unless the selection moved on before the answer arrived.
+    private async Task LoadAuthorAsync(ModRowViewModel row, CancellationTokenSource load)
+    {
+        try
+        {
+            var author = await _authors.ResolveAsync(row.Mod, load.Token);
+            if (load == _authorLoad)
+            {
+                AuthorText = TextOf(author);
+                AuthorPage = author?.ProfilePage;
+            }
+        }
+        catch (OperationCanceledException) when (load.IsCancellationRequested)
+        {
+            // The selection moved on before the author was found.
+        }
+        catch (Exception exception)
+        {
+            // The resolver reports network problems as an unknown author; anything else must not leave "Looking up…".
+            _logger.LogWarning(exception, "Couldn't look up the author of {ModFolder}", row.Folder);
+            if (load == _authorLoad)
+            {
+                AuthorText = AuthorUnknownText;
+            }
+        }
+        finally
+        {
+            if (_authorLoad == load)
+            {
+                _authorLoad = null;
+            }
+
+            load.Dispose();
+        }
+    }
+
+    private static string TextOf(ModAuthor? author) =>
+        author?.Name is { } name
+            ? name
+            : author?.ProfilePage is not null
+            ? AuthorSteamProfileText
+            : AuthorUnknownText;
+
     private void ReplaceThumbnail(Bitmap? bitmap)
     {
         var previous = SelectedThumbnail;
@@ -213,6 +326,13 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
         SelectedMod is { } row && _pageLinks.WebPage(row.Mod.Source) is { } page
             ? _pages.OpenAsync(page, "the mod's page")
             : Task.CompletedTask;
+
+    /// <summary>
+    /// The author link: opens <see cref="AuthorPage" /> in the browser.
+    /// </summary>
+    [RelayCommand]
+    private Task OpenAuthorPageAsync() =>
+        AuthorPage is { } page ? _pages.OpenAsync(page, "the author's page") : Task.CompletedTask;
 
     /// <summary>
     /// "Source page" → "Open in Steam" (Workshop).

@@ -20,6 +20,30 @@ public class ForQuasimorphItem : WorkshopApiTestBase
     }
 
     [Test]
+    public async Task MapsTheCreator_SentAsAString()
+    {
+        var item = Item(3348894966);
+        item["creator"] = "76561197960287930";
+        var client = Client(_ => Json(Details(item)));
+
+        var result = await client.GetDetailsAsync([3348894966]);
+
+        await Assert.That(result.Value!.Single().Details!.CreatorId).IsEqualTo(76561197960287930UL);
+    }
+
+    [Test]
+    public async Task AMissingOrZeroCreator_IsNone()
+    {
+        var zero = Item(2);
+        zero["creator"] = "0";
+        var client = Client(_ => Json(Details(Item(1), zero)));
+
+        var result = await client.GetDetailsAsync([1, 2]);
+
+        await Assert.That(result.Value!.Select(lookup => lookup.Details!.CreatorId)).IsEquivalentTo(new ulong?[] { null, null });
+    }
+
+    [Test]
     public async Task AcceptsNumbersSentAsNumbersOrStrings()
     {
         const string json = """

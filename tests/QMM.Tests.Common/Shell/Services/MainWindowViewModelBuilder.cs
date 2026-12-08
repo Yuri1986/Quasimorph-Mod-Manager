@@ -29,6 +29,7 @@ using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Services;
 using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
+using QMM.Tests.Common.Authors.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
 using QMM.Tests.Common.Import.Services;
@@ -104,6 +105,11 @@ public sealed class MainWindowViewModelBuilder
     /// The pages opened by the details panel's "Source page".
     /// </summary>
     public RecordingPageOpener Pages { get; } = new();
+
+    /// <summary>
+    /// The details panel's author lookup.
+    /// </summary>
+    public ScriptedModAuthorResolver Authors { get; } = new();
 
     /// <summary>
     /// The clock the library reads the session start from ("New" badges).
@@ -418,6 +424,7 @@ public sealed class MainWindowViewModelBuilder
             Pages,
             Folders,
             Removal,
+            Authors,
             NullLogger<ModDetailsViewModel>.Instance);
 
     /// <summary>

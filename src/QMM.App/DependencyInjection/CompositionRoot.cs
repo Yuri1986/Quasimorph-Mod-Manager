@@ -49,6 +49,7 @@ public static class CompositionRoot
         services.AddQmmSteamCmdPlatform();
         services.AddQmmSteamCmd();
         services.AddQmmWorkshopApi();
+        services.AddQmmAuthors();
         services.AddQmmWorkshopRequirements();
         services.AddQmmLibrary();
         services.AddQmmModPrefs();

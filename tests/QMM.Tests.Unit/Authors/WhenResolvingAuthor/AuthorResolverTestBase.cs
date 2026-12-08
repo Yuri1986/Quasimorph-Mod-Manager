@@ -1,0 +1,54 @@
+using Microsoft.Extensions.Logging.Abstractions;
+
+using NSubstitute;
+
+using QMM.Core.Authors.Abstractions;
+using QMM.Core.Authors.Services;
+using QMM.Core.Library.Services;
+using QMM.Core.Workshop.Services;
+using QMM.Core.WorkshopApi.Abstractions;
+using QMM.Core.WorkshopApi.Models;
+using QMM.Tests.Common.Library.Services;
+
+namespace QMM.Tests.Unit.Authors.WhenResolvingAuthor;
+
+/// <summary>
+/// The real resolver over a substitute Steam Web API client and Steam profile client.
+/// </summary>
+public abstract class AuthorResolverTestBase
+{
+    protected const ulong WorkshopId = 3348894966;
+
+    protected const ulong CreatorId = 76561197960287930;
+
+    protected IWorkshopApiClient Workshop { get; } = Substitute.For<IWorkshopApiClient>();
+
+    protected ISteamProfileClient Profiles { get; } = Substitute.For<ISteamProfileClient>();
+
+    protected LibraryFixture Fixture { get; } = new();
+
+    protected ModAuthorResolver CreateResolver() =>
+        new(
+            Workshop,
+            Profiles,
+            new WorkshopAddresses(),
+            new ModPageLinks(new WorkshopAddresses()),
+            NullLogger<ModAuthorResolver>.Instance);
+
+    /// <summary>
+    /// Steam answers the details request with <paramref name="lookup" />.
+    /// </summary>
+    protected void SteamAnswers(WorkshopItemLookup lookup) =>
+        Workshop.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>())
+            .Returns(new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>([lookup]));
+
+    /// <summary>
+    /// A Quasimorph item with <paramref name="creator" /> as its author.
+    /// </summary>
+    protected static WorkshopItemLookup Item(ulong? creator, WorkshopItemStatus status = WorkshopItemStatus.Ok) =>
+        new(
+            WorkshopId,
+            status,
+            new WorkshopItemDetails(WorkshopId, "Double Backpack Size", DateTimeOffset.UnixEpoch, creator),
+            WorkshopApiOptions.QuasimorphAppId);
+}
