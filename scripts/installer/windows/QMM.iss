@@ -53,8 +53,11 @@ VersionInfoDescription={#AppName} Setup
 ; Per user, no administrator rights: Velopack must be able to replace the files when it updates QMM.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=
-; {autopf} is %LOCALAPPDATA%\Programs for a per-user install. Browsing to a parent folder appends the app's folder.
+; {autopf} is %LOCALAPPDATA%\Programs for a per-user install. Browse installs into the folder picked, so its dialog offers
+; Make New Folder (Inno hides that button while AppendDefaultDirName appends the app's folder; issue #128). The uninstaller
+; removes QMM's items by name, so files already in a picked folder stay.
 DefaultDirName={autopf}\{#AppName}
+AppendDefaultDirName=no
 UsePreviousAppDir=yes
 DisableDirPage=no
 DisableWelcomePage=no
@@ -78,7 +81,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "startmenuicon"; Description: "Create a &Start menu shortcut"; GroupDescription: "Shortcuts:"
-Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
+Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

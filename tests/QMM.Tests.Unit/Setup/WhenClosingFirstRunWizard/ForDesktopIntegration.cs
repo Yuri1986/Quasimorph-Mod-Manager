@@ -14,7 +14,7 @@ public sealed class ForDesktopIntegration : IDisposable
     public void Dispose() => _fixture.Dispose();
 
     [Test]
-    public async Task FinishAddsTheProposedMenuEntry()
+    public async Task FinishAddsTheProposedMenuEntryAndDesktopShortcut()
     {
         _fixture.Desktop.IsAvailable = true;
         var wizard = await CreateWizardWithValidFoldersAsync();

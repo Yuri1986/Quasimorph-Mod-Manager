@@ -370,12 +370,12 @@ jobs:
           if (-not (Test-Path -LiteralPath $userFile)) { throw 'The uninstall deleted a file that QMM did not install' }
           "Uninstalled; <AppData> kept: $(Get-ChildItem $QmmAppData | Select-Object -ExpandProperty Name)"
 
-      # The wizard's default folder (%LOCALAPPDATA%\Programs\Quasimorph Mod Manager) with both shortcuts, then the
-      # uninstall's "delete the data too" answer (/DELETEDATA when silent).
-      - name: Install into the default folder with both shortcuts, uninstall deleting <AppData>
+      # The wizard's default folder (%LOCALAPPDATA%\Programs\Quasimorph Mod Manager) and default tasks, which are both
+      # shortcuts (issue #129), then the uninstall's "delete the data too" answer (/DELETEDATA when silent).
+      - name: Install with the wizard's defaults (both shortcuts), uninstall deleting <AppData>
         run: |
           . scripts/package-tests/windows-installer.ps1
-          $root = Install-Qmm -Setup "dist/$env:VELOPACK_ID-$env:RID-Setup.exe" -Tasks 'startmenuicon,desktopicon'
+          $root = Install-Qmm -Setup "dist/$env:VELOPACK_ID-$env:RID-Setup.exe" -Tasks ''
           $default = Join-Path $env:LOCALAPPDATA 'Programs\Quasimorph Mod Manager'
           if ($root -ne $default) { throw "Installed into $root, expected the default $default" }
           Assert-QmmInstalled -Root $root -Version $env:VERSION -StartMenu $true -Desktop $true
