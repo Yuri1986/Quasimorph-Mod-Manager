@@ -94,6 +94,8 @@ failed"; the next green run closes it. For a developer build before the night: A
    checks their checksums, installs and starts them on both systems, and checks that the previous release's installed
    copy is offered this one by the real GitHub (the previous release of the same kind). A failure opens an issue
    "Release <tag> failed post-release verification"; the fix is the next RC. Run it again by hand under Actions → Post-release verification.
+   A warning that GitHub's anonymous rate limit was used up means an update check was skipped, not passed: re-run the
+   job (Re-run failed jobs won't, as nothing failed; use Re-run all jobs).
 6. **Check the release page:** marked "Pre-release", 8 files plus `SHA256SUMS.txt` (and GitHub's source archives),
    notes readable.
 7. **Smoke by hand:** CI already installed, started and uninstalled every package of this tag (steps 4 and 5). By

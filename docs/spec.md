@@ -494,7 +494,10 @@ Windows has a wizard of QMM's own; Linux has no installer (ADR 0014, issues #71â
   over the previous release's folder), starts and uninstalls keeping `<AppData>`; the AppImage and the tar.gz start; the installed release finds itself up to date on the real
   GitHub, and an installed copy of the previous release of the same kind (stable, release candidate or developer
   build) logs this release as available, anonymously and without `--update-feed`. Only logs are read, so older
-  releases with other controls still pass. A failure opens an issue; the release stays, and the fix ships as the next
+  releases with other controls still pass. GitHub allows 60 anonymous API calls an hour per IP address, shared with other
+  jobs on the runner: before each update check `scripts/ci/github-rate-limit.sh` asks `/rate_limit` (free) and, with
+  fewer than 10 calls left, waits for the reset when it is at most 10 minutes away, otherwise skips that check with a
+  warning (re-run the job to check it). A failure opens an issue; the release stays, and the fix ships as the next
   release. It runs after every release and developer build (before the clean-up), in a nightly run that publishes nothing
   for the release `main` already is, and by hand for any published tag.
 - `SHA256SUMS.txt` (`sha256sum` format) is generated over all assets, then `scripts/verify-release-assets.sh` checks that exactly the asset names above are present and that every checksum verifies. Only then is the release created with `gh release create` and all files attached.
