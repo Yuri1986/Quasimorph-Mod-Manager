@@ -1,4 +1,5 @@
 using System.IO.Abstractions;
+using System.Text;
 
 using Microsoft.Extensions.Logging;
 
@@ -12,7 +13,8 @@ namespace QMM.Core.SteamCmd.Services;
 
 /// <summary>
 /// <see cref="ISteamCmdProcess" /> on <see cref="IProcessRunner" />. Each output line is logged as Information, so it
-/// reaches the log pane and the log file.
+/// reaches the log pane and the log file. SteamCMD writes UTF-8 (its localized lines and the paths in its result
+/// lines), so its output is decoded as UTF-8 on every OS rather than with the Windows console code page.
 /// </summary>
 public sealed class SteamCmdProcess : ISteamCmdProcess
 {
@@ -77,7 +79,7 @@ public sealed class SteamCmdProcess : ISteamCmdProcess
         try
         {
             exitCode = await _processRunner
-                .RunAsync(new ProcessRequest(executable, arguments, folder), OnOutput, cancellationToken)
+                .RunAsync(new ProcessRequest(executable, arguments, folder, OutputEncoding: Encoding.UTF8), OnOutput, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (ProcessStartException exception)

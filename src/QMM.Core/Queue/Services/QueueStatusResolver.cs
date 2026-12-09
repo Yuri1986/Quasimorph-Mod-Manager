@@ -9,16 +9,27 @@ namespace QMM.Core.Queue.Services;
 /// <see cref="IQueueStatusResolver" /> that matches Workshop entries to folders by Workshop ID (from state or the
 /// folder name), and GitHub entries by owner and repository (from state). A GitHub entry is an update by
 /// <see cref="IModVersionComparer.IsNewerRelease" />: another tag, published later or over a release of unknown date
-/// (spec "Mod updates", GitHub check).
+/// (spec "Mod updates", GitHub check). The running download's activity comes first.
 /// </summary>
 public sealed class QueueStatusResolver : IQueueStatusResolver
 {
     private readonly IModVersionComparer _comparer;
+    private readonly IQueueActivity _activity;
 
-    public QueueStatusResolver(IModVersionComparer comparer)
+    public QueueStatusResolver(IModVersionComparer comparer, IQueueActivity activity)
     {
         ArgumentNullException.ThrowIfNull(comparer);
+        ArgumentNullException.ThrowIfNull(activity);
         _comparer = comparer;
+        _activity = activity;
+    }
+
+    /// <inheritdoc />
+    // Forwarded, so the resolver keeps no subscription of its own.
+    public event EventHandler? Changed
+    {
+        add => _activity.Changed += value;
+        remove => _activity.Changed -= value;
     }
 
     /// <inheritdoc />
@@ -26,7 +37,10 @@ public sealed class QueueStatusResolver : IQueueStatusResolver
     {
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(mods);
-        return entry.Error is not null
+        var activity = _activity.Of(entry.Key);
+        return activity is not null
+            ? activity == QueueEntryActivity.Waiting ? QueueEntryStatus.Waiting : QueueEntryStatus.Downloading
+            : entry.Error is not null
             ? QueueEntryStatus.Failed
             : entry.Source is GitHubModSource gitHub ? ResolveGitHub(gitHub, mods) : ResolveWorkshop(entry, mods);
     }

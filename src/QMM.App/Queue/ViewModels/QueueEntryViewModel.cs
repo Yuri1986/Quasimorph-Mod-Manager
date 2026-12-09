@@ -68,8 +68,15 @@ public sealed class QueueEntryViewModel
         QueueEntryStatus.UpdateAvailable => "Update available",
         QueueEntryStatus.Pinned => "Pinned",
         QueueEntryStatus.Failed => "Failed",
+        QueueEntryStatus.Waiting => "Waiting",
+        QueueEntryStatus.Downloading => "Downloading",
         _ => "Queued",
     };
+
+    /// <summary>
+    /// Whether the running download is downloading or installing the entry (the tile shows a busy bar).
+    /// </summary>
+    public bool IsDownloading => Status == QueueEntryStatus.Downloading;
 
     /// <summary>
     /// Whether the last download or install failed.

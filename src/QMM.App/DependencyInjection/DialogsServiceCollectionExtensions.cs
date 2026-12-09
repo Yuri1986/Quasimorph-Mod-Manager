@@ -20,7 +20,7 @@ public static class DialogsServiceCollectionExtensions
     /// <summary>
     /// Adds <see cref="IDialogService" />, <see cref="IWindowService" />, <see cref="IFilePickerService" />,
     /// <see cref="IBatchResultReporter" />, <see cref="IShortListFormatter" />, <see cref="IUiDispatcher" />,
-    /// <see cref="IExclusiveGate" />, <see cref="IDebouncer" /> and the message dialog's view. Needs the desktop lifetime (<c>AddQmmAppShell</c>) and
+    /// <see cref="IExclusiveGate" />, <see cref="IDebouncer" />, <see cref="IElapsedProgressFactory" /> and the message dialog's view. Needs the desktop lifetime (<c>AddQmmAppShell</c>) and
     /// <see cref="TimeProvider" /> (<c>AddQmmCore</c>).
     /// </summary>
     public static IServiceCollection AddQmmDialogs(this IServiceCollection services)
@@ -31,6 +31,8 @@ public static class DialogsServiceCollectionExtensions
         services.AddTransient<IExclusiveGate, ExclusiveGate>();
         // Transient: every owner (each settings form) gets its own; nothing to dispose.
         services.AddTransient<IDebouncer, UiDebouncer>();
+        // Transient: holds nothing; each ElapsedProgress it starts belongs to (and is disposed by) its caller.
+        services.AddTransient<IElapsedProgressFactory, ElapsedProgressFactory>();
         services.AddTransient<IViewFactory, ViewFactory>();
         services.AddTransient<IWindowOwnerProvider, DesktopWindowOwnerProvider>();
         services.AddTransient<IDialogService, AvaloniaDialogService>();

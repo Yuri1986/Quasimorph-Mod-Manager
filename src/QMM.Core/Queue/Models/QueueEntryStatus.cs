@@ -29,4 +29,14 @@ public enum QueueEntryStatus
     /// The last download or install failed; the entry's error says why.
     /// </summary>
     Failed,
+
+    /// <summary>
+    /// The running download will get to the entry (<see cref="QueueEntryActivity.Waiting" />).
+    /// </summary>
+    Waiting,
+
+    /// <summary>
+    /// The running download is downloading or installing the entry (<see cref="QueueEntryActivity.Downloading" />).
+    /// </summary>
+    Downloading,
 }

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
 
 using QMM.App.Dialogs.Models;
@@ -5,6 +7,7 @@ using QMM.App.Dialogs.Services;
 using QMM.App.Import.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Services;
+using QMM.App.Threading.Services;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
@@ -12,6 +15,7 @@ using QMM.Core.Operations.Models;
 using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
+using QMM.Core.Queue.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Operations.Services;
 using QMM.Tests.Common.Queue.Services;
@@ -28,11 +32,13 @@ public class ForWorkflow
     private readonly FakeDownloadQueue _queue = new();
     private readonly ITrustNotice _trustNotice = Substitute.For<ITrustNotice>();
     private readonly OperationTracker _tracker = new();
+    private readonly QueueActivity _activity = new();
+    private readonly FakeTimeProvider _time = new();
     private readonly DownloadQueueWorkflow _workflow;
 
     public ForWorkflow()
     {
-        _workflow = new DownloadQueueWorkflow(_guard, _tracker, _runner, _gitHubRunner, _queue, _trustNotice, new BatchResultReporter(_dialogs));
+        _workflow = new DownloadQueueWorkflow(_guard, _tracker, _runner, _gitHubRunner, _queue, _trustNotice, new BatchResultReporter(_dialogs), _activity, new ElapsedProgressFactory(_time));
         _trustNotice.AcknowledgeAsync(Arg.Any<CancellationToken>()).Returns(true);
         _gitHubRunner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(QueueRunResult.Empty);
     }
@@ -68,6 +74,56 @@ public class ForWorkflow
         await Assert.That(busy).IsTrue();
         await Assert.That(_tracker.IsBusy).IsFalse();
         await Assert.That(_dialogs.Shown).IsEmpty();
+    }
+
+    [Test]
+    public async Task EveryEntryOfTheRun_IsWaitingWhileItRuns_AndForgottenAfterwards()
+    {
+        _queue.With(WorkshopEntry(), GitHubEntry());
+        var during = new List<QueueEntryActivity?>();
+        _runner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            during.Add(_activity.Of(WorkshopEntry().Key));
+            during.Add(_activity.Of(GitHubEntry().Key));
+            return QueueRunResult.Empty;
+        });
+
+        _ = await _workflow.RunAsync();
+
+        await Assert.That(during).IsEquivalentTo(new QueueEntryActivity?[] { QueueEntryActivity.Waiting, QueueEntryActivity.Waiting });
+        await Assert.That(_activity.Of(WorkshopEntry().Key)).IsNull();
+        await Assert.That(_activity.Of(GitHubEntry().Key)).IsNull();
+    }
+
+    [Test]
+    public async Task ARunThatThrows_StillForgetsTheActivity()
+    {
+        _queue.With(WorkshopEntry());
+        _runner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns<QueueRunResult>(_ => throw new OperationCanceledException());
+
+        await Assert.That(() => _workflow.RunAsync()).Throws<OperationCanceledException>();
+
+        await Assert.That(_activity.Of(WorkshopEntry().Key)).IsNull();
+    }
+
+    [Test]
+    public async Task EachStep_CarriesTheTimeSinceTheRunStarted()
+    {
+        _queue.With(WorkshopEntry());
+        _runner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var progress = call.Arg<IProgress<string>?>()!;
+            progress.Report("Starting SteamCMD");
+            _time.Advance(TimeSpan.FromSeconds(42));
+            return QueueRunResult.Empty;
+        });
+        var steps = new List<string>();
+
+        _ = await _workflow.RunAsync(new SynchronousProgress(steps.Add));
+
+        await Assert.That(steps[0]).IsEqualTo("Starting SteamCMD · 0:00");
+        await Assert.That(steps[^1]).IsEqualTo("Starting SteamCMD · 0:42");
     }
 
     [Test]
@@ -199,5 +255,14 @@ public class ForWorkflow
 
         await Assert.That(busyAtNotice).IsFalse();
         await _gitHubRunner.ReceivedWithAnyArgs(1).RunAsync(default, default);
+    }
+
+    private sealed class SynchronousProgress : IProgress<string>
+    {
+        private readonly Action<string> _report;
+
+        public SynchronousProgress(Action<string> report) => _report = report;
+
+        public void Report(string value) => _report(value);
     }
 }

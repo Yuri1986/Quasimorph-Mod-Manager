@@ -61,6 +61,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
                 Pipeline.Installer,
                 NullLogger<WorkshopItemsInstaller>.Instance),
             Pipeline.StateStore,
+            new QueueActivity(),
             NullLogger<DownloadQueueRunner>.Instance);
 
         var result = await runner.RunAsync();

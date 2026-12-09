@@ -12,6 +12,7 @@
     <PackageReference Include="TUnit.Core" />
     <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="TestableIO.System.IO.Abstractions.TestingHelpers" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 
 </Project>

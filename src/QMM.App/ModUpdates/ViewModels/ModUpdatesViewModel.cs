@@ -19,21 +19,25 @@ public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdat
     private readonly IModUpdateWorkflow _workflow;
     private readonly IModPinWorkflow _pins;
     private readonly IUiDispatcher _dispatcher;
+    private readonly IElapsedProgressFactory _elapsed;
     private readonly ILogger<ModUpdatesViewModel> _logger;
 
     public ModUpdatesViewModel(
         IModUpdateWorkflow workflow,
         IModPinWorkflow pins,
         IUiDispatcher dispatcher,
+        IElapsedProgressFactory elapsed,
         ILogger<ModUpdatesViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         ArgumentNullException.ThrowIfNull(pins);
         ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(elapsed);
         ArgumentNullException.ThrowIfNull(logger);
         _workflow = workflow;
         _pins = pins;
         _dispatcher = dispatcher;
+        _elapsed = elapsed;
         _logger = logger;
         CheckCommand = new AsyncRelayCommand(() => RunAsync(progress => _workflow.CheckAsync(progress)), () => !IsBusy);
         UpdateAllCommand = new AsyncRelayCommand(() => RunAsync(progress => _workflow.UpdateAllAsync(progress)), () => !IsBusy);
@@ -108,12 +112,14 @@ public sealed partial class ModUpdatesViewModel : ObservableObject, IModRowUpdat
         }
 
         IsBusy = true;
+        var timed = _elapsed.Start(new DispatchedProgress<string>(_dispatcher, value => Progress = string.IsNullOrEmpty(value) ? null : value));
         try
         {
-            await command(new DispatchedProgress<string>(_dispatcher, value => Progress = string.IsNullOrEmpty(value) ? null : value));
+            await command(timed);
         }
         finally
         {
+            timed.Dispose();
             // Steps reported from other threads may still be queued; clear after them too.
             Progress = null;
             _dispatcher.Post(() => Progress = null);

@@ -13,7 +13,7 @@ public class ForGitHubEntries
     private static readonly DateTimeOffset New = new(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
 
     private readonly LibraryFixture _fixture = new();
-    private readonly QueueStatusResolver _resolver = new(new ModVersionComparer());
+    private readonly QueueStatusResolver _resolver = new(new ModVersionComparer(), new QueueActivity());
 
     private static QueueEntry Entry(string tag, DateTimeOffset published) =>
         new(new GitHubModSource("o", "r", "Mod-*.zip", tag, published, false), "r", published, FakeClock.DefaultStart);

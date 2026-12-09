@@ -1,4 +1,4 @@
-<!-- One queue entry as a tile: icon, title, ID, the error of a failed entry, status and ×. Used by the download strip
+<!-- One queue entry as a tile: icon, title, ID, the error of a failed entry (or a busy bar while it downloads), status and ×. Used by the download strip
      and by the Workshop browser's docked queue. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -33,6 +33,10 @@
                        TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding Error}" FontSize="11" TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource Qmm.ErrBrush}" IsVisible="{Binding IsFailed}" />
+            <!-- While this entry downloads: SteamCMD reports no byte counts, so the bar only shows that it works. -->
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsDownloading}" Height="3" MinHeight="3"
+                         MinWidth="0" Margin="0,4,0,0"
+                         AutomationProperties.AutomationId="Queue.Entry.Busy" />
         </StackPanel>
         <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" Classes="muted"
                    VerticalAlignment="Center" Margin="8,0,4,0"

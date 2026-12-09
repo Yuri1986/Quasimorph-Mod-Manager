@@ -54,6 +54,12 @@ public abstract class SystemProcessLauncherBase
             RedirectStandardError = redirectStreams,
             WorkingDirectory = request.WorkingDirectory ?? string.Empty,
         };
+        if (redirectStreams && request.OutputEncoding is { } encoding)
+        {
+            startInfo.StandardOutputEncoding = encoding;
+            startInfo.StandardErrorEncoding = encoding;
+        }
+
         foreach (var argument in request.Arguments)
         {
             startInfo.ArgumentList.Add(argument);

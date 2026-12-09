@@ -11,24 +11,29 @@ namespace QMM.Core.GitHub.Services;
 /// <summary>
 /// <see cref="IGitHubQueueRunner" />: each GitHub entry through <see cref="IGitHubReleaseInstaller" />, one after
 /// another. An installed entry leaves the queue, a failed one stays marked with the reason, and a cancelled one stays
-/// queued. An entry that fails doesn't stop the others.
+/// queued. An entry that fails doesn't stop the others. The entry being installed shows as downloading
+/// (<see cref="IQueueActivity" />).
 /// </summary>
 public sealed class GitHubQueueRunner : IGitHubQueueRunner
 {
     private readonly IDownloadQueue _queue;
     private readonly IGitHubReleaseInstaller _releaseInstaller;
+    private readonly IQueueActivity _activity;
     private readonly ILogger<GitHubQueueRunner> _logger;
 
     public GitHubQueueRunner(
         IDownloadQueue queue,
         IGitHubReleaseInstaller releaseInstaller,
+        IQueueActivity activity,
         ILogger<GitHubQueueRunner> logger)
     {
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(releaseInstaller);
+        ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(logger);
         _queue = queue;
         _releaseInstaller = releaseInstaller;
+        _activity = activity;
         _logger = logger;
     }
 
@@ -50,6 +55,7 @@ public sealed class GitHubQueueRunner : IGitHubQueueRunner
         {
             var source = (GitHubModSource)entry.Source;
             var name = source.FullName;
+            _activity.Set([entry.Key], QueueEntryActivity.Downloading);
             var outcome = await _releaseInstaller.InstallAsync(source, progress, cancellationToken).ConfigureAwait(false);
             installed.AddRange(outcome.Installed);
             warnings.AddRange(outcome.Warnings);
@@ -79,6 +85,8 @@ public sealed class GitHubQueueRunner : IGitHubQueueRunner
                     await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
                     break;
             }
+
+            _activity.Clear(entry.Key);
         }
 
         return new QueueRunResult(installed, failures, cancelled, warnings);

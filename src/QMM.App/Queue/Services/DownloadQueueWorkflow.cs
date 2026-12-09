@@ -4,6 +4,7 @@ using QMM.App.Import.Abstractions;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Abstractions;
+using QMM.App.Threading.Abstractions;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Operations.Abstractions;
@@ -17,7 +18,8 @@ namespace QMM.App.Queue.Services;
 /// <see cref="IDownloadQueueWorkflow" /> on the operation guard, the operation tracker, <see cref="IDownloadQueueRunner" />
 /// for the Workshop entries and <see cref="IGitHubQueueRunner" /> for the GitHub entries, which run when the one-time
 /// trust notice, asked before the run starts, was accepted. A queue with only GitHub entries needs the Install operation's settings (no SteamCMD). Failures are
-/// shown in an error dialog, warnings alone in a message.
+/// shown in an error dialog, warnings alone in a message. While it runs, every entry the run will download shows as
+/// waiting (<see cref="IQueueActivity" />) and each step carries the time since the run started.
 /// </summary>
 public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
 {
@@ -38,6 +40,8 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
     private readonly IDownloadQueue _queue;
     private readonly ITrustNotice _trustNotice;
     private readonly IBatchResultReporter _reporter;
+    private readonly IQueueActivity _activity;
+    private readonly IElapsedProgressFactory _elapsed;
 
     public DownloadQueueWorkflow(
         IOperationGuard guard,
@@ -46,7 +50,9 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         IGitHubQueueRunner gitHubRunner,
         IDownloadQueue queue,
         ITrustNotice trustNotice,
-        IBatchResultReporter reporter)
+        IBatchResultReporter reporter,
+        IQueueActivity activity,
+        IElapsedProgressFactory elapsed)
     {
         ArgumentNullException.ThrowIfNull(guard);
         ArgumentNullException.ThrowIfNull(tracker);
@@ -55,6 +61,8 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(trustNotice);
         ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(activity);
+        ArgumentNullException.ThrowIfNull(elapsed);
         _guard = guard;
         _tracker = tracker;
         _runner = runner;
@@ -62,6 +70,8 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         _queue = queue;
         _trustNotice = trustNotice;
         _reporter = reporter;
+        _activity = activity;
+        _elapsed = elapsed;
     }
 
     /// <inheritdoc />
@@ -86,10 +96,23 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         QueueRunResult result;
         using (_tracker.Begin("Downloading the queue"))
         {
-            result = gitHubOnly ? QueueRunResult.Empty : await _runner.RunAsync(progress, cancellationToken);
-            if (runGitHub)
+            using var timed = progress is null ? null : _elapsed.Start(progress);
+            _activity.Set(
+                _queue.Entries
+                    .Where(entry => entry.Source is GitHubModSource ? runGitHub : !gitHubOnly && entry.WorkshopId is not null)
+                    .Select(entry => entry.Key),
+                QueueEntryActivity.Waiting);
+            try
             {
-                result = Combine(result, await _gitHubRunner.RunAsync(progress, cancellationToken));
+                result = gitHubOnly ? QueueRunResult.Empty : await _runner.RunAsync(timed, cancellationToken);
+                if (runGitHub)
+                {
+                    result = Combine(result, await _gitHubRunner.RunAsync(timed, cancellationToken));
+                }
+            }
+            finally
+            {
+                _activity.ClearAll();
             }
         }
 

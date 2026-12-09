@@ -54,8 +54,14 @@ public abstract class QueueRunnerTestBase : InstallTestBase
                 Pipeline.Installer,
                 NullLogger<WorkshopItemsInstaller>.Instance),
             Pipeline.StateStore,
+            Activity,
             NullLogger<DownloadQueueRunner>.Instance);
     }
+
+    /// <summary>
+    /// What the runner marks as downloading.
+    /// </summary>
+    protected QueueActivity Activity { get; } = new();
 
     protected string SteamCmdFolder { get; }
 

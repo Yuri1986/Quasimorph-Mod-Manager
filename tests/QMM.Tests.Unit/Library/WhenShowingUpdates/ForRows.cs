@@ -100,7 +100,9 @@ public class ForRows : LibraryViewModelTestBase
 
         var running = viewModel.StatusBar.ModUpdates.CheckCommand.ExecuteAsync(null);
 
-        await Assert.That(viewModel.StatusBar.ModUpdates.Progress).IsEqualTo("Downloading 1 Workshop items with SteamCMD");
+        await Assert.That(viewModel.StatusBar.ModUpdates.Progress).IsEqualTo("Downloading 1 Workshop items with SteamCMD · 0:00");
+        Builder.Time.Advance(TimeSpan.FromSeconds(75));
+        await Assert.That(viewModel.StatusBar.ModUpdates.Progress).IsEqualTo("Downloading 1 Workshop items with SteamCMD · 1:15");
         await Assert.That(viewModel.StatusBar.ModUpdates.IsBusy).IsTrue();
         Builder.ModUpdateWorkflow.Gate.SetResult();
         await running;

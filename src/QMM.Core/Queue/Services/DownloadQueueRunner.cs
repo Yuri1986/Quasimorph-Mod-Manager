@@ -19,7 +19,8 @@ namespace QMM.Core.Queue.Services;
 /// each item in queue order). When
 /// the details call fails, the items are still downloaded and installed as <c>"&lt;id&gt;"</c> with an unknown
 /// baseline. An item that fails doesn't stop the others. An item installed and pinned (<see cref="WorkshopModSource.Pinned" />
-/// in <c>state.json</c>) isn't downloaded: it leaves the queue with a warning, and its copy stays as it is.
+/// in <c>state.json</c>) isn't downloaded: it leaves the queue with a warning, and its copy stays as it is. The items handed to SteamCMD show as downloading
+/// (<see cref="IQueueActivity" />) until each one's outcome is recorded.
 /// </summary>
 public sealed class DownloadQueueRunner : IDownloadQueueRunner
 {
@@ -30,6 +31,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
     private readonly IWorkshopInstallPlanner _planner;
     private readonly IWorkshopItemsInstaller _itemsInstaller;
     private readonly IModStateStore _stateStore;
+    private readonly IQueueActivity _activity;
     private readonly ILogger<DownloadQueueRunner> _logger;
 
     public DownloadQueueRunner(
@@ -38,6 +40,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         IWorkshopInstallPlanner planner,
         IWorkshopItemsInstaller itemsInstaller,
         IModStateStore stateStore,
+        IQueueActivity activity,
         ILogger<DownloadQueueRunner> logger)
     {
         ArgumentNullException.ThrowIfNull(queue);
@@ -45,12 +48,14 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         ArgumentNullException.ThrowIfNull(planner);
         ArgumentNullException.ThrowIfNull(itemsInstaller);
         ArgumentNullException.ThrowIfNull(stateStore);
+        ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(logger);
         _queue = queue;
         _api = api;
         _planner = planner;
         _itemsInstaller = itemsInstaller;
         _stateStore = stateStore;
+        _activity = activity;
         _logger = logger;
     }
 
@@ -75,6 +80,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         progress?.Report($"Reading details of {entries.Count} Workshop items");
         var details = await GetDetailsAsync(entries, run.Warnings, cancellationToken).ConfigureAwait(false);
         var requests = await PlanAsync(entries, details, run).ConfigureAwait(false);
+        _activity.Set(run.Downloading.Values.Select(entry => entry.Key), QueueEntryActivity.Downloading);
         await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
         {
             await RecordAsync(run.Downloading[outcome.Id], outcome, run).ConfigureAwait(false);
@@ -159,6 +165,8 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
                 await FailAsync(entry, outcome.Title, outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason, run.Failures).ConfigureAwait(false);
                 break;
         }
+
+        _activity.Clear(entry.Key);
     }
 
     private async Task<Dictionary<ulong, WorkshopItemLookup>?> GetDetailsAsync(
@@ -183,6 +191,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
         failures.Add(new InstallFailure(title, error));
         await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
+        _activity.Clear(entry.Key);
     }
 
     /// <summary>

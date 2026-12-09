@@ -254,7 +254,8 @@ public sealed class ForBusyItem : SteamCmdTestBase
                 "Steam was busy with Workshop item(s) 1000000001; trying again in 15 s (attempt 2 of 2)",
             ],
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
-        await Assert.That(reports).IsEquivalentTo(
+        // The runs' own stages (Starting SteamCMD, SteamCMD is downloading ...) come in between.
+        await Assert.That(reports.Where(report => report.Contains("attempt", StringComparison.Ordinal))).IsEquivalentTo(
             [
                 "Steam is busy; trying again in 15 s (attempt 1 of 2)",
                 "Downloading 2 Workshop item(s) again with SteamCMD (attempt 1 of 2)",
