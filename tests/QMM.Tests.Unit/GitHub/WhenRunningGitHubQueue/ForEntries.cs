@@ -19,6 +19,7 @@ using QMM.Core.Installation.Exceptions;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
+using QMM.Core.Queue.Services;
 using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
@@ -33,6 +34,7 @@ public class ForEntries
     private static readonly DateTimeOffset Published = new(2026, 8, 29, 0, 0, 0, TimeSpan.Zero);
 
     private readonly FakeDownloadQueue _queue = new();
+    private readonly QueueActivity _activity = new();
     private readonly IGitHubReleaseClient _client = Substitute.For<IGitHubReleaseClient>();
     private readonly ScriptedGitHubChoices _choices = new();
     private readonly IGitHubDownloader _downloader = Substitute.For<IGitHubDownloader>();
@@ -63,6 +65,7 @@ public class ForEntries
                 _installer,
                 new FixedAppDataLocation(Path.GetTempPath()),
                 _installerLog),
+            _activity,
             _runnerLog);
         _staging.CreateFolder().Returns(_ => Path.Combine(Root, $"download{++_stagingCount}"));
         _installer.InstallAsync(Arg.Any<IModSource>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -334,9 +337,49 @@ public class ForEntries
 
         _ = await _runner.RunAsync(new SynchronousProgress(steps.Add));
 
-        await Assert.That(steps).Contains("Downloading o/r v1.0: 0 %");
-        await Assert.That(steps).Contains("Downloading o/r v1.0: 50 %");
-        await Assert.That(steps.Count(step => step.EndsWith(": 0 %", StringComparison.Ordinal))).IsEqualTo(1);
+        await Assert.That(steps).Contains("Downloading o/r v1.0: 0 % (0 of 1 KB)");
+        await Assert.That(steps).Contains("Downloading o/r v1.0: 50 % (1 of 1 KB)");
+        await Assert.That(steps.Count(step => step.Contains(": 0 %", StringComparison.Ordinal))).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task DownloadProgress_ShowsMegabytes_ForLargeFiles()
+    {
+        _queue.With(Entry());
+        Release(new GitHubReleaseBuilder().Tag("v1.0").Assets("Mod-1.0.zip"));
+        _downloader.DownloadAsync(Arg.Any<Uri>(), Arg.Any<string>(), Arg.Any<IProgress<GitHubDownloadProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                call.Arg<IProgress<GitHubDownloadProgress>?>()!.Report(new GitHubDownloadProgress(1_258_292, 3_145_728));
+                return Task.CompletedTask;
+            });
+        var steps = new List<string>();
+
+        _ = await _runner.RunAsync(new SynchronousProgress(steps.Add));
+
+        await Assert.That(steps).Contains("Downloading o/r v1.0: 40 % (1.2 of 3.0 MB)");
+    }
+
+    [Test]
+    public async Task DownloadProgress_WithoutASize_ShowsTheBytesReceived()
+    {
+        _queue.With(Entry());
+        Release(new GitHubReleaseBuilder().Tag("v1.0").Assets("Mod-1.0.zip"));
+        _downloader.DownloadAsync(Arg.Any<Uri>(), Arg.Any<string>(), Arg.Any<IProgress<GitHubDownloadProgress>?>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var progress = call.Arg<IProgress<GitHubDownloadProgress>?>()!;
+                progress.Report(new GitHubDownloadProgress(0, null));
+                progress.Report(new GitHubDownloadProgress(2_621_440, null));
+                progress.Report(new GitHubDownloadProgress(2_621_441, null));
+                return Task.CompletedTask;
+            });
+        var steps = new List<string>();
+
+        _ = await _runner.RunAsync(new SynchronousProgress(steps.Add));
+
+        await Assert.That(steps).Contains("Downloading o/r v1.0");
+        await Assert.That(steps.Count(step => step == "Downloading o/r v1.0: 2.5 MB")).IsEqualTo(1);
     }
 
     private sealed class SynchronousProgress : IProgress<string>

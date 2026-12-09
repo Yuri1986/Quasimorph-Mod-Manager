@@ -103,6 +103,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
 
         _queue.Changed += OnQueueChanged;
         _library.ModsChanged += OnLibraryChanged;
+        _statuses.Changed += OnStatusesChanged;
     }
 
     /// <summary>
@@ -124,7 +125,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     public partial string? Notice { get; private set; }
 
     /// <summary>
-    /// The current step while the queue downloads.
+    /// The current step while the queue downloads, with the time since it started ("Starting SteamCMD · 0:42").
     /// </summary>
     [ObservableProperty]
     public partial string? Progress { get; private set; }
@@ -260,6 +261,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     {
         _queue.Changed -= OnQueueChanged;
         _library.ModsChanged -= OnLibraryChanged;
+        _statuses.Changed -= OnStatusesChanged;
         Updates.PropertyChanged -= OnUpdatesChanged;
     }
 
@@ -349,6 +351,9 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     }
 
     private void OnQueueChanged(object? sender, EventArgs e) => ScheduleRebuild();
+
+    // An entry started or stopped downloading.
+    private void OnStatusesChanged(object? sender, EventArgs e) => ScheduleRebuild();
 
     private void OnUpdatesChanged(object? sender, PropertyChangedEventArgs e)
     {

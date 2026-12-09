@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
 
@@ -40,7 +41,7 @@ public sealed class ForAFinishedFirstRunWizard : IDisposable
     public ForAFinishedFirstRunWizard()
     {
         _fixture.Dialogs.Answer(true);
-        _modUpdates = new ModUpdatesViewModel(_workflow, new RecordingModPinWorkflow(), new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance);
+        _modUpdates = new ModUpdatesViewModel(_workflow, new RecordingModPinWorkflow(), new ImmediateUiDispatcher(), new ElapsedProgressFactory(new FakeTimeProvider()), NullLogger<ModUpdatesViewModel>.Instance);
 
         var library = Substitute.For<IStartupStep>();
         library.Name.Returns("library scan");

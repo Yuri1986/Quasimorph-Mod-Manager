@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
 
@@ -7,6 +8,7 @@ using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Setup.Abstractions;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Services;
+using QMM.App.Threading.Services;
 using QMM.Core.DesktopIntegration.Abstractions;
 using QMM.Core.Installer.Abstractions;
 using QMM.Tests.Common.ModUpdates.Services;
@@ -58,7 +60,7 @@ public class ForSteps
             _firstRun,
             _updatedTo,
             _selfUpdate,
-            new ModUpdatesViewModel(_workflow, new RecordingModPinWorkflow(), new ImmediateUiDispatcher(), NullLogger<ModUpdatesViewModel>.Instance),
+            new ModUpdatesViewModel(_workflow, new RecordingModPinWorkflow(), new ImmediateUiDispatcher(), new ElapsedProgressFactory(new FakeTimeProvider()), NullLogger<ModUpdatesViewModel>.Instance),
             _settings,
             NullLogger<StartupSequence>.Instance);
     }

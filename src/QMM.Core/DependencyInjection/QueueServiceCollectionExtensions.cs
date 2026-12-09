@@ -17,7 +17,7 @@ public static class QueueServiceCollectionExtensions
     /// <summary>
     /// Adds <see cref="IModInputClassifier" />, <see cref="IDownloadQueue" />,
     /// <see cref="IWorkshopCollectionExpander" />, <see cref="IWorkshopQueueCandidateResolver" />,
-    /// <see cref="IQueueStatusResolver" /> and <see cref="IDownloadQueueRunner" />.
+    /// <see cref="IQueueStatusResolver" />, <see cref="IQueueActivity" /> and <see cref="IDownloadQueueRunner" />.
     /// </summary>
     public static IServiceCollection AddQmmQueue(this IServiceCollection services)
     {
@@ -26,6 +26,8 @@ public static class QueueServiceCollectionExtensions
         services.AddTransient<IWorkshopQueueCandidateResolver, WorkshopQueueCandidateResolver>();
         services.AddTransient<IQueueStatusResolver, QueueStatusResolver>();
         services.AddTransient<IDownloadQueueRunner, DownloadQueueRunner>();
+        // Singleton: it holds which entries the running download works on, shared by the runners and the panel.
+        services.AddSingleton<IQueueActivity, QueueActivity>();
         // Singleton: it holds the entries and owns the lock that serializes queue.json writes (a disposable).
         services.AddSingleton<IDownloadQueue, DownloadQueue>();
         return services;

@@ -190,7 +190,7 @@ public class ShouldUpdateViewModelsOnTheUiThread
             queue,
             builder.AddToQueue,
             workflow,
-            new QueueStatusResolver(new ModVersionComparer()),
+            new QueueStatusResolver(new ModVersionComparer(), builder.QueueActivity),
             library,
             library,
             builder.Browser,

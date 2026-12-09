@@ -53,8 +53,14 @@ public abstract class QueueRunnerTestBase : InstallTestBase
                 new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
                 Pipeline.Installer,
                 NullLogger<WorkshopItemsInstaller>.Instance),
+            Activity,
             NullLogger<DownloadQueueRunner>.Instance);
     }
+
+    /// <summary>
+    /// What the runner marks as downloading.
+    /// </summary>
+    protected QueueActivity Activity { get; } = new();
 
     protected string SteamCmdFolder { get; }
 

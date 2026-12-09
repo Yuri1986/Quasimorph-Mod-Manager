@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using QMM.App.Dialogs.Services;
 using QMM.App.Import.ViewModels;
@@ -16,6 +17,7 @@ using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Services;
 using QMM.App.Shell.ViewModels;
 using QMM.App.Threading.Abstractions;
+using QMM.App.Threading.Services;
 using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Services;
 using QMM.Core.Library.Models;
@@ -295,6 +297,16 @@ public sealed class MainWindowViewModelBuilder
         NullLogger<ModListMenuViewModel>.Instance);
 
     /// <summary>
+    /// What the running download works on: shared by the queue panel's status resolver and any runner a test builds.
+    /// </summary>
+    public QueueActivity QueueActivity { get; } = new();
+
+    /// <summary>
+    /// The clock behind the elapsed time in progress steps: it stands still until a test advances it.
+    /// </summary>
+    public FakeTimeProvider Time { get; } = new();
+
+    /// <summary>
     /// Builds the queue panel's view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
     /// </summary>
     public DownloadQueueViewModel BuildQueue(LibraryViewModel library, IStatusNotes notes) =>
@@ -302,7 +314,7 @@ public sealed class MainWindowViewModelBuilder
             Queue,
             AddToQueue,
             DownloadQueue,
-            new QueueStatusResolver(new ModVersionComparer()),
+            new QueueStatusResolver(new ModVersionComparer(), QueueActivity),
             library,
             library,
             Browser,
@@ -349,7 +361,7 @@ public sealed class MainWindowViewModelBuilder
     /// given.
     /// </summary>
     public ModUpdatesViewModel BuildModUpdates(ILogger<ModUpdatesViewModel>? logger = null) =>
-        new(ModUpdateWorkflow, PinWorkflow, Dispatcher, logger ?? NullLogger<ModUpdatesViewModel>.Instance);
+        new(ModUpdateWorkflow, PinWorkflow, Dispatcher, new ElapsedProgressFactory(Time), logger ?? NullLogger<ModUpdatesViewModel>.Instance);
 
     /// <summary>
     /// Builds the library view model alone, with <paramref name="modUpdates" /> behind the rows' Update and Sync.

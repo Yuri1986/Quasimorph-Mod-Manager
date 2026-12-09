@@ -27,6 +27,8 @@
                         <TextBlock Text="Download queue" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
                 </DockPanel>
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="4" MinHeight="4" MinWidth="0"
+                             AutomationProperties.AutomationId="Queue.Busy" />
                 <TextBlock Text="{Binding Progress}" TextWrapping="Wrap" IsVisible="{Binding IsBusy}" FontSize="12"
                            AutomationProperties.AutomationId="Queue.Progress" />
                 <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" IsVisible="{Binding HasNotice}" FontSize="12"

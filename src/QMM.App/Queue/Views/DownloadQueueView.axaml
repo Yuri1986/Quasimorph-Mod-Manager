@@ -81,8 +81,11 @@
                     <TextBlock Text="Download queue" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Summary}" Classes="muted" VerticalAlignment="Center"
                                AutomationProperties.AutomationId="Queue.Summary" />
+                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="60" Height="4"
+                                 MinHeight="4" MinWidth="0" VerticalAlignment="Center"
+                                 AutomationProperties.AutomationId="Queue.Busy" />
                     <TextBlock Text="{Binding Progress}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                               IsVisible="{Binding IsBusy}" MaxWidth="480"
+                               IsVisible="{Binding IsBusy}" MaxWidth="480" ToolTip.Tip="{Binding Progress}"
                                AutomationProperties.AutomationId="Queue.Progress" />
                     <TextBlock Text="{Binding Notice}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                IsVisible="{Binding HasNotice}" MaxWidth="480" ToolTip.Tip="{Binding Notice}"

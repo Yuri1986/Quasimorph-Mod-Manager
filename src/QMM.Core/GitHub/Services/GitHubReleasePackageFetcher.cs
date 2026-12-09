@@ -122,14 +122,18 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
     }
 
     /// <summary>
-    /// Turns byte counts into "Downloading owner/repo tag: 40 %" steps, reported only when the percentage changes.
+    /// Turns byte counts into "Downloading owner/repo tag: 40 % (1.2 of 3.0 MB)" steps, reported only when the
+    /// percentage changes; without a size from GitHub, "Downloading owner/repo tag: 1.2 MB", reported when that text
+    /// changes.
     /// </summary>
     private sealed class DownloadProgress : IProgress<GitHubDownloadProgress>
     {
-        private long _last = -1;
+        private const long Kilobyte = 1024;
+        private const long Megabyte = 1024 * Kilobyte;
 
         private readonly IProgress<string>? _progress;
         private readonly string _label;
+        private string? _last;
 
         public DownloadProgress(IProgress<string>? progress, string label)
         {
@@ -145,23 +149,46 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
                 return;
             }
 
-            if (value.Total is not > 0)
+            string text;
+            if (value.Total is > 0 and var total)
             {
-                if (_last < 0)
+                var percent = Math.Clamp(value.Received * 100 / total, 0, 100);
+                text = string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Downloading {_label}: {percent} % ({Sizes(value.Received, total)})");
+                if (_last is not null && _last.StartsWith(PercentPrefix(percent), StringComparison.Ordinal))
                 {
-                    _last = 0;
-                    _progress.Report($"Downloading {_label}");
+                    return;
                 }
-
-                return;
             }
-
-            var percent = value.Received * 100 / value.Total.Value;
-            if (percent != _last)
+            else
             {
-                _last = percent;
-                _progress.Report(string.Create(CultureInfo.InvariantCulture, $"Downloading {_label}: {percent} %"));
+                text = value.Received > 0 ? $"Downloading {_label}: {Size(value.Received)}" : $"Downloading {_label}";
+                if (text == _last)
+                {
+                    return;
+                }
             }
+
+            _last = text;
+            _progress.Report(text);
         }
+
+        private string PercentPrefix(long percent) =>
+            string.Create(CultureInfo.InvariantCulture, $"Downloading {_label}: {percent} % ");
+
+        // "1.2 of 3.0 MB", or "40 of 120 KB" for a file under a megabyte: both numbers in the file size's unit.
+        private static string Sizes(long received, long total) => total < Megabyte
+            ? string.Create(CultureInfo.InvariantCulture, $"{Kilobytes(received)} of {Kilobytes(total)} KB")
+            : string.Create(CultureInfo.InvariantCulture, $"{Megabytes(received)} of {Megabytes(total)} MB");
+
+        private static string Size(long bytes) => bytes < Megabyte
+            ? string.Create(CultureInfo.InvariantCulture, $"{Kilobytes(bytes)} KB")
+            : string.Create(CultureInfo.InvariantCulture, $"{Megabytes(bytes)} MB");
+
+        private static long Kilobytes(long bytes) => (bytes + Kilobyte - 1) / Kilobyte;
+
+        private static string Megabytes(long bytes) =>
+            (bytes / (double)Megabyte).ToString("0.0", CultureInfo.InvariantCulture);
     }
 }

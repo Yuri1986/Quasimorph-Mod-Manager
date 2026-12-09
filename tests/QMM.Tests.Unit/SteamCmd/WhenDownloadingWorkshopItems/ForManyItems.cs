@@ -73,7 +73,7 @@ public sealed class ForManyItems : SteamCmdTestBase
 
         _ = await CreateClient(SmallRuns).DownloadAsync(ids, new SynchronousProgress(reports.Add), CancellationToken.None);
 
-        await Assert.That(reports).IsEquivalentTo(
+        await Assert.That(reports.Where(IsRunRange)).IsEquivalentTo(
             [
                 "Downloading Workshop items 1–3 of 4 with SteamCMD",
                 "Downloading Workshop items 4–4 of 4 with SteamCMD",
@@ -82,15 +82,32 @@ public sealed class ForManyItems : SteamCmdTestBase
     }
 
     [Test]
-    public async Task OneRun_IsNotReported()
+    public async Task OneRun_ReportsNoItemRange()
     {
         EnqueueRun(0, Success(1));
         var reports = new List<string>();
 
         _ = await CreateClient(SmallRuns).DownloadAsync([1UL], new SynchronousProgress(reports.Add), CancellationToken.None);
 
-        await Assert.That(reports).IsEmpty();
+        await Assert.That(reports.Where(IsRunRange)).IsEmpty();
     }
+
+    [Test]
+    public async Task TheStagesOfALaterRun_NameItsItems()
+    {
+        var ids = Ids(4);
+        EnqueueRun(0, [.. ids[..3].Select(Success)]);
+        EnqueueRun(0, "Connecting anonymously to Steam Public...OK", Success(ids[3]));
+        var reports = new List<string>();
+
+        _ = await CreateClient(SmallRuns).DownloadAsync(ids, new SynchronousProgress(reports.Add), CancellationToken.None);
+
+        await Assert.That(reports).Contains("Starting SteamCMD (Workshop items 4–4 of 4)");
+        await Assert.That(reports).Contains("SteamCMD is connecting to Steam (Workshop items 4–4 of 4)");
+        await Assert.That(reports).Contains("SteamCMD is downloading Workshop item 1000000004 (4 of 4)");
+    }
+
+    private static bool IsRunRange(string report) => report.StartsWith("Downloading Workshop items ", StringComparison.Ordinal);
 
     [Test]
     public async Task ASteamCmdProblem_StopsTheLaterRuns_AndTheirItemsCarryIt()
