@@ -52,10 +52,18 @@ The setting "QMM update channel" replaces "Include QMM pre-releases":
 | Release candidates | stable releases and release candidates |
 | Developer builds | stable releases and developer builds |
 
-- The check uses the setting widened to the running copy's own kind (`IUpdateChannelPolicy.Resolve`): a release
-  candidate copy uses at least Release candidates, a developer build (or a dry-run build) Developer builds. Testers
-  get the next build of their kind without changing anything.
-- **Developer builds don't see release candidates.** SemVer orders `1.1.0-dev.7` below `1.1.0-rc.1` (`dev` < `rc`),
+- **Revised 2026-12-09 (Jerzy):** the table and the two points below it are replaced by fallbacks, and the check uses
+  the setting as it is (no widening to the running copy's own kind any more). Stable offers the newest stable
+  release, without any the newest release candidate, without any the newest developer build. Release candidates
+  offers the newest stable release or release candidate, without either the newest developer build. Developer offers
+  the newest release of any kind, release candidates included. A channel falls back only while none of its preferred
+  kinds is published at all, so nobody is left without updates before the first stable release
+  (`IUpdateChannelPolicy.Eligible`). Both install kinds now list 100 releases; the Stable channel no longer asks
+  `/releases/latest`, which can't fall back.
+- (Superseded 2026-12-09) The check used the setting widened to the running copy's own kind
+  (`IUpdateChannelPolicy.Resolve`): a release candidate copy used at least Release candidates, a developer build (or a
+  dry-run build) Developer builds.
+- (Superseded 2026-12-09, the ordering problem stays) **Developer builds don't see release candidates.** SemVer orders `1.1.0-dev.7` below `1.1.0-rc.1` (`dev` < `rc`),
   even when dev.7 was built after rc.1. A developer copy that took rc.1 would be offered no developer build of 1.1.0
   until 1.1.0 itself. Kept apart, each channel's versions only ever go up: developer builds of a version are numbered
   upwards, and the stable release is above all of them.

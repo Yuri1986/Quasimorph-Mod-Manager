@@ -89,8 +89,9 @@ public class ForUsersWithoutGitHub
         await Assert.That(result.Error).StartsWith("GitHub rate limit reached");
     }
 
+    // The answer of the release listing, which every channel reads.
     private static string Release(string tag) =>
-        new GitHubReleaseBuilder().Repository("Yuri1986/Quasimorph-Mod-Manager").Tag(tag).ToJson();
+        "[" + new GitHubReleaseBuilder().Repository("Yuri1986/Quasimorph-Mod-Manager").Tag(tag).ToJson() + "]";
 
     private void Answer(HttpStatusCode status, string body = "", string? etag = null, Action<HttpResponseMessage>? configure = null) =>
         _answers.Enqueue(() =>

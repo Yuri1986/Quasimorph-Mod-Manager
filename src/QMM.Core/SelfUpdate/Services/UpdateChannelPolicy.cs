@@ -11,24 +11,28 @@ namespace QMM.Core.SelfUpdate.Services;
 public sealed class UpdateChannelPolicy : IUpdateChannelPolicy
 {
     /// <inheritdoc />
-    public QmmUpdateChannel Resolve(QmmUpdateChannel setting, string runningVersion)
+    public IReadOnlyList<string> Eligible(QmmUpdateChannel channel, IEnumerable<string> tags)
     {
-        var own = KindOf(runningVersion) switch
+        ArgumentNullException.ThrowIfNull(tags);
+        var kinds = tags.Select(tag => (Tag: tag, Kind: KindOf(tag))).ToList();
+        foreach (var group in PreferenceOf(channel))
         {
-            ReleaseKind.Stable or ReleaseKind.NotAVersion => QmmUpdateChannel.Stable,
-            ReleaseKind.ReleaseCandidate => QmmUpdateChannel.ReleaseCandidate,
-            _ => QmmUpdateChannel.Developer,
-        };
-        return own > setting ? own : setting;
+            var eligible = kinds.Where(entry => group.Contains(entry.Kind)).Select(entry => entry.Tag).ToList();
+            if (eligible.Count > 0)
+            {
+                return eligible;
+            }
+        }
+
+        return [];
     }
 
-    /// <inheritdoc />
-    public bool Offers(QmmUpdateChannel channel, string version) => KindOf(version) switch
+    // The groups of kinds a channel takes, most preferred first.
+    private static ReleaseKind[][] PreferenceOf(QmmUpdateChannel channel) => channel switch
     {
-        ReleaseKind.Stable => true,
-        ReleaseKind.ReleaseCandidate => channel == QmmUpdateChannel.ReleaseCandidate,
-        ReleaseKind.Developer => channel == QmmUpdateChannel.Developer,
-        _ => false,
+        QmmUpdateChannel.Stable => [[ReleaseKind.Stable], [ReleaseKind.ReleaseCandidate], [ReleaseKind.Developer]],
+        QmmUpdateChannel.ReleaseCandidate => [[ReleaseKind.Stable, ReleaseKind.ReleaseCandidate], [ReleaseKind.Developer]],
+        _ => [[ReleaseKind.Stable, ReleaseKind.ReleaseCandidate, ReleaseKind.Developer]],
     };
 
     private static ReleaseKind KindOf(string version) =>

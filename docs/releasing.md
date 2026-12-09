@@ -39,24 +39,19 @@ Everything before the tag can be repeated as often as needed.
 
 ## Who is offered what
 
-The setting **QMM update channel** (Settings → Updates) chooses which releases count as updates. A copy that is
-itself a release candidate or developer build uses at least its own channel.
+The setting **QMM update channel** (Settings → Updates) chooses which releases count as updates, whatever kind of
+copy is running (Jerzy, 2026-12-09). Each channel prefers some kinds and falls back to the others only while none of
+the preferred kinds is published at all:
 
 | Channel | Offered |
 | --- | --- |
-| Stable releases (default) | newer stable releases only |
-| Release candidates | newer stable releases and release candidates |
-| Developer builds | newer stable releases and developer builds, never release candidates |
+| Stable releases (default) | the newest stable release; without any stable release, the newest RC; without any RC either, the newest developer build |
+| Release candidates | the newest stable release or RC; without either, the newest developer build |
+| Developer builds | the newest release of any kind |
 
-| Running copy | Setting | Uses |
-| --- | --- | --- |
-| Stable (`1.0.0`) | any | the setting |
-| RC (`1.0.1-rc.1`) | Stable releases or Release candidates | Release candidates: testers get `rc.2` without changing anything, and `1.0.1` once it is out |
-| RC | Developer builds | Developer builds |
-| Developer build (`1.0.1-dev.4`) | any | Developer builds: the next developer build, and `1.0.1` once it is out |
-
-- Developer builds don't see release candidates because SemVer puts `1.0.1-dev.9` below `1.0.1-rc.1` even when dev.9
-  is newer; a developer copy that took the RC would be stuck on it until the stable release (ADR 0013).
+- "Newest" is the highest version by SemVer, and only a version above the running one is offered.
+- SemVer puts `1.0.1-dev.9` below `1.0.1-rc.1` even when dev.9 was built later, so a Developer-channel copy that took
+  the RC isn't offered the developer builds numbered below it (ADR 0013).
 - Velopack never downgrades: a copy whose setting is narrowed stays on its version until a newer offered one exists.
 - No offered release yet is "up to date", not an error.
 - The check needs no GitHub account. Without a stored token it is anonymous (GitHub allows 60 requests an hour per IP
@@ -124,7 +119,7 @@ failed"; the next green run closes it. For a developer build before the night: A
 1. The last RC passed the checklist and nothing but release notes changed since (otherwise make another RC).
 2. `/release-check 1.0.0`, then Jerzy runs Actions → Release → Run workflow with version `1.0.0`.
 3. RC and developer build installs are offered `1.0.0` automatically (it is newer than any `1.0.0-rc.N` or
-   `1.0.0-dev.N`). Stable installs only ever see stable releases unless their channel is changed.
+   `1.0.0-dev.N`). From then on the Stable channel offers only stable releases.
 4. After its post-release verification the run deletes every `1.0.0-rc.N` and `1.0.0-dev.N` release and tag (History
    and clean-up). The next merge publishes `1.0.1-dev.1`, or `QMM_NEXT_VERSION`'s version if that is set higher.
 

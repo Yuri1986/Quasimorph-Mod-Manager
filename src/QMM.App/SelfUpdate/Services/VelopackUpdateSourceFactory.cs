@@ -66,6 +66,6 @@ public sealed class VelopackUpdateSourceFactory : IVelopackUpdateSourceFactory
     public IUpdateSource Create(QmmUpdateChannel channel) =>
         _feed is not null
             ? _feedIsUrl ? new SimpleWebSource(_feed, downloader: null) : new SimpleFileSource(new DirectoryInfo(_feed))
-            : new ChannelGithubSource(RepositoryUrl, _token.Get(), tag => _channels.Offers(channel, tag), _versions);
+            : new ChannelGithubSource(RepositoryUrl, _token.Get(), tags => _channels.Eligible(channel, tags), _versions);
 #pragma warning restore RS0030
 }

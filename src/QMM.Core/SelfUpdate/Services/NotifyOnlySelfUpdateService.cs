@@ -13,8 +13,8 @@ namespace QMM.Core.SelfUpdate.Services;
 /// <summary>
 /// <see cref="ISelfUpdateService" /> for copies Velopack didn't install (the plain archives): it reads the newest
 /// release of <see cref="ProductInfo.UpdateRepository" /> that the update channel offers, through
-/// <see cref="IGitHubReleaseClient" /> (drafts never; the Stable channel asks for GitHub's latest release, the others
-/// take the highest version among the releases the channel offers), compares its tag with the running version, and
+/// <see cref="IGitHubReleaseClient" /> (drafts never: the highest version among the listed releases that
+/// <see cref="IUpdateChannelPolicy" /> finds eligible), compares its tag with the running version, and
 /// "Update now" opens the release page. No release on the channel yet is its own answer, not a failure. It never touches a file. Without
 /// a stored GitHub token the request is anonymous.
 /// </summary>
@@ -59,7 +59,7 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
         var lookup = await FindNewestAsync(channel, cancellationToken).ConfigureAwait(false);
         if (lookup.Error is { Kind: GitHubApiErrorKind.NotFound })
         {
-            // Nothing published on the channel yet (on Stable, for example, while only pre-releases exist).
+            // No release the channel could offer is published (with the fallbacks, no release of any known kind).
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("No QMM release is published on the {Channel} channel yet (running {Version})", channel, current);
@@ -128,25 +128,20 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
         return SelfUpdateOutcome.ReleasePageOpened;
     }
 
-    // The newest release the channel offers. Stable asks GitHub's /releases/latest (the newest stable release); the
-    // other channels list the releases and take the highest offered version, so a release candidate published after
-    // a developer build doesn't hide it from a developer copy, and the other way round.
+    // The highest eligible version among the listed releases, so a release candidate published after a developer build
+    // doesn't hide it, and the other way round.
     private async Task<GitHubReleaseLookup> FindNewestAsync(QmmUpdateChannel channel, CancellationToken cancellationToken)
     {
         var (owner, repository) = SplitRepository();
-        if (channel == QmmUpdateChannel.Stable)
-        {
-            return await _releases.GetReleaseAsync(owner, repository, tag: null, includePrerelease: false, cancellationToken).ConfigureAwait(false);
-        }
-
         var list = await _releases.ListReleasesAsync(owner, repository, ReleasesPageSize, cancellationToken).ConfigureAwait(false);
         if (!list.IsSuccess)
         {
             return GitHubReleaseLookup.Failed(list.Error);
         }
 
+        var eligible = _channels.Eligible(channel, list.Releases.Select(release => release.TagName)).ToHashSet(StringComparer.Ordinal);
         GitHubRelease? newest = null;
-        foreach (var release in list.Releases.Where(release => _channels.Offers(channel, release.TagName)))
+        foreach (var release in list.Releases.Where(release => eligible.Contains(release.TagName)))
         {
             if (newest is null || (_comparer.TryCompare(release.TagName, newest.TagName, out var compared) && compared > 0))
             {
