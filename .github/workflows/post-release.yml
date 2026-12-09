@@ -93,12 +93,12 @@ jobs:
           . scripts/package-tests/windows-installer.ps1
           gh release download $env:PREVIOUS --repo $env:GITHUB_REPOSITORY --pattern "$env:VELOPACK_ID-win-x64-Setup.exe" --dir previous
           $setup = Get-Item "previous/$env:VELOPACK_ID-win-x64-Setup.exe"
-          $innoSetup = $setup.VersionInfo.FileDescription -eq 'Quasimorph Mod Manager Setup'
+          $innoSetup = Test-QmmInnoSetup -Setup $setup.FullName
           if ($innoSetup) {
             $root = Install-Qmm -Setup $setup.FullName
             $env:QMM_POST_RELEASE_APP = Join-Path $root 'current\QMM.exe'
           } else {
-            $process = Start-Process -FilePath $setup.FullName -ArgumentList '--silent' -PassThru -Wait
+            $process = Start-Installer -FilePath $setup.FullName -ArgumentList '--silent'
             if ($process.ExitCode -ne 0) { throw "The previous Setup.exe exited with $($process.ExitCode)" }
             # Velopack starts the app after installing; close it so the check starts from a known state.
             Start-Sleep -Seconds 10
