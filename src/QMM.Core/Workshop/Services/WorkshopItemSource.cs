@@ -15,6 +15,7 @@ namespace QMM.Core.Workshop.Services;
 public sealed class WorkshopItemSource : IModSource
 {
     private readonly IFileSystem _fileSystem;
+    private readonly WorkshopModSource _source;
     private readonly string _idText;
     private readonly string _newFolderName;
     private readonly string? _steamCmdFolder;
@@ -23,7 +24,8 @@ public sealed class WorkshopItemSource : IModSource
     /// Creates the source.
     /// </summary>
     /// <param name="fileSystem">Used to delete the download.</param>
-    /// <param name="id">The Workshop ID.</param>
+    /// <param name="source">The Workshop item, recorded in <c>state.json</c> as it is: a fresh download is unpinned, a
+    /// restored backup keeps the pin it had.</param>
     /// <param name="downloadFolder">The folder SteamCMD reported for the item.</param>
     /// <param name="title">The title from Steam; empty when unknown.</param>
     /// <param name="timeUpdated">The <c>time_updated</c> from the same API answer, or <see langword="null" />.</param>
@@ -31,7 +33,7 @@ public sealed class WorkshopItemSource : IModSource
     /// <param name="steamCmdFolder">The SteamCMD folder; the download is only deleted inside it.</param>
     public WorkshopItemSource(
         IFileSystem fileSystem,
-        ulong id,
+        WorkshopModSource source,
         string downloadFolder,
         string title,
         DateTimeOffset? timeUpdated,
@@ -39,13 +41,14 @@ public sealed class WorkshopItemSource : IModSource
         string? steamCmdFolder)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(downloadFolder);
         ArgumentNullException.ThrowIfNull(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(newFolderName);
 
         _fileSystem = fileSystem;
-        WorkshopId = id;
-        _idText = id.ToString(CultureInfo.InvariantCulture);
+        _source = source;
+        _idText = source.WorkshopId.ToString(CultureInfo.InvariantCulture);
         SourceFolder = downloadFolder;
         Title = title;
         TimeUpdated = timeUpdated;
@@ -56,7 +59,7 @@ public sealed class WorkshopItemSource : IModSource
     /// <summary>
     /// The Workshop ID.
     /// </summary>
-    public ulong WorkshopId { get; }
+    public ulong WorkshopId => _source.WorkshopId;
 
     /// <inheritdoc />
     public string SourceFolder { get; }
@@ -65,7 +68,7 @@ public sealed class WorkshopItemSource : IModSource
     public string Title { get; }
 
     /// <inheritdoc />
-    public ModSource Source => new WorkshopModSource(WorkshopId);
+    public ModSource Source => _source;
 
     /// <inheritdoc />
     public DateTimeOffset? TimeUpdated { get; }

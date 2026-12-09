@@ -20,9 +20,9 @@ public class ForUpdateChecks
         _resolver = new ModStatusResolver(_updates, new ModVersionComparer());
     }
 
-    private InstalledMod WorkshopMod(DateTimeOffset? baseline)
+    private InstalledMod WorkshopMod(DateTimeOffset? baseline, bool pinned = false)
     {
-        var source = new WorkshopModSource(1000001);
+        var source = new WorkshopModSource(1000001, pinned);
         return _fixture.Mod("1000001 Mod", "Mod", source, state: new ModStateEntry("1000001 Mod", "Mod", "Mod", source, baseline, FakeClock.DefaultStart));
     }
 
@@ -64,6 +64,38 @@ public class ForUpdateChecks
 
         await Assert.That(_resolver.Resolve(WorkshopMod(knownBaseline ? Baseline : null), null))
             .IsEqualTo(ModStatus.BannedOnWorkshop);
+    }
+
+    [Test]
+    public async Task APinnedWorkshopMod_IsPinned_BeforeAnyCheck_AndWithAnUnknownBaseline()
+    {
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true), null)).IsEqualTo(ModStatus.Pinned);
+        await Assert.That(_resolver.Resolve(WorkshopMod(null, pinned: true), null)).IsEqualTo(ModStatus.Pinned);
+    }
+
+    [Test]
+    public async Task APinnedWorkshopMod_WithANewerVersionFound_IsPinnedUpdateAvailable()
+    {
+        Found("1000001 Mod", new RemoteModVersion(RemoteModVersionKind.Available, Baseline.AddDays(1)));
+
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true), null)).IsEqualTo(ModStatus.PinnedUpdateAvailable);
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline.AddDays(1), pinned: true), null)).IsEqualTo(ModStatus.Pinned);
+    }
+
+    [Test]
+    public async Task APinnedWorkshopMod_StaysPinned_WhenItsItemWasRemoved()
+    {
+        Found("1000001 Mod", RemoteModVersion.RemovedFromWorkshop);
+
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true), null)).IsEqualTo(ModStatus.Pinned);
+    }
+
+    [Test]
+    public async Task ABan_WinsOverAPin()
+    {
+        Found("1000001 Mod", new RemoteModVersion(RemoteModVersionKind.Banned, Baseline.AddDays(1), BanReason: "Malware"));
+
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true), null)).IsEqualTo(ModStatus.BannedOnWorkshop);
     }
 
     [Test]

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Library.Abstractions;
+using QMM.Core.Library.Models;
 using QMM.Core.Settings.Models;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Models;
@@ -48,7 +49,7 @@ public sealed class WorkshopModSourceFactory : IWorkshopModSourceFactory
             : $"{idText} {cleanTitle}";
         return new WorkshopItemSource(
             _fileSystem,
-            id,
+            new WorkshopModSource(id),
             downloadFolder,
             title,
             details?.TimeUpdated,

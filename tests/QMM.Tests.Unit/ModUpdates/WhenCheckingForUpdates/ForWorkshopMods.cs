@@ -69,6 +69,19 @@ public class ForWorkshopMods : CheckerTestBase
     }
 
     [Test]
+    public async Task APinnedMod_IsRead_ButNeverListedAsAnUpdate()
+    {
+        Items[1000001] = Baseline.AddDays(3);
+        var mod = WorkshopMod(1000001, Baseline, pinned: true);
+
+        var result = await Checker.CheckAsync([mod]);
+
+        await Assert.That(result.Updates).IsEmpty();
+        await Assert.That(result.Versions[mod.Folder].Kind).IsEqualTo(RemoteModVersionKind.Available);
+        await Assert.That(result.Versions[mod.Folder].UpdatedAt).IsEqualTo(Baseline.AddDays(3));
+    }
+
+    [Test]
     public async Task AnItemSteamNoLongerHas_IsRemovedFromWorkshop()
     {
         var mod = WorkshopMod(1000001, Baseline);

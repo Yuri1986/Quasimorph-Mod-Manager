@@ -7,6 +7,7 @@ namespace QMM.Core.ModUpdates.Abstractions;
 /// Finds outdated mods (spec "Mod updates"): one batched <c>GetPublishedFileDetails</c> call for every Workshop mod with
 /// a known baseline, and one release request per GitHub repository (answered from the <c>ETag</c> cache when nothing
 /// changed). Pinned GitHub mods, Workshop mods with an unknown baseline, and archive and manual mods aren't checked.
+/// A pinned Workshop mod is still read (its ban and newer version show in the library) but never listed as an update.
 /// </summary>
 public interface IModUpdateChecker
 {

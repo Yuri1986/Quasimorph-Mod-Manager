@@ -12,7 +12,7 @@ namespace QMM.Core.ModUpdates.Abstractions;
 public interface IModUpdater
 {
     /// <summary>
-    /// Reinstalls <paramref name="mods" /> into their own folders. Archive, manual and pinned GitHub mods are skipped.
+    /// Reinstalls <paramref name="mods" /> into their own folders. Archive, manual and pinned mods are skipped.
     /// The mods of one repository are installed together. When Steam's details can't be read, no Workshop mod is
     /// reinstalled (its baseline would be lost); each is reported as failed.
     /// </summary>

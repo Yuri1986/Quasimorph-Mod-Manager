@@ -18,9 +18,9 @@ public class ForInstalledMods
     private static QueueEntry Entry(ulong id, DateTimeOffset? timeUpdated = null, string? error = null) =>
         new(new WorkshopModSource(id), "T", timeUpdated, FakeClock.DefaultStart, error);
 
-    private InstalledMod Installed(ulong id, DateTimeOffset? baseline)
+    private InstalledMod Installed(ulong id, DateTimeOffset? baseline, bool pinned = false)
     {
-        var source = new WorkshopModSource(id);
+        var source = new WorkshopModSource(id, pinned);
         var folder = $"{id} Mod";
         return _fixture.Mod(folder, "Mod", source, state: new ModStateEntry(folder, "Mod", "Mod", source, baseline, FakeClock.DefaultStart));
     }
@@ -43,6 +43,13 @@ public class ForInstalledMods
     public async Task AnInstalledItemWithAnOlderBaseline_HasAnUpdate()
     {
         await Assert.That(_resolver.Resolve(Entry(1, New), [Installed(1, Old)])).IsEqualTo(QueueEntryStatus.UpdateAvailable);
+    }
+
+    [Test]
+    public async Task APinnedInstalledItem_IsPinned_EvenWithAnOlderBaseline()
+    {
+        await Assert.That(_resolver.Resolve(Entry(1, New), [Installed(1, Old, pinned: true)])).IsEqualTo(QueueEntryStatus.Pinned);
+        await Assert.That(_resolver.Resolve(Entry(1, null), [Installed(1, null, pinned: true)])).IsEqualTo(QueueEntryStatus.Pinned);
     }
 
     [Test]

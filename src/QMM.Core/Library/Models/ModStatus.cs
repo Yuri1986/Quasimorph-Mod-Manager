@@ -37,9 +37,15 @@ public enum ModStatus
     ReleaseMissing,
 
     /// <summary>
-    /// A GitHub mod pinned to its release.
+    /// A GitHub mod pinned to its release, or a pinned Workshop mod with no known newer version.
     /// </summary>
     Pinned,
+
+    /// <summary>
+    /// A pinned Workshop mod whose item has a newer version; the library shows it greyed and offers no update until the
+    /// mod is unpinned.
+    /// </summary>
+    PinnedUpdateAvailable,
 
     /// <summary>
     /// An archive or manual mod, which QMM can't update.

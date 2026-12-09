@@ -79,10 +79,10 @@ public abstract class WorkflowTestBase
 
     protected ModUpdateCheckResult CheckResult { get; set; } = ModUpdateCheckResult.Empty;
 
-    protected InstalledMod WorkshopMod(ulong id, DateTimeOffset? baseline)
+    protected InstalledMod WorkshopMod(ulong id, DateTimeOffset? baseline, bool pinned = false)
     {
         var folder = $"{id} Mod";
-        var source = new WorkshopModSource(id);
+        var source = new WorkshopModSource(id, pinned);
         return Fixture.Mod(folder, $"Mod{id}", source, state: new ModStateEntry(folder, folder, $"Mod{id}", source, baseline, FakeClock.DefaultStart));
     }
 

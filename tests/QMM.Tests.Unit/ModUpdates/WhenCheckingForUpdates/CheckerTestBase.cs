@@ -63,10 +63,10 @@ public abstract class CheckerTestBase
     /// </summary>
     protected WorkshopApiError? ApiError { get; set; }
 
-    protected InstalledMod WorkshopMod(ulong id, DateTimeOffset? baseline, string title = "")
+    protected InstalledMod WorkshopMod(ulong id, DateTimeOffset? baseline, string title = "", bool pinned = false)
     {
         var folder = $"{id} Mod";
-        var source = new WorkshopModSource(id);
+        var source = new WorkshopModSource(id, pinned);
         return Fixture.Mod(folder, $"Mod{id}", source, state: new ModStateEntry(folder, title, $"Mod{id}", source, baseline, FakeClock.DefaultStart));
     }
 

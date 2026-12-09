@@ -170,7 +170,7 @@ public sealed class ModBackupReader : IModBackupReader
                 var name = _sanitizer.Sanitize(entry.Folder);
                 return new WorkshopItemSource(
                     _fileSystem,
-                    workshop.WorkshopId,
+                    workshop,
                     root.Path,
                     entry.Title ?? string.Empty,
                     entry.TimeUpdated,

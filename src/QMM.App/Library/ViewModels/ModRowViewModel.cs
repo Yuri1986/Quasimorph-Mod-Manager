@@ -84,20 +84,39 @@ public sealed partial class ModRowViewModel : ObservableObject
     public bool IsLocal => !IsWorkshop && !IsGitHub;
 
     /// <summary>
-    /// Whether the mod is a GitHub mod that follows new releases, so it can be pinned to the one it has.
+    /// Whether the mod is a GitHub or Workshop mod that follows new versions, so it can be pinned to the one it has.
     /// </summary>
-    public bool CanPin => Mod.Source is GitHubModSource { Pinned: false };
+    public bool CanPin => Mod.Source is GitHubModSource { Pinned: false } or WorkshopModSource { Pinned: false };
 
     /// <summary>
-    /// Whether the mod is a GitHub mod pinned to its release, so it can be unpinned.
+    /// Whether the mod is a pinned GitHub or Workshop mod, so it can be unpinned.
     /// </summary>
-    public bool CanUnpin => Mod.Source is GitHubModSource { Pinned: true };
+    public bool CanUnpin => Mod.Source is GitHubModSource { Pinned: true } or WorkshopModSource { Pinned: true };
+
+    /// <summary>
+    /// The Pin button's text: "Pin to this release" for a GitHub mod, "Pin this version" for a Workshop mod.
+    /// </summary>
+    public string PinText => IsWorkshop ? "Pin this version" : "Pin to this release";
+
+    /// <summary>
+    /// The Pin button's tooltip.
+    /// </summary>
+    public string PinToolTip => IsWorkshop
+        ? "Keep this copy: updates, Sync and the download queue leave the mod alone until it is unpinned"
+        : "Keep this release: update checks skip the mod until it is unpinned";
+
+    /// <summary>
+    /// The Unpin button's tooltip.
+    /// </summary>
+    public string UnpinToolTip => IsWorkshop
+        ? "Follow new versions of this Workshop item and check for one now"
+        : "Follow new releases of this repository and check for one now";
 
     /// <summary>
     /// The update status.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanUpdate), nameof(CanSync))]
+    [NotifyPropertyChangedFor(nameof(CanUpdate), nameof(CanSync), nameof(HasPinnedUpdate))]
     [NotifyCanExecuteChangedFor(nameof(UpdateCommand), nameof(SyncCommand))]
     public partial ModStatus Status { get; private set; }
 
@@ -115,6 +134,12 @@ public sealed partial class ModRowViewModel : ObservableObject
     public bool CanUpdate => Status == ModStatus.UpdateAvailable;
 
     /// <summary>
+    /// Whether the mod is a pinned Workshop mod with a newer version on the Workshop, shown as a greyed "Update" badge
+    /// that offers nothing until the mod is unpinned.
+    /// </summary>
+    public bool HasPinnedUpdate => Status == ModStatus.PinnedUpdateAvailable;
+
+    /// <summary>
     /// Whether the mod can be synced (a Workshop mod with an unknown baseline).
     /// </summary>
     public bool CanSync => Status == ModStatus.UnknownBaseline;
@@ -127,7 +152,7 @@ public sealed partial class ModRowViewModel : ObservableObject
 
     /// <summary>
     /// The details panel's Version: the status, after the installed release's tag for a GitHub mod
-    /// ("v1.5.5 · Pinned", "v1.5.5 · Update available: v1.6.0").
+    /// ("v1.5.5 · Pinned", "v1.5.5 · Update available: v1.6.0", "Pinned · newer version on the Workshop").
     /// </summary>
     [ObservableProperty]
     public partial string VersionText { get; private set; } = string.Empty;
@@ -244,12 +269,12 @@ public sealed partial class ModRowViewModel : ObservableObject
     public IAsyncRelayCommand SyncCommand { get; }
 
     /// <summary>
-    /// Pins the GitHub mod to the release it has installed.
+    /// Pins the GitHub or Workshop mod to the release or copy it has installed.
     /// </summary>
     public IAsyncRelayCommand PinCommand { get; }
 
     /// <summary>
-    /// Unpins the GitHub mod, so update checks follow new releases.
+    /// Unpins the GitHub or Workshop mod, so updates are offered again.
     /// </summary>
     public IAsyncRelayCommand UnpinCommand { get; }
 
