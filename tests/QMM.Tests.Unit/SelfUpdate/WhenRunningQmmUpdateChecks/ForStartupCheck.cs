@@ -20,6 +20,18 @@ public class ForStartupCheck : WorkflowTestBase
     }
 
     [Test]
+    public async Task AChannelWithoutReleases_ShowsNothing_AndGoesOn()
+    {
+        CheckResult = SelfUpdateCheckResult.NoReleaseOnChannel("0.1.0");
+
+        var restarting = await Workflow.RunAsync();
+
+        await Assert.That(restarting).IsFalse();
+        await Assert.That(Dialogs.Shown).IsEmpty();
+        await Assert.That(Notes.Notes).IsEmpty();
+    }
+
+    [Test]
     public async Task ANewerVersion_ShowsThePrompt()
     {
         CheckResult = SelfUpdateCheckResult.Available(Offer);

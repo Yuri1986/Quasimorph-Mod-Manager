@@ -15,7 +15,7 @@ namespace QMM.Core.SelfUpdate.Services;
 /// release of <see cref="ProductInfo.UpdateRepository" /> that the update channel offers, through
 /// <see cref="IGitHubReleaseClient" /> (drafts never; the Stable channel asks for GitHub's latest release, the others
 /// take the highest version among the releases the channel offers), compares its tag with the running version, and
-/// "Update now" opens the release page. No eligible release yet counts as up to date. It never touches a file. Without
+/// "Update now" opens the release page. No release on the channel yet is its own answer, not a failure. It never touches a file. Without
 /// a stored GitHub token the request is anonymous.
 /// </summary>
 public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
@@ -59,13 +59,13 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
         var lookup = await FindNewestAsync(channel, cancellationToken).ConfigureAwait(false);
         if (lookup.Error is { Kind: GitHubApiErrorKind.NotFound })
         {
-            // No published release yet (or, with pre-releases off, only pre-releases): nothing to offer.
+            // Nothing published on the channel yet (on Stable, for example, while only pre-releases exist).
             if (_logger.IsEnabled(LogLevel.Information))
             {
-                _logger.LogInformation("QMM {Version} is up to date: no eligible release is published", current);
+                _logger.LogInformation("No QMM release is published on the {Channel} channel yet (running {Version})", channel, current);
             }
 
-            return SelfUpdateCheckResult.UpToDate(current);
+            return SelfUpdateCheckResult.NoReleaseOnChannel(current);
         }
 
         if (!lookup.IsSuccess)

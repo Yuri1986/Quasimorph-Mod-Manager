@@ -63,6 +63,38 @@ public class ForChannelGithubSource
         await Assert.That(_feedsRead).IsEquivalentTo(["v1.0.1-dev.2", "v1.0.0"]);
     }
 
+    [Test]
+    public async Task AChannelWithoutOfferedReleases_IsReportedEmpty_AndReadsNoFeed()
+    {
+        Lists("v1.1.0-dev.2", "v1.1.0-dev.1");
+        var source = Source(tag => !tag.Contains('-', StringComparison.Ordinal));
+
+        var feed = await source.GetReleaseFeed(_logger, null, "win-x64");
+
+        await Assert.That(feed.Assets).IsEmpty();
+        await Assert.That(source.FoundNoOfferedRelease).IsTrue();
+        await Assert.That(_feedsRead).IsEmpty();
+    }
+
+    [Test]
+    public async Task AChannelWithOfferedReleases_IsNotReportedEmpty()
+    {
+        Lists("v1.1.0-dev.2", "v1.0.0");
+        var source = Source(tag => !tag.Contains('-', StringComparison.Ordinal));
+
+        await source.GetReleaseFeed(_logger, null, "win-x64");
+
+        await Assert.That(source.FoundNoOfferedRelease).IsFalse();
+    }
+
+    [Test]
+    public async Task BeforeAnyListing_TheChannelIsNotReportedEmpty()
+    {
+        var source = Source(_ => true);
+
+        await Assert.That(source.FoundNoOfferedRelease).IsFalse();
+    }
+
     private ChannelGithubSource Source(Func<string, bool> offers) =>
         new(Repository, accessToken: null, offers, new SemanticVersionComparer(), _downloader);
 

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using QMM.App.SelfUpdate.Abstractions;
+using QMM.App.SelfUpdate.Models;
 
 using QMM.Core.Settings.Models;
 
@@ -46,8 +47,15 @@ public sealed class VelopackUpdateManager : IVelopackUpdateManager
     public bool IsInstalled { get; }
 
     /// <inheritdoc />
-    public Task<UpdateInfo?> CheckForUpdatesAsync(QmmUpdateChannel channel) =>
-        Create(channel).CheckForUpdatesAsync();
+    public async Task<VelopackUpdateCheck> CheckForUpdatesAsync(QmmUpdateChannel channel)
+    {
+        // Velopack answers null both for an empty channel and for nothing newer; only the source knows which.
+        var source = _sources.Create(channel);
+        var update = await new UpdateManager(source, options: null, locator: null).CheckForUpdatesAsync();
+        return update is null && source is IChannelReleaseSource { FoundNoOfferedRelease: true }
+            ? VelopackUpdateCheck.ChannelEmpty
+            : VelopackUpdateCheck.Of(update);
+    }
 
     /// <inheritdoc />
     public Task DownloadUpdatesAsync(UpdateInfo update, QmmUpdateChannel channel, Action<int> progress, CancellationToken cancellationToken) =>

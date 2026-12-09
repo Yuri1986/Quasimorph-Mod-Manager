@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using QMM.App.SelfUpdate.Abstractions;
+using QMM.App.SelfUpdate.Models;
 using QMM.Core;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
@@ -14,7 +15,8 @@ namespace QMM.App.SelfUpdate.Services;
 
 /// <summary>
 /// <see cref="ISelfUpdateService" /> for copies Velopack installed: Velopack checks the release feed, downloads and
-/// verifies the package, and applies it when QMM exits, then starts QMM again (ADR 0007). A downgrade is never offered.
+/// verifies the package, and applies it when QMM exits, then starts QMM again (ADR 0007). A downgrade is never offered,
+/// and a channel without releases is reported as such.
 /// The package carries no release notes (they are written when the GitHub release is created, after packing), so the
 /// offer takes them from the GitHub release of its tag; without them the prompt says there are none.
 /// </summary>
@@ -45,10 +47,10 @@ public sealed class VelopackSelfUpdateService : ISelfUpdateService
     public async Task<SelfUpdateCheckResult> CheckAsync(QmmUpdateChannel channel, CancellationToken cancellationToken = default)
     {
         var current = _version.InformationalVersion;
-        UpdateInfo? update;
+        VelopackUpdateCheck check;
         try
         {
-            update = await _manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken);
+            check = await _manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -56,6 +58,17 @@ public sealed class VelopackSelfUpdateService : ISelfUpdateService
             return SelfUpdateCheckResult.Failed(current, Describe(exception));
         }
 
+        if (check.IsChannelEmpty)
+        {
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("No QMM release is published on the {Channel} channel yet (running {Version})", channel, current);
+            }
+
+            return SelfUpdateCheckResult.NoReleaseOnChannel(current);
+        }
+
+        var update = check.Update;
         if (update is null || update.IsDowngrade)
         {
             if (_logger.IsEnabled(LogLevel.Information))
@@ -97,7 +110,7 @@ public sealed class VelopackSelfUpdateService : ISelfUpdateService
 
         // Ask again rather than keep the check's answer: the dialog may have been open for a while, and the feed's
         // answer carries the download addresses.
-        var update = await _manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken);
+        var update = (await _manager.CheckForUpdatesAsync(channel).WaitAsync(cancellationToken)).Update;
         if (update is null || update.IsDowngrade)
         {
             throw new InvalidOperationException($"QMM {offer.NewVersion} is no longer offered by the release feed.");

@@ -1,3 +1,4 @@
+using QMM.App.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
 
 using Velopack;
@@ -20,8 +21,8 @@ public interface IVelopackUpdateManager
     /// Asks the release feed for a newer version.
     /// </summary>
     /// <param name="channel">The update channel; the feed offers only its releases.</param>
-    /// <returns>The update, or <see langword="null" /> when the running version is the newest.</returns>
-    Task<UpdateInfo?> CheckForUpdatesAsync(QmmUpdateChannel channel);
+    /// <returns>The update, if any, and whether the channel has no release yet.</returns>
+    Task<VelopackUpdateCheck> CheckForUpdatesAsync(QmmUpdateChannel channel);
 
     /// <summary>
     /// Downloads and verifies <paramref name="update" /> (delta packages where available).

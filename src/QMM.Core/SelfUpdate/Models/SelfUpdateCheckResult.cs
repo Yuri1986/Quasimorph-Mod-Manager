@@ -3,12 +3,13 @@ using System.Diagnostics.CodeAnalysis;
 namespace QMM.Core.SelfUpdate.Models;
 
 /// <summary>
-/// The answer of a QMM update check: an offer, nothing newer, or why the check failed.
+/// The answer of a QMM update check: an offer, nothing newer, no release on the channel yet, or why the check failed.
 /// </summary>
 /// <param name="CurrentVersion">The running version.</param>
+/// <param name="Status">What the check found.</param>
 /// <param name="Offer">The newer version, when there is one.</param>
 /// <param name="Error">Why the check failed (a sentence for the user), when it did.</param>
-public sealed record SelfUpdateCheckResult(string CurrentVersion, SelfUpdateOffer? Offer, string? Error)
+public sealed record SelfUpdateCheckResult(string CurrentVersion, SelfUpdateCheckStatus Status, SelfUpdateOffer? Offer, string? Error)
 {
     /// <summary>
     /// Whether the check failed.
@@ -22,16 +23,24 @@ public sealed record SelfUpdateCheckResult(string CurrentVersion, SelfUpdateOffe
     public static SelfUpdateCheckResult Available(SelfUpdateOffer offer)
     {
         ArgumentNullException.ThrowIfNull(offer);
-        return new(offer.CurrentVersion, offer, null);
+        return new(offer.CurrentVersion, SelfUpdateCheckStatus.UpdateAvailable, offer, null);
     }
 
     /// <summary>
-    /// Nothing newer exists.
+    /// The channel has releases, and none is newer.
     /// </summary>
-    public static SelfUpdateCheckResult UpToDate(string currentVersion) => new(currentVersion, null, null);
+    public static SelfUpdateCheckResult UpToDate(string currentVersion) =>
+        new(currentVersion, SelfUpdateCheckStatus.UpToDate, null, null);
+
+    /// <summary>
+    /// No release is published on the channel yet.
+    /// </summary>
+    public static SelfUpdateCheckResult NoReleaseOnChannel(string currentVersion) =>
+        new(currentVersion, SelfUpdateCheckStatus.NoReleaseOnChannel, null, null);
 
     /// <summary>
     /// The check failed.
     /// </summary>
-    public static SelfUpdateCheckResult Failed(string currentVersion, string error) => new(currentVersion, null, error);
+    public static SelfUpdateCheckResult Failed(string currentVersion, string error) =>
+        new(currentVersion, SelfUpdateCheckStatus.Failed, null, error);
 }

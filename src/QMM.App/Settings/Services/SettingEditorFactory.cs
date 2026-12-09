@@ -110,9 +110,9 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
             Choice(
                 SettingKey.QmmUpdateChannel,
                 [
-                    new ChoiceOption(nameof(QmmUpdateChannel.Stable), "Stable releases"),
-                    new ChoiceOption(nameof(QmmUpdateChannel.ReleaseCandidate), "Release candidates"),
-                    new ChoiceOption(nameof(QmmUpdateChannel.Developer), "Developer builds"),
+                    new ChoiceOption(nameof(QmmUpdateChannel.Stable), QmmUpdateChannelLabels.Stable),
+                    new ChoiceOption(nameof(QmmUpdateChannel.ReleaseCandidate), QmmUpdateChannelLabels.ReleaseCandidate),
+                    new ChoiceOption(nameof(QmmUpdateChannel.Developer), QmmUpdateChannelLabels.Developer),
                 ],
                 s => s.QmmUpdateChannel.ToString(),
                 (s, value) => s.QmmUpdateChannel = Enum.Parse<QmmUpdateChannel>(value),
