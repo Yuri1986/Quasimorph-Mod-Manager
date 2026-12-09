@@ -1,12 +1,12 @@
 using QMM.Core.Library.Models;
 
-namespace QMM.Core.GitHub.Abstractions;
+namespace QMM.Core.Library.Abstractions;
 
 /// <summary>
 /// Pins a GitHub mod to the release it has installed, or unpins it so update checks follow new releases again (spec
 /// "From GitHub"). The choice is stored with the mod's source in <c>state.json</c>.
 /// </summary>
-public interface IGitHubModPinning
+public interface IModPinning
 {
     /// <summary>
     /// Pins the GitHub mod in <paramref name="folder" /> to its installed release.

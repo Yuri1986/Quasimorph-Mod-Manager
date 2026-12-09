@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Models;
+using QMM.Core.Library.Services;
 using QMM.Tests.Integration.Installation;
 
-namespace QMM.Tests.Integration.GitHub.WhenPinningInstalledModOnDisk;
+namespace QMM.Tests.Integration.Library.WhenPinningInstalledModOnDisk;
 
 /// <summary>
 /// Pin and Unpin through the real <c>state.json</c> store on a real disk (both OSes in CI): the choice survives a fresh
@@ -23,7 +23,7 @@ public sealed class ShouldKeepTheChoiceInStateFile : OnDiskInstallTestBase
         false,
         Pinned: true);
 
-    private GitHubModPinning NewPinning() => new(Pipeline.StateStore, NullLogger<GitHubModPinning>.Instance);
+    private ModPinning NewPinning() => new(Pipeline.StateStore, NullLogger<ModPinning>.Instance);
 
     [Test]
     public async Task UnpinThenPin_RoundTripsThroughTheFile()

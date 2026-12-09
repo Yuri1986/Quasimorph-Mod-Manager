@@ -4,13 +4,13 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.Abstractions;
 using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Shell.Models;
-using QMM.Core.GitHub.Abstractions;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 
 namespace QMM.App.ModUpdates.Services;
 
 /// <summary>
-/// <see cref="IModPinWorkflow" /> over <see cref="IGitHubModPinning" /> (the stored choice), <see cref="IModUpdateCheck" />
+/// <see cref="IModPinWorkflow" /> over <see cref="IModPinning" /> (the stored choice), <see cref="IModUpdateCheck" />
 /// (the check of an unpinned mod) and <see cref="ILibraryRefreshRequests" /> (the scan that shows it). Holds no state.
 /// </summary>
 public sealed class ModPinWorkflow : IModPinWorkflow
@@ -25,14 +25,14 @@ public sealed class ModPinWorkflow : IModPinWorkflow
     /// </summary>
     public const string NotTrackedMessage = "QMM has no record of installing this mod from GitHub, so it can't be pinned or unpinned.";
 
-    private readonly IGitHubModPinning _pinning;
+    private readonly IModPinning _pinning;
     private readonly IModUpdateCheck _check;
     private readonly ILibraryRefreshRequests _libraryRefresh;
     private readonly IDialogService _dialogs;
     private readonly ILogger<ModPinWorkflow> _logger;
 
     public ModPinWorkflow(
-        IGitHubModPinning pinning,
+        IModPinning pinning,
         IModUpdateCheck check,
         ILibraryRefreshRequests libraryRefresh,
         IDialogService dialogs,

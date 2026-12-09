@@ -26,6 +26,7 @@ public static class LibraryServiceCollectionExtensions
         services.AddTransient<IModProblemDetector, ModProblemDetector>();
         services.AddTransient<IModScanner, ModScanner>();
         services.AddTransient<IModStatusResolver, ModStatusResolver>();
+        services.AddTransient<IModPinning, ModPinning>();
         services.AddTransient<ILibraryLoader, LibraryLoader>();
         // Singleton: it owns the lock that serializes state.json updates (a disposable).
         services.AddSingleton<IModStateStore, ModStateStore>();

@@ -1,21 +1,20 @@
 using Microsoft.Extensions.Logging;
 
-using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 
-namespace QMM.Core.GitHub.Services;
+namespace QMM.Core.Library.Services;
 
 /// <summary>
-/// <see cref="IGitHubModPinning" /> on <see cref="IModStateStore" />: reads the mod's entry again and stores it with
+/// <see cref="IModPinning" /> on <see cref="IModStateStore" />: reads the mod's entry again and stores it with
 /// <see cref="GitHubModSource.Pinned" /> changed; everything else in the entry stays as it was.
 /// </summary>
-public sealed class GitHubModPinning : IGitHubModPinning
+public sealed class ModPinning : IModPinning
 {
     private readonly IModStateStore _stateStore;
-    private readonly ILogger<GitHubModPinning> _logger;
+    private readonly ILogger<ModPinning> _logger;
 
-    public GitHubModPinning(IModStateStore stateStore, ILogger<GitHubModPinning> logger)
+    public ModPinning(IModStateStore stateStore, ILogger<ModPinning> logger)
     {
         ArgumentNullException.ThrowIfNull(stateStore);
         ArgumentNullException.ThrowIfNull(logger);

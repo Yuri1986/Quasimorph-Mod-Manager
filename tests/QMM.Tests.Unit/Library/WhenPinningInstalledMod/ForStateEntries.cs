@@ -2,11 +2,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NSubstitute;
 
-using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
+using QMM.Core.Library.Services;
 
-namespace QMM.Tests.Unit.GitHub.WhenPinningInstalledMod;
+namespace QMM.Tests.Unit.Library.WhenPinningInstalledMod;
 
 public class ForStateEntries
 {
@@ -14,11 +14,11 @@ public class ForStateEntries
     private static readonly GitHubModSource Source = new("NBKRedSpy", "QM_ExtraDeployChecks", "*.zip", "v1.5.5", Published, false, Pinned: true);
 
     private readonly IModStateStore _store = Substitute.For<IModStateStore>();
-    private readonly GitHubModPinning _pinning;
+    private readonly ModPinning _pinning;
 
     public ForStateEntries()
     {
-        _pinning = new GitHubModPinning(_store, NullLogger<GitHubModPinning>.Instance);
+        _pinning = new ModPinning(_store, NullLogger<ModPinning>.Instance);
     }
 
     private void Stored(params ModStateEntry[] entries) =>

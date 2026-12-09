@@ -6,7 +6,7 @@ using NSubstitute.ExceptionExtensions;
 using QMM.App.Library.Services;
 using QMM.App.ModUpdates.Services;
 using QMM.App.Shell.Services;
-using QMM.Core.GitHub.Abstractions;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.ModUpdates.Models;
@@ -30,7 +30,7 @@ public class ForPinWorkflow
     private static readonly GitHubModSource Pinned = new("NBKRedSpy", "QM_ExtraDeployChecks", "*.zip", "v1.5.5", Published, false, Pinned: true);
     private static readonly RemoteModVersion Newer = new(RemoteModVersionKind.Available, Published.AddDays(7), "v1.6.0");
 
-    private readonly IGitHubModPinning _pinning = Substitute.For<IGitHubModPinning>();
+    private readonly IModPinning _pinning = Substitute.For<IModPinning>();
     private readonly IModUpdateChecker _checker = Substitute.For<IModUpdateChecker>();
     private readonly ModUpdateStatusCache _statuses = new();
     private readonly RecordingDialogService _dialogs = new();
