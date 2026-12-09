@@ -11,13 +11,32 @@ $QmmAppData = Join-Path $env:LOCALAPPDATA 'QuasimorphModManager'
 $QmmStartMenuShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Quasimorph Mod Manager.lnk'
 $QmmDesktopShortcut = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Quasimorph Mod Manager.lnk'
 
+# Starts a setup program and waits for it, at most -Minutes. A setup that never exits (one that ignored its silent switch
+# shows its wizard and waits for a click) is stopped with its child processes and fails here, instead of using up the job.
+function Start-Installer([string] $FilePath, [string[]] $ArgumentList, [int] $Minutes = 10) {
+    $process = Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -PassThru
+    # Reading Handle keeps the process handle open, so ExitCode is still known after the process exits.
+    $null = $process.Handle
+    if (-not $process.WaitForExit($Minutes * 60 * 1000)) {
+        & taskkill.exe /T /F /PID $process.Id | Out-Null
+        throw "$(Split-Path -Leaf $FilePath) did not finish within $Minutes minutes (a wizard waiting for input?)"
+    }
+    return $process
+}
+
+# True for QMM's Inno Setup installer (ADR 0014), false for the Velopack one-click Setup.exe of older releases. Inno pads
+# the version resource's FileDescription with trailing spaces, so it is trimmed before comparing.
+function Test-QmmInnoSetup([string] $Setup) {
+    return "$((Get-Item $Setup).VersionInfo.FileDescription)".Trim() -eq 'Quasimorph Mod Manager Setup'
+}
+
 # Installs silently and returns the install folder from the uninstall entry. -Folder empty = the wizard's default;
 # -Tasks empty = the wizard's default tasks (both shortcuts).
 function Install-Qmm([string] $Setup, [string] $Folder = '', [string] $Tasks = 'startmenuicon') {
     $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$env:RUNNER_TEMP\qmm-setup.log`"")
     if ($Tasks) { $arguments += "/TASKS=`"$Tasks`"" }
     if ($Folder) { $arguments += "/DIR=`"$Folder`"" }
-    $process = Start-Process -FilePath (Get-Item $Setup).FullName -ArgumentList $arguments -PassThru -Wait
+    $process = Start-Installer -FilePath (Get-Item $Setup).FullName -ArgumentList $arguments
     if ($process.ExitCode -ne 0) {
         Get-Content "$env:RUNNER_TEMP\qmm-setup.log" -ErrorAction SilentlyContinue | Select-Object -Last 40
         throw "The installer exited with $($process.ExitCode)"
