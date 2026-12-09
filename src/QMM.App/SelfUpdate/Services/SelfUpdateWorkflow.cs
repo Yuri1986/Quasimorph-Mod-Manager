@@ -5,7 +5,6 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Lifetime.Abstractions;
 using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.SelfUpdate.ViewModels;
-using QMM.App.Settings.Models;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Models;
 using QMM.App.Startup.Abstractions;
@@ -22,10 +21,8 @@ namespace QMM.App.SelfUpdate.Services;
 /// The QMM update check and prompt (spec "QMM self-update" and "Startup sequence", step 2), at startup
 /// (<see cref="IStartupSelfUpdateCheck" />, quiet failures) and from Help → Check for QMM updates
 /// (<see cref="ISelfUpdateWorkflow" />, failures in a dialog). "Update now" runs as an operation, so nothing else starts
-/// meanwhile; a restart shuts QMM down normally and Velopack applies the update. The update channel is the setting,
-/// widened to the running copy's own kind (<see cref="IUpdateChannelPolicy" />): a release candidate is offered the next
-/// candidate and a developer build the next developer build without changing the setting, and both are offered the
-/// stable release once that is newer. Register it as a singleton: it
+/// meanwhile; a restart shuts QMM down normally and Velopack applies the update. The update channel is the setting as
+/// it is (<see cref="IUpdateChannelPolicy" /> has the fallbacks). Register it as a singleton: it
 /// remembers whether a check runs (through its own <see cref="IExclusiveGate" />) and which startup note it showed.
 /// </summary>
 public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWorkflow
@@ -59,8 +56,6 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
     private readonly IApplicationLifetimeService _lifetime;
     private readonly IUiDispatcher _dispatcher;
     private readonly IOptionsMonitor<QmmSettings> _settings;
-    private readonly IVersionProvider _version;
-    private readonly IUpdateChannelPolicy _channels;
     private readonly IExclusiveGate _gate;
     private readonly ILogger<SelfUpdateWorkflow> _logger;
 
@@ -72,8 +67,6 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         IApplicationLifetimeService lifetime,
         IUiDispatcher dispatcher,
         IOptionsMonitor<QmmSettings> settings,
-        IVersionProvider version,
-        IUpdateChannelPolicy channels,
         IExclusiveGate gate,
         ILogger<SelfUpdateWorkflow> logger)
     {
@@ -84,8 +77,6 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         ArgumentNullException.ThrowIfNull(lifetime);
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(version);
-        ArgumentNullException.ThrowIfNull(channels);
         ArgumentNullException.ThrowIfNull(gate);
         ArgumentNullException.ThrowIfNull(logger);
         _service = service;
@@ -95,8 +86,6 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         _lifetime = lifetime;
         _dispatcher = dispatcher;
         _settings = settings;
-        _version = version;
-        _channels = channels;
         _gate = gate;
         _logger = logger;
     }
@@ -121,7 +110,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
 
     private async Task<bool> CheckAndOfferAsync(CheckTrigger trigger, CancellationToken cancellationToken)
     {
-        var channel = _channels.Resolve(_settings.CurrentValue.QmmUpdateChannel, _version.InformationalVersion);
+        var channel = _settings.CurrentValue.QmmUpdateChannel;
         SelfUpdateCheckResult result;
         try
         {
@@ -148,7 +137,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
             if (trigger == CheckTrigger.Menu)
             {
                 await _dialogs.ShowMessageAsync(Title, result.Status == SelfUpdateCheckStatus.NoReleaseOnChannel
-                    ? NoReleaseMessage(channel, result.CurrentVersion)
+                    ? $"No QMM release has been published yet. You're running {result.CurrentVersion}."
                     : $"You're on the latest version ({result.CurrentVersion}).");
             }
 
@@ -218,18 +207,6 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         RemoveStartupNote();
         _startupNote = StartupNotePrefix + error;
         _notes.Add(_startupNote);
-    }
-
-    // Names the channel the check used, which may be wider than the setting (the running copy's own kind).
-    private static string NoReleaseMessage(QmmUpdateChannel channel, string currentVersion)
-    {
-        var label = channel switch
-        {
-            QmmUpdateChannel.Stable => QmmUpdateChannelLabels.Stable,
-            QmmUpdateChannel.ReleaseCandidate => QmmUpdateChannelLabels.ReleaseCandidate,
-            _ => QmmUpdateChannelLabels.Developer,
-        };
-        return $"No QMM release has been published on the update channel \"{label}\" yet. You're running {currentVersion}.";
     }
 
     private void RemoveStartupNote()

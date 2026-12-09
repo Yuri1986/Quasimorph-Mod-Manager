@@ -65,8 +65,6 @@ public abstract class WorkflowTestBase
                 Lifetime,
                 new ImmediateUiDispatcher(),
                 Settings,
-                new FixedVersionProvider(RunningVersion),
-                new UpdateChannelPolicy(),
                 new ExclusiveGate(),
                 NullLogger<SelfUpdateWorkflow>.Instance);
 

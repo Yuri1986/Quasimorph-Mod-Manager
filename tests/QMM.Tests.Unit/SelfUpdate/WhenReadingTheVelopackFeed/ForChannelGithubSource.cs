@@ -96,7 +96,7 @@ public class ForChannelGithubSource
     }
 
     private ChannelGithubSource Source(Func<string, bool> offers) =>
-        new(Repository, accessToken: null, offers, new SemanticVersionComparer(), _downloader);
+        new(Repository, accessToken: null, tags => [.. tags.Where(offers)], new SemanticVersionComparer(), _downloader);
 
     private void Lists(params string[] tags)
     {

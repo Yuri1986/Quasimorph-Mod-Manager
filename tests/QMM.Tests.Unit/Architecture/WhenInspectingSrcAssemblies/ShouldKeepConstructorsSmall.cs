@@ -21,7 +21,6 @@ public class ShouldKeepConstructorsSmall : ArchitectureTestBase
         ["QMM.App.WorkshopBrowser.ViewModels.WorkshopBrowserViewModel"] = 13,
         ["QMM.App.Queue.ViewModels.DownloadQueueViewModel"] = 13,
         ["QMM.App.Shell.ViewModels.MainWindowViewModel"] = 12,
-        ["QMM.App.SelfUpdate.Services.SelfUpdateWorkflow"] = 11,
     };
 
     [Test]

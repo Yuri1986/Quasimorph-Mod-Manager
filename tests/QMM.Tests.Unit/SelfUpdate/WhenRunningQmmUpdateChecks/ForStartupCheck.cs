@@ -83,7 +83,7 @@ public class ForStartupCheck : WorkflowTestBase
     [Arguments(QmmUpdateChannel.Stable)]
     [Arguments(QmmUpdateChannel.ReleaseCandidate)]
     [Arguments(QmmUpdateChannel.Developer)]
-    public async Task AStableRelease_UsesTheChannelSetting(QmmUpdateChannel setting)
+    public async Task TheCheck_UsesTheChannelSetting(QmmUpdateChannel setting)
     {
         Settings.CurrentValue.QmmUpdateChannel = setting;
 
@@ -93,16 +93,17 @@ public class ForStartupCheck : WorkflowTestBase
     }
 
     [Test]
-    [Arguments("0.1.0-rc.1", QmmUpdateChannel.ReleaseCandidate)]
-    [Arguments("0.1.0-dev.3", QmmUpdateChannel.Developer)]
-    public async Task APreReleaseCopy_UsesAtLeastItsOwnChannel_WithTheSettingOnStable(string running, QmmUpdateChannel expected)
+    [Arguments("0.1.0-rc.1")]
+    [Arguments("0.1.0-dev.3")]
+    public async Task APreReleaseCopy_UsesTheSettingAsItIs(string running)
     {
+        // The channel's fallbacks (Jerzy, 2026-12-09) replace the old widening to the running copy's own kind.
         RunningVersion = running;
         Settings.CurrentValue.QmmUpdateChannel = QmmUpdateChannel.Stable;
 
         await Workflow.RunAsync();
 
-        await Service.Received(1).CheckAsync(expected, Arg.Any<CancellationToken>());
+        await Service.Received(1).CheckAsync(QmmUpdateChannel.Stable, Arg.Any<CancellationToken>());
     }
 
     [Test]

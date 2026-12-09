@@ -41,20 +41,21 @@ public class ForManualCopies : NotifyOnlyTestBase
     }
 
     [Test]
-    public async Task TheStableChannel_AsksForGitHubsLatestRelease()
+    public async Task TheStableChannel_ListsTheReleases_ToFallBackWhenThereIsNoStableOne()
     {
         Newest(Release("v0.1.0"));
 
         await Service.CheckAsync(QmmUpdateChannel.Stable);
 
-        await Releases.Received(1).GetReleaseAsync("Yuri1986", "Quasimorph-Mod-Manager", null, false, Arg.Any<CancellationToken>());
-        await Releases.DidNotReceiveWithAnyArgs().ListReleasesAsync(default!, default!, default, default);
+        await Releases.Received(1).ListReleasesAsync("Yuri1986", "Quasimorph-Mod-Manager", 100, Arg.Any<CancellationToken>());
+        await Releases.DidNotReceiveWithAnyArgs().GetReleaseAsync(default!, default!, default, default, default);
     }
 
     [Test]
+    [Arguments(QmmUpdateChannel.Stable, "0.1.5")]
     [Arguments(QmmUpdateChannel.ReleaseCandidate, "0.2.0-rc.2")]
-    [Arguments(QmmUpdateChannel.Developer, "0.2.0-dev.9")]
-    public async Task TheOtherChannels_OfferTheHighestReleaseOfTheirKinds(QmmUpdateChannel channel, string expected)
+    [Arguments(QmmUpdateChannel.Developer, "0.2.0-rc.2")]
+    public async Task EachChannel_OffersTheHighestVersionOfItsKinds(QmmUpdateChannel channel, string expected)
     {
         // Newest first, as GitHub lists them: the developer build is newer than the candidate, yet SemVer orders it lower.
         Listed(
@@ -70,7 +71,7 @@ public class ForManualCopies : NotifyOnlyTestBase
     }
 
     [Test]
-    public async Task TheDeveloperChannel_IsOfferedAStableReleaseAboveItsBuilds()
+    public async Task TheDeveloperChannel_IsOfferedAStableReleaseAboveTheBuilds()
     {
         Listed(Release("v0.2.0"), Release("v0.2.0-rc.1"), Release("v0.2.0-dev.4"));
 
@@ -80,7 +81,7 @@ public class ForManualCopies : NotifyOnlyTestBase
     }
 
     [Test]
-    public async Task AChannelWithAnOlderStableReleaseOnly_IsUpToDate()
+    public async Task AnOlderStableRelease_IsUpToDate_AndNewerDeveloperBuildsDontCount()
     {
         Listed(Release("v0.2.0-dev.1"), Release("v0.0.9"));
 
@@ -92,12 +93,33 @@ public class ForManualCopies : NotifyOnlyTestBase
     }
 
     [Test]
-    public async Task AChannelWithoutReleases_SaysSo_AndIsNoFailure()
+    [Arguments(QmmUpdateChannel.Stable)]
+    [Arguments(QmmUpdateChannel.ReleaseCandidate)]
+    public async Task WithOnlyDeveloperBuilds_TheNarrowerChannels_FallBackToTheNewestBuild(QmmUpdateChannel channel)
     {
-        // Only developer builds are published, and the release-candidate channel never offers them.
         Listed(Release("v0.2.0-dev.2"), Release("v0.2.0-dev.1"));
 
-        var result = await Service.CheckAsync(QmmUpdateChannel.ReleaseCandidate);
+        var result = await Service.CheckAsync(channel);
+
+        await Assert.That(result.Offer!.NewVersion).IsEqualTo("0.2.0-dev.2");
+    }
+
+    [Test]
+    public async Task WithoutStableReleases_TheStableChannel_FallsBackToTheNewestCandidate()
+    {
+        Listed(Release("v0.2.0-dev.7"), Release("v0.2.0-rc.2"), Release("v0.2.0-rc.1"), Release("v0.1.0-rc.3"));
+
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
+
+        await Assert.That(result.Offer!.NewVersion).IsEqualTo("0.2.0-rc.2");
+    }
+
+    [Test]
+    public async Task NoReleaseOfAnyKnownKind_SaysSo_AndIsNoFailure()
+    {
+        Listed(Release("v0.2.0-beta.1"), Release("nightly"));
+
+        var result = await Service.CheckAsync(QmmUpdateChannel.Developer);
 
         await Assert.That(result.IsFailed).IsFalse();
         await Assert.That(result.Offer).IsNull();
@@ -129,8 +151,8 @@ public class ForManualCopies : NotifyOnlyTestBase
     [Test]
     public async Task ARateLimit_IsAFailedCheck()
     {
-        Releases.GetReleaseAsync(default!, default!, default, default, default)
-            .ReturnsForAnyArgs(GitHubReleaseLookup.Failed(new GitHubApiError(
+        Releases.ListReleasesAsync(default!, default!, default, default)
+            .ReturnsForAnyArgs(GitHubReleaseListLookup.Failed(new GitHubApiError(
                 GitHubApiErrorKind.RateLimited,
                 "GitHub rate limit reached, try again after 14:05.")));
 
@@ -142,27 +164,14 @@ public class ForManualCopies : NotifyOnlyTestBase
     }
 
     [Test]
-    public async Task NoStableReleaseYet_SaysSo_AndIsNoFailure()
+    public async Task NoPublishedReleaseYet_SaysSo_AndIsNoFailure()
     {
-        // GitHub answers 404 for /releases/latest while only pre-releases (or nothing) are published.
-        Releases.GetReleaseAsync(default!, default!, default, default, default)
-            .ReturnsForAnyArgs(GitHubReleaseLookup.Failed(new GitHubApiError(GitHubApiErrorKind.NotFound, "No release.")));
+        Listed();
 
         var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.IsFailed).IsFalse();
         await Assert.That(result.Offer).IsNull();
         await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.NoReleaseOnChannel);
-    }
-
-    [Test]
-    public async Task ATagThatIsNoVersion_IsAFailedCheck()
-    {
-        Newest(Release("latest"));
-
-        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
-
-        await Assert.That(result.IsFailed).IsTrue();
-        await Assert.That(result.Error).Contains("\"latest\"");
     }
 }

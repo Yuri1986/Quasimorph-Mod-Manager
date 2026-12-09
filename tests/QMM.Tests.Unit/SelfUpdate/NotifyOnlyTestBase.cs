@@ -37,9 +37,7 @@ public abstract class NotifyOnlyTestBase
 
     protected NotifyOnlySelfUpdateService Service { get; }
 
-    protected void Newest(GitHubRelease release) =>
-        Releases.GetReleaseAsync("Yuri1986", "Quasimorph-Mod-Manager", null, Arg.Any<bool>(), Arg.Any<CancellationToken>())
-            .Returns(GitHubReleaseLookup.Found(release));
+    protected void Newest(GitHubRelease release) => Listed(release);
 
     protected void Listed(params GitHubRelease[] releases) =>
         Releases.ListReleasesAsync("Yuri1986", "Quasimorph-Mod-Manager", 100, Arg.Any<CancellationToken>())
