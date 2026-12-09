@@ -74,6 +74,7 @@ jobs:
           scripts/tests/verify-release-assets.test.sh
           scripts/tests/report-issue.test.sh
           scripts/tests/previous-release.test.sh
+          scripts/tests/github-rate-limit.test.sh
           scripts/tests/versions.test.sh
           scripts/tests/prune-releases.test.sh
           scripts/tests/pr-test-scope.test.sh
