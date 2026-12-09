@@ -15,10 +15,19 @@ public sealed class ModVersionComparer : IModVersionComparer
         ArgumentNullException.ThrowIfNull(mod);
         ArgumentNullException.ThrowIfNull(remote);
 
+        return mod.Source is not (WorkshopModSource { Pinned: true } or GitHubModSource { Pinned: true }) && IsNewer(mod, remote);
+    }
+
+    /// <inheritdoc />
+    public bool IsNewer(InstalledMod mod, RemoteModVersion remote)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        ArgumentNullException.ThrowIfNull(remote);
+
         return remote.Kind == RemoteModVersionKind.Available && remote.UpdatedAt is { } updatedAt && mod.Source switch
         {
             WorkshopModSource => mod.State?.TimeUpdated is { } baseline && updatedAt > baseline,
-            GitHubModSource { Pinned: false } gitHub => remote.Tag is { } tag && IsNewerRelease(gitHub, tag, updatedAt),
+            GitHubModSource gitHub => remote.Tag is { } tag && IsNewerRelease(gitHub, tag, updatedAt),
             _ => false,
         };
     }

@@ -21,9 +21,9 @@ public sealed class ModPinWorkflow : IModPinWorkflow
     public const string PinFailedTitle = "Can't change the pin";
 
     /// <summary>
-    /// The message shown when <c>state.json</c> records no GitHub mod in the mod's folder.
+    /// The message shown when <c>state.json</c> records no GitHub or Workshop mod in the mod's folder.
     /// </summary>
-    public const string NotTrackedMessage = "QMM has no record of installing this mod from GitHub, so it can't be pinned or unpinned.";
+    public const string NotTrackedMessage = "QMM has no record of installing this mod from GitHub or the Workshop, so it can't be pinned or unpinned.";
 
     private readonly IModPinning _pinning;
     private readonly IModUpdateCheck _check;
@@ -75,12 +75,12 @@ public sealed class ModPinWorkflow : IModPinWorkflow
         _libraryRefresh.Request();
     }
 
-    private async Task<GitHubModSource?> ChangeAsync(
+    private async Task<ModSource?> ChangeAsync(
         InstalledMod mod,
-        Func<string, CancellationToken, Task<GitHubModSource?>> change,
+        Func<string, CancellationToken, Task<ModSource?>> change,
         CancellationToken cancellationToken)
     {
-        GitHubModSource? source;
+        ModSource? source;
         try
         {
             source = await change(mod.Folder, cancellationToken);

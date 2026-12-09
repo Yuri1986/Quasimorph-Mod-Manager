@@ -7,7 +7,9 @@ namespace QMM.Core.Library.Models;
 /// A Steam Workshop item; updatable through the Steam Web API.
 /// </summary>
 /// <param name="WorkshopId">The Workshop ID.</param>
-public sealed record WorkshopModSource(ulong WorkshopId) : ModSource
+/// <param name="Pinned">Whether the user pinned the installed copy: update checks still read the item (a ban or a newer
+/// version shows), but no update, sync or queue download replaces the copy until it is unpinned.</param>
+public sealed record WorkshopModSource(ulong WorkshopId, bool Pinned = false) : ModSource
 {
     /// <inheritdoc />
     public override bool IsUpdatable => true;

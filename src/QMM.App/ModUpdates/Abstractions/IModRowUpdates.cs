@@ -31,12 +31,12 @@ public interface IModRowUpdates : INotifyPropertyChanged
     Task SyncAsync(IReadOnlyList<InstalledMod> mods);
 
     /// <summary>
-    /// The details panel's Pin of a GitHub mod.
+    /// The details panel's Pin of a GitHub or Workshop mod.
     /// </summary>
     Task PinAsync(InstalledMod mod);
 
     /// <summary>
-    /// The details panel's Unpin of a GitHub mod, followed by a check of its repository.
+    /// The details panel's Unpin of a GitHub or Workshop mod, followed by a check of its source.
     /// </summary>
     Task UnpinAsync(InstalledMod mod);
 }

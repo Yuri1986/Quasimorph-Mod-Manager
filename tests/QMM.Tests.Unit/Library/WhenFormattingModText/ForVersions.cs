@@ -34,6 +34,16 @@ public class ForVersions
     }
 
     [Test]
+    public async Task APinnedWorkshopMod_SaysSo_AndNamesANewerVersion()
+    {
+        var mod = _fixture.Mod("1 Mod", "Mod", new WorkshopModSource(1, Pinned: true));
+
+        await Assert.That(_states.FormatVersion(mod, ModStatus.Pinned, null)).IsEqualTo("Pinned");
+        await Assert.That(_states.FormatVersion(mod, ModStatus.PinnedUpdateAvailable, null))
+            .IsEqualTo("Pinned · newer version on the Workshop");
+    }
+
+    [Test]
     public async Task OtherSources_ShowTheStatusOnly()
     {
         var workshop = _fixture.Mod("1 Mod", "Mod", new WorkshopModSource(1));

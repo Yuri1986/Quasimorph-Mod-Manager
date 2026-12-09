@@ -49,16 +49,40 @@ public class ForStateEntries
         var source = await _pinning.PinAsync(entry.Folder);
 
         await Assert.That(source).IsEqualTo(Source);
-        await Assert.That(source!.Tag).IsEqualTo("v1.5.5");
+        await Assert.That(((GitHubModSource)source!).Tag).IsEqualTo("v1.5.5");
         await _store.Received(1).SetAsync(entry with { Source = Source }, Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task AFolderWithoutAGitHubEntry_IsLeftAlone()
+    public async Task PinAWorkshopMod_StoresItsSourcePinned_AndKeepsItsBaseline()
     {
-        Stored(Entry(new WorkshopModSource(1)) with { Folder = "Workshop" });
+        var entry = Entry(new WorkshopModSource(3348894966)) with { Folder = "3348894966 Double Backpack Size", TimeUpdated = Published };
+        Stored(entry);
 
-        await Assert.That(await _pinning.UnpinAsync("Workshop")).IsNull();
+        var source = await _pinning.PinAsync(entry.Folder);
+
+        await Assert.That(source).IsEqualTo(new WorkshopModSource(3348894966, Pinned: true));
+        await _store.Received(1).SetAsync(entry with { Source = new WorkshopModSource(3348894966, Pinned: true) }, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task UnpinAWorkshopMod_StoresItsSourceUnpinned()
+    {
+        var entry = Entry(new WorkshopModSource(3348894966, Pinned: true)) with { Folder = "3348894966" };
+        Stored(entry);
+
+        var source = await _pinning.UnpinAsync(entry.Folder);
+
+        await Assert.That(source).IsEqualTo(new WorkshopModSource(3348894966));
+        await _store.Received(1).SetAsync(entry with { Source = new WorkshopModSource(3348894966) }, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AFolderWithoutAGitHubOrWorkshopEntry_IsLeftAlone()
+    {
+        Stored(Entry(new ArchiveModSource("mod.zip", null, Published)) with { Folder = "Archive" });
+
+        await Assert.That(await _pinning.UnpinAsync("Archive")).IsNull();
         await Assert.That(await _pinning.PinAsync("Missing")).IsNull();
         await _store.DidNotReceive().SetAsync(Arg.Any<ModStateEntry>(), Arg.Any<CancellationToken>());
     }

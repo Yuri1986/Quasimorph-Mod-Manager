@@ -9,9 +9,9 @@ namespace QMM.Core.Queue.Abstractions;
 public interface IQueueStatusResolver
 {
     /// <summary>
-    /// Failed when the entry has an error; otherwise Installed when a folder in <paramref name="mods" /> is the same
-    /// item (its Workshop ID), or Update available when that folder's recorded <c>timeUpdated</c> is older than the
-    /// entry's; otherwise Queued.
+    /// Failed when the entry has an error; otherwise, when a folder in <paramref name="mods" /> is the same item (its
+    /// Workshop ID), Pinned when that copy is pinned, Update available when its recorded <c>timeUpdated</c> is older
+    /// than the entry's, or else Installed; otherwise Queued.
     /// </summary>
     QueueEntryStatus Resolve(QueueEntry entry, IReadOnlyList<InstalledMod> mods);
 }

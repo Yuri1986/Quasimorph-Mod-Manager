@@ -36,6 +36,8 @@ public sealed class QueueStatusResolver : IQueueStatusResolver
         return entry.WorkshopId is not { } id
             || mods.FirstOrDefault(mod => mod.Source is WorkshopModSource workshop && workshop.WorkshopId == id) is not { } installed
             ? QueueEntryStatus.Queued
+            : installed.Source is WorkshopModSource { Pinned: true }
+            ? QueueEntryStatus.Pinned
             : entry.TimeUpdated is { } queued && installed.State?.TimeUpdated is { } baseline && baseline < queued
             ? QueueEntryStatus.UpdateAvailable
             : QueueEntryStatus.Installed;

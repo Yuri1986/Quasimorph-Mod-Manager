@@ -215,6 +215,14 @@
                                         IsVisible="{Binding CanUpdate}">
                                     <TextBlock Text="Update" Foreground="{DynamicResource Qmm.AccentTextBrush}" />
                                 </Border>
+                                <!-- A pinned Workshop mod with a newer version: greyed, offers nothing until unpinned. -->
+                                <Border Grid.Column="5" Classes="badge" Margin="6,0,0,0" BorderThickness="1"
+                                        BorderBrush="{DynamicResource Qmm.MutedBrush}"
+                                        IsVisible="{Binding HasPinnedUpdate}"
+                                        ToolTip.Tip="Pinned: a newer version is on the Workshop. Unpin the mod to update it."
+                                        AutomationProperties.AutomationId="Library.Mod.PinnedUpdate">
+                                    <TextBlock Text="Update" Foreground="{DynamicResource Qmm.MutedBrush}" />
+                                </Border>
                                 <theme:LucideIcon Grid.Column="6" Data="{StaticResource Icon.Alert}" Width="15"
                                                   Height="15" Margin="6,0,0,0"
                                                   Foreground="{DynamicResource Qmm.WarnBrush}"

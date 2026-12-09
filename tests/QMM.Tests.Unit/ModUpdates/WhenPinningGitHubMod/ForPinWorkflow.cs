@@ -80,6 +80,24 @@ public class ForPinWorkflow
     }
 
     [Test]
+    public async Task UnpinAWorkshopMod_ChecksItsItemUnpinned()
+    {
+        var pinned = new WorkshopModSource(3348894966, Pinned: true);
+        var mod = new LibraryFixture().Mod(
+            "3348894966",
+            "DoubleBackpackSize",
+            pinned,
+            state: new ModStateEntry("3348894966", "Double Backpack Size", "DoubleBackpackSize", pinned, Published, FakeClock.DefaultStart));
+        _pinning.UnpinAsync("3348894966", Arg.Any<CancellationToken>()).Returns(new WorkshopModSource(3348894966));
+
+        await _workflow.UnpinAsync(mod);
+
+        await Assert.That(_checked!.Single().Source).IsEqualTo(new WorkshopModSource(3348894966));
+        await Assert.That(_checked!.Single().State!.Source).IsEqualTo(new WorkshopModSource(3348894966));
+        await Assert.That(_refreshCount).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task Pin_DoesNotCheck_ButRefreshesTheLibrary()
     {
         _pinning.PinAsync(Folder, Arg.Any<CancellationToken>()).Returns(Pinned);
@@ -93,7 +111,7 @@ public class ForPinWorkflow
     [Test]
     public async Task AModQmmDidNotRecord_ShowsWhy_AndChangesNothing()
     {
-        _pinning.UnpinAsync(Folder, Arg.Any<CancellationToken>()).Returns((GitHubModSource?)null);
+        _pinning.UnpinAsync(Folder, Arg.Any<CancellationToken>()).Returns((ModSource?)null);
 
         await _workflow.UnpinAsync(_mod);
 

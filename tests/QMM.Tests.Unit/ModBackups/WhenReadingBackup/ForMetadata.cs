@@ -70,6 +70,21 @@ public class ForMetadata : BackupTestBase
         await Assert.That(source.SourceFolder).IsEqualTo(root.Path);
         await Assert.That(source.GetNewFolderName(root.Manifest.Manifest!)).IsEqualTo("3469678797 Mod Configuration Menu");
         await Assert.That(source.IsSameMod(new ModStateEntry("other", "t", "Crynano_ModConfigMenu", new WorkshopModSource(3469678797), null, Clock.UtcNow))).IsTrue();
+        await Assert.That(source.Source).IsEqualTo(new WorkshopModSource(3469678797));
+    }
+
+    [Test]
+    public async Task APinnedWorkshopBackup_ComesBackPinned()
+    {
+        var metadata = WorkshopMetadata.Replace(
+            "\"kind\": \"workshop\", \"workshopId\": 3469678797",
+            "\"kind\": \"workshop\", \"workshopId\": 3469678797, \"pinned\": true",
+            StringComparison.Ordinal);
+        var root = Stage("3469678797 Mod Configuration Menu", "Crynano_ModConfigMenu", metadata);
+
+        var restored = await CreateReader().ReadAsync(Staging, [root]);
+
+        await Assert.That(restored!.Source.Source).IsEqualTo(new WorkshopModSource(3469678797, Pinned: true));
     }
 
     [Test]

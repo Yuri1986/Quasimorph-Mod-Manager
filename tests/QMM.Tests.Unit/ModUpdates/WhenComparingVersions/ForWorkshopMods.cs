@@ -13,9 +13,9 @@ public class ForWorkshopMods
     private readonly LibraryFixture _fixture = new();
     private readonly ModVersionComparer _comparer = new();
 
-    private InstalledMod Mod(DateTimeOffset? baseline)
+    private InstalledMod Mod(DateTimeOffset? baseline, bool pinned = false)
     {
-        var source = new WorkshopModSource(3348894966);
+        var source = new WorkshopModSource(3348894966, pinned);
         return _fixture.Mod("3348894966 Mod", "Mod", source, state: new ModStateEntry("3348894966 Mod", "Mod", "Mod", source, baseline, FakeClock.DefaultStart));
     }
 
@@ -38,6 +38,16 @@ public class ForWorkshopMods
     public async Task AnUnknownBaseline_IsNeverOutdated()
     {
         await Assert.That(_comparer.IsOutdated(Mod(null), Remote(Baseline.AddYears(1)))).IsFalse();
+    }
+
+    [Test]
+    public async Task APinnedMod_IsNewerButNeverOutdated()
+    {
+        var pinned = Mod(Baseline, pinned: true);
+
+        await Assert.That(_comparer.IsNewer(pinned, Remote(Baseline.AddSeconds(1)))).IsTrue();
+        await Assert.That(_comparer.IsOutdated(pinned, Remote(Baseline.AddSeconds(1)))).IsFalse();
+        await Assert.That(_comparer.IsNewer(pinned, Remote(Baseline))).IsFalse();
     }
 
     [Test]
