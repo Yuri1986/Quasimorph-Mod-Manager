@@ -66,6 +66,7 @@ public sealed class QueueEntryViewModel
     {
         QueueEntryStatus.Installed => "Installed",
         QueueEntryStatus.UpdateAvailable => "Update available",
+        QueueEntryStatus.Pinned => "Pinned",
         QueueEntryStatus.Failed => "Failed",
         QueueEntryStatus.Waiting => "Waiting",
         QueueEntryStatus.Downloading => "Downloading",

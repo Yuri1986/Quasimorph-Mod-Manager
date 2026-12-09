@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
 
 using QMM.Core.Installation.Models;
+using QMM.Core.Library.Abstractions;
+using QMM.Core.Library.Models;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Workshop.Abstractions;
@@ -16,7 +18,8 @@ namespace QMM.Core.Queue.Services;
 /// the baseline), then <see cref="IWorkshopItemsInstaller" /> (one batched SteamCMD download and the install path for
 /// each item in queue order). When
 /// the details call fails, the items are still downloaded and installed as <c>"&lt;id&gt;"</c> with an unknown
-/// baseline. An item that fails doesn't stop the others. The items handed to SteamCMD show as downloading
+/// baseline. An item that fails doesn't stop the others. An item installed and pinned (<see cref="WorkshopModSource.Pinned" />
+/// in <c>state.json</c>) isn't downloaded: it leaves the queue with a warning, and its copy stays as it is. The items handed to SteamCMD show as downloading
 /// (<see cref="IQueueActivity" />) until each one's outcome is recorded.
 /// </summary>
 public sealed class DownloadQueueRunner : IDownloadQueueRunner
@@ -27,6 +30,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
     private readonly IWorkshopApiClient _api;
     private readonly IWorkshopInstallPlanner _planner;
     private readonly IWorkshopItemsInstaller _itemsInstaller;
+    private readonly IModStateStore _stateStore;
     private readonly IQueueActivity _activity;
     private readonly ILogger<DownloadQueueRunner> _logger;
 
@@ -35,6 +39,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         IWorkshopApiClient api,
         IWorkshopInstallPlanner planner,
         IWorkshopItemsInstaller itemsInstaller,
+        IModStateStore stateStore,
         IQueueActivity activity,
         ILogger<DownloadQueueRunner> logger)
     {
@@ -42,12 +47,14 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(planner);
         ArgumentNullException.ThrowIfNull(itemsInstaller);
+        ArgumentNullException.ThrowIfNull(stateStore);
         ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(logger);
         _queue = queue;
         _api = api;
         _planner = planner;
         _itemsInstaller = itemsInstaller;
+        _stateStore = stateStore;
         _activity = activity;
         _logger = logger;
     }
@@ -63,6 +70,11 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         }
 
         var run = new RunState();
+        entries = await SkipPinnedAsync(entries, run.Warnings, cancellationToken).ConfigureAwait(false);
+        if (entries.Count == 0)
+        {
+            return new QueueRunResult(run.Installed, run.Failures, run.Cancelled, run.Warnings);
+        }
 
         // Step 6 needs time_updated from the same answer as the check, so the details are read again now.
         progress?.Report($"Reading details of {entries.Count} Workshop items");
@@ -75,6 +87,31 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         }
 
         return new QueueRunResult(run.Installed, run.Failures, run.Cancelled, run.Warnings);
+    }
+
+    // A pinned mod keeps its copy: its entry leaves the queue with a warning, and the others go on.
+    private async Task<List<QueueEntry>> SkipPinnedAsync(List<QueueEntry> entries, List<string> warnings, CancellationToken cancellationToken)
+    {
+        var state = await _stateStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+        var pinned = state.Values
+            .Select(entry => entry.Source)
+            .OfType<WorkshopModSource>()
+            .Where(source => source.Pinned)
+            .Select(source => source.WorkshopId)
+            .ToHashSet();
+        var skipped = entries.Where(entry => pinned.Contains(entry.WorkshopId!.Value)).ToList();
+        foreach (var entry in skipped)
+        {
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Skipped Workshop item {QueueItem}: the installed copy is pinned", entry.Key);
+            }
+
+            warnings.Add($"{entry.DisplayTitle} is pinned, so its installed copy was kept. Unpin it in the details panel to update it.");
+            await _queue.RemoveAsync([entry.Key], CancellationToken.None).ConfigureAwait(false);
+        }
+
+        return [.. entries.Except(skipped)];
     }
 
     // The install request of each entry that can be downloaded (remembered in run.Downloading); the others fail.

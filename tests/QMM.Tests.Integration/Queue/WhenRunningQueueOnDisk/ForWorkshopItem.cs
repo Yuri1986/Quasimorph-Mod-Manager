@@ -60,6 +60,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
                 new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
                 Pipeline.Installer,
                 NullLogger<WorkshopItemsInstaller>.Instance),
+            Pipeline.StateStore,
             new QueueActivity(),
             NullLogger<DownloadQueueRunner>.Instance);
 

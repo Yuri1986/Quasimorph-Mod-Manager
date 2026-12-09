@@ -145,6 +145,17 @@ public class ForMenuCommands : WorkflowTestBase
     }
 
     [Test]
+    public async Task SyncAllUnknown_LeavesAPinnedModWithAnUnknownBaseline_Alone()
+    {
+        Loader.Snapshot = new LibrarySnapshot([WorkshopMod(1000001, null, pinned: true)], null, []);
+
+        await Workflow.SyncAllUnknownAsync();
+
+        await Assert.That(Dialogs.Shown.Single().Kind).IsEqualTo(DialogKind.Information);
+        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default, default);
+    }
+
+    [Test]
     public async Task SyncAllUnknown_CancelledAtTheQuestion_ChangesNothing()
     {
         Loader.Snapshot = new LibrarySnapshot([WorkshopMod(1000001, null)], null, []);

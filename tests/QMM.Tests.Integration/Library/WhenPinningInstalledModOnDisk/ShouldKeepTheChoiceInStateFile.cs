@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Models;
+using QMM.Core.Library.Services;
 using QMM.Tests.Integration.Installation;
 
-namespace QMM.Tests.Integration.GitHub.WhenPinningInstalledModOnDisk;
+namespace QMM.Tests.Integration.Library.WhenPinningInstalledModOnDisk;
 
 /// <summary>
 /// Pin and Unpin through the real <c>state.json</c> store on a real disk (both OSes in CI): the choice survives a fresh
@@ -23,7 +23,7 @@ public sealed class ShouldKeepTheChoiceInStateFile : OnDiskInstallTestBase
         false,
         Pinned: true);
 
-    private GitHubModPinning NewPinning() => new(Pipeline.StateStore, NullLogger<GitHubModPinning>.Instance);
+    private ModPinning NewPinning() => new(Pipeline.StateStore, NullLogger<ModPinning>.Instance);
 
     [Test]
     public async Task UnpinThenPin_RoundTripsThroughTheFile()
@@ -40,5 +40,30 @@ public sealed class ShouldKeepTheChoiceInStateFile : OnDiskInstallTestBase
         var afterPin = (await Pipeline.StateStore.LoadAsync())[Folder];
 
         await Assert.That(afterPin).IsEqualTo(entry);
+    }
+
+    [Test]
+    public async Task PinThenUnpinAWorkshopMod_RoundTripsThroughTheFile_AndKeepsTheBaseline()
+    {
+        const string workshopFolder = "3348894966 Double Backpack Size";
+        var baseline = new DateTimeOffset(2025, 6, 7, 8, 9, 10, TimeSpan.Zero);
+        var entry = new ModStateEntry(
+            workshopFolder,
+            "Double Backpack Size",
+            "DoubleBackpackSize",
+            new WorkshopModSource(3348894966),
+            baseline,
+            new DateTimeOffset(2026, 11, 2, 0, 0, 0, TimeSpan.Zero));
+        await Pipeline.StateStore.SetAsync(entry);
+
+        await NewPinning().PinAsync(workshopFolder);
+        var afterPin = (await Pipeline.StateStore.LoadAsync())[workshopFolder];
+
+        await Assert.That(afterPin).IsEqualTo(entry with { Source = new WorkshopModSource(3348894966, Pinned: true) });
+
+        await NewPinning().UnpinAsync(workshopFolder);
+        var afterUnpin = (await Pipeline.StateStore.LoadAsync())[workshopFolder];
+
+        await Assert.That(afterUnpin).IsEqualTo(entry);
     }
 }

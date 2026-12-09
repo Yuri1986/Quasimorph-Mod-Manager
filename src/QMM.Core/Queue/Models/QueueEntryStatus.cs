@@ -21,6 +21,11 @@ public enum QueueEntryStatus
     UpdateAvailable,
 
     /// <summary>
+    /// The item is installed and pinned, so "Download queue" keeps its copy and drops the entry.
+    /// </summary>
+    Pinned,
+
+    /// <summary>
     /// The last download or install failed; the entry's error says why.
     /// </summary>
     Failed,

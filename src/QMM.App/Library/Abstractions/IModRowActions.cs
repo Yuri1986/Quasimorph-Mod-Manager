@@ -23,12 +23,12 @@ public interface IModRowActions
     Task SyncAsync(ModRowViewModel row);
 
     /// <summary>
-    /// Pins the row's GitHub mod to the release it has installed.
+    /// Pins the row's GitHub or Workshop mod to the release or copy it has installed.
     /// </summary>
     Task PinAsync(ModRowViewModel row);
 
     /// <summary>
-    /// Unpins the row's GitHub mod, so update checks follow new releases.
+    /// Unpins the row's GitHub or Workshop mod, so updates are offered again.
     /// </summary>
     Task UnpinAsync(ModRowViewModel row);
 

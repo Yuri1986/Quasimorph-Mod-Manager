@@ -186,18 +186,19 @@
                                 <TextBlock TextWrapping="Wrap"
                                            Text="{Binding SelectedMod.VersionText, FallbackValue=''}"
                                            AutomationProperties.AutomationId="Details.Version" />
-                                <!-- GitHub: a pinned mod gets no updates until it is unpinned. -->
+                                <!-- GitHub and Workshop: a pinned mod gets no updates until it is unpinned. -->
                                 <Button Classes="raised" Height="26" Padding="10,0" Content="Unpin"
                                         VerticalContentAlignment="Center" HorizontalAlignment="Left"
                                         Command="{Binding SelectedMod.UnpinCommand, FallbackValue={x:Null}}"
                                         IsVisible="{Binding SelectedMod.CanUnpin, FallbackValue=False}"
-                                        ToolTip.Tip="Follow new releases of this repository and check for one now"
+                                        ToolTip.Tip="{Binding SelectedMod.UnpinToolTip, FallbackValue=''}"
                                         AutomationProperties.AutomationId="Details.Unpin" />
-                                <Button Classes="ghost" Height="26" Padding="10,0" Content="Pin to this release"
+                                <Button Classes="ghost" Height="26" Padding="10,0"
+                                        Content="{Binding SelectedMod.PinText, FallbackValue=''}"
                                         VerticalContentAlignment="Center" HorizontalAlignment="Left"
                                         Command="{Binding SelectedMod.PinCommand, FallbackValue={x:Null}}"
                                         IsVisible="{Binding SelectedMod.CanPin, FallbackValue=False}"
-                                        ToolTip.Tip="Keep this release: update checks skip the mod until it is unpinned"
+                                        ToolTip.Tip="{Binding SelectedMod.PinToolTip, FallbackValue=''}"
                                         AutomationProperties.AutomationId="Details.Pin" />
                             </StackPanel>
                             <TextBlock Grid.Row="4" Grid.Column="0" Classes="term" Text="Folder" />

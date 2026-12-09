@@ -38,7 +38,6 @@ public static class GitHubServiceCollectionExtensions
         services.AddTransient<IGitHubInstallPlanner, GitHubInstallPlanner>();
         services.AddTransient<IGitHubReleaseInstaller, GitHubReleaseInstaller>();
         services.AddTransient<IGitHubQueueRunner, GitHubQueueRunner>();
-        services.AddTransient<IGitHubModPinning, GitHubModPinning>();
         return services;
     }
 }

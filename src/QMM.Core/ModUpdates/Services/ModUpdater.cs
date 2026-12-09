@@ -60,8 +60,9 @@ public sealed class ModUpdater : IModUpdater
         ArgumentNullException.ThrowIfNull(mods);
 
         var run = new RunState(items);
+        // A pinned mod keeps its copy even when a caller passes it.
         var workshopMods = mods
-            .Where(mod => mod.Source is WorkshopModSource)
+            .Where(mod => mod.Source is WorkshopModSource { Pinned: false })
             .GroupBy(mod => ((WorkshopModSource)mod.Source).WorkshopId)
             .Select(group => group.First())
             .ToList();

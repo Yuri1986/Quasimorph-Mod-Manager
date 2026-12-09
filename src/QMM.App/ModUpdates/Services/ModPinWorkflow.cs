@@ -4,13 +4,13 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Library.Abstractions;
 using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Shell.Models;
-using QMM.Core.GitHub.Abstractions;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 
 namespace QMM.App.ModUpdates.Services;
 
 /// <summary>
-/// <see cref="IModPinWorkflow" /> over <see cref="IGitHubModPinning" /> (the stored choice), <see cref="IModUpdateCheck" />
+/// <see cref="IModPinWorkflow" /> over <see cref="IModPinning" /> (the stored choice), <see cref="IModUpdateCheck" />
 /// (the check of an unpinned mod) and <see cref="ILibraryRefreshRequests" /> (the scan that shows it). Holds no state.
 /// </summary>
 public sealed class ModPinWorkflow : IModPinWorkflow
@@ -21,18 +21,18 @@ public sealed class ModPinWorkflow : IModPinWorkflow
     public const string PinFailedTitle = "Can't change the pin";
 
     /// <summary>
-    /// The message shown when <c>state.json</c> records no GitHub mod in the mod's folder.
+    /// The message shown when <c>state.json</c> records no GitHub or Workshop mod in the mod's folder.
     /// </summary>
-    public const string NotTrackedMessage = "QMM has no record of installing this mod from GitHub, so it can't be pinned or unpinned.";
+    public const string NotTrackedMessage = "QMM has no record of installing this mod from GitHub or the Workshop, so it can't be pinned or unpinned.";
 
-    private readonly IGitHubModPinning _pinning;
+    private readonly IModPinning _pinning;
     private readonly IModUpdateCheck _check;
     private readonly ILibraryRefreshRequests _libraryRefresh;
     private readonly IDialogService _dialogs;
     private readonly ILogger<ModPinWorkflow> _logger;
 
     public ModPinWorkflow(
-        IGitHubModPinning pinning,
+        IModPinning pinning,
         IModUpdateCheck check,
         ILibraryRefreshRequests libraryRefresh,
         IDialogService dialogs,
@@ -75,12 +75,12 @@ public sealed class ModPinWorkflow : IModPinWorkflow
         _libraryRefresh.Request();
     }
 
-    private async Task<GitHubModSource?> ChangeAsync(
+    private async Task<ModSource?> ChangeAsync(
         InstalledMod mod,
-        Func<string, CancellationToken, Task<GitHubModSource?>> change,
+        Func<string, CancellationToken, Task<ModSource?>> change,
         CancellationToken cancellationToken)
     {
-        GitHubModSource? source;
+        ModSource? source;
         try
         {
             source = await change(mod.Folder, cancellationToken);

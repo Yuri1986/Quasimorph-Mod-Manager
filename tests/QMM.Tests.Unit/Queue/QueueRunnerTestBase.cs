@@ -53,6 +53,7 @@ public abstract class QueueRunnerTestBase : InstallTestBase
                 new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
                 Pipeline.Installer,
                 NullLogger<WorkshopItemsInstaller>.Instance),
+            Pipeline.StateStore,
             Activity,
             NullLogger<DownloadQueueRunner>.Instance);
     }

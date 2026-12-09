@@ -1,3 +1,4 @@
+using QMM.Core.Library.Models;
 using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Threading.Services;
@@ -55,5 +56,5 @@ public sealed class ForDownloadFolder : IDisposable
     }
 
     private WorkshopItemSource Create(string steamCmdFolder) =>
-        new(_fileSystem, 3348894966, _download, "Double Backpack Size", null, "3348894966 Double Backpack Size", steamCmdFolder);
+        new(_fileSystem, new WorkshopModSource(3348894966), _download, "Double Backpack Size", null, "3348894966 Double Backpack Size", steamCmdFolder);
 }

@@ -253,7 +253,7 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
     }
 
     private static List<InstalledMod> UnknownBaselines(LibrarySnapshot snapshot) =>
-        [.. snapshot.Mods.Where(mod => mod.Source is WorkshopModSource && mod.State?.TimeUpdated is null)];
+        [.. snapshot.Mods.Where(mod => mod.Source is WorkshopModSource { Pinned: false } && mod.State?.TimeUpdated is null)];
 
     private async Task PromptAndUpdateAsync(
         IReadOnlyList<ModUpdateCandidate> updates,
