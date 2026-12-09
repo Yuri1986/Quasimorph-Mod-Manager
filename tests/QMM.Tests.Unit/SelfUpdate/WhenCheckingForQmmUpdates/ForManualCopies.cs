@@ -1,6 +1,7 @@
 using NSubstitute;
 
 using QMM.Core.GitHub.Models;
+using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
 
 namespace QMM.Tests.Unit.SelfUpdate.WhenCheckingForQmmUpdates;
@@ -36,6 +37,7 @@ public class ForManualCopies : NotifyOnlyTestBase
         await Assert.That(result.IsFailed).IsFalse();
         await Assert.That(result.Offer).IsNull();
         await Assert.That(result.CurrentVersion).IsEqualTo("0.1.0");
+        await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.UpToDate);
     }
 
     [Test]
@@ -78,7 +80,7 @@ public class ForManualCopies : NotifyOnlyTestBase
     }
 
     [Test]
-    public async Task AChannelWithoutReleases_IsUpToDate()
+    public async Task AChannelWithAnOlderStableReleaseOnly_IsUpToDate()
     {
         Listed(Release("v0.2.0-dev.1"), Release("v0.0.9"));
 
@@ -86,6 +88,20 @@ public class ForManualCopies : NotifyOnlyTestBase
 
         await Assert.That(result.IsFailed).IsFalse();
         await Assert.That(result.Offer).IsNull();
+        await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.UpToDate);
+    }
+
+    [Test]
+    public async Task AChannelWithoutReleases_SaysSo_AndIsNoFailure()
+    {
+        // Only developer builds are published, and the release-candidate channel never offers them.
+        Listed(Release("v0.2.0-dev.2"), Release("v0.2.0-dev.1"));
+
+        var result = await Service.CheckAsync(QmmUpdateChannel.ReleaseCandidate);
+
+        await Assert.That(result.IsFailed).IsFalse();
+        await Assert.That(result.Offer).IsNull();
+        await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.NoReleaseOnChannel);
     }
 
     [Test]
@@ -126,7 +142,7 @@ public class ForManualCopies : NotifyOnlyTestBase
     }
 
     [Test]
-    public async Task NoPublishedReleaseYet_IsUpToDate()
+    public async Task NoStableReleaseYet_SaysSo_AndIsNoFailure()
     {
         // GitHub answers 404 for /releases/latest while only pre-releases (or nothing) are published.
         Releases.GetReleaseAsync(default!, default!, default, default, default)
@@ -136,6 +152,7 @@ public class ForManualCopies : NotifyOnlyTestBase
 
         await Assert.That(result.IsFailed).IsFalse();
         await Assert.That(result.Offer).IsNull();
+        await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.NoReleaseOnChannel);
     }
 
     [Test]

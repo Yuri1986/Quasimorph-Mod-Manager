@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using QMM.App.SelfUpdate.Abstractions;
 using QMM.Core.Versioning.Abstractions;
 
 using Velopack.Sources;
@@ -14,9 +15,10 @@ namespace QMM.App.SelfUpdate.Services;
 /// a run of developer builds would push the newest release candidate or stable release out of sight. This source reads
 /// one page of 100 releases (drafts left out), keeps those whose tag the channel offers, and hands
 /// Velopack only the <see cref="Candidates" /> highest by SemVer, whose feeds it then reads as usual. Downloads work as
-/// in <see cref="GithubSource" />. Created per request by <see cref="VelopackUpdateSourceFactory" />.
+/// in <see cref="GithubSource" />. Afterwards <see cref="FoundNoOfferedRelease" /> tells an empty channel apart from
+/// one with nothing newer. Created per request by <see cref="VelopackUpdateSourceFactory" />.
 /// </summary>
-public sealed class ChannelGithubSource : GithubSource
+public sealed class ChannelGithubSource : GithubSource, IChannelReleaseSource
 {
     /// <summary>
     /// How many releases are listed in one request: GitHub's maximum page size.
@@ -52,6 +54,9 @@ public sealed class ChannelGithubSource : GithubSource
     }
 
     /// <inheritdoc />
+    public bool FoundNoOfferedRelease { get; private set; }
+
+    /// <inheritdoc />
     protected override async Task<GithubRelease[]> GetReleases(bool includePrereleases)
     {
         var uri = new Uri(
@@ -63,6 +68,7 @@ public sealed class ChannelGithubSource : GithubSource
             && release.TagName is { } tag && _offers(tag)
             // A tag that isn't a version can't be ordered (a comparer answering 0 for it would be inconsistent).
             && _versions.TryCompare(tag, tag, out _)).ToList();
+        FoundNoOfferedRelease = offered.Count == 0;
         offered.Sort((left, right) => _versions.TryCompare(right.TagName!, left.TagName!, out var result) ? result : 0);
         return [.. offered.Take(Candidates).Select(release => new GithubRelease
         {

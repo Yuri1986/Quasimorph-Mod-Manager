@@ -5,6 +5,7 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Lifetime.Abstractions;
 using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.SelfUpdate.ViewModels;
+using QMM.App.Settings.Models;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Models;
 using QMM.App.Startup.Abstractions;
@@ -143,9 +144,12 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         RemoveStartupNote();
         if (result.Offer is not { } offer)
         {
+            // The startup check stays quiet; only the menu check says why nothing is offered.
             if (trigger == CheckTrigger.Menu)
             {
-                await _dialogs.ShowMessageAsync(Title, $"You're on the latest version ({result.CurrentVersion}).");
+                await _dialogs.ShowMessageAsync(Title, result.Status == SelfUpdateCheckStatus.NoReleaseOnChannel
+                    ? NoReleaseMessage(channel, result.CurrentVersion)
+                    : $"You're on the latest version ({result.CurrentVersion}).");
             }
 
             return false;
@@ -214,6 +218,18 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         RemoveStartupNote();
         _startupNote = StartupNotePrefix + error;
         _notes.Add(_startupNote);
+    }
+
+    // Names the channel the check used, which may be wider than the setting (the running copy's own kind).
+    private static string NoReleaseMessage(QmmUpdateChannel channel, string currentVersion)
+    {
+        var label = channel switch
+        {
+            QmmUpdateChannel.Stable => QmmUpdateChannelLabels.Stable,
+            QmmUpdateChannel.ReleaseCandidate => QmmUpdateChannelLabels.ReleaseCandidate,
+            _ => QmmUpdateChannelLabels.Developer,
+        };
+        return $"No QMM release has been published on the update channel \"{label}\" yet. You're running {currentVersion}.";
     }
 
     private void RemoveStartupNote()

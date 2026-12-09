@@ -22,6 +22,35 @@ public class ForMenuCheck : WorkflowTestBase
     }
 
     [Test]
+    [Arguments(QmmUpdateChannel.Stable, "Stable releases")]
+    [Arguments(QmmUpdateChannel.ReleaseCandidate, "Release candidates")]
+    [Arguments(QmmUpdateChannel.Developer, "Developer builds")]
+    public async Task AChannelWithoutReleases_SaysSo_NamingTheChannel(QmmUpdateChannel channel, string label)
+    {
+        Settings.CurrentValue.QmmUpdateChannel = channel;
+        CheckResult = SelfUpdateCheckResult.NoReleaseOnChannel("0.1.0");
+
+        await Workflow.CheckAsync();
+
+        var shown = Dialogs.Shown.Single();
+        await Assert.That(shown.Kind).IsEqualTo(DialogKind.Information);
+        await Assert.That(shown.Message)
+            .IsEqualTo($"No QMM release has been published on the update channel \"{label}\" yet. You're running 0.1.0.");
+    }
+
+    [Test]
+    public async Task AChannelWithoutReleases_NamesTheChannelTheCheckUsed()
+    {
+        // A release candidate checks at least the release-candidate channel, whatever the setting says.
+        RunningVersion = "0.1.0-rc.1";
+        CheckResult = SelfUpdateCheckResult.NoReleaseOnChannel("0.1.0-rc.1");
+
+        await Workflow.CheckAsync();
+
+        await Assert.That(Dialogs.Shown.Single().Message).Contains("\"Release candidates\"");
+    }
+
+    [Test]
     public async Task AFailure_ShowsAnErrorDialog_AndNoNote()
     {
         CheckResult = SelfUpdateCheckResult.Failed("0.1.0", "GitHub rate limit reached, try again after 14:05.");

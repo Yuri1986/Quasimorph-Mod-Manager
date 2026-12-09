@@ -2,6 +2,7 @@ using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
 using QMM.Core.GitHub.Models;
+using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
 using QMM.Tests.Common.GitHub.Services;
 
@@ -69,6 +70,20 @@ public class ForVelopackCopies : VelopackTestBase
 
         await Assert.That(result.IsFailed).IsFalse();
         await Assert.That(result.Offer).IsNull();
+        await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.UpToDate);
+    }
+
+    [Test]
+    public async Task AChannelWithoutReleases_SaysSo_AndIsNoFailure()
+    {
+        ChannelIsEmpty();
+
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
+
+        await Assert.That(result.IsFailed).IsFalse();
+        await Assert.That(result.Offer).IsNull();
+        await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.NoReleaseOnChannel);
+        await Assert.That(result.CurrentVersion).IsEqualTo("0.1.0");
     }
 
     [Test]
@@ -80,6 +95,7 @@ public class ForVelopackCopies : VelopackTestBase
         var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
 
         await Assert.That(result.Offer).IsNull();
+        await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.UpToDate);
     }
 
     [Test]

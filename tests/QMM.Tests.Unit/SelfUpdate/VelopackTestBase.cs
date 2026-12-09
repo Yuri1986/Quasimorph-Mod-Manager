@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 using QMM.App.SelfUpdate.Abstractions;
+using QMM.App.SelfUpdate.Models;
 using QMM.App.SelfUpdate.Services;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
@@ -49,5 +50,8 @@ public abstract class VelopackTestBase
             []);
 
     protected void Offers(UpdateInfo? update) =>
-        Manager.CheckForUpdatesAsync(Arg.Any<QmmUpdateChannel>()).Returns(Task.FromResult(update));
+        Manager.CheckForUpdatesAsync(Arg.Any<QmmUpdateChannel>()).Returns(Task.FromResult(VelopackUpdateCheck.Of(update)));
+
+    protected void ChannelIsEmpty() =>
+        Manager.CheckForUpdatesAsync(Arg.Any<QmmUpdateChannel>()).Returns(Task.FromResult(VelopackUpdateCheck.ChannelEmpty));
 }
