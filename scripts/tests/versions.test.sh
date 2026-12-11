@@ -37,14 +37,14 @@ v1.0.0-rc.3")"
 check "next-dev: RC of the next minor" "1.1.0-dev.1" "$(next "v1.0.0
 v1.0.1-dev.5
 v1.1.0-rc.1")"
-check "next-dev: QMM_NEXT_VERSION" "1.1.0-dev.1" "$(next "v1.0.0
+check "next-dev: next version input" "1.1.0-dev.1" "$(next "v1.0.0
 v1.0.1-dev.5" 1.1.0)"
-check "next-dev: QMM_NEXT_VERSION already released is ignored" "1.0.1-dev.6" "$(next "v1.0.0
+check "next-dev: next version already released is ignored" "1.0.1-dev.6" "$(next "v1.0.0
 v1.0.1-dev.5" 1.0.0)"
 check "next-dev: never below an earlier developer build" "1.0.0-dev.2" "$(next "v1.0.0-dev.1")"
 check "next-dev: numeric version order" "1.10.1-dev.1" "$(next "v1.9.0
 v1.10.0")"
-check "next-dev: bad QMM_NEXT_VERSION fails" "failed" "$(next "v1.0.0" 1.1 2>/dev/null || echo failed)"
+check "next-dev: bad next version fails" "failed" "$(next "v1.0.0" 1.1 2>/dev/null || echo failed)"
 
 prune() { printf '%s\n' "$2" | "$script" prune "$1" | tr '\n' ' ' | sed 's/ $//'; }
 tags="v1.0.0

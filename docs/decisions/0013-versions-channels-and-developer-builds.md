@@ -11,6 +11,10 @@
 - Amended 2026-12-08 by Jerzy: a developer build is published only when what QMM ships changed since the newest
   developer build or stable release ("changes to documentation, mds etc, while can run Nightly, should not release
   new developer version for what is basically the same application"). See "Workflows".
+- Amended 2026-12-11 by Jerzy: the comparison is with the newest release of any kind, release candidates included
+  ("Next nightly run should not build now dev build, as all fixes are in rc (or stable) version"), and a version that
+  needs a person comes as a workflow input, not the repository variable `QMM_NEXT_VERSION` ("I will not set next
+  version after stable release. I need user input if any is needed").
 
 ## Context
 
@@ -37,8 +41,9 @@ release candidate copy always counted them. Jerzy wants:
   only from `nightly.yml`.
 - A developer build's `X.Y.Z` is the version the next release is meant to have (`versions.sh next-dev`): the open
   release candidate's (or an earlier developer build's) version if there is one above the newest stable release, so
-  developer builds never go down, else the newest stable release with the patch number + 1, or the repository variable `QMM_NEXT_VERSION` when it is higher (Jerzy sets it to, say, `1.1.0`
-  under Settings → Secrets and variables → Actions → Variables when the next release is a minor or major one). `N`
+  developer builds never go down, else the newest stable release with the patch number + 1, or the manual Nightly run's `next_version` input when it is higher (amended 2026-12-11:
+  Jerzy won't set a repository variable after a release, so a version that needs a person comes as a workflow input;
+  a minor or major line usually starts with its first RC, made with the Release workflow's version input). `N`
   counts up per `X.Y.Z` from the existing tags.
 - Every release is built from `main`, so publication order is code order.
 
@@ -90,8 +95,10 @@ The setting "QMM update channel" replaces "Include QMM pre-releases":
   here; until then an unchanged `main` skipped the night). A manual run always
   tests and also publishes when `main` isn't released yet, so a developer build can be had before the night.
 - **Only app changes publish (2026-12-08).** The nightly run publishes a developer build only when a path on an
-  allowlist changed between the newest release the Developer channel offers (a developer build or stable release;
-  release candidates are left out because Developer copies never see them) and `main`
+  allowlist changed between the newest published release of any kind and `main` (amended 2026-12-11: release
+  candidates count too; they were left out while Developer copies never saw them, which stopped with the channel
+  rules of 2026-12-09, and an RC or stable release that carries the fixes of the last developer build must not be
+  followed by a developer build of the same app)
   (`scripts/ci/app-changed.sh`): `src/`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, the
   solution, the Windows installer script and `packages.yml`, which builds and packs the assets. Docs, Markdown, tests,
   CI scripts, other workflows and the Docker test image alone still run the full suite (with a dry-run package build)

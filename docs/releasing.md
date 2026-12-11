@@ -23,10 +23,12 @@ Everything before the tag can be repeated as often as needed.
 - Release candidates and developer builds are GitHub **pre-releases** with the same files as a stable release. The
   Release workflow refuses any other suffix.
 - **A developer build's version** is the version the next release is meant to have: the open RC's (an RC, or an
-  earlier developer build, above the newest stable release; developer builds never go down), otherwise the newest stable release with the patch number + 1; `N` counts up. When the next
-  release is a minor or major one, set the repository variable `QMM_NEXT_VERSION` (for example `1.1.0`) under Settings
-  → Secrets and variables → Actions → Variables; the next developer build uses it. No git needed. It is ignored once
-  that version is released, so it can stay.
+  earlier developer build, above the newest stable release; developer builds never go down), otherwise the newest stable release with the patch number + 1; `N` counts up. Nobody has to set anything after a
+  release. A person picks the version only where it is a real choice, and then as a workflow input: a minor or major
+  release starts with its first RC (Release workflow, version `1.1.0-rc.1`), and the developer builds follow it. To
+  get developer builds of `1.1.0` before that RC, run Actions → Nightly → Run workflow with `next_version` `1.1.0`
+  (and `force_release` if the app hasn't changed since the newest release); the build it publishes carries `1.1.0`
+  and later ones keep it. There is no repository variable to remember.
 
 ## History and clean-up
 
@@ -61,11 +63,13 @@ the preferred kinds is published at all:
 ## Developer builds
 
 Nothing to do: the nightly run makes them. When `main` has changes since its newest release, it runs the full suite
-on `main`'s commit (Live, E2E on both systems, Docker). Only when what QMM ships changed since the newest developer
-build or stable release (`src/`, the build settings, `Directory.Packages.props`, `global.json`, the solution, the
+on `main`'s commit (Live, E2E on both systems, Docker). Only when what QMM ships changed since the newest published
+release of any kind, developer build, RC or stable (`src/`, the build settings, `Directory.Packages.props`, `global.json`, the solution, the
 installer script or `packages.yml`; `scripts/ci/app-changed.sh`) does it build the files with the next developer
 version and run all their package tests; changes to docs, Markdown, tests or CI alone are tested but publish
-nothing. Only if everything is green does it publish the pre-release `QMM X.Y.Z-dev.N (developer build)`
+nothing. An RC or stable release counts like a developer build: when a developer build was tested during the day and
+its fixes went out as an RC or stable release, the next night makes no developer build unless more app changes were
+merged after that release (Jerzy, 2026-12-11). Only if everything is green does it publish the pre-release `QMM X.Y.Z-dev.N (developer build)`
 with its release notes (below), then checks that the previous developer build's installed copy is offered the new one. Several
 merges in a day give one developer build. A red night publishes nothing and opens (or comments on) "Nightly run
 failed"; the next green run closes it. For a developer build before the night: Actions → Nightly → Run workflow (on
@@ -144,7 +148,8 @@ of any kind):
 3. RC and developer build installs are offered `1.0.0` automatically (it is newer than any `1.0.0-rc.N` or
    `1.0.0-dev.N`). From then on the Stable channel offers only stable releases.
 4. After its post-release verification the run deletes every `1.0.0-rc.N` and `1.0.0-dev.N` release and tag (History
-   and clean-up). The next merge publishes `1.0.1-dev.1`, or `QMM_NEXT_VERSION`'s version if that is set higher.
+   and clean-up). The next nightly run after an app change publishes `1.0.1-dev.1` (or a manual run's `next_version`, if that is
+   higher).
 
 ## Nightly and health runs: the external scheduler
 

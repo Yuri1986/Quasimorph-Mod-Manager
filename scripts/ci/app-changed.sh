@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Decides whether the nightly run publishes a developer build (ADR 0013, amended 2026-12-08): only when what QMM ships
-# changed. Reads the paths changed since the newest developer build or stable release, one per line, on stdin and
+# changed. Reads the paths changed since the newest release of any kind, one per line, on stdin and
 # prints "app=true" when any of them is on the allowlist below, else "app=false".
 # The allowlist names what goes into the release files: the app's code and resources (src), the build settings, the
 # SDK pin and package versions, the solution, the Windows installer script and packages.yml, which builds and packs the
