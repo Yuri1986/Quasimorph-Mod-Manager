@@ -63,8 +63,19 @@ public class ShouldOfferAndInstallTheUpdate
         await Assert.That(Directory.EnumerateDirectories(game.ModsFolder, KnownWorkshopMod.Id + "*")).Count().IsEqualTo(1).Because("an update never renames or duplicates the folder");
     }
 
-    // The fake mod holds only its manifest and config.txt; the real one brings its assembly.
-    private static bool HasModFiles(string folder) =>
-        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
-            .Any(file => Path.GetFileName(file) is not ("modmanifest.json" or "config.txt"));
+    // The fake mod holds only its manifest and config.txt; the real one brings its assembly. During the safe swap the
+    // folder is briefly missing (the old copy already moved to "<folder>.qmm-old", the new one not yet moved in), so a
+    // missing folder means "not yet", not a failure.
+    private static bool HasModFiles(string folder)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+                .Any(file => Path.GetFileName(file) is not ("modmanifest.json" or "config.txt"));
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
 }
