@@ -99,11 +99,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # The AI summary in the release notes (scripts/ci/release-notes.sh): GitHub Models, free.
+      models: read
     env:
       VERSION: ${{ needs.version.outputs.version }}
       TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Without an earlier release to compare with, the release notes list the history since the project start.
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v8
         with:
@@ -118,6 +123,13 @@ jobs:
       - name: Verify asset names and checksums
         run: scripts/verify-release-assets.sh dist "$VERSION"
 
+      # Incremental per kind of release (scripts/ci/release-notes.sh), not GitHub's --generate-notes, which compares
+      # with the newest older release of any kind.
+      - name: Release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/release-notes.sh "$TAG" "$GITHUB_SHA" > notes.md && cat notes.md
+
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -130,7 +142,7 @@ jobs:
             tag_option="--target=$GITHUB_SHA"
           fi
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" "$tag_option" \
-            --title "QMM $VERSION" --generate-notes $prerelease
+            --title "QMM $VERSION" --notes-file notes.md $prerelease
 
   post-release:
     name: Post-release verification

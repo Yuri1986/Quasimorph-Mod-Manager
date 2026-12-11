@@ -178,10 +178,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # The AI summary in the release notes (scripts/ci/release-notes.sh): GitHub Models, free.
+      models: read
     env:
       VERSION: ${{ needs.changed.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Without an earlier release to compare with, the release notes list the history since the project start.
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v8
         with:
@@ -196,12 +201,19 @@ jobs:
       - name: Verify asset names and checksums
         run: scripts/verify-release-assets.sh dist "$VERSION"
 
+      # Incremental per kind of release (scripts/ci/release-notes.sh), not GitHub's --generate-notes, which compares
+      # with the newest older release of any kind.
+      - name: Release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/release-notes.sh "v$VERSION" "$GITHUB_SHA" > notes.md && cat notes.md
+
       - name: Create the pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "QMM $VERSION (developer build)" --generate-notes --prerelease
+            --title "QMM $VERSION (developer build)" --notes-file notes.md --prerelease
 
   # The new developer build, or the newest release when none was published (the app or main didn't change, or a forced
   # run).
