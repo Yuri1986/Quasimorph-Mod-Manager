@@ -9,8 +9,8 @@
 #   <tags> | scripts/ci/versions.sh next-dev [<next version>]
 #       Prints the version of the next developer build. X.Y.Z is the highest of: the newest stable release with the
 #       patch number + 1; the newest release candidate or developer build above the newest stable release (so
-#       developer builds never go down, even after release candidates were deleted); and <next version> (the
-#       repository variable QMM_NEXT_VERSION, X.Y.Z, used when it is above the newest stable release), so developer
+#       developer builds never go down, even after release candidates were deleted); and <next version> (the manual
+#       Nightly run's next_version input, X.Y.Z, used when it is above the newest stable release), so developer
 #       builds carry the version the next release is meant to have. N is 1 + the highest N of the existing
 #       vX.Y.Z-dev.N tags (the newest one is never pruned), else 1.
 #   <tags> | scripts/ci/versions.sh prune <tag>
@@ -48,7 +48,7 @@ core_gt() { [ "$1" != "$2" ] && [ "$(max_core "$1" "$2")" = "$1" ]; }
 next_dev() {
   local next="${1:-}" tags stable_max base rc_max candidates core n
   if [ -n "$next" ] && ! [[ "$next" =~ ^${core_re}$ ]]; then
-    echo "QMM_NEXT_VERSION '$next' isn't X.Y.Z" >&2
+    echo "next version '$next' isn't X.Y.Z" >&2
     return 1
   fi
   tags="$(cat)"

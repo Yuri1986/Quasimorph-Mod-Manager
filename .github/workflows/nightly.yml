@@ -5,9 +5,11 @@ name: Nightly
 # when the app changed). Every night:
 # 1. The full suite (full-suite.yml: build, Live, E2E, Docker image) runs on main's commit, also when main hasn't
 #    changed since its newest release of any kind (scripts/ci/latest-release.sh).
-# 2. A developer build is made only when what QMM ships changed since the newest release the Developer channel offers
-#    (a developer build or stable release; latest-release.sh --no-rc): app code, build settings, package versions,
-#    the installer script or packages.yml (scripts/ci/app-changed.sh). Then the real assets of the next developer
+# 2. A developer build is made only when what QMM ships changed since the newest published release of any kind
+#    (developer build, release candidate or stable release; latest-release.sh): app code, build settings, package
+#    versions, the installer script or packages.yml (scripts/ci/app-changed.sh). So when a release candidate or stable
+#    release was published after the last developer build, for example with the fixes from that build's test, and
+#    nothing the app ships has changed since, no developer build follows it (Jerzy, 2026-12-11). Then the real assets of the next developer
 #    version are package-tested (packages.yml: install, start, self-update to a local higher build, uninstall, distro
 #    containers), and only when all of that is green published: a GitHub pre-release v<X.Y.Z>-dev.<N> on the tested
 #    commit. X.Y.Z is the version the next release is meant to have, N counts up per X.Y.Z (scripts/ci/versions.sh
@@ -24,6 +26,10 @@ name: Nightly
 # A manual run (Actions -> Nightly -> Run workflow, force) always tests, and publishes a developer build when the app
 # changed; with force_release it publishes one even when it didn't (for example to try the self-update). That is also
 # how to get a developer build before tonight.
+# The version needs no person: after stable X.Y.Z the developer builds are X.Y.(Z+1), and after a release candidate of
+# another version (made with the Release workflow's version input) they follow it. Only to start a minor or major line
+# before its first release candidate does a person pick it, as this manual run's next_version input (for example
+# 1.1.0); the build it publishes carries it and later ones keep it (versions.sh next-dev). No repository variable.
 # Older developer builds stay published until the next stable release prunes them (release.yml).
 # - Started every night by an external scheduler through the workflow_dispatch API with scheduled=true (ADR 0012,
 #   docs/releasing.md). GitHub's own cron is not used: here its runs started 1 to 23 hours late or not at all.
@@ -47,6 +53,10 @@ on:
         description: Publish a developer build even when the app didn't change since the newest one (ignored for scheduled runs).
         type: boolean
         default: false
+      next_version:
+        description: "Only when the next release is a minor or major one: its X.Y.Z (for example 1.1.0). Empty: the next patch. Later builds keep it."
+        type: string
+        default: ""
 
 concurrency:
   group: nightly
@@ -82,7 +92,7 @@ jobs:
           SCHEDULED: ${{ inputs.scheduled }}
           FORCE: ${{ inputs.force }}
           FORCE_RELEASE: ${{ inputs.force_release }}
-          QMM_NEXT_VERSION: ${{ vars.QMM_NEXT_VERSION }}
+          NEXT_VERSION: ${{ inputs.next_version }}
         run: |
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "::error::The nightly run tests and publishes main, not $GITHUB_REF_NAME; use the full suite for a branch"
@@ -97,27 +107,25 @@ jobs:
           echo "Main: $GITHUB_SHA; newest release: ${tag:-none} ${published:-} (${released:-no commit})"
 
           # Publish a developer build when forced, or when main isn't released and its app files changed since the
-          # newest release the Developer channel offers (or there is none).
+          # newest release of any kind (or there is none). A release candidate or stable release counts like a
+          # developer build: once one is out with main's app files, a developer build would be the same app again.
           publish=false
           if [ "$SCHEDULED" != "true" ] && [ "$FORCE_RELEASE" = "true" ]; then
             echo "Forced release: publishing a developer build of main whatever changed."
             publish=true
+          elif [ -z "$tag" ]; then
+            echo "No release yet."
+            publish=true
           elif [ "$released" != "$GITHUB_SHA" ]; then
-            base=$(scripts/ci/latest-release.sh --no-rc | cut -d' ' -f1)
-            if [ -z "$base" ]; then
-              echo "No developer build or stable release yet."
-              publish=true
-            else
-              changed=$(git diff --name-only "$base" "$GITHUB_SHA")
-              app=$(printf '%s\n' "$changed" | scripts/ci/app-changed.sh)
-              echo "Changed since $base: $(printf '%s\n' "$changed" | grep -c . || true) files; $app"
-              if [ "$app" = "app=true" ]; then publish=true; fi
-            fi
+            changed=$(git diff --name-only "$tag" "$GITHUB_SHA")
+            app=$(printf '%s\n' "$changed" | scripts/ci/app-changed.sh)
+            echo "Changed since $tag: $(printf '%s\n' "$changed" | grep -c . || true) files; $app"
+            if [ "$app" = "app=true" ]; then publish=true; fi
           fi
 
           if [ "$publish" = "true" ]; then
             tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | sub("^refs/tags/"; "")')
-            version=$(printf '%s\n' "$tags" | scripts/ci/versions.sh next-dev "$QMM_NEXT_VERSION")
+            version=$(printf '%s\n' "$tags" | scripts/ci/versions.sh next-dev "$NEXT_VERSION")
             echo "Testing main as developer build $version."
             {
               echo "run=true"
@@ -126,6 +134,10 @@ jobs:
               echo "tag=v$version"
             } >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+
+          if [ -n "$NEXT_VERSION" ]; then
+            echo "::warning::next_version $NEXT_VERSION is used only by a developer build this run publishes, and it publishes none; run again with force_release to start that version now."
           fi
 
           # Nothing to publish: test main and verify the newest release. A scheduled run always does, because Steam,
