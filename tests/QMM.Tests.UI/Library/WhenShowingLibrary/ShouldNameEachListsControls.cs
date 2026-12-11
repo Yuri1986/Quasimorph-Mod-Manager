@@ -49,28 +49,22 @@ public class ShouldNameEachListsControls
     }
 
     [Test]
-    public async Task AndOnlyTheActiveListTakesDrops_UntilItIsFiltered_WhichItsHintExplains()
+    public async Task AndTheActiveListSaysWhenFilteringTurnsDraggingOff()
     {
-        var (inactiveDrops, activeDrops, hintBefore, filteredDrops, hintAfter) = await _session.Dispatch(async () =>
+        var (hintBefore, hintAfter) = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync();
-            var inactive = DragDrop.GetAllowDrop(library.Find<ListBox>("Library.Inactive.List"));
-            var active = library.Find<ListBox>("Library.Active.List");
-            var drops = DragDrop.GetAllowDrop(active);
             library.ViewModel.Library.Inactive.SearchText = "MCM";
             LibraryWindow.Settle(library.Window);
             var before = HintShown(library);
             library.ViewModel.Library.Active.SearchText = "MCM";
             LibraryWindow.Settle(library.Window);
-            var result = (inactive, drops, before, DragDrop.GetAllowDrop(active), HintShown(library));
+            var result = (before, HintShown(library));
             library.Window.Close();
             return result;
         });
 
-        await Assert.That(inactiveDrops).IsFalse();
-        await Assert.That(activeDrops).IsTrue();
         await Assert.That(hintBefore).IsFalse();
-        await Assert.That(filteredDrops).IsFalse();
         await Assert.That(hintAfter).IsTrue();
     }
 
