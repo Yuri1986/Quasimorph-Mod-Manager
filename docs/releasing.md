@@ -82,11 +82,15 @@ of any kind):
 - The first developer build or release candidate of a version (and every stable release) compares with the newest
   stable release below its version, so `1.1.0-rc.1` lists the changes since `1.0.0`. With no such stable release the
   notes list everything since the start of the project (`1.0.0-rc.1`).
-- The base tag comes from `scripts/ci/versions.sh notes-base`. With a base, the list is GitHub's generated notes
-  between the two tags; without one, the merged pull requests of the whole history.
-- On top, a summary of three or four sentences written by AI through GitHub Models (free; the job's token with
-  `models: read`, no secret), marked as AI-written. If GitHub Models fails in any way (rate limit, no access,
-  timeout), the release goes out without the summary and the job shows a warning.
+- "What's Changed" lists only the pull requests that changed what QMM ships, by the same allowlist that decides
+  whether the nightly run publishes a developer build (`scripts/ci/app-changed.sh`: `src/`, build settings, package
+  versions, SDK pin, solution, installer script, `packages.yml`). Changes to tests, CI, docs and other infrastructure
+  are left out of every kind of release. The base tag comes from `scripts/ci/versions.sh notes-base`.
+- On top goes a "Summary". The Release workflow has an optional input **Release description**: when it is filled,
+  that text is the summary. When it is empty (and in developer builds), a summary of three or four sentences is
+  written by AI through GitHub Models (free; the job's token with `models: read`, no secret), marked as AI-written.
+  If GitHub Models fails in any way (rate limit, no access, timeout), the release goes out without the summary and
+  the job shows a warning with GitHub Models' answer.
 - To fix a published release's notes: edit the release on GitHub (pencil icon) and paste the output of
   `scripts/ci/release-notes.sh <tag> <tag>` run with `GH_TOKEN` and `GITHUB_REPOSITORY` set.
 
@@ -101,7 +105,7 @@ of any kind):
    version `0.0.1-dryrun.<n>` and creates no release. Its package tests (`packages.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
    now", and uninstall it (keeping `%LOCALAPPDATA%\QuasimorphModManager`, then once more deleting it); on Linux they start the AppImage with and without FUSE,
    self-update it the same way, and start the tar.gz. Download the artifacts if you want to try the installers.
-4. **Release (Jerzy):** Actions → Release → Run workflow, branch `main`, version `1.0.0-rc.1` (without the `v`). No
+4. **Release (Jerzy):** Actions → Release → Run workflow, branch `main`, version `1.0.0-rc.1` (without the `v`), and optionally a Release description (see "Release notes"). No
    git commands are needed. The run checks that the version is `X.Y.Z` or `X.Y.Z-rc.N` and its tag is unused, runs the full suite on
    the `main` commit (Live, E2E on both systems, Docker), then builds the assets with that version and runs their
    package tests (install, start, self-update to a local higher build, uninstall, distros), and only then creates the

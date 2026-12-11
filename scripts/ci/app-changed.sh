@@ -7,6 +7,8 @@
 # assets. Everything else (docs, Markdown, tests, CI scripts and other workflows, the Docker test image, Claude's files)
 # still runs the nightly tests but publishes nothing, because the app would be the same.
 #
+# The same allowlist picks the pull requests listed in every release's notes (scripts/ci/release-notes.sh).
+#
 #   git diff --name-only "$base_tag" HEAD | scripts/ci/app-changed.sh >> "$GITHUB_OUTPUT"
 set -euo pipefail
 

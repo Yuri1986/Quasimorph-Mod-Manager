@@ -28,6 +28,10 @@ on:
         description: "Version to release, without the v: 1.2.0-rc.1 (release candidate) or 1.2.0 (stable)"
         required: true
         type: string
+      release_description:
+        description: "Release description (optional): the summary on top of the release notes, written by you. Empty: a summary written by AI"
+        required: false
+        type: string
 
 concurrency:
   group: release-${{ inputs.version || github.ref_name }}
@@ -128,6 +132,7 @@ jobs:
       - name: Release notes
         env:
           GH_TOKEN: ${{ github.token }}
+          QMM_RELEASE_DESCRIPTION: ${{ inputs.release_description }}
         run: scripts/ci/release-notes.sh "$TAG" "$GITHUB_SHA" > notes.md && cat notes.md
 
       - name: Create the release
