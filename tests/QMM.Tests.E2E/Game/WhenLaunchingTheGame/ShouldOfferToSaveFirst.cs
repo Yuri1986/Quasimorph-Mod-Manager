@@ -33,7 +33,7 @@ public class ShouldOfferToSaveFirst
         await screens.WaitForSaveTextAsync("Apply to game (1)");
 
         await qmm.ClickAsync("StatusBar.LaunchGame");
-        await screens.WaitForDialogAsync("that the game won't see unless you save");
+        await screens.WaitForDialogAsync("that the game won't see unless you apply them");
         await screens.AnswerDialogAsync("Apply and launch");
 
         await machine.WaitForGameAsync(TimeSpan.FromMinutes(2));
