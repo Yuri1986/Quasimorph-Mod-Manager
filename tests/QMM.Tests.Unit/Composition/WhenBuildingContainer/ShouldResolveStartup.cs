@@ -17,10 +17,12 @@ public class ShouldResolveStartup : ContainerTestBase
 
         var steps = services.GetServices<IStartupStep>().Select(step => step.GetType()).ToList();
 
-        // Spec "Startup sequence": the clean-up, the library scan, the mod lists, the queue, then the sequence.
+        // Spec "Startup sequence": the clean-up, the Inactive list order, the library scan, the mod lists, the queue, then
+        // the sequence.
         await Assert.That(steps).IsEquivalentTo(
             [
                 typeof(InstallCleanupStartupStep),
+                typeof(InactiveSortStartupStep),
                 typeof(LibraryStartupStep),
                 typeof(ModListsStartupStep),
                 typeof(DownloadQueueStartupStep),

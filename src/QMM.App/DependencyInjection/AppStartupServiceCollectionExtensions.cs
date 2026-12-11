@@ -32,6 +32,7 @@ public static class AppStartupServiceCollectionExtensions
         // The order of these lines is the order the steps run in. The clean-up and the library scan both work in the
         // mods folder, and the startup sequence's mod update check reads it again, so they run one after another.
         services.AddTransient<IStartupStep, InstallCleanupStartupStep>();
+        services.AddTransient<IStartupStep, InactiveSortStartupStep>();
         services.AddTransient<IStartupStep, LibraryStartupStep>();
         services.AddTransient<IStartupStep, ModListsStartupStep>();
         services.AddTransient<IStartupStep, DownloadQueueStartupStep>();

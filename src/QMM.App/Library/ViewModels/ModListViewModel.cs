@@ -14,7 +14,9 @@ namespace QMM.App.Library.ViewModels;
 /// </summary>
 public sealed partial class ModListViewModel : ObservableObject
 {
+    private IReadOnlyList<ModRowViewModel> _given = [];
     private IReadOnlyList<ModRowViewModel> _all = [];
+    private Func<IReadOnlyList<ModRowViewModel>, IReadOnlyList<ModRowViewModel>>? _ordering;
     private bool _refilling;
 
     /// <param name="emptyText">What the list says when it has no rows at all.</param>
@@ -29,6 +31,12 @@ public sealed partial class ModListViewModel : ObservableObject
     /// Raised when the user changes the selection (not when a refill restores it).
     /// </summary>
     public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// The list's sort menu, when it has one (the Inactive list, issue #177); <see langword="null" /> hides it.
+    /// </summary>
+    [ObservableProperty]
+    public partial InactiveSortViewModel? Sort { get; set; }
 
     /// <summary>
     /// The rows that match the search, in list order.
@@ -125,8 +133,19 @@ public sealed partial class ModListViewModel : ObservableObject
     public void SetRows(IReadOnlyList<ModRowViewModel> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        _all = rows;
+        _given = rows;
+        _all = _ordering is { } ordering ? ordering(rows) : rows;
         Refill();
+    }
+
+    /// <summary>
+    /// Puts the rows in the order <paramref name="ordering" /> returns from now on, instead of the order
+    /// <see cref="SetRows" /> gets them in, and shows them so at once. <see langword="null" /> goes back to that order.
+    /// </summary>
+    public void SetOrdering(Func<IReadOnlyList<ModRowViewModel>, IReadOnlyList<ModRowViewModel>>? ordering)
+    {
+        _ordering = ordering;
+        SetRows(_given);
     }
 
     /// <summary>
