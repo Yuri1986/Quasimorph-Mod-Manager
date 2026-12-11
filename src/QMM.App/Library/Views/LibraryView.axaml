@@ -133,7 +133,7 @@
                                AutomationProperties.AutomationId="Library.Active.Summary" />
                 </StackPanel>
             </DockPanel>
-            <!-- Drag a row onto another to move it (wired in code-behind; off while filtering), or use ↑ ↓,
+            <!-- Drag an active row (its grip or anywhere on it) to move it (wired in code-behind; off while filtering), or use ↑ ↓,
                  Alt+Up / Alt+Down or the row's context menu. -->
             <views:ModListView x:Name="ActiveList" Grid.Row="1" List="{Binding Active}" ListName="Active"
                                SearchName="Search active mods" PrimaryText="Deactivate" AllowsReorder="True"

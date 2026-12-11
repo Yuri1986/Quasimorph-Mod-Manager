@@ -178,8 +178,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      # The AI summary in the release notes (scripts/ci/release-notes.sh): GitHub Models, free.
-      models: read
     env:
       VERSION: ${{ needs.changed.outputs.version }}
     steps:
