@@ -169,11 +169,11 @@ public sealed partial class LibraryViewModel
     public int ChangeCount => _stagedOrder.ChangeCount;
 
     /// <summary>
-    /// The Save button's label: "Save (3)" with changes, "Saved" without.
+    /// The Apply to game button's label: "Apply to game (3)" with changes, "Applied" without (issue #173).
     /// </summary>
     public string SaveText => HasChanges
-        ? string.Create(CultureInfo.CurrentCulture, $"Save ({ChangeCount})")
-        : "Saved";
+        ? string.Create(CultureInfo.CurrentCulture, $"Apply to game ({ChangeCount})")
+        : "Applied";
 
     /// <summary>
     /// The Inactive list's header note: "4 installed, not loaded".

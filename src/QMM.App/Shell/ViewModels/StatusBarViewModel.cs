@@ -18,19 +18,19 @@ namespace QMM.App.Shell.ViewModels;
 
 /// <summary>
 /// The status bar at the bottom of the main window: problem notes, the current mod update step, the Log button, and
-/// Refresh, Restore, Save and Launch game.
+/// Refresh, Discard changes, Apply to game and Launch game.
 /// </summary>
 public sealed class StatusBarViewModel
 {
     /// <summary>
     /// The launch prompt's buttons.
     /// </summary>
-    public const string SaveAndLaunch = "Save and launch";
+    public const string SaveAndLaunch = "Apply and launch";
 
     /// <summary>
-    /// The launch prompt's button that launches with the saved load order.
+    /// The launch prompt's button that launches with the applied load order.
     /// </summary>
-    public const string LaunchWithoutSaving = "Launch without saving";
+    public const string LaunchWithoutSaving = "Launch without applying";
 
     private const string Cancel = "Cancel";
 
@@ -97,7 +97,7 @@ public sealed class StatusBarViewModel
     public OperationMarkerViewModel LaunchGameMarker { get; }
 
     /// <summary>
-    /// Launch game. With unsaved changes it first asks whether to save them.
+    /// Launch game. With changes not applied yet it first asks whether to apply them.
     /// </summary>
     public IAsyncRelayCommand LaunchGameCommand { get; }
 
@@ -108,10 +108,10 @@ public sealed class StatusBarViewModel
             var count = Library.ChangeCount;
             var choice = await _dialogs.ChooseAsync(
                 DialogKind.Question,
-                "Save changes before launching?",
+                "Apply changes before launching?",
                 string.Create(
                     CultureInfo.CurrentCulture,
-                    $"The Active list has {count} {(count == 1 ? "change" : "changes")} that the game won't see unless you save."),
+                    $"The Active list has {count} {(count == 1 ? "change" : "changes")} that the game won't see unless you apply them."),
                 [
                     new DialogChoice<LaunchPromptChoice>(SaveAndLaunch, LaunchPromptChoice.SaveAndLaunch),
                     new DialogChoice<LaunchPromptChoice>(LaunchWithoutSaving, LaunchPromptChoice.LaunchWithoutSaving),

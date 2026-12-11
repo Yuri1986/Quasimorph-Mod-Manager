@@ -27,7 +27,7 @@ public class ForSaveAndRestore : LibraryViewModelTestBase
         await Assert.That(FileOrder())
             .IsEqualTo("Crynano_ModConfigMenu,blvcknwh1te_QM_MCM_IngameMenu,ShowHunger,DoubleBackpackSize");
         await Assert.That(library.HasChanges).IsFalse();
-        await Assert.That(library.SaveText).IsEqualTo("Saved");
+        await Assert.That(library.SaveText).IsEqualTo("Applied");
         await Assert.That(library.SaveCommand.CanExecute(null)).IsFalse();
     }
 
@@ -96,7 +96,7 @@ public class ForSaveAndRestore : LibraryViewModelTestBase
 
         await library.CleanUpCommand.ExecuteAsync(null);
 
-        await Assert.That(Builder.Dialogs.Shown.Single().Message).Contains("Save");
+        await Assert.That(Builder.Dialogs.Shown.Single().Message).Contains("Apply or discard");
         await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
     }
 }

@@ -27,7 +27,7 @@ public class ShouldPutDependenciesFirst
         await screens.WaitForLibraryAsync(2);
 
         await qmm.ClickAsync("Library.AutoSort");
-        await screens.WaitForSaveTextAsync("Save (1)");
+        await screens.WaitForSaveTextAsync("Apply to game (1)");
         await screens.SaveAsync();
 
         await Assert.That(string.Join(", ", game.ReadModPrefs().Order)).IsEqualTo("QMM_E2E_ModConfigMenu, QMM_E2E_IngameMenu");
@@ -53,7 +53,7 @@ public class ShouldPutDependenciesFirst
 
         await Assert.That(message).Contains("QMM_E2E_Chicken → QMM_E2E_Egg → QMM_E2E_Chicken")
             .Or.Contains("QMM_E2E_Egg → QMM_E2E_Chicken → QMM_E2E_Egg");
-        await screens.WaitForSaveTextAsync("Saved");
+        await screens.WaitForSaveTextAsync("Applied");
         await Assert.That(string.Join(", ", game.ReadModPrefs().Order)).IsEqualTo("QMM_E2E_Chicken, QMM_E2E_Egg");
     }
 }

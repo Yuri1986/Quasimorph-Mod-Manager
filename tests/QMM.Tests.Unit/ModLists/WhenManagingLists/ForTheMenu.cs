@@ -1,3 +1,4 @@
+using QMM.App.ModLists.Models;
 using QMM.App.ModLists.ViewModels;
 
 namespace QMM.Tests.Unit.ModLists.WhenManagingLists;
@@ -24,8 +25,9 @@ public class ForTheMenu : ModListMenuTestBase
         await Assert.That(StoredNames("Clean")).IsEmpty();
         await Assert.That(StoredNames("Default")).IsEquivalentTo(SavedActive, TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(Library.ActiveNames).IsEmpty();
-        await Assert.That(Library.HasChanges).IsTrue();
-        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
+        await Assert.That(Library.HasChanges).IsFalse();
+        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(1);
+        await Assert.That(Library.SavedActiveNames).IsEmpty();
     }
 
     [Test]
@@ -161,7 +163,37 @@ public class ForTheMenu : ModListMenuTestBase
         await Assert.That(menu.CurrentName).IsEqualTo("Default");
         await Assert.That(Builder.ModLists.Document.Current).IsEqualTo("Default");
         await Assert.That(Library.ActiveNames).IsEquivalentTo(["DoubleBackpackSize"]);
-        await Assert.That(Library.HasChanges).IsTrue();
+        await Assert.That(Library.HasChanges).IsFalse();
+        await Assert.That(Library.SavedActiveNames).IsEquivalentTo(["DoubleBackpackSize"]);
+    }
+
+    [Test]
+    public async Task NewEmptyList_WithChangesNotApplied_AsksFirst_AndCancelCreatesNothing()
+    {
+        var menu = await Menu(List("Default", SavedActive));
+        await Library.ToggleActiveAsync(Row(Library, "ShowHunger"));
+        Builder.Dialogs.AnswerDialog<ModListNameViewModel>(_ => "Clean").Answer(ListSwitchChoice.Cancel);
+
+        await menu.NewCommand.ExecuteAsync(null);
+
+        await Assert.That(Builder.Dialogs.Shown[^1].Message).Contains("before switching to “Clean”");
+        await Assert.That(menu.Lists.Select(item => item.Name)).IsEquivalentTo(["Default"]);
+        await Assert.That(Library.ActiveNames).Contains("ShowHunger");
+        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Delete_WithChangesNotApplied_SaysTheyAreDiscarded()
+    {
+        var menu = await Menu(List("Hunger", "ShowHunger"), List("Default", "DoubleBackpackSize"));
+        await Library.ToggleActiveAsync(Row(Library, "blvcknwh1te_QM_MCM_IngameMenu"));
+        Builder.Dialogs.Answer(true);
+
+        await menu.DeleteCommand.ExecuteAsync(null);
+
+        await Assert.That(Builder.Dialogs.Shown.Single().Message).Contains("changes not applied yet are discarded");
+        await Assert.That(Library.SavedActiveNames).IsEquivalentTo(["DoubleBackpackSize"]);
+        await Assert.That(Library.HasChanges).IsFalse();
     }
 
     [Test]

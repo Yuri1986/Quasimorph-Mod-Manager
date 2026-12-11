@@ -45,7 +45,7 @@ public class ForWorkflow
 
         await Assert.That(canStart).IsFalse();
         await Assert.That(_builder.Guard.Requests).IsEmpty();
-        await Assert.That(_builder.Dialogs.Shown.Single().Message).StartsWith("Save or restore your changes");
+        await Assert.That(_builder.Dialogs.Shown.Single().Message).StartsWith("Apply or discard your changes");
     }
 
     [Test]
