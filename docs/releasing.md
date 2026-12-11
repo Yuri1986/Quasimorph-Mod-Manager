@@ -86,11 +86,9 @@ of any kind):
   whether the nightly run publishes a developer build (`scripts/ci/app-changed.sh`: `src/`, build settings, package
   versions, SDK pin, solution, installer script, `packages.yml`). Changes to tests, CI, docs and other infrastructure
   are left out of every kind of release. The base tag comes from `scripts/ci/versions.sh notes-base`.
-- On top goes a "Summary". The Release workflow has an optional input **Release description**: when it is filled,
-  that text is the summary. When it is empty (and in developer builds), a summary of three or four sentences is
-  written by AI through GitHub Models (free; the job's token with `models: read`, no secret), marked as AI-written.
-  If GitHub Models fails in any way (rate limit, no access, timeout), the release goes out without the summary and
-  the job shows a warning with GitHub Models' answer.
+- On top goes a "Summary" when the Release workflow's optional input **Release description** is filled. There is no
+  summary written by AI: GitHub Models, the only free way to run one from Actions, was retired on 2026-07-30
+  (Jerzy, 2026-12-11: drop it if it can't be free).
 - To fix a published release's notes: edit the release on GitHub (pencil icon) and paste the output of
   `scripts/ci/release-notes.sh <tag> <tag>` run with `GH_TOKEN` and `GITHUB_REPOSITORY` set.
 

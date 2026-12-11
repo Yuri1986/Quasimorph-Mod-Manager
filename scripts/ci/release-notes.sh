@@ -11,12 +11,10 @@
 #   scripts/ci/release-notes.sh <tag> <commit> > notes.md
 #
 # Needs the git history of <commit> and the base tag (actions/checkout fetch-depth: 0).
-# On top goes a "Summary": QMM_RELEASE_DESCRIPTION when it is set (the Release workflow's input "Release description",
-# written by hand), else three or four sentences written by AI when GitHub Models answers (free, with the workflow's
-# token and the permission models: read). Any failure of GitHub Models (no permission, rate limit, timeout, empty
-# answer) only drops the summary, with a warning that says why: the notes, and so the release, never depend on it.
+# On top goes a "Summary" when QMM_RELEASE_DESCRIPTION is set (the Release workflow's input "Release description",
+# written by hand). There is no AI summary: GitHub Models, the only free route, was retired on 2026-07-30.
 #
-# Needs GH_TOKEN and GITHUB_REPOSITORY. QMM_NOTES_SUMMARY=off leaves the AI summary out.
+# Needs GH_TOKEN and GITHUB_REPOSITORY.
 set -euo pipefail
 : "${GITHUB_REPOSITORY:?}"
 
@@ -39,7 +37,6 @@ else
 fi
 
 lines=""
-titles=""
 while read -r sha subject; do
   [ -z "$sha" ] && continue
   app="$(git diff-tree --root --no-commit-id --name-only -r "$sha" | "$here/app-changed.sh")"
@@ -50,10 +47,8 @@ while read -r sha subject; do
     IFS=$'\t' read -r title login url <<< "$pr"
     lines+="* $title by $login in $url"$'\n'
   else
-    title="$subject"
     lines+="* $subject"$'\n'
   fi
-  titles+="- $title"$'\n'
 done <<< "$history"
 
 if [ -n "$lines" ]; then
@@ -63,38 +58,6 @@ else
 fi
 changes+=$'\n'"**Full Changelog**: $full_changelog"
 
-summary=""
-summary_note=""
-if [ -n "${QMM_RELEASE_DESCRIPTION:-}" ]; then
-  summary="$QMM_RELEASE_DESCRIPTION"
-elif [ "${QMM_NOTES_SUMMARY:-on}" != off ] && [ -n "$titles" ]; then
-  prompt="These are the changes in release $tag of QMM (Quasimorph Mod Manager), a desktop app that installs and \
-updates mods for the game Quasimorph, one pull request title per line. Write a summary of three or four sentences for \
-its users: what is new or fixed for them, in plain prose, without lists, headings, links, version numbers or names of \
-people. Don't mention anything that isn't in the list.
-
-$titles"
-  request="$(jq -n --arg prompt "$prompt" \
-    '{model: "openai/gpt-4.1-mini", temperature: 0.2, max_tokens: 300, messages: [{role: "user", content: $prompt}]}')"
-  response="$(mktemp)"
-  curl_error="$(mktemp)"
-  status="$(curl -sS --max-time 90 -o "$response" -w '%{http_code}' https://models.github.ai/inference/chat/completions \
-      -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" -d "$request" 2>"$curl_error" || true)"
-  if [ "$status" = 200 ]; then
-    summary="$(jq -r '.choices[0].message.content // empty' "$response" 2>/dev/null || true)"
-  fi
-  if [ -n "$summary" ]; then
-    summary_note="_Summary written by AI (GitHub Models) from the list below._"
-  else
-    # The error body names the reason (for example the rate limit); it holds no secret.
-    reason="$(cat "$curl_error" "$response" | head -c 300 | tr '\n' ' ')"
-    echo "::warning::No AI summary for $tag: GitHub Models answered HTTP $status: $reason; notes without it" >&2
-  fi
-  rm -f "$response" "$curl_error"
-fi
-
-if [ -n "$summary" ]; then
-  printf '## Summary\n\n%s\n\n' "$summary"
-  if [ -n "$summary_note" ]; then printf '%s\n\n' "$summary_note"; fi
-fi
+summary="${QMM_RELEASE_DESCRIPTION:-}"
+if [ -n "$summary" ]; then printf '## Summary\n\n%s\n\n' "$summary"; fi
 printf '%s\n' "$changes"
