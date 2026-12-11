@@ -66,10 +66,29 @@ build or stable release (`src/`, the build settings, `Directory.Packages.props`,
 installer script or `packages.yml`; `scripts/ci/app-changed.sh`) does it build the files with the next developer
 version and run all their package tests; changes to docs, Markdown, tests or CI alone are tested but publish
 nothing. Only if everything is green does it publish the pre-release `QMM X.Y.Z-dev.N (developer build)`
-with generated notes, then checks that the previous developer build's installed copy is offered the new one. Several
+with its release notes (below), then checks that the previous developer build's installed copy is offered the new one. Several
 merges in a day give one developer build. A red night publishes nothing and opens (or comments on) "Nightly run
 failed"; the next green run closes it. For a developer build before the night: Actions → Nightly → Run workflow (on
 `main`). To publish one although the app didn't change (for example to try the self-update), tick `force_release`.
+
+## Release notes
+
+Release notes are incremental per kind of release (Jerzy, 2026-12-11; `scripts/ci/release-notes.sh`, used by
+`release.yml` and `nightly.yml` instead of GitHub's `--generate-notes`, which compares with the newest older release
+of any kind):
+
+- A developer build lists what changed since the previous developer build of the same version, a release candidate
+  since the previous release candidate of the same version, a stable release since the previous stable release.
+- The first developer build or release candidate of a version (and every stable release) compares with the newest
+  stable release below its version, so `1.1.0-rc.1` lists the changes since `1.0.0`. With no such stable release the
+  notes list everything since the start of the project (`1.0.0-rc.1`).
+- The base tag comes from `scripts/ci/versions.sh notes-base`. With a base, the list is GitHub's generated notes
+  between the two tags; without one, the merged pull requests of the whole history.
+- On top, a summary of three or four sentences written by AI through GitHub Models (free; the job's token with
+  `models: read`, no secret), marked as AI-written. If GitHub Models fails in any way (rate limit, no access,
+  timeout), the release goes out without the summary and the job shows a warning.
+- To fix a published release's notes: edit the release on GitHub (pencil icon) and paste the output of
+  `scripts/ci/release-notes.sh <tag> <tag>` run with `GH_TOKEN` and `GITHUB_REPOSITORY` set.
 
 ## RC checklist
 
@@ -86,7 +105,7 @@ failed"; the next green run closes it. For a developer build before the night: A
    git commands are needed. The run checks that the version is `X.Y.Z` or `X.Y.Z-rc.N` and its tag is unused, runs the full suite on
    the `main` commit (Live, E2E on both systems, Docker), then builds the assets with that version and runs their
    package tests (install, start, self-update to a local higher build, uninstall, distros), and only then creates the
-   release with generated notes, creating the tag `v1.0.0-rc.1` on the tested commit. Nothing is tagged if a check
+   release with its release notes (see "Release notes"), creating the tag `v1.0.0-rc.1` on the tested commit. Nothing is tagged if a check
    fails, so a failed run can simply be run again. An `-rc.N` version becomes a pre-release, one without a suffix a
    stable release. Expect 20 to 40 minutes, mostly the E2E jobs. Pushing the tag from a clone
    (`git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`) starts the same workflow.

@@ -17,6 +17,11 @@
 #       Prints the tags whose releases (and tags) go once <tag> is published: for a stable release every release
 #       candidate and developer build below it; for a release candidate or developer build nothing, because the history
 #       up to the stable release is kept (Jerzy, 2026-12-06). Tags of other forms are never printed.
+#   <tags> | scripts/ci/versions.sh notes-base <tag>
+#       Prints the tag the release notes of <tag> start from (Jerzy, 2026-12-11): the newest older release of the same
+#       kind and the same X.Y.Z (rc.2 from rc.1, dev.6 from dev.5); else the newest stable release below X.Y.Z (the
+#       first rc or dev build of 1.1.0 from 1.0.0, and 1.1.0 itself from 1.0.0); else nothing, meaning the notes cover
+#       the project from its start.
 #
 # <tags>: one tag per line on stdin, in any order (for example from the GitHub API's matching-refs/tags/v).
 set -euo pipefail
@@ -76,9 +81,29 @@ prune() {
   return 0
 }
 
+notes_base() {
+  local tag="$1" want core n t k best_n="" stable_max=""
+  want="$(kind "$tag")" || { echo "'$tag' isn't a stable, rc or dev tag" >&2; return 1; }
+  core="$(core_of "$tag")"
+  n="${tag##*.}"
+  while read -r t; do
+    [[ "$t" == v* ]] || continue
+    k="$(kind "$t")" || continue
+    if [ "$want" != stable ] && [ "$k" = "$want" ] && [ "$(core_of "$t")" = "$core" ] && [ "${t##*.}" -lt "$n" ]; then
+      if [ -z "$best_n" ] || [ "${t##*.}" -gt "$best_n" ]; then best_n="${t##*.}"; fi
+    fi
+    if [ "$k" = stable ] && core_gt "$core" "$(core_of "$t")"; then stable_max="$(max_core "$stable_max" "$(core_of "$t")")"; fi
+  done
+  if [ -n "$best_n" ]; then echo "v$core-$want.$best_n"
+  elif [ -n "$stable_max" ]; then echo "v$stable_max"
+  fi
+  return 0
+}
+
 case "${1:-}" in
   kind) kind "${2:?version}" ;;
   next-dev) shift; next_dev "${1:-}" ;;
   prune) prune "${2:?tag}" ;;
-  *) echo "usage: versions.sh kind <version> | next-dev [<next>] | prune <tag>" >&2; exit 2 ;;
+  notes-base) notes_base "${2:?tag}" ;;
+  *) echo "usage: versions.sh kind <version> | next-dev [<next>] | prune <tag> | notes-base <tag>" >&2; exit 2 ;;
 esac

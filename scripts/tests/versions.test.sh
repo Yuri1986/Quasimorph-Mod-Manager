@@ -62,4 +62,26 @@ check "prune: never a stable tag" "" "$(prune v1.0.0 "v0.9.0
 v1.0.0")"
 check "prune: refuses other tags" "failed" "$(printf 'v1\n' | "$script" prune v1.0.1-beta.1 2>/dev/null || echo failed)"
 
+tags="v1.1.0-rc.2
+v1.1.0-dev.7
+v1.1.0-rc.1
+v1.1.0-dev.5
+v1.0.1
+v1.0.0
+v1.0.0-rc.1
+v1.0.0-dev.5
+v1.0.0-dev.4
+v0.9.0"
+base() { printf '%s\n' "$tags" | "$script" notes-base "$1"; }
+check "notes-base: rc from the previous rc of its version" "v1.1.0-rc.1" "$(base v1.1.0-rc.2)"
+check "notes-base: dev from the previous dev of its version" "v1.1.0-dev.5" "$(base v1.1.0-dev.6)"
+check "notes-base: never another kind" "v1.1.0-rc.2" "$(base v1.1.0-rc.3)"
+check "notes-base: first rc of a version from the stable below" "v1.0.1" "$(base v1.2.0-rc.1)"
+check "notes-base: first dev of a version from the stable below" "v1.0.1" "$(base v1.0.2-dev.1)"
+check "notes-base: stable from the previous stable" "v1.0.1" "$(base v1.1.0)"
+check "notes-base: lower numbers only" "v1.0.0-dev.4" "$(base v1.0.0-dev.5)"
+check "notes-base: first stable from the stable below" "v0.9.0" "$(base v1.0.0)"
+check "notes-base: no stable yet: from the start" "" "$(printf '%s\n' "v1.0.0-dev.5" | "$script" notes-base v1.0.0-rc.1)"
+check "notes-base: first stable, nothing earlier" "" "$(printf '%s\n' "v1.0.0-rc.1" | "$script" notes-base v1.0.0)"
+
 [ "$failures" -eq 0 ] || exit 1
