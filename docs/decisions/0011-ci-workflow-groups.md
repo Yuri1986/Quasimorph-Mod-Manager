@@ -25,7 +25,7 @@ Six groups, each one entry workflow; the work itself lives in reusable workflows
 | Group | Entry | Runs |
 | --- | --- | --- |
 | 1 Build | `build.yml`: every PR and push to main | build, format and cleanup checks, script tests, every default test; jobs `ubuntu-latest` and `windows-latest` are the required checks |
-| 2 Nightly | `nightly.yml`: every night (external scheduler, ADR 0012), manual | the full suite on main; skipped when main is unchanged since the last green scheduled run; one "Nightly run failed" issue opened, updated and closed automatically |
+| 2 Nightly | `nightly.yml`: every night (external scheduler, ADR 0012), manual | the full suite on main, every night, also when main is unchanged (Steam, SteamCMD and GitHub can change; 2026-12-11); one "Nightly run failed" issue opened, updated and closed automatically |
 | 3 Release | `release.yml`: tag `v*.*.*` | the full suite on the tag commit, the tagged assets and their package tests, the release, then post-release verification |
 | 4 Security and health (weekly until ADR 0017) | `health.yml`: every day (external scheduler, ADR 0012; daily since ADR 0017), manual | CodeQL (C#, JavaScript, workflows) on main and on the newest release, with a check for alerts fixed on main but still in that release, vulnerable NuGet packages on both OSes, licences of shipped packages against `.github/license-allowlist.json`, links in the docs (lychee, `.lycheeignore`), the Steam markup check; one issue per failing check |
 | 5 Post-release verification | `post-release.yml`: called by the release, manual for any tag | downloads the published assets: checksums and names, install, start, uninstall, and the real GitHub update feed from the previous release |

@@ -3,8 +3,8 @@ name: Nightly
 # Group 2 of the CI groups (plan 131, ADR 0011), which also publishes the developer builds (ADR 0013, amended
 # 2026-12-06: one build per night instead of one per merge, since only the newest is useful; amended 2026-12-08: only
 # when the app changed). Every night:
-# 1. If main changed since its newest release of any kind (scripts/ci/latest-release.sh), the full suite
-#    (full-suite.yml: build, Live, E2E, Docker image) runs on main's commit.
+# 1. The full suite (full-suite.yml: build, Live, E2E, Docker image) runs on main's commit, also when main hasn't
+#    changed since its newest release of any kind (scripts/ci/latest-release.sh).
 # 2. A developer build is made only when what QMM ships changed since the newest release the Developer channel offers
 #    (a developer build or stable release; latest-release.sh --no-rc): app code, build settings, package versions,
 #    the installer script or packages.yml (scripts/ci/app-changed.sh). Then the real assets of the next developer
@@ -17,9 +17,10 @@ name: Nightly
 # 3. Post-release verification (post-release.yml) of the downloaded files of the new developer build (the previous
 #    developer build's installed copy is offered this one by the real GitHub), or of the newest release when none was
 #    published.
-# When main's commit is already released (a developer build of an earlier night, or a release candidate or stable
-# release made on main's commit, which release.yml tested in full) or was tested by the last scheduled run, a
-# scheduled run skips, unless the last scheduled run was red: then it tries again.
+# A scheduled run always runs the full suite, also when main is unchanged since the last night (2026-12-11): the Live,
+# E2E and package tests talk to Steam, SteamCMD and GitHub, which change without a commit here, so an unchanged main
+# can still turn red. Only a manual run without force skips a main that is already released or was tested by the last
+# green scheduled run.
 # A manual run (Actions -> Nightly -> Run workflow, force) always tests, and publishes a developer build when the app
 # changed; with force_release it publishes one even when it didn't (for example to try the self-update). That is also
 # how to get a developer build before tonight.
@@ -35,7 +36,7 @@ on:
   workflow_dispatch:
     inputs:
       scheduled:
-        description: A scheduled run (set by the external scheduler); skips when main is already released and reports to the issue.
+        description: A scheduled run (set by the external scheduler); always tests, also an unchanged main, and reports to the issue.
         type: boolean
         default: false
       force:
@@ -127,10 +128,15 @@ jobs:
             exit 0
           fi
 
-          # Nothing to publish: test main and verify the newest release, unless that was already done.
+          # Nothing to publish: test main and verify the newest release. A scheduled run always does, because Steam,
+          # SteamCMD and GitHub can change while main doesn't; a manual run without force skips what was already done.
           echo "publish=false" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if [ "$SCHEDULED" != "true" ] && [ "$FORCE" = "true" ]; then
+          if [ "$SCHEDULED" = "true" ]; then
+            echo "::notice::Nothing to publish: testing main against today's Steam, SteamCMD and GitHub; verifying ${tag:-no release}."
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$FORCE" = "true" ]; then
             echo "Forced run: testing main without publishing; verifying $tag."; echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?event=workflow_dispatch&status=completed&branch=main&per_page=100" \
@@ -197,8 +203,8 @@ jobs:
           gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "QMM $VERSION (developer build)" --generate-notes --prerelease
 
-  # The new developer build, or the newest release when none was published (the app didn't change, a forced run, or a
-  # retry after a red night).
+  # The new developer build, or the newest release when none was published (the app or main didn't change, or a forced
+  # run).
   post-release:
     name: Post-release verification
     needs: [changed, release]
