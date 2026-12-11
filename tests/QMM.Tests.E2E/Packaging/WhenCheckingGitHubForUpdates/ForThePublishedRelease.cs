@@ -20,7 +20,7 @@ namespace QMM.Tests.E2E.Packaging.WhenCheckingGitHubForUpdates;
 /// test runs, and the E2E jobs leave out Category PostRelease.
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop)]
-public class ForThePublishedRelease : IDisposable
+public partial class ForThePublishedRelease : IDisposable
 {
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromMinutes(2);
 
@@ -91,13 +91,13 @@ public class ForThePublishedRelease : IDisposable
                 foreach (var file in Directory.EnumerateFiles(logs, "*.log"))
                 {
                     var text = ReadShared(file);
-                    var available = Regex.Match(text, @"QMM (\S+) is available");
+                    var available = AvailableLine().Match(text);
                     if (available.Success)
                     {
                         return new UpdateAnswer(Parse(available.Groups[1].Value));
                     }
 
-                    if (Regex.IsMatch(text, @"QMM \S+ is up to date"))
+                    if (UpToDateLine().IsMatch(text))
                     {
                         return new UpdateAnswer(null);
                     }
@@ -124,6 +124,12 @@ public class ForThePublishedRelease : IDisposable
             return string.Empty;
         }
     }
+
+    [GeneratedRegex(@"QMM (\S+) is available")]
+    private static partial Regex AvailableLine();
+
+    [GeneratedRegex(@"QMM \S+ is up to date")]
+    private static partial Regex UpToDateLine();
 
     // Offered is the version QMM offers, or null when it found itself up to date.
     private sealed record UpdateAnswer(SemanticVersion? Offered);
