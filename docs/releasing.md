@@ -233,8 +233,8 @@ change, and a run in the skipped or repeated hour can be missed or doubled.
 
 Nightly tests `main` and publishes it as the next developer build when everything passes (above), so the **newest
 published release of any kind** (stable, RC or developer build; `scripts/ci/latest-release.sh`) is always one it, or
-the Release workflow, tested in full. When `main` is already that release, a scheduled run skips, unless the last
-one was red. Health checks that
+the Release workflow, tested in full. A scheduled run runs the full suite every night, also when `main` hasn't changed,
+because the Live, E2E and package tests depend on Steam, SteamCMD and GitHub, which change on their own. Health checks that
 newest release's packages (vulnerabilities, licences) and its Workshop script against Steam; the link check runs on
 `main`. CodeQL scans both `main` and the tag of the newest stable release or release candidate (its own category; in
 the Security tab, filter code scanning by that tag), and the "CodeQL fixes not yet released" check fails while an alert

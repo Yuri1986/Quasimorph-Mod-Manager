@@ -85,8 +85,9 @@ The setting "QMM update channel" replaces "Include QMM pre-releases":
   build. Test first, publish second: a red night publishes nothing, so a Developer-channel copy is never offered a
   build that failed a test, and the newest release is always one the nightly run checked. Publishing first and
   testing the published build would have put broken builds in front of self-updating copies until the next night.
-  When `main` is already released (an earlier developer build, or a release candidate or stable release that
-  `release.yml` tested in full), a scheduled run skips, unless the last scheduled run was red. A manual run always
+  A scheduled run runs the full suite every night, also when `main` is already released and unchanged (2026-12-11,
+  Jerzy: the Live, E2E and package tests catch changes on Steam's, SteamCMD's and GitHub's side, which need no commit
+  here; until then an unchanged `main` skipped the night). A manual run always
   tests and also publishes when `main` isn't released yet, so a developer build can be had before the night.
 - **Only app changes publish (2026-12-08).** The nightly run publishes a developer build only when a path on an
   allowlist changed between the newest release the Developer channel offers (a developer build or stable release;
@@ -96,9 +97,9 @@ The setting "QMM update channel" replaces "Include QMM pre-releases":
   CI scripts, other workflows and the Docker test image alone still run the full suite (with a dry-run package build)
   but publish nothing, so Developer copies aren't asked to update to the same app. The comparison is with that
   release, not with the previous night, so an app change is never lost behind a later docs-only night. An allowlist,
-  not a blocklist: a new kind of file publishes nothing until it is added, which is the cheaper mistake. A scheduled
-  run also skips a commit the last green scheduled run already tested. A manual run's `force_release` input publishes
-  a developer build anyway (for example to try the self-update). Dependabot bumps of package versions do publish.
+  not a blocklist: a new kind of file publishes nothing until it is added, which is the cheaper mistake. A manual
+  run's `force_release` input publishes a developer build anyway (for example to try the self-update). Dependabot
+  bumps of package versions do publish.
   `build.yml` runs on pushes to `main` again for a quick signal.
 - **Release (`release.yml`)**: as before, plus a final step that prunes (`scripts/ci/prune-releases.sh`) after
   post-release verification. For a stable release it deletes the release and tag of every release candidate and
