@@ -47,6 +47,15 @@
             <Setter Property="Height" Value="30" />
             <Setter Property="CornerRadius" Value="6" />
         </Style>
+        <!-- While a row is dragged in the Active list, the row it lands on shows a line on the side it goes to. -->
+        <Style Selector="ListBox.mods ListBoxItem.dropBefore /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.AccentBrush}" />
+            <Setter Property="BorderThickness" Value="0,2,0,0" />
+        </Style>
+        <Style Selector="ListBox.mods ListBoxItem.dropAfter /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource Qmm.AccentBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,2" />
+        </Style>
         <Style Selector="ListBox.mods ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Qmm.SelBgBrush}" />
         </Style>
@@ -110,12 +119,6 @@
                 <ListBox x:Name="ModRows" Classes="mods" ItemsSource="{Binding Rows}"
                          SelectionMode="Multiple" SelectedItems="{Binding SelectedRows}"
                          AutomationProperties.AutomationId="{Binding #Root.ListName, StringFormat='Library.{0}.List'}">
-                    <DragDrop.AllowDrop>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}" FallbackValue="False">
-                            <Binding Path="#Root.AllowsReorder" />
-                            <Binding Path="!IsFiltered" FallbackValue="False" />
-                        </MultiBinding>
-                    </DragDrop.AllowDrop>
                     <ListBox.Styles>
                         <Style Selector="ListBoxItem" x:DataType="vm:ModRowViewModel">
                             <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
@@ -188,7 +191,8 @@
                                 </Grid.ContextMenu>
                                 <theme:LucideIcon Grid.Column="0" Data="{StaticResource Icon.Grip}" Width="14"
                                                   Height="14" Foreground="{DynamicResource Qmm.MutedBrush}"
-                                                  IsVisible="{Binding IsActive}" />
+                                                  IsVisible="{Binding IsActive}" Cursor="SizeNorthSouth"
+                                                  ToolTip.Tip="Drag to move the mod in the load order" />
                                 <TextBlock Grid.Column="1" Width="22" Margin="0,0,8,0" TextAlignment="Right"
                                            VerticalAlignment="Center" Classes="muted"
                                            Text="{Binding LoadPositionText}" IsVisible="{Binding IsActive}"
