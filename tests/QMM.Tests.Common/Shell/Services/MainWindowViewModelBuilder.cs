@@ -272,6 +272,13 @@ public sealed class MainWindowViewModelBuilder
     public PaneLayoutViewModel BuildPanes() => new(Settings, NullLogger<PaneLayoutViewModel>.Instance);
 
     /// <summary>
+    /// Builds the Inactive list's sort menu for <paramref name="library" /> over <see cref="Settings" />,
+    /// <see cref="Authors" /> and <see cref="Dispatcher" />; <see cref="InactiveSortViewModel.StartAsync" /> attaches it.
+    /// </summary>
+    public InactiveSortViewModel BuildInactiveSort(LibraryViewModel library) =>
+        new(library, Settings, new ModRowOrdering(), Authors, Dispatcher, NullLogger<InactiveSortViewModel>.Instance);
+
+    /// <summary>
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
     /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted).
     /// </summary>
@@ -483,13 +490,17 @@ public sealed class MainWindowViewModelBuilder
     public LogExporter BuildLogExporter() => new(Clipboard, FilePicker, FileSystem, Dialogs, Clock);
 
     /// <summary>
-    /// Builds the view model. Each call creates new notes, banner, log pane and library.
+    /// Builds the view model. Each call creates new notes, banner, log pane and library, with the Inactive list's sort
+    /// menu attached.
     /// </summary>
     public MainWindowViewModel Build()
     {
         IStatusNotes notes = new StatusNotes(Dispatcher);
         var modUpdates = BuildModUpdates();
         var library = BuildLibrary(modUpdates);
+
+        // As the startup step does; over the in-memory settings it completes at once.
+        _ = BuildInactiveSort(library).StartAsync();
         var import = BuildImport(library);
         var queue = BuildQueue(library, notes);
         var logPane = BuildLogPane();

@@ -40,11 +40,44 @@
         </Grid.ColumnDefinitions>
         <!-- Inactive -->
         <Grid Grid.Column="0" RowDefinitions="Auto,*" Margin="16,14,12,12">
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Height="26" Margin="0,0,0,10">
-                <TextBlock Classes="listHeader" Text="INACTIVE" VerticalAlignment="Center" />
-                <TextBlock Classes="muted" Text="{Binding InactiveSummary}" VerticalAlignment="Center"
-                           AutomationProperties.AutomationId="Library.Inactive.Summary" />
-            </StackPanel>
+            <DockPanel Grid.Row="0" Height="26" Margin="0,0,0,10">
+                <!-- The sort menu (issue #177): shown once the Inactive list has one. -->
+                <Button DockPanel.Dock="Right" Classes="ghost" Height="26" Padding="8,0" FontSize="12"
+                        IsVisible="{Binding Inactive.Sort, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        ToolTip.Tip="Sort the inactive mods"
+                        AutomationProperties.AutomationId="Library.Inactive.Sort">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <theme:LucideIcon Data="{StaticResource Icon.Sort}" Width="13" Height="13"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                        <TextBlock Text="{Binding Inactive.Sort.Label, FallbackValue={x:Null}}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="220"
+                                   AutomationProperties.AutomationId="Library.Inactive.Sort.Text" />
+                        <theme:LucideIcon Data="{StaticResource Icon.ChevronDown}" Width="12" Height="12"
+                                          Foreground="{DynamicResource Qmm.MutedBrush}" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight"
+                                    ItemsSource="{Binding Inactive.Sort.Options, FallbackValue={x:Null}}">
+                            <MenuFlyout.ItemContainerTheme>
+                                <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}"
+                                              x:DataType="vm:InactiveSortOptionViewModel">
+                                    <Setter Property="Header" Value="{Binding Label}" />
+                                    <Setter Property="Command" Value="{Binding ChooseCommand}" />
+                                    <Setter Property="CommandParameter" Value="{Binding}" />
+                                    <Setter Property="ToggleType" Value="Radio" />
+                                    <Setter Property="IsChecked" Value="{Binding IsChecked}" />
+                                    <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                                </ControlTheme>
+                            </MenuFlyout.ItemContainerTheme>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="listHeader" Text="INACTIVE" VerticalAlignment="Center" />
+                    <TextBlock Classes="muted" Text="{Binding InactiveSummary}" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="Library.Inactive.Summary" />
+                </StackPanel>
+            </DockPanel>
             <views:ModListView x:Name="InactiveList" Grid.Row="1" List="{Binding Inactive}" ListName="Inactive"
                                SearchName="Search inactive mods" PrimaryText="Activate"
                                PrimaryCommand="{Binding ActivateCommand}" SyncCommand="{Binding SyncInactiveCommand}"

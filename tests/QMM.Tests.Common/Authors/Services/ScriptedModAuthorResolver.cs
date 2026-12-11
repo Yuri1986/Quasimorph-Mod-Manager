@@ -21,12 +21,26 @@ public sealed class ScriptedModAuthorResolver : IModAuthorResolver
     /// <summary>
     /// The mods looked up, in order.
     /// </summary>
-    public IReadOnlyList<InstalledMod> Requests => _requests;
+    public IReadOnlyList<InstalledMod> Requests
+    {
+        get
+        {
+            lock (_requests)
+            {
+                return [.. _requests];
+            }
+        }
+    }
 
     /// <inheritdoc />
+    /// <remarks>Safe to call from several threads at once, as the Inactive list's author sort does.</remarks>
     public Task<ModAuthor?> ResolveAsync(InstalledMod mod, CancellationToken cancellationToken = default)
     {
-        _requests.Add(mod);
+        lock (_requests)
+        {
+            _requests.Add(mod);
+        }
+
         return Respond(mod, cancellationToken);
     }
 }

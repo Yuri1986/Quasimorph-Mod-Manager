@@ -83,6 +83,12 @@ public sealed record SettingsFile
     public PaneLayout? PaneLayout { get; init; }
 
     /// <summary>
+    /// How the Inactive list is sorted. Not a setting: it isn't in the Settings window or <c>QmmSettings</c>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public InactiveListSort? InactiveSort { get; init; }
+
+    /// <summary>
     /// Keys of the file that QMM doesn't know (written by a newer QMM, or by hand). Never used as settings.
     /// </summary>
     [JsonExtensionData]

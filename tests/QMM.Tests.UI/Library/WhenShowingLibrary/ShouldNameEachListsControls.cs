@@ -44,7 +44,9 @@ public class ShouldNameEachListsControls
             return result;
         });
 
-        string[] expected = [.. Parts.Select(part => $"Library.{listName}.{part}"), $"Library.{listName}.Selection.{primary}", $"Library.{listName}.Summary"];
+        // Only the Inactive list has a sort menu (issue #177).
+        string[] sort = listName == "Inactive" ? ["Library.Inactive.Sort", "Library.Inactive.Sort.Text"] : [];
+        string[] expected = [.. Parts.Select(part => $"Library.{listName}.{part}"), $"Library.{listName}.Selection.{primary}", $"Library.{listName}.Summary", .. sort];
         await Assert.That(ids).IsEquivalentTo(expected);
     }
 
