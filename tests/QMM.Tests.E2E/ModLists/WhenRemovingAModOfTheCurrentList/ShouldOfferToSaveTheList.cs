@@ -42,7 +42,7 @@ public class ShouldOfferToSaveTheList
         await screens.RemoveAsync(Folder);
         await qmm.WaitGoneAsync($"Library.Mod.{Folder}");
 
-        await screens.WaitForSaveTextAsync("Save (1)");
+        await screens.WaitForSaveTextAsync("Apply to game (1)");
         await screens.SaveAsync();
         await qmm.WaitUntilAsync(
             () => Task.FromResult(!File.ReadAllText(game.ModListsFile).Contains(UniqueModName, StringComparison.Ordinal)),

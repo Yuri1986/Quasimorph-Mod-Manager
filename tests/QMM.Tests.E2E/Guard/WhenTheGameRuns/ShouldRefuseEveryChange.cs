@@ -35,21 +35,21 @@ public class ShouldRefuseEveryChange
 
         await qmm.SelectRowAsync("Library.Mod.E2E MCM");
         await qmm.ClickAsync("Library.Deactivate");
-        await screens.WaitForSaveTextAsync("Save (1)");
+        await screens.WaitForSaveTextAsync("Apply to game (1)");
         await qmm.ClickAsync("StatusBar.Save");
         await screens.WaitForDialogAsync(Running);
         await screens.AnswerDialogAsync("Close");
-        await screens.WaitForSaveTextAsync("Save (1)");
+        await screens.WaitForSaveTextAsync("Apply to game (1)");
         await qmm.ClickAsync("StatusBar.Restore");
-        await screens.WaitForSaveTextAsync("Saved");
+        await screens.WaitForSaveTextAsync("Applied");
 
         await qmm.ClickAsync("Library.AutoSort");
-        await screens.WaitForSaveTextAsync("Save (1)");
+        await screens.WaitForSaveTextAsync("Apply to game (1)");
         await qmm.ClickAsync("StatusBar.Save");
         await screens.WaitForDialogAsync(Running);
         await screens.AnswerDialogAsync("Close");
         await qmm.ClickAsync("StatusBar.Restore");
-        await screens.WaitForSaveTextAsync("Saved");
+        await screens.WaitForSaveTextAsync("Applied");
 
         await screens.ClickMoreAsync("More.CleanUpModList");
         await screens.WaitForDialogAsync(Running);

@@ -97,19 +97,19 @@ public sealed class QmmScreens
     }
 
     /// <summary>
-    /// Waits until the status bar's Save reads <paramref name="text" />: "Save (n)" with n staged changes, "Saved"
+    /// Waits until the status bar's Save reads <paramref name="text" />: "Apply to game (n)" with n staged changes, "Applied"
     /// without.
     /// </summary>
     public Task WaitForSaveTextAsync(string text) =>
         _qmm.WaitUntilAsync(async () => await _qmm.ReadTextAsync("StatusBar.Save.Text") == text, $"Save to read \"{text}\"");
 
     /// <summary>
-    /// Saves the staged load order with the status bar's Save and waits until it reads "Saved".
+    /// Saves the staged load order with the status bar's Save and waits until it reads "Applied".
     /// </summary>
     public async Task SaveAsync()
     {
         await _qmm.ClickAsync("StatusBar.Save");
-        await WaitForSaveTextAsync("Saved");
+        await WaitForSaveTextAsync("Applied");
     }
 
     /// <summary>

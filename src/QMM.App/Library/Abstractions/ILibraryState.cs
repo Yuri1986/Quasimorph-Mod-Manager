@@ -47,4 +47,14 @@ public interface ILibraryState
     /// After a Save it differs from <see cref="ActiveNames" /> only by edits staged while the file was written.
     /// </summary>
     IReadOnlyList<string> SavedActiveNames { get; }
+
+    /// <summary>
+    /// Whether Apply to game has anything to write (see <see cref="ChangeCount" />).
+    /// </summary>
+    bool HasChanges { get; }
+
+    /// <summary>
+    /// The number of changed mods, in the load order and in the current mod list.
+    /// </summary>
+    int ChangeCount { get; }
 }

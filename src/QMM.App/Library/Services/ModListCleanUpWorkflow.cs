@@ -59,7 +59,7 @@ public sealed class ModListCleanUpWorkflow : IModListCleanUpWorkflow
         {
             await _dialogs.ShowMessageAsync(
                 Title,
-                "Save or restore your changes to the Active list first: Clean up writes modprefs.json at once.");
+                "Apply or discard your changes to the Active list first: Clean up writes modprefs.json at once.");
             return false;
         }
 

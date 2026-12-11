@@ -6,7 +6,7 @@ using QMM.Tests.Unit.Library;
 namespace QMM.Tests.Unit.Shell.WhenLaunchingWithUnsavedChanges;
 
 /// <summary>
-/// Spec "Status bar": Launch game with unsaved changes asks Save and launch / Launch without saving / Cancel.
+/// Spec "Status bar": Launch game with changes not applied yet asks Apply and launch / Launch without applying / Cancel.
 /// </summary>
 public class ShouldAskToSaveFirst : LibraryViewModelTestBase
 {
