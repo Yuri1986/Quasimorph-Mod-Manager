@@ -47,7 +47,7 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <TextBlock Classes="muted" Margin="10,4,10,6" TextWrapping="Wrap" IsVisible="{Binding !HasLists}"
-                   Text="No saved lists yet. Save creates “Default”."
+                   Text="No saved lists yet. Apply to game creates “Default”."
                    AutomationProperties.AutomationId="ModList.None" />
         <Border Height="1" Margin="0,4" Background="{DynamicResource Qmm.BorderBrush}" />
         <Button Classes="menuItem" Padding="34,0,10,0" Content="Save current as new list…"

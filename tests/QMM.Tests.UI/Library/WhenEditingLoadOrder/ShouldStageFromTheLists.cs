@@ -55,7 +55,7 @@ public class ShouldStageFromTheLists
 
         await Assert.That(inactive).IsEqualTo($"{Backpack},ShowHunger");
         await Assert.That(writes).IsEqualTo(0);
-        await Assert.That(saveText).IsEqualTo("Save (1)");
+        await Assert.That(saveText).IsEqualTo("Apply to game (1)");
         await Assert.That(disabled).IsEqualTo("ShowHunger,DoubleBackpackSize");
     }
 

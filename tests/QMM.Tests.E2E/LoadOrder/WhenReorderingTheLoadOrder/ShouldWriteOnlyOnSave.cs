@@ -29,7 +29,7 @@ public class ShouldWriteOnlyOnSave
 
         await qmm.SelectRowAsync("Library.Mod.E2E Third");
         await qmm.ClickAsync("Library.MoveUp");
-        await screens.WaitForSaveTextAsync("Save (1)");
+        await screens.WaitForSaveTextAsync("Apply to game (1)");
         await Assert.That(string.Join(", ", game.ReadModPrefs().Order)).IsEqualTo("QMM_E2E_First, QMM_E2E_Second, QMM_E2E_Third")
             .Because("a staged edit writes nothing");
 
@@ -39,9 +39,9 @@ public class ShouldWriteOnlyOnSave
 
         await qmm.SelectRowAsync("Library.Mod.E2E Third");
         await qmm.ClickAsync("Library.MoveUp");
-        await screens.WaitForSaveTextAsync("Save (1)");
+        await screens.WaitForSaveTextAsync("Apply to game (1)");
         await qmm.ClickAsync("StatusBar.Restore");
-        await screens.WaitForSaveTextAsync("Saved");
+        await screens.WaitForSaveTextAsync("Applied");
         await Assert.That(string.Join(", ", game.ReadModPrefs().Order)).IsEqualTo("QMM_E2E_First, QMM_E2E_Third, QMM_E2E_Second");
         await Assert.That(game.ModPrefsBackups()).Count().IsEqualTo(1).Because("Restore writes nothing");
     }

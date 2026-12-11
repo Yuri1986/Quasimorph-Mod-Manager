@@ -9,8 +9,8 @@ namespace QMM.Tests.E2E.ModLists.WhenImportingAModList;
 /// <summary>
 /// Scenario S10, second part (spec "Mod lists"): Mod list ▾ → Import from file… reads a shared <c>qmm-mod-list</c>
 /// file picked in the system's file dialog, names the mod that isn't installed and offers to queue it ("Not now" here,
-/// so nothing downloads), and stages exactly the list's installed mods in its order; Save writes them to the game and
-/// deactivates the rest. The file itself is left alone. No network.
+/// so nothing downloads), and applies exactly the list's installed mods in its order to the game at once (issue #174),
+/// deactivating the rest. The file itself is left alone. No network.
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop)]
 public class ShouldLoadItAndOfferTheMissingMods
@@ -20,7 +20,7 @@ public class ShouldLoadItAndOfferTheMissingMods
     [Test]
     [Explicit]
     [Category("E2E")]
-    public async Task ThenSaveItToTheGame()
+    public async Task AndApplyItToTheGame()
     {
         using var machine = new TestMachineFactory(new SystemEnvironment()).Create();
         var game = machine.Game;
@@ -42,7 +42,7 @@ public class ShouldLoadItAndOfferTheMissingMods
         await Assert.That(message).Contains("E2E Missing Mod");
         await screens.WaitForLibraryAsync(2);
         await qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("TopBar.ModList.Name") == ListName, "the imported list to become current");
-        await screens.SaveAsync();
+        await screens.WaitForSaveTextAsync("Applied");
         var prefs = game.ReadModPrefs();
         await Assert.That(string.Join(", ", prefs.Order.Take(2))).IsEqualTo("QMM_E2E_Third, QMM_E2E_First");
         await Assert.That(prefs.Disabled).IsEquivalentTo(["QMM_E2E_Second"]);

@@ -27,7 +27,7 @@ public class ForActivateAndDeactivate : LibraryViewModelTestBase
         await Assert.That(library.Inactive.SelectedRows).Contains(backpack);
         await Assert.That(library.SelectedMod).IsSameReferenceAs(backpack);
         await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
-        await Assert.That(library.SaveText).IsEqualTo("Save (1)");
+        await Assert.That(library.SaveText).IsEqualTo("Apply to game (1)");
     }
 
     [Test]
@@ -78,7 +78,7 @@ public class ForActivateAndDeactivate : LibraryViewModelTestBase
         await hunger.ToggleActiveCommand.ExecuteAsync(null);
 
         await Assert.That(library.HasChanges).IsFalse();
-        await Assert.That(library.SaveText).IsEqualTo("Saved");
+        await Assert.That(library.SaveText).IsEqualTo("Applied");
     }
 
     [Test]

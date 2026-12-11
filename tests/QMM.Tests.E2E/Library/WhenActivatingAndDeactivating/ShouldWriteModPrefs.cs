@@ -31,7 +31,7 @@ public class ShouldWriteModPrefs
 
         await qmm.SelectRowAsync($"Library.Mod.{Folder}");
         await qmm.ClickAsync("Library.Deactivate");
-        await qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("StatusBar.Save.Text") != "Saved", "Save to count the staged change");
+        await qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("StatusBar.Save.Text") != "Applied", "Save to count the staged change");
         await Assert.That(game.ReadModPrefs().Disabled).DoesNotContain(UniqueModName).Because("nothing is written before Save");
         await qmm.ClickAsync("StatusBar.Save");
         await qmm.WaitUntilAsync(

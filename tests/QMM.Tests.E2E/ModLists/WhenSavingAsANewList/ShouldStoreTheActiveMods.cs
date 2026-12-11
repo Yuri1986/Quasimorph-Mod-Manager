@@ -32,7 +32,7 @@ public class ShouldStoreTheActiveMods
         await screens.WaitForLibraryAsync(3);
         await qmm.SelectRowAsync("Library.Mod.E2E Left Out");
         await qmm.ClickAsync("Library.Deactivate");
-        await screens.WaitForSaveTextAsync("Save (1)");
+        await screens.WaitForSaveTextAsync("Apply to game (1)");
 
         await screens.ClickModListMenuAsync("ModList.SaveAs");
         await qmm.TypeAsync("ModListName.Name", ListName);
@@ -40,7 +40,7 @@ public class ShouldStoreTheActiveMods
         await qmm.WaitGoneAsync("ModListName.Name");
 
         await qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("TopBar.ModList.Name") == ListName, "the top bar to show the new list");
-        await screens.WaitForSaveTextAsync("Saved");
+        await screens.WaitForSaveTextAsync("Applied");
         await Assert.That(game.ReadModPrefs().Disabled).Contains("QMM_E2E_LeftOut").Because("saving a new list saves to the game");
         var lists = JsonNode.Parse(File.ReadAllText(game.ModListsFile))!.ToJsonString();
         await Assert.That(lists).Contains(ListName);

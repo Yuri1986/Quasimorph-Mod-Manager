@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -6,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.ModLists.Models;
@@ -19,20 +21,22 @@ namespace QMM.App.ModLists.ViewModels;
 /// <summary>
 /// The top bar's Mod list ▾ (spec "Mod lists"): the current list's name, the saved lists to load, Save current as new
 /// list..., New empty list..., Copy, Rename... and Delete... of the current list, Import from file... and Export to
-/// file.... Save in the status bar also writes the current list. "Default" can't be renamed or deleted.
+/// file.... Apply to game in the status bar also writes the current list. "Default" can't be renamed or deleted. Loading,
+/// importing or creating a list, or the fallback to "Default" after a delete, applies it to the game at once (issue
+/// #174); changes not applied yet are first applied or discarded, as the user chooses.
 /// </summary>
 public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 {
     private static readonly ModListNamePrompt SaveAsPrompt = new(
         "Save mod list",
         "Save current mods as a new list",
-        "The list holds the Active list in load order. Save writes it to the game and to this list from now on.",
+        "The list holds the Active list in load order. Apply to game writes it to the game and to this list from now on.",
         "Save list");
 
     private static readonly ModListNamePrompt NewPrompt = new(
         "New mod list",
         "New empty mod list",
-        "The new list starts with no active mods: every installed mod moves to Inactive. Save writes it to the game.",
+        "The new list starts with no active mods: every installed mod moves to Inactive, and the game gets it at once.",
         "Create list");
 
     private readonly IModListSession _session;
@@ -50,6 +54,10 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 
     // The list "Save as" has just written, while it saves the load order (see OnLoadOrderSaved).
     private ModList? _savingAs;
+
+    // The list being applied after it was loaded, while it saves the load order: it already holds what is written, and
+    // also the mods that aren't installed, which composing it from the load order would drop (see OnLoadOrderSaved).
+    private ModList? _applying;
 
     public ModListMenuViewModel(
         IModListSession session,
@@ -110,7 +118,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     public string CurrentName => _session.Current ?? ModListNames.Default;
 
     /// <summary>
-    /// Loads a list: stages its mods as the Active list and offers to queue the missing ones.
+    /// Loads a list: makes its mods the Active list, applies it to the game and offers to queue the missing ones.
     /// </summary>
     public IAsyncRelayCommand<ModListItemViewModel> LoadListCommand { get; }
 
@@ -120,7 +128,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand SaveAsCommand { get; }
 
     /// <summary>
-    /// Import from file...: adds a shared list and loads it.
+    /// Import from file...: adds a shared list and loads it (applied to the game).
     /// </summary>
     public IAsyncRelayCommand ImportCommand { get; }
 
@@ -130,7 +138,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand ExportCommand { get; }
 
     /// <summary>
-    /// New empty list...: a list with no active mods, made current; every installed mod becomes inactive (staged).
+    /// New empty list...: a list with no active mods, made current; every installed mod becomes inactive, applied to the
+    /// game.
     /// </summary>
     public IAsyncRelayCommand NewCommand { get; }
 
@@ -146,8 +155,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand RenameCommand { get; }
 
     /// <summary>
-    /// Delete current list...: after a confirmation, deletes it and loads "Default". Available while a list other than
-    /// "Default" is current.
+    /// Delete current list...: after a confirmation, deletes it and loads "Default" (applied to the game). Available while
+    /// a list other than "Default" is current.
     /// </summary>
     public IAsyncRelayCommand DeleteCommand { get; }
 
@@ -202,6 +211,11 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     {
         try
         {
+            if (_applying is { } applying && string.Equals(applying.Name, _session.Current, StringComparison.Ordinal))
+            {
+                return;
+            }
+
             await PersistAsync(() =>
             {
                 var list = _composer.Compose(CurrentName, _library.SavedActiveNames, _library.InstalledMods);
@@ -225,12 +239,26 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 
     private async Task LoadByNameAsync(string name)
     {
-        if (_session.Find(name) is not { } list || !await StageAsync(list))
+        if (_session.Find(name) is not { } list || !await ResolveChangesAsync(list.Name))
+        {
+            return;
+        }
+
+        await LoadListAsync(list);
+    }
+
+    // Makes list the Active list and the current list, applies it to the game and offers its missing mods. When the
+    // load order can't be staged nothing changes; when applying is refused (the guard) or fails, the list stays current
+    // and staged, so Apply to game can write it later.
+    private async Task LoadListAsync(ModList list)
+    {
+        if (!await StageAsync(list))
         {
             return;
         }
 
         await PersistAsync(() => _session.SetCurrentAsync(list.Name));
+        await ApplyAsync(list);
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Loaded the mod list {ModList}", list.Name);
@@ -242,15 +270,61 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     private Task<bool> StageAsync(ModList list) =>
         _libraryCommands.StageActiveOrderAsync([.. list.Mods.Select(mod => mod.UniqueModName)]);
 
+    // Writes the staged load order of the list just loaded, which stays stored as it is.
+    private async Task ApplyAsync(ModList list)
+    {
+        _applying = list;
+        try
+        {
+            await _libraryCommands.SaveChangesAsync();
+        }
+        finally
+        {
+            _applying = null;
+        }
+    }
+
+    // Before another list replaces the Active list: changes not applied yet are applied or discarded, as the user
+    // chooses. Returns whether to go on.
+    private async Task<bool> ResolveChangesAsync(string nextList)
+    {
+        if (!_library.HasChanges)
+        {
+            return true;
+        }
+
+        var count = _library.ChangeCount;
+        var choice = await _dialogs.ChooseAsync(
+            DialogKind.Question,
+            "Apply your changes first?",
+            string.Create(
+                CultureInfo.CurrentCulture,
+                $"The Active list has {count} {(count == 1 ? "change" : "changes")} that aren't applied to the game yet. Apply them to “{CurrentName}” before switching to “{nextList}”, or discard them?"),
+            [
+                new DialogChoice<ListSwitchChoice>("Apply and switch", ListSwitchChoice.ApplyAndSwitch),
+                new DialogChoice<ListSwitchChoice>("Discard and switch", ListSwitchChoice.DiscardAndSwitch),
+                new DialogChoice<ListSwitchChoice>("Cancel", ListSwitchChoice.Cancel),
+            ]);
+        return choice switch
+        {
+            ListSwitchChoice.ApplyAndSwitch => await _libraryCommands.SaveChangesAsync(),
+            ListSwitchChoice.DiscardAndSwitch => true,
+            _ => false,
+        };
+    }
+
     private async Task NewEmptyAsync()
     {
         if (await _dialogs.ShowDialogAsync(new ModListNameViewModel(NewPrompt, [.. _session.Lists.Select(list => list.Name)], string.Empty)) is not { } name
+            || !await ResolveChangesAsync(name)
             || !await _libraryCommands.StageActiveOrderAsync([]))
         {
             return;
         }
 
-        await PersistAsync(() => _session.PutAsync(new ModList(name, []), makeCurrent: true));
+        var list = new ModList(name, []);
+        await PersistAsync(() => _session.PutAsync(list, makeCurrent: true));
+        await ApplyAsync(list);
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Created the empty mod list {ModList}", name);
@@ -298,7 +372,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         if (ChangeableList is not { } list
             || !await _dialogs.ConfirmAsync(
                 "Delete mod list",
-                $"Delete the mod list “{list.Name}”? Its saved mods are forgotten; the installed mods stay. QMM switches to “{ModListNames.Default}”.",
+                $"Delete the mod list “{list.Name}”? Its saved mods are forgotten; the installed mods stay. QMM switches to “{ModListNames.Default}” and applies it to the game{(_library.HasChanges ? "; changes not applied yet are discarded" : string.Empty)}.",
                 "Delete",
                 "Cancel"))
         {
@@ -311,10 +385,10 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
             _logger.LogInformation("Deleted the mod list {ModList}", list.Name);
         }
 
-        // Without a saved "Default" the Active list stays as it is, and the next Save creates "Default" from it.
-        if (CurrentList is { } fallback && await StageAsync(fallback))
+        // Without a saved "Default" the Active list stays as it is, and the next Apply to game creates "Default" from it.
+        if (CurrentList is { } fallback)
         {
-            await _missingOffer.OfferAsync(fallback, _library.InstalledMods);
+            await LoadListAsync(fallback);
         }
     }
 
@@ -361,6 +435,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         }
     }
 
+    // The imported list is stored even when the user then keeps the changes not applied yet (Cancel): it is in the
+    // menu, ready to load.
     private async Task ImportAsync()
     {
         if (await _transfer.ImportAsync() is not { } imported)
@@ -369,9 +445,9 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         }
 
         var list = imported with { Name = _composer.UniqueName(imported.Name, _session.Lists) };
-        if (await PersistAsync(() => _session.PutAsync(list, makeCurrent: false)))
+        if (await PersistAsync(() => _session.PutAsync(list, makeCurrent: false)) && await ResolveChangesAsync(list.Name))
         {
-            await LoadByNameAsync(list.Name);
+            await LoadListAsync(list);
         }
     }
 

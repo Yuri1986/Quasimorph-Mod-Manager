@@ -1,4 +1,4 @@
-<!-- The status bar: notes and the current update step, the Log button, and Refresh, Restore, Save and Launch game. -->
+<!-- The status bar: notes and the current update step, the Log button, and Refresh, Discard changes, Apply to game and Launch game. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Shell.ViewModels"
@@ -35,17 +35,17 @@
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost status" Command="{Binding Library.RestoreCommand}"
-                        ToolTip.Tip="Drop the unsaved changes to the Active list"
+                        ToolTip.Tip="Drop the changes to the Active list that aren't applied to the game yet"
                         AutomationProperties.AutomationId="StatusBar.Restore">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <theme:LucideIcon Data="{StaticResource Icon.Undo}" Width="15" Height="15"
                                           Foreground="{DynamicResource Qmm.MutedBrush}" />
-                        <TextBlock Text="Restore" VerticalAlignment="Center" />
+                        <TextBlock Text="Discard changes" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Button Classes="status save" Classes.accent="{Binding Library.HasChanges}"
                         Command="{Binding Library.SaveCommand}"
-                        ToolTip.Tip="Write the Active list to the game's modprefs.json"
+                        ToolTip.Tip="Write the Active list to the game's modprefs.json, the list of mods the game loads"
                         AutomationProperties.AutomationId="StatusBar.Save">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <theme:LucideIcon Data="{StaticResource Icon.Save}" Width="15" Height="15" />
