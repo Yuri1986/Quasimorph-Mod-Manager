@@ -41,7 +41,7 @@ public sealed partial class GitHubUrls : IGitHubUrls
 
         var owner = segments[0];
         var name = segments[1].EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? segments[1][..^4] : segments[1];
-        if (!Owner().IsMatch(owner) || !Repository().IsMatch(name) || name is "." or "..")
+        if (!IsOwnerAndName(owner, name))
         {
             return false;
         }
@@ -63,6 +63,24 @@ public sealed partial class GitHubUrls : IGitHubUrls
         repository = new GitHubRepositoryReference(owner, name, tag);
         return true;
     }
+
+    /// <inheritdoc />
+    public bool TryParseFullName(string fullName, [NotNullWhen(true)] out GitHubRepositoryReference? repository)
+    {
+        ArgumentNullException.ThrowIfNull(fullName);
+        repository = null;
+        var parts = fullName.Split('/');
+        if (parts.Length != 2 || !IsOwnerAndName(parts[0], parts[1]))
+        {
+            return false;
+        }
+
+        repository = new GitHubRepositoryReference(parts[0], parts[1], null);
+        return true;
+    }
+
+    private static bool IsOwnerAndName(string owner, string name) =>
+        Owner().IsMatch(owner) && Repository().IsMatch(name) && name is not ("." or "..");
 
     private static bool IsReleases(string segment) => string.Equals(segment, "releases", StringComparison.OrdinalIgnoreCase);
 

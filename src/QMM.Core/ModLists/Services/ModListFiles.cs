@@ -1,8 +1,8 @@
 using System.IO.Abstractions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Exceptions;
 using QMM.Core.ModLists.Models;
@@ -14,7 +14,7 @@ namespace QMM.Core.ModLists.Services;
 /// <see cref="IModListFiles" /> as JSON (<see cref="ModListFile" />) through <see cref="IFileSystem" />. Export goes
 /// through <see cref="IAtomicFileWriter" />, so a failed export never leaves a half-written file in place of the old one.
 /// </summary>
-public sealed partial class ModListFiles : IModListFiles
+public sealed class ModListFiles : IModListFiles
 {
     // A shared list is a few kilobytes; anything far larger isn't one.
     private const long MaxFileBytes = 1024 * 1024;
@@ -29,13 +29,16 @@ public sealed partial class ModListFiles : IModListFiles
 
     private readonly IFileSystem _fileSystem;
     private readonly IAtomicFileWriter _writer;
+    private readonly IGitHubUrls _gitHubUrls;
 
-    public ModListFiles(IFileSystem fileSystem, IAtomicFileWriter writer)
+    public ModListFiles(IFileSystem fileSystem, IAtomicFileWriter writer, IGitHubUrls gitHubUrls)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(writer);
+        ArgumentNullException.ThrowIfNull(gitHubUrls);
         _fileSystem = fileSystem;
         _writer = writer;
+        _gitHubUrls = gitHubUrls;
     }
 
     /// <inheritdoc />
@@ -115,16 +118,13 @@ public sealed partial class ModListFiles : IModListFiles
         return new ModList(file.Name.Trim(), mods);
     }
 
-    // Keeps only a repository that looks like owner/repo, so an imported list can't smuggle another URL into the queue.
-    private static ModListEntry Clean(ModListEntry entry) => entry with
+    // Keeps only a repository that is a valid owner/repo, so an imported list can't smuggle another URL into the queue.
+    private ModListEntry Clean(ModListEntry entry) => entry with
     {
         UniqueModName = entry.UniqueModName.Trim(),
         Title = string.IsNullOrWhiteSpace(entry.Title) ? null : entry.Title.Trim(),
-        GitHubRepository = entry.GitHubRepository is { } repository && RepositoryPattern().IsMatch(repository)
+        GitHubRepository = entry.GitHubRepository is { } repository && _gitHubUrls.TryParseFullName(repository, out _)
             ? repository
             : null,
     };
-
-    [GeneratedRegex(@"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant)]
-    private static partial Regex RepositoryPattern();
 }

@@ -1,3 +1,4 @@
+using QMM.Core.GitHub.Services;
 using QMM.Core.ModLists.Exceptions;
 using QMM.Core.ModLists.Models;
 using QMM.Core.ModLists.Services;
@@ -22,7 +23,7 @@ public class ForModListFile
         _path = _fileSystem.Path.Combine(folder, "list.json");
     }
 
-    private ModListFiles Files() => new(_fileSystem, new AtomicFileWriter(_fileSystem));
+    private ModListFiles Files() => new(_fileSystem, new AtomicFileWriter(_fileSystem), new GitHubUrls());
 
     private void Write(string json) => _fileSystem.File.WriteAllText(_path, json);
 
@@ -97,5 +98,26 @@ public class ForModListFile
         await Assert.That(list.Mods).IsEquivalentTo(
             [new ModListEntry("A"), new ModListEntry("B", GitHubRepository: "owner/repo.name")],
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments("-owner/repo")]
+    [Arguments("owner/.")]
+    [Arguments("owner/..")]
+    [Arguments("owner/repo/extra")]
+    [Arguments("own%2Fer/repo")]
+    [Arguments("ownerwithfortyletters0000000000000000000/repo")]
+    public async Task ARepositoryGitHubWouldRefuse_IsDropped(string repository)
+    {
+        // CL-D1: the import asks the one home of the owner/repo grammar (IGitHubUrls), so its rules hold here too.
+        Write($$"""
+            {"format":"qmm-mod-list","version":1,"name":"Shared","mods":[
+              {"uniqueModName":"A","gitHubRepository":"{{repository}}"}
+            ]}
+            """);
+
+        var list = await Files().ImportAsync(_path);
+
+        await Assert.That(list.Mods.Single().GitHubRepository).IsNull();
     }
 }

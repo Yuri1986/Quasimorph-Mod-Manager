@@ -23,4 +23,11 @@ public interface IGitHubUrls
     /// <c>-</c>, but not <c>.</c> or <c>..</c>. The host isn't checked.
     /// </summary>
     bool TryGetRepository(Uri uri, [NotNullWhen(true)] out GitHubRepositoryReference? repository);
+
+    /// <summary>
+    /// The repository that <paramref name="fullName" /> names as exactly <c>&lt;owner&gt;/&lt;repo&gt;</c>, with the
+    /// owner and repository name rules of <see cref="TryGetRepository" />. Nothing is unescaped, trimmed or dropped
+    /// (not even a trailing <c>.git</c>), and there is no tag.
+    /// </summary>
+    bool TryParseFullName(string fullName, [NotNullWhen(true)] out GitHubRepositoryReference? repository);
 }

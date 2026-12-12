@@ -295,7 +295,7 @@ public sealed class MainWindowViewModelBuilder
             session,
             new ModListComposer(),
         new ModListFileTransfer(
-            new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem)),
+            new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem), new GitHubUrls()),
             FilePicker,
             Dialogs,
             NullLogger<ModListFileTransfer>.Instance),
