@@ -1,18 +1,15 @@
 # Quasimorph Mod Manager (QMM)
 
 [![Latest release](https://img.shields.io/github/v/release/Yuri1986/Quasimorph-Mod-Manager?include_prereleases&sort=semver&label=release)](https://github.com/Yuri1986/Quasimorph-Mod-Manager/releases)
-[![Downloads](https://img.shields.io/github/downloads/Yuri1986/Quasimorph-Mod-Manager/total?label=downloads)](https://github.com/Yuri1986/Quasimorph-Mod-Manager/releases)
 [![Build](https://img.shields.io/github/actions/workflow/status/Yuri1986/Quasimorph-Mod-Manager/build.yml?branch=main&label=build)](https://github.com/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/build.yml)
 [![Nightly](https://img.shields.io/github/actions/workflow/status/Yuri1986/Quasimorph-Mod-Manager/nightly.yml?branch=main&label=nightly)](https://github.com/Yuri1986/Quasimorph-Mod-Manager/actions/workflows/nightly.yml)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D4)](https://github.com/Yuri1986/Quasimorph-Mod-Manager/wiki/Installation)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
-[![Closed issues](https://img.shields.io/github/issues-closed/Yuri1986/Quasimorph-Mod-Manager?color=yellow)](https://github.com/Yuri1986/Quasimorph-Mod-Manager/issues?q=is%3Aissue+is%3Aclosed)
-[![Last commit](https://img.shields.io/github/last-commit/Yuri1986/Quasimorph-Mod-Manager)](https://github.com/Yuri1986/Quasimorph-Mod-Manager/commits/main)
 [![License: MIT](https://img.shields.io/github/license/Yuri1986/Quasimorph-Mod-Manager)](LICENSE)
 
-QMM is a mod manager for [Quasimorph](https://store.steampowered.com/app/2059170/Quasimorph/) on Windows and Linux, made for copies of the game outside Steam, such as the GOG version.
-
 ![QMM's main window](docs/wiki/images/S01.png)
+
+QMM is a mod manager for [Quasimorph](https://store.steampowered.com/app/2059170/Quasimorph/) on Windows and Linux, made for copies of the game outside Steam, such as the GOG version.
 
 What it does:
 
