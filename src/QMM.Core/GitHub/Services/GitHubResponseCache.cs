@@ -14,8 +14,9 @@ namespace QMM.Core.GitHub.Services;
 /// change. Each entry is stamped when it is stored or returned (a read saves a stamp older than
 /// <see cref="StampSaveInterval" />); a save after a change drops entries unused for
 /// <see cref="MaxUnusedAge" /> and then the least recently used beyond <see cref="MaxEntries" />. Entries from a file
-/// without stamps count as used when the file is read. A corrupt file is moved aside by the store and a file written by a newer QMM is left alone; either way the
-/// cache starts empty, and in the second case isn't saved during this run.
+/// without stamps count as used when the file is read. A corrupt file is moved aside by the store; a file written by a
+/// newer QMM, or one that can't be read (locked, no access), is left alone. Either way the cache starts empty, and in
+/// the last two cases isn't saved during this run.
 /// </summary>
 public sealed class GitHubResponseCache : IGitHubResponseCache, IDisposable
 {
@@ -150,8 +151,10 @@ public sealed class GitHubResponseCache : IGitHubResponseCache, IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(exception, "Couldn't read the GitHub answer cache {CacheFile}", _path);
+            // A store never writes over what it couldn't read.
+            _logger.LogWarning(exception, "Couldn't read the GitHub answer cache {CacheFile}; it isn't saved during this run", _path);
             _entries = [];
+            _readOnly = true;
         }
 
         return _entries;
