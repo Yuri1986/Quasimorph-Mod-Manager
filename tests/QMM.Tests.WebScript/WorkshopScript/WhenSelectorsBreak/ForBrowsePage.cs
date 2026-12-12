@@ -76,6 +76,32 @@ public class ForBrowsePage : IAsyncDisposable
         await Assert.That(message!.Url).IsEqualTo(new Uri("https://steamcommunity.com/workshop/browse/?appid=2059170&p=2"));
     }
 
+    [Test]
+    public async Task APageReachedThroughTheHistoryApi_WhoseTilesArentFound_IsReported_DespiteThePreviousPagesTiles()
+    {
+        // A paused clock, as above. The first page's tiles are found; the page reached next keeps the tile elements
+        // (the marks the script left on them included) but no item link the selectors find.
+        await _page.LoadAsync(Url, "browse.html", pausedClock: true);
+        await _page.Page.Clock.RunForAsync(5500);
+
+        await _page.Page.EvaluateAsync("""
+            () => {
+              history.pushState({}, '', '/workshop/browse/?appid=2059170&p=2');
+              for (const link of document.querySelectorAll('#root a[href*="filedetails"]')) {
+                link.setAttribute('href', 'https://steamcommunity.com/sharedfiles/details/' + link.textContent);
+              }
+            }
+            """);
+        await _page.RunScriptAsync();
+        await _page.Page.Clock.RunForAsync(5500);
+
+        var urls = (await _page.MessagesAsync())
+            .Where(item => item.Type == WorkshopPageMessageType.NoTiles)
+            .Select(item => item.Url!.AbsoluteUri)
+            .ToList();
+        await Assert.That(urls).IsEquivalentTo(["https://steamcommunity.com/workshop/browse/?appid=2059170&p=2"]);
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {

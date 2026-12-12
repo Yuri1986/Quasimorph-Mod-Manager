@@ -64,6 +64,9 @@
   var observer = null;
   // The address the 'notiles' message was posted for: once per page, also across History API page changes.
   var noTilesReportedFor = null;
+  // The address the last draw that found tiles ran on. Marks on elements could be left from the page before a History
+  // API change, so they don't count.
+  var tilesFoundFor = null;
   var lastRequired = null;
 
   function post(message) {
@@ -269,6 +272,7 @@
       var tile = tileFor(link, id);
       tile.setAttribute('data-qmm-tile', id);
       drawBadge(tile, link, id);
+      tilesFoundFor = location.href;
     }
   }
 
@@ -493,7 +497,7 @@
       return;
     }
 
-    if (!document.querySelector('[data-qmm-tile]')) {
+    if (tilesFoundFor !== location.href) {
       noTilesReportedFor = location.href;
       post({ type: 'notiles', url: location.href });
     }
