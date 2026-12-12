@@ -164,6 +164,62 @@ public class ForWorkflow
         await Assert.That(dialog.Message).IsEqualTo("One isn't in the game's load order.");
     }
 
+    [Test]
+    public async Task ACancelledRun_ShowsTheWarningsOfWhatItInstalled_ThenThrows_AndSkipsGitHub()
+    {
+        // CS-A3: the summary of the items installed before the cancel isn't lost, and the caller still sees the cancel.
+        _queue.With(WorkshopEntry(), GitHubEntry());
+        using var cancellation = new CancellationTokenSource();
+        _runner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            cancellation.Cancel();
+            return new QueueRunResult(["One"], [], [], ["One needs mods that aren't installed: MCM."], QueueRunCompletion.Cancelled);
+        });
+
+        await Assert.That(() => _workflow.RunAsync(null, cancellation.Token)).Throws<OperationCanceledException>();
+
+        var dialog = _dialogs.Shown.Single();
+        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Information);
+        await Assert.That(dialog.Title).IsEqualTo(DownloadQueueWorkflow.StoppedTitle);
+        await Assert.That(dialog.Message).Contains("MCM");
+        await _gitHubRunner.DidNotReceiveWithAnyArgs().RunAsync(default, default);
+    }
+
+    [Test]
+    public async Task ACancelDuringTheGitHubEntries_StillShowsTheWorkshopWarnings_ThenThrows()
+    {
+        _queue.With(WorkshopEntry(), GitHubEntry());
+        using var cancellation = new CancellationTokenSource();
+        RunReturns(new QueueRunResult(["One"], [new InstallFailure("Two", "Failure")], [], ["One isn't in the game's load order."]));
+        _gitHubRunner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns<QueueRunResult>(_ =>
+        {
+            cancellation.Cancel();
+            throw new OperationCanceledException(cancellation.Token);
+        });
+
+        await Assert.That(() => _workflow.RunAsync(null, cancellation.Token)).Throws<OperationCanceledException>();
+
+        var dialog = _dialogs.Shown.Single();
+        await Assert.That(dialog.Title).IsEqualTo(DownloadQueueWorkflow.StoppedTitle);
+        await Assert.That(dialog.Message).Contains("Two: Failure");
+        await Assert.That(dialog.Message).Contains("load order");
+    }
+
+    [Test]
+    public async Task ACancelledRunThatDidNothing_ShowsNoDialog()
+    {
+        using var cancellation = new CancellationTokenSource();
+        _runner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            cancellation.Cancel();
+            return QueueRunResult.Empty with { Completion = QueueRunCompletion.Cancelled };
+        });
+
+        await Assert.That(() => _workflow.RunAsync(null, cancellation.Token)).Throws<OperationCanceledException>();
+
+        await Assert.That(_dialogs.Shown).IsEmpty();
+    }
+
     private static QueueEntry GitHubEntry() => new(
         new GitHubModSource("o", "r", "r-*.zip", "v1", FakeClock.DefaultStart, false),
         "r",

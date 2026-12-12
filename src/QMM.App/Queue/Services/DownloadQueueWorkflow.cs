@@ -18,7 +18,9 @@ namespace QMM.App.Queue.Services;
 /// <see cref="IDownloadQueueWorkflow" /> on the operation guard, the operation tracker, <see cref="IDownloadQueueRunner" />
 /// for the Workshop entries and <see cref="IGitHubQueueRunner" /> for the GitHub entries, which run when the one-time
 /// trust notice, asked before the run starts, was accepted. A queue with only GitHub entries needs the Install operation's settings (no SteamCMD). Failures are
-/// shown in an error dialog, warnings alone in a message. While it runs, every entry the run will download shows as
+/// shown in an error dialog, warnings alone in a message. A cancelled run shows them too, for what it did before the
+/// cancel (the GitHub entries don't start after a cancelled Workshop run), then throws the
+/// <see cref="OperationCanceledException" />. While it runs, every entry the run will download shows as
 /// waiting (<see cref="IQueueActivity" />) and each step carries the time since the run started.
 /// </summary>
 public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
@@ -32,6 +34,11 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
     /// The title of the summary shown when some items failed or the installer has warnings.
     /// </summary>
     public const string SummaryTitle = "Download queue finished";
+
+    /// <summary>
+    /// The title of the summary of a cancelled run, when some items failed or the installer has warnings.
+    /// </summary>
+    public const string StoppedTitle = "Download queue stopped";
 
     private readonly IOperationGuard _guard;
     private readonly IOperationTracker _tracker;
@@ -105,9 +112,9 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
             try
             {
                 result = gitHubOnly ? QueueRunResult.Empty : await _runner.RunAsync(timed, cancellationToken);
-                if (runGitHub)
+                if (runGitHub && result.Completion == QueueRunCompletion.Finished)
                 {
-                    result = Combine(result, await _gitHubRunner.RunAsync(timed, cancellationToken));
+                    result = await RunGitHubAsync(result, timed, cancellationToken);
                 }
             }
             finally
@@ -121,16 +128,39 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
             result.Installed.Count,
             $"Installed {result.Installed.Count} of {total} mods. These failed and stay in the queue:",
             FailedTitle,
-            SummaryTitle,
+            result.Completion == QueueRunCompletion.Cancelled ? StoppedTitle : SummaryTitle,
             [.. result.Failures.Select(failure => new BatchFailure(failure.Title, failure.Error))],
             result.Warnings));
 
+        // The caller still learns that the run was cancelled; the summary above only keeps its results from being lost.
+        if (result.Completion == QueueRunCompletion.Cancelled)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
         return result;
+    }
+
+    // A cancel during the GitHub entries keeps the Workshop entries' results, marked cancelled.
+    private async Task<QueueRunResult> RunGitHubAsync(
+        QueueRunResult workshop,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Combine(workshop, await _gitHubRunner.RunAsync(progress, cancellationToken));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return workshop with { Completion = QueueRunCompletion.Cancelled };
+        }
     }
 
     private static QueueRunResult Combine(QueueRunResult first, QueueRunResult second) => new(
         [.. first.Installed, .. second.Installed],
         [.. first.Failures, .. second.Failures],
         [.. first.Cancelled, .. second.Cancelled],
-        [.. first.Warnings, .. second.Warnings]);
+        [.. first.Warnings, .. second.Warnings],
+        second.Completion);
 }

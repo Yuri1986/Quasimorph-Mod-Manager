@@ -62,18 +62,42 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
-        await _queue.LoadAsync(cancellationToken).ConfigureAwait(false);
-        var entries = _queue.Entries.Where(entry => entry.WorkshopId is not null).ToList();
-        if (entries.Count == 0)
+        var run = new RunState();
+        try
         {
-            return QueueRunResult.Empty;
+            await _queue.LoadAsync(cancellationToken).ConfigureAwait(false);
+            var entries = _queue.Entries.Where(entry => entry.WorkshopId is not null).ToList();
+            if (entries.Count == 0)
+            {
+                return QueueRunResult.Empty;
+            }
+
+            await RunEntriesAsync(entries, run, progress, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // What was installed before the cancel (and its warnings) is still reported; the rest stays queued.
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("The download queue was cancelled after installing {Count} item(s)", run.Installed.Count);
+            }
+
+            return run.ToResult(QueueRunCompletion.Cancelled);
         }
 
-        var run = new RunState();
+        return run.ToResult(QueueRunCompletion.Finished);
+    }
+
+    private async Task RunEntriesAsync(
+        List<QueueEntry> entries,
+        RunState run,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
         entries = await SkipPinnedAsync(entries, run.Warnings, cancellationToken).ConfigureAwait(false);
         if (entries.Count == 0)
         {
-            return new QueueRunResult(run.Installed, run.Failures, run.Cancelled, run.Warnings);
+            return;
         }
 
         // Step 6 needs time_updated from the same answer as the check, so the details are read again now.
@@ -85,8 +109,6 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         {
             await RecordAsync(run.Downloading[outcome.Id], outcome, run).ConfigureAwait(false);
         }
-
-        return new QueueRunResult(run.Installed, run.Failures, run.Cancelled, run.Warnings);
     }
 
     // A pinned mod keeps its copy: its entry leaves the queue with a warning, and the others go on.
@@ -208,5 +230,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         public List<string> Cancelled { get; } = [];
 
         public List<string> Warnings { get; } = [];
+
+        public QueueRunResult ToResult(QueueRunCompletion completion) => new(Installed, Failures, Cancelled, Warnings, completion);
     }
 }

@@ -16,6 +16,7 @@ public interface IDownloadQueueRunner
     /// Backpack Size".</param>
     /// <param name="cancellationToken">Stops SteamCMD and the install in progress; the queue keeps the remaining
     /// entries.</param>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
+    /// <returns>What the run did. A run that <paramref name="cancellationToken" /> cancelled doesn't throw: it returns
+    /// what it did before the cancel, with <see cref="QueueRunCompletion.Cancelled" />.</returns>
     Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
 }
