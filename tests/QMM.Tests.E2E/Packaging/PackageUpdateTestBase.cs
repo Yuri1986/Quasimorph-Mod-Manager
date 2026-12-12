@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using QMM.Platform.Shared.Host.Services;
+using QMM.Tests.E2E.Support.Abstractions;
 using QMM.Tests.E2E.Support.Models;
 using QMM.Tests.E2E.Support.Services;
 
@@ -36,6 +37,23 @@ public abstract class PackageUpdateTestBase : IDisposable
     protected FakeGameInstall Game { get; } = new();
 
     protected string SettingsFile => Path.Combine(Settings.AppDataFolder, "settings.json");
+
+    /// <summary>
+    /// Starts the installed copy with <c>--update-feed</c> and its default <c>&lt;AppData&gt;</c>, driven through Appium
+    /// on Windows and AT-SPI on Linux.
+    /// </summary>
+    protected async Task<IQmmDriver> StartInstalledCopyAsync()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var session = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), ["--update-feed", Settings.FeedFolder]);
+            return new AppiumQmmDriver(session, Settings.AppDataFolder);
+        }
+
+        var desktop = await new AtSpiConnector(new SystemEnvironment()).ConnectAsync();
+        var appImage = Process.Start(new ProcessStartInfo(Settings.AppPath) { ArgumentList = { "--update-feed", Settings.FeedFolder } })!;
+        return new AtSpiQmmDriver(desktop, appImage, Settings.AppDataFolder);
+    }
 
     /// <summary>
     /// Waits for a log file in <c>&lt;AppData&gt;/logs</c> that says QMM restarted as <paramref name="version" />.

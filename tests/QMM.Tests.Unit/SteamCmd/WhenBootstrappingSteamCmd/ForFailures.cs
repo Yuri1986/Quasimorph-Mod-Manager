@@ -1,7 +1,7 @@
 using System.Net;
 
 using QMM.Tests.Common.Http.Services;
-using QMM.Tests.Common.SteamCmd.Services;
+using QMM.Tests.Common.Import.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenBootstrappingSteamCmd;
 
@@ -58,7 +58,7 @@ public sealed class ForFailures : BootstrapTestBase
     [Test]
     public async Task AnArchiveWithoutTheExecutableFails()
     {
-        ServeArchive(new TestArchiveBuilder().File("readme.txt", "hi").ToTarGz());
+        ServeArchive(new TestArchive().File("readme.txt", "hi").ToTarGz());
 
         var result = await BootstrapAsync();
 
@@ -99,9 +99,9 @@ public sealed class ForFailures : BootstrapTestBase
         var steamCmd = FileSystem.Path.Combine(Folder, "steamcmd.sh");
         FileSystem.Directory.CreateDirectory(Folder);
         FileSystem.File.WriteAllText(steamCmd, "working");
-        var whole = new TestArchiveBuilder()
-            .File("steamcmd.sh", "#!/bin/bash", executable: true)
-            .File("linux32/steamcmd", new string('x', 20000), executable: true)
+        var whole = new TestArchive()
+            .ExecutableFile("steamcmd.sh", "#!/bin/bash")
+            .ExecutableFile("linux32/steamcmd", new string('x', 20000))
             .ToTarGz();
         ServeArchive(whole[..(whole.Length / 2)]);
 

@@ -3,10 +3,10 @@ using System.IO.Abstractions.TestingHelpers;
 using Avalonia;
 using Avalonia.Controls;
 
-using QMM.Core.Library.Models;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Shell.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.Library.WhenResizingTheDetailsPanel;
 

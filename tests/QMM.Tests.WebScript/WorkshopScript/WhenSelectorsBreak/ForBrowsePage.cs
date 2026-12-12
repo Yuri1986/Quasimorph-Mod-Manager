@@ -25,10 +25,11 @@ public class ForBrowsePage : IAsyncDisposable
     [Test]
     public async Task OneNoTilesMessage_IsPosted()
     {
-        await _page.LoadAsync(Url, "browse-broken.html");
-
-        var message = await _page.WaitForMessageAsync(WorkshopPageMessageType.NoTiles, TimeSpan.FromSeconds(8));
-        await Task.Delay(500);
+        // A paused clock, as below: the check is due 5 s after the load, and nothing more may follow it.
+        await _page.LoadAsync(Url, "browse-broken.html", pausedClock: true);
+        await _page.Page.Clock.RunForAsync(5500);
+        var message = (await _page.MessagesAsync()).FirstOrDefault(item => item.Type == WorkshopPageMessageType.NoTiles);
+        await _page.Page.Clock.RunForAsync(10000);
 
         await Assert.That(message!.Url).IsEqualTo(new Uri(Url));
         await Assert.That((await _page.MessagesAsync()).Count(item => item.Type == WorkshopPageMessageType.NoTiles)).IsEqualTo(1);
@@ -38,12 +39,13 @@ public class ForBrowsePage : IAsyncDisposable
     [Test]
     public async Task AnotherPageReachedThroughTheHistoryApi_IsReportedAgain()
     {
-        await _page.LoadAsync(Url, "browse-broken.html");
-        _ = await _page.WaitForMessageAsync(WorkshopPageMessageType.NoTiles, TimeSpan.FromSeconds(8));
+        // A paused clock, as below: each address's check is due 5 s after the script ran for it.
+        await _page.LoadAsync(Url, "browse-broken.html", pausedClock: true);
+        await _page.Page.Clock.RunForAsync(5500);
 
         await _page.Page.EvaluateAsync("() => history.pushState({}, '', '/workshop/browse/?appid=2059170&p=2')");
         await _page.RunScriptAsync();
-        await Task.Delay(TimeSpan.FromSeconds(6));
+        await _page.Page.Clock.RunForAsync(5500);
 
         var urls = (await _page.MessagesAsync())
             .Where(item => item.Type == WorkshopPageMessageType.NoTiles)

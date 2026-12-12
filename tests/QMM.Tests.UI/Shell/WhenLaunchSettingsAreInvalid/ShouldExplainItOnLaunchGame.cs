@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.VisualTree;
 
 using QMM.App.Shell.Services;
-using QMM.App.Shell.ViewModels;
 using QMM.App.Shell.Views;
 using QMM.Core.Operations.Models;
 using QMM.Tests.Common.Headless.Services;
@@ -33,16 +32,7 @@ public class ShouldExplainItOnLaunchGame
         {
             var notes = new StatusNotes(new ImmediateUiDispatcher());
             var builder = new MainWindowViewModelBuilder();
-            var library = builder.BuildLibrary();
-            var viewModel = new StatusBarViewModel(
-                notes,
-                builder.BuildModUpdates(),
-                library,
-                builder.Game,
-                builder.Dialogs,
-                builder.BuildLogPane(),
-                builder.BuildQueue(library, notes),
-                builder.Markers);
+            var viewModel = builder.BuildStatusBar(notes);
             var view = new StatusBarView { DataContext = viewModel };
             var window = new Window { Content = view };
             window.Show();

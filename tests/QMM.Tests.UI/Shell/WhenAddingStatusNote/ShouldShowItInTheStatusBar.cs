@@ -2,15 +2,9 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
-using Microsoft.Extensions.Logging.Abstractions;
-
-using QMM.App.ModUpdates.ViewModels;
 using QMM.App.Shell.Services;
-using QMM.App.Shell.ViewModels;
 using QMM.App.Shell.Views;
-using QMM.App.Threading.Services;
 using QMM.Tests.Common.Headless.Services;
-using QMM.Tests.Common.ModUpdates.Services;
 using QMM.Tests.Common.Shell.Services;
 using QMM.Tests.Common.Threading.Services;
 
@@ -33,16 +27,7 @@ public class ShouldShowItInTheStatusBar
         {
             var notes = new StatusNotes(new ImmediateUiDispatcher());
             var builder = new MainWindowViewModelBuilder();
-            var library = builder.BuildLibrary();
-            var viewModel = new StatusBarViewModel(
-                notes,
-                new ModUpdatesViewModel(new RecordingModUpdateWorkflow(), new RecordingModPinWorkflow(), new ImmediateUiDispatcher(), new ElapsedProgressFactory(TimeProvider.System), NullLogger<ModUpdatesViewModel>.Instance),
-                library,
-                builder.Game,
-                builder.Dialogs,
-                builder.BuildLogPane(),
-                builder.BuildQueue(library, notes),
-                builder.Markers);
+            var viewModel = builder.BuildStatusBar(notes);
             var view = new StatusBarView { DataContext = viewModel };
             var window = new Window { Content = view };
             window.Show();

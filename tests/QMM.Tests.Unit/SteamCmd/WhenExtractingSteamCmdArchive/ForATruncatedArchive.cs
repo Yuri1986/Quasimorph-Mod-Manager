@@ -1,6 +1,6 @@
 using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Services;
-using QMM.Tests.Common.SteamCmd.Services;
+using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.Storage.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenExtractingSteamCmdArchive;
@@ -23,7 +23,7 @@ public sealed class ForATruncatedArchive
     [Test]
     public async Task ATarGzCutInsideAnEntryIsReportedAsDamaged()
     {
-        var whole = new TestArchiveBuilder().File("steamcmd.sh", new string('x', 64 * 1024)).ToTarGz();
+        var whole = new TestArchive().File("steamcmd.sh", new string('x', 64 * 1024)).ToTarGz();
         var archive = _fileSystem.Path.Combine(_root, "steamcmd.tar.gz");
         _fileSystem.File.WriteAllBytes(archive, whole[..(whole.Length / 2)]);
 

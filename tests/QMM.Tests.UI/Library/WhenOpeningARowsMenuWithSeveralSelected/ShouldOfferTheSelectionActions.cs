@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 
 using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.Library.WhenOpeningARowsMenuWithSeveralSelected;
 

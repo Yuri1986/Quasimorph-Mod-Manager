@@ -39,7 +39,7 @@ public class ShouldPointToSettingsAndReinstall
 
         Directory.Delete(steamCmd, recursive: true);
         await screens.DownloadQueueAsync();
-        var message = await screens.WaitForDialogAsync("SteamCMD");
+        await screens.WaitForDialogAsync("SteamCMD");
         await screens.AnswerDialogAsync("Open settings");
         await qmm.WaitForAsync("SettingsWindow");
         await qmm.ClickAsync("Settings.Section.Downloads");
@@ -62,7 +62,6 @@ public class ShouldPointToSettingsAndReinstall
             $"Check SteamCMD to report that it works (it says \"{status}\")",
             SteamCmdTimeout);
 
-        await Assert.That(message).Contains("SteamCMD");
         await qmm.ClickAsync("Settings.Save");
         await qmm.WaitGoneAsync("SettingsWindow");
     }

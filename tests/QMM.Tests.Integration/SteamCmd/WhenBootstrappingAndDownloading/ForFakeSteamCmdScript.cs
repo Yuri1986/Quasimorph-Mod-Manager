@@ -11,8 +11,8 @@ using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Platform.Shared.DependencyInjection;
 using QMM.Tests.Common.Http.Services;
+using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.Settings.Services;
-using QMM.Tests.Common.SteamCmd.Services;
 
 using TUnit.Core.Enums;
 
@@ -48,11 +48,11 @@ public sealed class ForFakeSteamCmdScript : IDisposable
 
     public ForFakeSteamCmdScript()
     {
-        var archive = new TestArchiveBuilder()
-            .File("steamcmd.sh", FakeSteamCmd.ReplaceLineEndings("\n"), executable: true)
-            .File("linux32/")
-            .File("linux32/steamcmd", "not run", executable: true)
-            .SymbolicLink("linux32/current", "steamcmd")
+        var archive = new TestArchive()
+            .ExecutableFile("steamcmd.sh", FakeSteamCmd.ReplaceLineEndings("\n"))
+            .Folder("linux32/")
+            .ExecutableFile("linux32/steamcmd", "not run")
+            .Link("linux32/current", "steamcmd")
             .ToTarGz();
         var http = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {

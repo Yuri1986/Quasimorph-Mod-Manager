@@ -2,6 +2,7 @@ using System.Net;
 
 using QMM.Core.SteamCmd.Models;
 using QMM.Tests.Common.Http.Services;
+using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.SteamCmd.Services;
 using QMM.Tests.Common.Threading.Services;
 
@@ -20,10 +21,10 @@ public abstract class BootstrapTestBase : SteamCmdTestBase
             Content = new ByteArrayContent(archive) { Headers = { ContentLength = archive.Length } },
         });
 
-    protected static byte[] SteamCmdLikeArchive() => new TestArchiveBuilder()
-        .File("steamcmd.sh", "#!/bin/bash", executable: true)
-        .File("linux32/")
-        .File("linux32/steamcmd", "ELF", executable: true)
+    protected static byte[] SteamCmdLikeArchive() => new TestArchive()
+        .ExecutableFile("steamcmd.sh", "#!/bin/bash")
+        .Folder("linux32/")
+        .ExecutableFile("linux32/steamcmd", "ELF")
         .File("linux32/libstdc++.so.6", "lib")
         .ToTarGz();
 

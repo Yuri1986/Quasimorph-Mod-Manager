@@ -24,7 +24,8 @@ public class ShouldOfferToSaveFirst
         game.AddMod("E2E Keep", "QMM_E2E_Keep");
         game.AddMod("E2E Switch Off", "QMM_E2E_SwitchOff");
         game.WriteSettings(withSteamCmdStub: true);
-        game.SetSetting("launchCommand", machine.PrepareGameLaunchCommand());
+        var launchCommand = machine.PrepareGameLaunchCommand();
+        game.SetSetting("launchCommand", launchCommand);
         var qmm = await machine.StartQmmAsync();
         var screens = new QmmScreens(qmm);
         await screens.WaitForLibraryAsync(2);
@@ -45,6 +46,6 @@ public class ShouldOfferToSaveFirst
         await qmm.ClickAsync("StatusBar.Save");
         await screens.WaitForDialogAsync("Quasimorph is running");
         await screens.AnswerDialogAsync("Close");
-        await Assert.That(game.ReadSettings()?["launchCommand"]?.GetValue<string>()).IsNotNull();
+        await Assert.That(game.ReadSettings()?["launchCommand"]?.GetValue<string>()).IsEqualTo(launchCommand);
     }
 }

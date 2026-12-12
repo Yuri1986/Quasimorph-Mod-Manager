@@ -2,7 +2,7 @@ using System.IO.Compression;
 
 using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Services;
-using QMM.Tests.Common.SteamCmd.Services;
+using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.Storage.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenVerifyingSteamCmdArchive;
@@ -14,9 +14,9 @@ public sealed class ForDownloadedArchives
     [Test]
     public async Task AWholeTarGzWithTheExecutablePasses()
     {
-        var path = Write("steamcmd_linux.tar.gz", new TestArchiveBuilder()
-            .File("steamcmd.sh", "#!/bin/bash", executable: true)
-            .File("linux32/steamcmd", "ELF", executable: true)
+        var path = Write("steamcmd_linux.tar.gz", new TestArchive()
+            .ExecutableFile("steamcmd.sh", "#!/bin/bash")
+            .ExecutableFile("linux32/steamcmd", "ELF")
             .ToTarGz());
 
         await new SteamCmdArchiveVerifier(new SteamCmdArchiveReader(_fileSystem)).VerifyAsync(path, "steamcmd.sh", CancellationToken.None);
@@ -25,7 +25,7 @@ public sealed class ForDownloadedArchives
     [Test]
     public async Task AZipWithTheExecutableBehindDotSlashPasses()
     {
-        var path = Write("steamcmd.zip", new TestArchiveBuilder().File("./steamcmd.exe", "MZ").ToZip());
+        var path = Write("steamcmd.zip", new TestArchive().File("./steamcmd.exe", "MZ").ToZip());
 
         await new SteamCmdArchiveVerifier(new SteamCmdArchiveReader(_fileSystem)).VerifyAsync(path, "steamcmd.exe", CancellationToken.None);
     }
@@ -33,7 +33,7 @@ public sealed class ForDownloadedArchives
     [Test]
     public async Task AnExecutableInASubfolderDoesNotCount()
     {
-        var path = Write("steamcmd.zip", new TestArchiveBuilder().File("other/steamcmd.exe", "MZ").ToZip());
+        var path = Write("steamcmd.zip", new TestArchive().File("other/steamcmd.exe", "MZ").ToZip());
 
         await Assert.That(() => Verify(path, "steamcmd.exe"))
             .Throws<SteamCmdArchiveException>()
@@ -43,9 +43,9 @@ public sealed class ForDownloadedArchives
     [Test]
     public async Task ATarGzCutShortIsDamaged()
     {
-        var whole = new TestArchiveBuilder()
-            .File("steamcmd.sh", "#!/bin/bash", executable: true)
-            .File("linux32/steamcmd", new string('x', 20000), executable: true)
+        var whole = new TestArchive()
+            .ExecutableFile("steamcmd.sh", "#!/bin/bash")
+            .ExecutableFile("linux32/steamcmd", new string('x', 20000))
             .ToTarGz();
         var path = Write("steamcmd_linux.tar.gz", whole[..(whole.Length / 2)]);
 
@@ -55,7 +55,7 @@ public sealed class ForDownloadedArchives
     [Test]
     public async Task AZipCutShortIsDamaged()
     {
-        var whole = new TestArchiveBuilder().File("steamcmd.exe", new string('x', 5000)).ToZip();
+        var whole = new TestArchive().File("steamcmd.exe", new string('x', 5000)).ToZip();
         var path = Write("steamcmd.zip", whole[..(whole.Length - 30)]);
 
         await Assert.That(() => Verify(path, "steamcmd.exe")).Throws<SteamCmdArchiveException>();

@@ -7,14 +7,6 @@ namespace QMM.Tests.Integration.Logging.WhenWritingLogFiles;
 public partial class ShouldNameTheFileByStartTime : OnDiskLoggingTestBase
 {
     [Test]
-    public async Task InOneFile()
-    {
-        WriteLog(10 * 1024 * 1024, logger => logger.LogInformation("Installed MCM"));
-
-        await Assert.That(LogFileNames()).IsEquivalentTo(["qmm-20261129T163005Z.log"]);
-    }
-
-    [Test]
     public async Task WithTimestampLevelCategoryMessageAndException()
     {
         WriteLog(10 * 1024 * 1024, logger =>
@@ -23,6 +15,7 @@ public partial class ShouldNameTheFileByStartTime : OnDiskLoggingTestBase
             logger.LogError(new InvalidOperationException("boom"), "Install failed");
         });
 
+        await Assert.That(LogFileNames()).IsEquivalentTo(["qmm-20261129T163005Z.log"]);
         var lines = await File.ReadAllLinesAsync(Path.Combine(LogFolder, "qmm-20261129T163005Z.log"));
 
         await Assert.That(EntryPattern().IsMatch(lines[0])).IsTrue();
