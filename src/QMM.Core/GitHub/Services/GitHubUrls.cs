@@ -84,9 +84,9 @@ public sealed partial class GitHubUrls : IGitHubUrls
 
     private static bool IsReleases(string segment) => string.Equals(segment, "releases", StringComparison.OrdinalIgnoreCase);
 
-    [GeneratedRegex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Owner();
 
-    [GeneratedRegex("^[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex("^[A-Za-z0-9._-]{1,100}\\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Repository();
 }

@@ -35,6 +35,8 @@ public class ForFullNames
     [Arguments(" owner/repo")]
     [Arguments("own%2Der/repo")]
     [Arguments("https://github.com/owner/repo")]
+    [Arguments("owner/repo\n")]
+    [Arguments("owner\n/repo")]
     public async Task AnythingElse_IsRefused(string fullName)
     {
         await Assert.That(_urls.TryParseFullName(fullName, out var reference)).IsFalse();

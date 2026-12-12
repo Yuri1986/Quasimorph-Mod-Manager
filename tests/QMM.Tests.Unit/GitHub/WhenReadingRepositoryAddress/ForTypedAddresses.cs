@@ -48,6 +48,8 @@ public class ForTypedAddresses
     [Arguments("https://github.com/owner/repo/issues")]
     [Arguments("https://github.com/owner/repo/releases/latest")]
     [Arguments("https://github.com/owner/repo/releases/tag")]
+    [Arguments("https://github.com/owner/repo%0A")]
+    [Arguments("https://github.com/owner%0A/repo")]
     public async Task OtherAddresses_NameNoRepository(string address)
     {
         await Assert.That(_urls.TryGetRepository(new Uri(address), out var reference)).IsFalse();
