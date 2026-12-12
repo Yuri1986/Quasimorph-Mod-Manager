@@ -97,6 +97,7 @@ public class ShouldListEveryEntryWithItsBadge
         {
             ["Queue.Clear"] = false,
             ["Queue.Download"] = true,
+            ["Queue.Stop"] = false,
         });
     }
 }

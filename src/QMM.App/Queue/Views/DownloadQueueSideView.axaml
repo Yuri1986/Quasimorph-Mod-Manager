@@ -1,5 +1,5 @@
 <!-- The download queue docked on the right of the Workshop browser: the same queue as the main window's strip, as a
-     column of tiles, with Clear and Download and install at the bottom. -->
+     column of tiles, with Clear and Download and install (and Stop while the queue runs) at the bottom. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Queue.ViewModels"
@@ -36,7 +36,7 @@
             </StackPanel>
             <Border DockPanel.Dock="Bottom" Padding="12" BorderBrush="{DynamicResource Qmm.BorderBrush}"
                     BorderThickness="0,1,0,0">
-                <Grid ColumnDefinitions="Auto,8,*">
+                <Grid ColumnDefinitions="Auto,8,*,Auto">
                     <Button Grid.Column="0" Classes="ghost" Height="34" Padding="12,0" Content="Clear"
                             Command="{Binding ClearCommand}" ToolTip.Tip="Empty the queue"
                             AutomationProperties.AutomationId="Queue.Clear" />
@@ -46,6 +46,10 @@
                             Command="{Binding DownloadCommand}"
                             ToolTip.Tip="Download every queued mod and install it"
                             AutomationProperties.AutomationId="Queue.Download" />
+                    <Button Grid.Column="3" Classes="ghost" Height="34" Padding="12,0" Margin="8,0,0,0" Content="Stop"
+                            Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}"
+                            ToolTip.Tip="Stop the download; unfinished mods stay queued"
+                            AutomationProperties.AutomationId="Queue.Stop" />
                 </Grid>
             </Border>
             <Panel Margin="10,0">
