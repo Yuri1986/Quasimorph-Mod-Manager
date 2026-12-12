@@ -16,12 +16,15 @@ public interface IQmmRemoval
 
     /// <summary>
     /// Removes the copy as <paramref name="request" /> asks. With <see cref="QmmRemovalKind.Uninstaller" /> it only
-    /// starts the uninstaller; with <see cref="QmmRemovalKind.NotInstalled" /> it does nothing.
+    /// starts the uninstaller. When it returns, the removal has been done or started.
     /// </summary>
     /// <exception cref="Exceptions.QmmRemovalIncompleteException">
     /// The desktop entries are gone, but something else couldn't be deleted; the message names what remains.
     /// </exception>
-    /// <exception cref="IOException">Something couldn't be deleted, or the uninstaller couldn't be started.</exception>
+    /// <exception cref="IOException">
+    /// Something couldn't be deleted, or the uninstaller couldn't be started or no longer exists (so with
+    /// <see cref="QmmRemovalKind.NotInstalled" /> it throws: there is nothing to start).
+    /// </exception>
     /// <exception cref="UnauthorizedAccessException">The user may not delete something.</exception>
     Task RemoveAsync(QmmRemovalRequest request, CancellationToken cancellationToken = default);
 }

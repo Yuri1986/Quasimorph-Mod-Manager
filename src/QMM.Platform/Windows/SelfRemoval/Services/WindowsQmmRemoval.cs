@@ -61,9 +61,11 @@ public sealed class WindowsQmmRemoval : IQmmRemoval
     public async Task RemoveAsync(QmmRemovalRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (_installedCopy.Find() is not { UninstallerPath: { } uninstaller })
+        // Returning quietly would read as "started" and close QMM with nothing removed (review PA-A2).
+        if (_installedCopy.Find() is not { UninstallerPath: { } uninstaller } || !_fileSystem.File.Exists(uninstaller))
         {
-            return;
+            throw new IOException(
+                "QMM's uninstaller can't be found anymore. Remove QMM through Installed apps in the Windows settings.");
         }
 
         if (_logger.IsEnabled(LogLevel.Information))
