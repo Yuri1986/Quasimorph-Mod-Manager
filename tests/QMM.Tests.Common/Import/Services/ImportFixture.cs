@@ -39,7 +39,7 @@ public sealed class ImportFixture
         Staging = new StagingArea(fileSystem, paths, containment, NullLogger<StagingArea>.Instance);
         Extractor = new ArchiveExtractor(fileSystem, new ArchiveEntryPathResolver(fileSystem, containment), new LimitedStreamCopier(fileSystem), Limits);
         RootFinder = new ModRootFinder(fileSystem, new ModManifestReader(fileSystem, new CaseInsensitiveFileFinder(fileSystem), new ModManifestParser()));
-        BackupReader = new ModBackupReader(fileSystem, new FolderNameSanitizer(), new GitHubUrls(), location, NullLogger<ModBackupReader>.Instance);
+        BackupReader = new ModBackupReader(fileSystem, containment, new FolderNameSanitizer(), new GitHubUrls(), location, NullLogger<ModBackupReader>.Instance);
         Preparer = new ImportPreparer(fileSystem, Extractor, Staging, RootFinder, Clock, new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance), containment, Limits, BackupReader, NullLogger<ImportPreparer>.Instance);
     }
 

@@ -6,6 +6,7 @@ using QMM.Core.Import.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.ModBackups.Services;
+using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
 
 namespace QMM.Tests.Unit.ModBackups.WhenReadingBackup;
@@ -35,7 +36,7 @@ public class ForMetadata : BackupTestBase
     private string Staging => FileSystem.Path.Combine(Root, "staging", "1");
 
     private ModBackupReader CreateReader() =>
-        new(FileSystem, new FolderNameSanitizer(), new GitHubUrls(), Location, NullLogger<ModBackupReader>.Instance);
+        new(FileSystem, new PathContainment(FileSystem, Location), new FolderNameSanitizer(), new GitHubUrls(), Location, NullLogger<ModBackupReader>.Instance);
 
     private FoundModRoot Stage(string folder, string uniqueModName, string? metadata, string? parent = null)
     {

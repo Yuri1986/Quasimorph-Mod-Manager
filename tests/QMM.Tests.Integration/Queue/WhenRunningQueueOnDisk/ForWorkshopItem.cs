@@ -57,7 +57,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
             new WorkshopInstallPlanner(),
             new WorkshopItemsInstaller(
                 steamCmdClient,
-                new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
+                new WorkshopModSourceFactory(FileSystem, new PathContainment(FileSystem, Pipeline.Location), new FolderNameSanitizer(), Pipeline.Settings),
                 Pipeline.Installer,
                 NullLogger<WorkshopItemsInstaller>.Instance),
             Pipeline.StateStore,

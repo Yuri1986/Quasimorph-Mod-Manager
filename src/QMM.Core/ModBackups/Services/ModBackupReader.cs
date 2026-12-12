@@ -13,6 +13,7 @@ using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.ModBackups.Abstractions;
 using QMM.Core.ModBackups.Models;
+using QMM.Core.Storage.Abstractions;
 using QMM.Core.Workshop.Services;
 
 namespace QMM.Core.ModBackups.Services;
@@ -30,6 +31,7 @@ public sealed class ModBackupReader : IModBackupReader
     private const long MaxFileBytes = 1024 * 1024;
 
     private readonly IFileSystem _fileSystem;
+    private readonly IPathContainment _containment;
     private readonly IFolderNameSanitizer _sanitizer;
     private readonly IGitHubUrls _gitHubUrls;
     private readonly StringComparison _folderComparison;
@@ -37,17 +39,20 @@ public sealed class ModBackupReader : IModBackupReader
 
     public ModBackupReader(
         IFileSystem fileSystem,
+        IPathContainment containment,
         IFolderNameSanitizer sanitizer,
         IGitHubUrls gitHubUrls,
         IAppDataLocation location,
         ILogger<ModBackupReader> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(containment);
         ArgumentNullException.ThrowIfNull(sanitizer);
         ArgumentNullException.ThrowIfNull(gitHubUrls);
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
+        _containment = containment;
         _sanitizer = sanitizer;
         _gitHubUrls = gitHubUrls;
         _folderComparison = location.PathComparison;
@@ -170,6 +175,7 @@ public sealed class ModBackupReader : IModBackupReader
                 var name = _sanitizer.Sanitize(entry.Folder);
                 return new WorkshopItemSource(
                     _fileSystem,
+                    _containment,
                     workshop,
                     root.Path,
                     entry.Title ?? string.Empty,

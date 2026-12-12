@@ -1,5 +1,7 @@
 using QMM.Core.Library.Models;
+using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Threading.Services;
 
@@ -47,6 +49,27 @@ public sealed class ForDownloadFolder : IDisposable
         await Assert.That(_fileSystem.Directory.Exists(_download)).IsTrue();
     }
 
+    [Test]
+    public async Task ADownloadOutsideTheSteamCmdFolder_IsKept()
+    {
+        var other = _fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "qmm-unit", "steamcmd-other");
+
+        await Create(other).CleanUpAsync(CancellationToken.None);
+
+        await Assert.That(_fileSystem.Directory.Exists(_download)).IsTrue();
+    }
+
+    [Test]
+    public async Task TheSteamCmdFolderItself_IsKept()
+    {
+        await new WorkshopItemSource(_fileSystem, Containment, new WorkshopModSource(3348894966), _steamCmd, "Double Backpack Size", null, "3348894966", _steamCmd)
+            .CleanUpAsync(CancellationToken.None);
+
+        await Assert.That(_fileSystem.Directory.Exists(_download)).IsTrue();
+    }
+
+    private PathContainment Containment => new(_fileSystem, new FixedAppDataLocation("unused"));
+
     private WorkshopItemSource Create(string steamCmdFolder) =>
-        new(_fileSystem, new WorkshopModSource(3348894966), _download, "Double Backpack Size", null, "3348894966 Double Backpack Size", steamCmdFolder);
+        new(_fileSystem, Containment, new WorkshopModSource(3348894966), _download, "Double Backpack Size", null, "3348894966 Double Backpack Size", steamCmdFolder);
 }

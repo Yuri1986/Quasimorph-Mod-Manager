@@ -9,6 +9,7 @@ using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.SteamCmd.Models;
+using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Core.WorkshopApi.Models;
@@ -51,7 +52,7 @@ public abstract class QueueRunnerTestBase : InstallTestBase
             new WorkshopInstallPlanner(),
             new WorkshopItemsInstaller(
                 SteamCmd,
-                new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
+                new WorkshopModSourceFactory(FileSystem, new PathContainment(FileSystem, Pipeline.Location), new FolderNameSanitizer(), Pipeline.Settings),
                 Pipeline.Installer,
                 NullLogger<WorkshopItemsInstaller>.Instance),
             Pipeline.StateStore,

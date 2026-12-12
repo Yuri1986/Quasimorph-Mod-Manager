@@ -7,6 +7,7 @@ using QMM.Core.Installation.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Settings.Models;
+using QMM.Core.Storage.Abstractions;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Models;
 using QMM.Core.WorkshopApi.Models;
@@ -21,18 +22,22 @@ namespace QMM.Core.Workshop.Services;
 public sealed class WorkshopModSourceFactory : IWorkshopModSourceFactory
 {
     private readonly IFileSystem _fileSystem;
+    private readonly IPathContainment _containment;
     private readonly IFolderNameSanitizer _sanitizer;
     private readonly IOptionsMonitor<QmmSettings> _settings;
 
     public WorkshopModSourceFactory(
         IFileSystem fileSystem,
+        IPathContainment containment,
         IFolderNameSanitizer sanitizer,
         IOptionsMonitor<QmmSettings> settings)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(containment);
         ArgumentNullException.ThrowIfNull(sanitizer);
         ArgumentNullException.ThrowIfNull(settings);
         _fileSystem = fileSystem;
+        _containment = containment;
         _sanitizer = sanitizer;
         _settings = settings;
     }
@@ -49,6 +54,7 @@ public sealed class WorkshopModSourceFactory : IWorkshopModSourceFactory
             : $"{idText} {cleanTitle}";
         return new WorkshopItemSource(
             _fileSystem,
+            _containment,
             new WorkshopModSource(id),
             downloadFolder,
             title,
