@@ -11,7 +11,8 @@ namespace QMM.Core.Queue.Services;
 /// <summary>
 /// <see cref="IDownloadQueue" /> on <see cref="IJsonFileStore{T}" />. A lock serializes the changes and their saves.
 /// A save that fails is logged, becomes the <see cref="Problem" /> until a save works, and the change is kept for this
-/// run. A file that couldn't be read (written by a newer QMM, or locked) is never saved over during this run. A read
+/// run. A file that couldn't be read (written by a newer QMM, or locked), or that holds entries without a source, is
+/// never saved over during this run. A read
 /// that didn't end (cancelled) is repeated by the next load or change. Singleton: it holds the entries and owns the
 /// lock (a disposable).
 /// </summary>
@@ -190,7 +191,21 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         try
         {
             var document = await _store.LoadAsync(_paths.QueueFile, cancellationToken).ConfigureAwait(false);
-            Volatile.Write(ref _entries, [.. (document?.Entries ?? []).Where(entry => entry?.Source is not null)]);
+            var all = document?.Entries ?? [];
+            var usable = all.Where(entry => entry?.Source is not null).ToList();
+            Volatile.Write(ref _entries, usable);
+            var dropped = all.Count - usable.Count;
+            if (dropped > 0)
+            {
+                // Saving the usable entries would delete the others from the file: it is left alone, like a locked one.
+                _logger.LogWarning(
+                    "queue.json has {DroppedCount} entries without a source; they are left out, and the queue isn't saved during this run",
+                    dropped);
+                _readOnly = true;
+                Volatile.Write(
+                    ref _loadProblem,
+                    $"{dropped} entries of the download queue couldn't be read and are left out. The download queue isn't saved until QMM is restarted, so they stay in {_paths.QueueFile}.");
+            }
         }
         catch (JsonFileCorruptException exception)
         {
