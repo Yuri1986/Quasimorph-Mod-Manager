@@ -103,8 +103,9 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // The staging folder couldn't be created (disk full, no access).
-            _logger.LogError(exception, "Couldn't prepare the download of {Repository} {Tag}", name, release.TagName);
+            // The staging folder couldn't be created, or the file couldn't be written or extracted (disk full, no
+            // access): a file-system failure the downloader and the preparer don't turn into their own exceptions.
+            _logger.LogError(exception, "Couldn't prepare or write the download of {Repository} {Tag}", name, release.TagName);
             return GitHubInstallOutcome.Failed(Labelled(exception.Message), release.TagName);
         }
         finally
