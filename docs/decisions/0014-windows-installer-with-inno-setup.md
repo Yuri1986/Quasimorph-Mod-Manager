@@ -5,6 +5,9 @@
   #71–#74); accepted when Jerzy merges it
 - Amends: ADR 0007 (the Windows `Setup.exe` is no longer Velopack's; Velopack still builds the packages and applies
   updates)
+- Amended 2026-12-12 by Jerzy: the More menu's "Remove QMM from this computer" was removed; the uninstaller, Installed
+  apps and, on Linux, Settings → Desktop plus deleting the files are the ways to remove QMM (see `docs/spec.md`,
+  "Installing and uninstalling")
 
 ## Context
 
