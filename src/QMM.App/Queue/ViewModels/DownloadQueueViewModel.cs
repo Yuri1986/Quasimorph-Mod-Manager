@@ -7,8 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Library.Abstractions;
-using QMM.App.Library.ViewModels;
-using QMM.App.ModUpdates.ViewModels;
+using QMM.App.ModUpdates.Abstractions;
 using QMM.App.Queue.Abstractions;
 using QMM.App.Queue.Models;
 using QMM.App.Shell.Abstractions;
@@ -63,7 +62,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         IUiDispatcher dispatcher,
         IPageOpener pages,
         IModPageLinks pageLinks,
-        UpdateStripViewModel updates,
+        IUpdateStripTiles updates,
         IRequiredItemsCheck requiredItems)
     {
         ArgumentNullException.ThrowIfNull(queue);
@@ -184,7 +183,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// <summary>
     /// The mods being updated, shown as tiles above the queue.
     /// </summary>
-    public UpdateStripViewModel Updates { get; }
+    public IUpdateStripTiles Updates { get; }
 
     /// <summary>
     /// The docked queue's count: "n queued", or nothing when empty.
@@ -357,7 +356,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
 
     private void OnUpdatesChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(UpdateStripViewModel.HasTiles))
+        if (e.PropertyName == nameof(IUpdateStripTiles.HasTiles))
         {
             OnPropertyChanged(nameof(IsShown));
             OnDownloadingChanged();
@@ -380,7 +379,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private void Rebuild()
     {
         Volatile.Write(ref _rebuildPending, 0);
-        var mods = _library.Mods.Select(row => row.Mod).ToList();
+        var mods = _library.InstalledMods;
         ShowProblem();
         var selected = SelectedEntry?.Entry.Key;
         Entries.Clear();
