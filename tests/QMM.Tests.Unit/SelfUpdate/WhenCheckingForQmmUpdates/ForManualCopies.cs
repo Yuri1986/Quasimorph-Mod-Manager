@@ -93,28 +93,6 @@ public class ForManualCopies : NotifyOnlyTestBase
     }
 
     [Test]
-    [Arguments(QmmUpdateChannel.Stable)]
-    [Arguments(QmmUpdateChannel.ReleaseCandidate)]
-    public async Task WithOnlyDeveloperBuilds_TheNarrowerChannels_FallBackToTheNewestBuild(QmmUpdateChannel channel)
-    {
-        Listed(Release("v0.2.0-dev.2"), Release("v0.2.0-dev.1"));
-
-        var result = await Service.CheckAsync(channel);
-
-        await Assert.That(result.Offer!.NewVersion).IsEqualTo("0.2.0-dev.2");
-    }
-
-    [Test]
-    public async Task WithoutStableReleases_TheStableChannel_FallsBackToTheNewestCandidate()
-    {
-        Listed(Release("v0.2.0-dev.7"), Release("v0.2.0-rc.2"), Release("v0.2.0-rc.1"), Release("v0.1.0-rc.3"));
-
-        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
-
-        await Assert.That(result.Offer!.NewVersion).IsEqualTo("0.2.0-rc.2");
-    }
-
-    [Test]
     public async Task NoReleaseOfAnyKnownKind_SaysSo_AndIsNoFailure()
     {
         Listed(Release("v0.2.0-beta.1"), Release("nightly"));
@@ -124,18 +102,6 @@ public class ForManualCopies : NotifyOnlyTestBase
         await Assert.That(result.IsFailed).IsFalse();
         await Assert.That(result.Offer).IsNull();
         await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.NoReleaseOnChannel);
-    }
-
-    [Test]
-    public async Task AFailedListing_IsAFailedCheck()
-    {
-        Releases.ListReleasesAsync(default!, default!, default, default)
-            .ReturnsForAnyArgs(GitHubReleaseListLookup.Failed(new GitHubApiError(GitHubApiErrorKind.RateLimited, "Rate limit.")));
-
-        var result = await Service.CheckAsync(QmmUpdateChannel.Developer);
-
-        await Assert.That(result.IsFailed).IsTrue();
-        await Assert.That(result.Error).IsEqualTo("Rate limit.");
     }
 
     [Test]

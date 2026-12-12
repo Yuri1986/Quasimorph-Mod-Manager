@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
@@ -7,7 +6,6 @@ using NSubstitute;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Setup.Services;
-using QMM.App.Setup.ViewModels;
 using QMM.App.Startup.Abstractions;
 using QMM.App.Startup.Services;
 using QMM.App.Threading.Services;
@@ -58,16 +56,10 @@ public sealed class ForAFinishedFirstRunWizard : IDisposable
         preflight.CheckRequiredSettings().Returns([]);
         var settingsFile = Substitute.For<ISettingsFileReader>();
         settingsFile.LastResult.Returns(new SettingsFileReadResult(new SettingsFile(), SettingsFileStatus.Missing, null));
-        var opener = new FirstRunWizardOpener(
-            () => _fixture.Services.GetRequiredService<FirstRunWizardViewModel>(),
-            _fixture.Dialogs,
-            _fixture.Appearance,
-            new FirstRunWizardFollowUp(
-                () => new StartupCoordinator([library], NullLogger<StartupCoordinator>.Instance),
-                () => _modUpdates,
-                NullLogger<FirstRunWizardFollowUp>.Instance),
-            new ExclusiveGate(),
-            NullLogger<FirstRunWizardOpener>.Instance);
+        var opener = _fixture.CreateWizardOpener(new FirstRunWizardFollowUp(
+            () => new StartupCoordinator([library], NullLogger<StartupCoordinator>.Instance),
+            () => _modUpdates,
+            NullLogger<FirstRunWizardFollowUp>.Instance));
 
         var selfUpdate = Substitute.For<IStartupSelfUpdateCheck>();
         selfUpdate.RunAsync(Arg.Any<CancellationToken>()).Returns(_ =>

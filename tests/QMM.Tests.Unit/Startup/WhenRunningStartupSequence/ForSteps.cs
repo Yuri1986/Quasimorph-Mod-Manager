@@ -68,6 +68,7 @@ public class ForSteps
     [Test]
     public async Task TheInstallerEntry_ThenTheSettingsCheck_ThenTheSelfUpdate_ThenTheModCheck()
     {
+        // Also acceptance test 20: the self-update is refused (the stub returns false), and the mod check follows.
         await _sequence.RunAsync();
 
         await Assert.That(_steps).IsEquivalentTo(["installer-entry", "desktop-entries", "settings", "updated-to", "self-update"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
@@ -94,16 +95,6 @@ public class ForSteps
         await _sequence.RunAsync();
 
         await Assert.That(_workflow.Calls).IsEmpty();
-    }
-
-    [Test]
-    public async Task AcceptanceTestTwenty_ARefusedSelfUpdate_GoesOnToTheModCheck()
-    {
-        _selfUpdate.RunAsync(Arg.Any<CancellationToken>()).Returns(false);
-
-        await _sequence.RunAsync();
-
-        await Assert.That(_workflow.Calls).IsEquivalentTo(["CheckOnStartup"]);
     }
 
     [Test]

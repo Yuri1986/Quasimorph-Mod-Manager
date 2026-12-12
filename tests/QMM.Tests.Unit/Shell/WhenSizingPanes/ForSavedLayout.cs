@@ -57,26 +57,24 @@ public class ForSavedLayout
         await Assert.That(panes.InactiveShare).IsEqualTo(0.5);
     }
 
+    // Every exception type the load's catch filter takes: a locked file, a file from a newer QMM, no access.
+    public static IEnumerable<Func<Exception>> ReadFailures() =>
+    [
+        () => new IOException("locked"),
+        () => new JsonFileVersionTooNewException("settings.json", 99, 1),
+        () => new UnauthorizedAccessException("denied"),
+    ];
+
     [Test]
-    public async Task UnreadableFile_KeepsTheDefaults()
+    [MethodDataSource(nameof(ReadFailures))]
+    public async Task UnreadableFile_KeepsTheDefaults(Exception failure)
     {
-        _settings.Failure = new IOException("locked");
+        _settings.Failure = failure;
         var panes = Panes();
 
         await panes.LoadAsync();
 
         await Assert.That(panes.DetailsShare).IsEqualTo(PaneLayoutViewModel.DefaultDetailsShare);
         await Assert.That(panes.InactiveShare).IsEqualTo(PaneLayoutViewModel.DefaultInactiveShare);
-    }
-
-    [Test]
-    public async Task FileFromNewerQmm_KeepsTheDefaults()
-    {
-        _settings.Failure = new JsonFileVersionTooNewException("settings.json", 99, 1);
-        var panes = Panes();
-
-        await panes.LoadAsync();
-
-        await Assert.That(panes.DetailsShare).IsEqualTo(PaneLayoutViewModel.DefaultDetailsShare);
     }
 }

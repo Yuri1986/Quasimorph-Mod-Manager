@@ -12,12 +12,15 @@ using QMM.App.GitHub.ViewModels;
 using QMM.App.Settings.Abstractions;
 using QMM.App.Settings.Services;
 using QMM.App.Settings.ViewModels;
+using QMM.App.Setup.Abstractions;
+using QMM.App.Setup.Services;
 using QMM.App.Setup.ViewModels;
 using QMM.App.Shell.Abstractions;
 using QMM.App.SteamCmd.ViewModels;
 using QMM.App.Theme.Abstractions;
 using QMM.App.Theme.Services;
 using QMM.App.Threading.Abstractions;
+using QMM.App.Threading.Services;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.DependencyInjection;
 using QMM.Core.DesktopIntegration.Abstractions;
@@ -128,6 +131,23 @@ public sealed class SettingsFormFixture : IDisposable
     /// A new first-run wizard (detection not run yet).
     /// </summary>
     public FirstRunWizardViewModel CreateWizard() => Services.GetRequiredService<FirstRunWizardViewModel>();
+
+    /// <summary>
+    /// A first-run wizard opener over <see cref="CreateWizard" />, <see cref="Dialogs" /> and <see cref="Appearance" />,
+    /// with a gate of its own.
+    /// </summary>
+    public FirstRunWizardOpener CreateWizardOpener(IFirstRunWizardFollowUp followUp) =>
+        CreateWizardOpener(followUp, new ExclusiveGate(), Dialogs, Appearance);
+
+    /// <summary>
+    /// A first-run wizard opener over <see cref="CreateWizard" /> and the given parts.
+    /// </summary>
+    public FirstRunWizardOpener CreateWizardOpener(
+        IFirstRunWizardFollowUp followUp,
+        IExclusiveGate gate,
+        IDialogService dialogs,
+        IAppearanceSync appearance) =>
+        new(CreateWizard, dialogs, appearance, followUp, gate, NullLogger<FirstRunWizardOpener>.Instance);
 
     /// <summary>
     /// A new Settings window view model.

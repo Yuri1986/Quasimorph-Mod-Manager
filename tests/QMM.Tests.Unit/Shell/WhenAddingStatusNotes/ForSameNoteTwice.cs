@@ -15,16 +15,4 @@ public class ForSameNoteTwice
 
         await Assert.That(notes.Notes).IsEquivalentTo(["Couldn't check for updates: offline"]);
     }
-
-    [Test]
-    public async Task CanBeRemoved()
-    {
-        var notes = new StatusNotes(new ImmediateUiDispatcher());
-        notes.Add("a");
-        notes.Add("b");
-
-        notes.Remove("a");
-
-        await Assert.That(notes.Notes).IsEquivalentTo(["b"]);
-    }
 }

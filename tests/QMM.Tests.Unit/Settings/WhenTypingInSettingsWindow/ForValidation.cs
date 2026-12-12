@@ -115,7 +115,7 @@ public sealed class ForValidation : IDisposable
         await ((IAsyncRelayCommand)window.SaveCommand).ExecuteAsync(null);
 
         await Assert.That(closed).IsTrue();
-        await Assert.That(_fixture.ReadSettingsFile()!).Contains("30");
+        await Assert.That(_fixture.ReadSettingsFile()!).Contains("\"logRetentionDays\": 30");
     }
 
     [Test]

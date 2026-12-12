@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -21,7 +19,7 @@ public sealed class ShouldFreeTheGate : IDisposable
     public void Dispose() => _fixture.Dispose();
 
     private FirstRunWizardOpener CreateOpener(IDialogService dialogs, IAppearanceSync appearance) =>
-        new(_fixture.CreateWizard, dialogs, appearance, new RecordingWizardFollowUp(), _gate, NullLogger<FirstRunWizardOpener>.Instance);
+        _fixture.CreateWizardOpener(new RecordingWizardFollowUp(), _gate, dialogs, appearance);
 
     [Test]
     public async Task AfterShowingTheWizardThrows()

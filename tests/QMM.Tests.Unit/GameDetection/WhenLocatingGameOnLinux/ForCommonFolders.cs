@@ -1,5 +1,4 @@
 using QMM.Core.GameDetection.Models;
-using QMM.Platform.Linux.GameDetection.Services;
 
 namespace QMM.Tests.Unit.GameDetection.WhenLocatingGameOnLinux;
 
@@ -11,7 +10,7 @@ public class ForCommonFolders : HeroicTestBase
         var heroic = AddFolder(Home, "Games", "Heroic", "Quasimorph");
         var gog = AddFolder(Home, "GOG Games", "Quasimorph");
 
-        var found = await CreateLocator().FindAsync();
+        var found = await CreateGameLocator().FindAsync();
 
         await Assert.That(found).IsEquivalentTo(
         [
@@ -24,11 +23,8 @@ public class ForCommonFolders : HeroicTestBase
     [Test]
     public async Task NoInstall_FindsNothing()
     {
-        var found = await CreateLocator().FindAsync();
+        var found = await CreateGameLocator().FindAsync();
 
         await Assert.That(found).IsEmpty();
     }
-
-    private LinuxGameLocator CreateLocator() =>
-        new(FileSystem, CreateHeroic(), Xdg, Logger<LinuxGameLocator>());
 }

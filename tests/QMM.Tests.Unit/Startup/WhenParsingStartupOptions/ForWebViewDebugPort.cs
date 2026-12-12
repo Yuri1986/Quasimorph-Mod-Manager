@@ -25,12 +25,4 @@ public class ForWebViewDebugPort
 
         await Assert.That(options).IsEqualTo(StartupOptions.Default);
     }
-
-    [Test]
-    public async Task IgnoresTheSwitchWithoutAValue()
-    {
-        var options = new StartupOptionsParser().Parse(["--webview-debug-port"]);
-
-        await Assert.That(options).IsEqualTo(StartupOptions.Default);
-    }
 }

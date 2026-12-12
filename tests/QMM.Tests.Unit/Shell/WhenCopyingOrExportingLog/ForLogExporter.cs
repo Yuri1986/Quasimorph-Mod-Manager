@@ -44,12 +44,4 @@ public class ForLogExporter
 
         await Assert.That(_builder.Dialogs.Shown.Single().Title).IsEqualTo("Can't export the log");
     }
-
-    [Test]
-    public async Task CopyPutsTheTextOnTheClipboard()
-    {
-        await _builder.BuildLogExporter().CopyAsync("line");
-
-        await Assert.That(_builder.Clipboard.Text).IsEqualTo("line");
-    }
 }

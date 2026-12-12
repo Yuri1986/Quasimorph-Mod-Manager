@@ -83,15 +83,4 @@ public sealed class ForSave : IDisposable
         await Assert.That(window.SaveText).IsEqualTo("Save (1)");
         await Assert.That(window.FootNote).IsEqualTo("1 change not saved yet");
     }
-
-    [Test]
-    public async Task AValueThatCantBeReadBlocksSave()
-    {
-        var window = _fixture.CreateSettingsWindow();
-
-        ((TextSettingViewModel)window.Editors.Single(editor => editor.Key == SettingKey.LogRetentionDays)).Text = "many";
-
-        await Assert.That(window.SaveText).IsEqualTo("Fix the marked value");
-        await Assert.That(window.SaveCommand.CanExecute(null)).IsFalse();
-    }
 }

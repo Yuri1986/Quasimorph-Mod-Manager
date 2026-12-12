@@ -1,5 +1,4 @@
 using QMM.Core.GameDetection.Models;
-using QMM.Platform.Linux.GameDetection.Services;
 
 namespace QMM.Tests.Unit.GameDetection.WhenLocatingGameDataOnLinux;
 
@@ -15,7 +14,7 @@ public class ForHeroicWinePrefix : HeroicTestBase
         AddFolder(Prefix, "drive_c", "users", "Public");
         var data = AddFolder(Prefix, "drive_c", "users", "player", "AppData", "LocalLow", "Magnum Scriptum LTD", "Quasimorph");
 
-        var found = await CreateLocator().FindAsync();
+        var found = await CreateGameDataLocator().FindAsync();
 
         await Assert.That(found).IsEquivalentTo([new DetectedFolder(data, DetectionSource.HeroicWinePrefix)]);
     }
@@ -27,7 +26,7 @@ public class ForHeroicWinePrefix : HeroicTestBase
         var data = AddFolder(
             Prefix, "pfx", "drive_c", "users", "steamuser", "AppData", "LocalLow", "Magnum Scriptum LTD", "Quasimorph");
 
-        var found = await CreateLocator().FindAsync();
+        var found = await CreateGameDataLocator().FindAsync();
 
         await Assert.That(found).IsEquivalentTo([new DetectedFolder(data, DetectionSource.HeroicWinePrefix)]);
     }
@@ -39,7 +38,7 @@ public class ForHeroicWinePrefix : HeroicTestBase
         AddFile(GamesConfigJson(NativeConfig), $$"""{ "winePrefix": "{{escaped}}" }""");
         var data = AddFolder(Prefix, "drive_c", "users", "player", "AppData", "LocalLow", "Magnum Scriptum LTD", "Quasimorph");
 
-        var found = await CreateLocator().FindAsync();
+        var found = await CreateGameDataLocator().FindAsync();
 
         await Assert.That(found.Select(folder => folder.Path)).IsEquivalentTo([data]);
     }
@@ -49,7 +48,7 @@ public class ForHeroicWinePrefix : HeroicTestBase
     {
         AddFile(GamesConfigJson(NativeConfig), HeroicFixture.Malformed());
 
-        var found = await CreateLocator().FindAsync();
+        var found = await CreateGameDataLocator().FindAsync();
 
         await Assert.That(found).IsEmpty();
         await Assert.That(Warnings).Count().IsEqualTo(1);
@@ -61,12 +60,9 @@ public class ForHeroicWinePrefix : HeroicTestBase
         AddFile(GamesConfigJson(NativeConfig), HeroicFixture.GamesConfig(Prefix));
         AddFolder(Prefix, "drive_c", "users", "player");
 
-        var found = await CreateLocator().FindAsync();
+        var found = await CreateGameDataLocator().FindAsync();
 
         await Assert.That(found).IsEmpty();
         await Assert.That(Warnings).IsEmpty();
     }
-
-    private LinuxGameDataLocator CreateLocator() =>
-        new(FileSystem, CreateHeroic(), Xdg, Logger<LinuxGameDataLocator>());
 }

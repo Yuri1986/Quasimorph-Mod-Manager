@@ -35,7 +35,7 @@ public class ForExistingFile : SettingsTestBase
         await services.GetRequiredService<ISettingsStore>().UpdateAsync(file => file with { LogRetentionDays = 30 });
 
         await Assert.That(monitor.CurrentValue.LogRetentionDays).IsEqualTo(30);
-        await Assert.That(changes).IsGreaterThan(0);
+        await Assert.That(changes).IsEqualTo(1);
     }
 
     [Test]

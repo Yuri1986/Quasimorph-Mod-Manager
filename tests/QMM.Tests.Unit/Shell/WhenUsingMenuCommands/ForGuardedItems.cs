@@ -12,11 +12,11 @@ public class ForGuardedItems
     // the download queue, which is guarded.
     private static readonly string[] Unguarded = ["OpenWorkshopBrowserCommand", "BackUpAllCommand"];
 
-    private static readonly MainWindowViewModelBuilder Builder = new();
+    private readonly MainWindowViewModelBuilder _builder = new();
 
-    private static IEnumerable<(object Menu, string Command)> ModCommands()
+    private IEnumerable<(object Menu, string Command)> ModCommands()
     {
-        var viewModel = Builder.Build();
+        var viewModel = _builder.Build();
         object[] menus = [viewModel.ModsMenu, viewModel.GameMenu];
         return menus.SelectMany(menu => menu.GetType().GetProperties()
             .Where(p => typeof(ICommand).IsAssignableFrom(p.PropertyType))
@@ -52,13 +52,13 @@ public class ForGuardedItems
     [Test]
     public async Task MarkersAreTheSharedOnes()
     {
-        var viewModel = Builder.Build();
+        var viewModel = _builder.Build();
 
-        await Assert.That(viewModel.ModsMenu.UpdateAllMarker).IsSameReferenceAs(Builder.Markers[Operation.Update]);
+        await Assert.That(viewModel.ModsMenu.UpdateAllMarker).IsSameReferenceAs(_builder.Markers[Operation.Update]);
         await Assert.That(viewModel.ModsMenu.CleanUpModListMarker)
-            .IsSameReferenceAs(Builder.Markers[Operation.CleanUpModList]);
+            .IsSameReferenceAs(_builder.Markers[Operation.CleanUpModList]);
         await Assert.That(viewModel.GameMenu.OpenModsFolderMarker)
-            .IsSameReferenceAs(Builder.Markers[Operation.OpenModsFolder]);
+            .IsSameReferenceAs(_builder.Markers[Operation.OpenModsFolder]);
     }
 
     [Test]

@@ -7,18 +7,8 @@ public class ForSemanticVersions
     private readonly SemanticVersionComparer _comparer = new();
 
     [Test]
-    [Arguments("0.1.1", "0.1.0")]
     [Arguments("v0.1.1", "0.1.0")]
-    [Arguments("1.0.0", "0.9.9")]
-    [Arguments("1.10.0", "1.9.0")]
     [Arguments("1.0.0", "1.0.0-rc.1")]
-    [Arguments("1.0.0-rc.1", "1.0.0-beta.11")]
-    [Arguments("1.0.0-beta.11", "1.0.0-beta.2")]
-    [Arguments("1.0.0-beta", "1.0.0-alpha.1")]
-    [Arguments("1.0.0-alpha.beta", "1.0.0-alpha.1")]
-    [Arguments("1.0.0-alpha.1", "1.0.0-alpha")]
-    [Arguments("0.1.0", "0.0.0-dev")]
-    [Arguments("0.0.1", "0.0.1-dryrun.12")]
     public async Task TheFirstIsHigher(string higher, string lower)
     {
         await Assert.That(_comparer.TryCompare(higher, lower, out var forward)).IsTrue();
@@ -52,15 +42,12 @@ public class ForSemanticVersions
     }
 
     [Test]
-    [Arguments("latest")]
-    [Arguments("1.2")]
-    [Arguments("1.2.3.4")]
-    [Arguments("1.x.3")]
-    [Arguments("1.2.3-")]
-    [Arguments("1.2.3-beta..1")]
-    [Arguments("-1.2.3")]
-    public async Task NonVersions_DontCompare(string text)
+    public async Task NonVersions_DontCompare()
     {
+        // Which texts are versions is SemanticVersion's rule (WhenParsingVersions); this proves both sides are parsed.
+        const string text = "latest";
+
+
         await Assert.That(_comparer.TryCompare(text, "1.0.0", out _)).IsFalse();
         await Assert.That(_comparer.TryCompare("1.0.0", text, out _)).IsFalse();
     }

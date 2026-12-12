@@ -1,9 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-
-using QMM.App.Setup.Services;
 using QMM.App.Setup.ViewModels;
-using QMM.App.Threading.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Setup.Services;
 
@@ -30,13 +25,7 @@ public sealed class ShouldEndThePreviewFirst : IDisposable
             download = wizard.SteamCmdDownload.DownloadCommand.ExecuteAsync(null);
             return false;
         });
-        var opener = new FirstRunWizardOpener(
-            () => _fixture.Services.GetRequiredService<FirstRunWizardViewModel>(),
-            _fixture.Dialogs,
-            _fixture.Appearance,
-            new RecordingWizardFollowUp(),
-            new ExclusiveGate(),
-            NullLogger<FirstRunWizardOpener>.Instance);
+        var opener = _fixture.CreateWizardOpener(new RecordingWizardFollowUp());
 
         var opening = opener.OpenAsync();
         await Assert.That(opening.IsCompleted).IsFalse();
