@@ -1,4 +1,5 @@
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.Http.Models;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Workshop.Abstractions;
@@ -84,12 +85,11 @@ public sealed class ModInputClassifier : IModInputClassifier
 
     private static bool TryCreateWebUri(string part, out Uri uri)
     {
-        var text = part.Contains("://", StringComparison.Ordinal) ? part : "https://" + part;
-        if (Uri.TryCreate(text, UriKind.Absolute, out var parsed)
-            && (parsed.Scheme == Uri.UriSchemeHttps || parsed.Scheme == Uri.UriSchemeHttp)
-            && parsed.Host.Contains('.', StringComparison.Ordinal))
+        if (WebAddress.TryParse(part, out var address)
+            && (address.Uri.Scheme == Uri.UriSchemeHttps || address.Uri.Scheme == Uri.UriSchemeHttp)
+            && address.Uri.Host.Contains('.', StringComparison.Ordinal))
         {
-            uri = parsed;
+            uri = address.Uri;
             return true;
         }
 
