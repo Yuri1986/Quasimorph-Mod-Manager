@@ -125,7 +125,7 @@ public sealed class ModBackupReader : IModBackupReader
 
             file = JsonSerializer.Deserialize<ModBackupFile>(
                 await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false),
-                ModBackupWriter.Options);
+                ModBackupFile.SerializerOptions);
         }
         catch (Exception exception) when (exception is JsonException or NotSupportedException)
         {
