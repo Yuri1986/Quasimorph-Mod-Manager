@@ -69,7 +69,7 @@ public sealed class ModUpdater : IModUpdater
         // Grouped like the update check, so each group installs the release the check found for it.
         var repositories = mods
             .Where(mod => mod.Source is GitHubModSource { Pinned: false })
-            .GroupBy(mod => ((GitHubModSource)mod.Source).ReleaseKey, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(mod => ((GitHubModSource)mod.Source).ReleaseKey, GitHubModSource.KeyComparer)
             .ToList();
         foreach (var mod in workshopMods)
         {
@@ -95,8 +95,7 @@ public sealed class ModUpdater : IModUpdater
     private static UpdateItem GitHubItem(IEnumerable<InstalledMod> repository)
     {
         var source = (GitHubModSource)repository.First().Source;
-        var key = source.IncludePrerelease ? $"{source.Key}/prerelease" : source.Key;
-        return new UpdateItem(key, string.Join(", ", repository.Select(mod => mod.DisplayTitle())), IsGitHub: true);
+        return new UpdateItem(source.ReleaseKey, string.Join(", ", repository.Select(mod => mod.DisplayTitle())), IsGitHub: true);
     }
 
     private async Task UpdateWorkshopAsync(
