@@ -1,7 +1,4 @@
-using System.IO.Abstractions.TestingHelpers;
-
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
@@ -20,8 +17,6 @@ using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
-using QMM.Tests.Common.AppData.Services;
-using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Threading.Services;
@@ -52,20 +47,16 @@ public class ForEntries
     {
         _runner = new GitHubQueueRunner(
             _queue,
-            new GitHubReleaseInstaller(
-                _client,
-                _choices,
-                new GitHubReleasePackageFetcher(
-                    new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
-                    _downloader,
-                    _staging,
-                    _preparer,
-                    new MockFileSystem(),
-                    NullLogger<GitHubReleasePackageFetcher>.Instance),
-                new GitHubInstallPlanner(new FixedAppDataLocation(Path.GetTempPath())),
-                _installer,
-                new FixedAppDataLocation(Path.GetTempPath()),
-                _installerLog),
+            new GitHubReleaseInstallerBuilder
+            {
+                Client = _client,
+                Choices = _choices,
+                Downloader = _downloader,
+                Staging = _staging,
+                Preparer = _preparer,
+                Installer = _installer,
+                Logger = _installerLog,
+            }.Build(),
             _activity,
             _runnerLog);
         _staging.CreateFolder().Returns(_ => Path.Combine(Root, $"download{++_stagingCount}"));

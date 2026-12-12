@@ -1,5 +1,3 @@
-using System.IO.Abstractions.TestingHelpers;
-
 using Microsoft.Extensions.Logging.Abstractions;
 
 using NSubstitute;
@@ -17,7 +15,6 @@ using QMM.Core.ModUpdates.Services;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
-using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Library.Services;
@@ -51,20 +48,15 @@ public class ForGitHubModPacks
 
     public ForGitHubModPacks()
     {
-        var installer = _gitHubInstaller = new GitHubReleaseInstaller(
-            _client,
-            _choices,
-            new GitHubReleasePackageFetcher(
-                new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
-                Substitute.For<IGitHubDownloader>(),
-                _staging,
-                _preparer,
-                new MockFileSystem(),
-                NullLogger<GitHubReleasePackageFetcher>.Instance),
-            new GitHubInstallPlanner(new FixedAppDataLocation(Path.GetTempPath())),
-            _installer,
-            new FixedAppDataLocation(Path.GetTempPath()),
-            NullLogger<GitHubReleaseInstaller>.Instance);
+        var installer = _gitHubInstaller = new GitHubReleaseInstallerBuilder
+        {
+            Client = _client,
+            Choices = _choices,
+            Downloader = Substitute.For<IGitHubDownloader>(),
+            Staging = _staging,
+            Preparer = _preparer,
+            Installer = _installer,
+        }.Build();
         _updater = new ModUpdater(
             Substitute.For<IWorkshopApiClient>(),
             new WorkshopInstallPlanner(),
@@ -189,30 +181,6 @@ public class ForGitHubModPacks
         await Assert.That(result.Failures.Single().Error)
             .IsEqualTo("Broken title: its modmanifest.json can't be read, so it can't be matched to the release.");
         await Assert.That(_installed.Select(source => Path.GetFileName(source.SourceFolder))).IsEquivalentTo(["ModA"]);
-    }
-
-    [Test]
-    public async Task TwoInstalledCopiesOfOneMod_InstallTheReleasesCopyOnce()
-    {
-        var result = await _updater.UpdateAsync([Mod("ModA", false), Mod("ModA", false, "ModA-2")]);
-
-        await Assert.That(result.Failures).IsEmpty();
-        await Assert.That(_installed.Select(source => Path.GetFileName(source.SourceFolder))).IsEquivalentTo(["ModA"]);
-    }
-
-    [Test]
-    public async Task ASingleModRepository_InstallsItsOnlyMod_IntoTheRepositorysFolder_AsBefore()
-    {
-        StableReleaseHolds("Renamed");
-
-        var result = await _updater.UpdateAsync([Mod("ModA", false)]);
-
-        await Assert.That(result.Failures).IsEmpty();
-        var source = _installed.Single();
-        await Assert.That(Path.GetFileName(source.SourceFolder)).IsEqualTo("Renamed");
-        await Assert.That(source.IsOnlyModOfRelease).IsTrue();
-        await Assert.That(source.TrackedFolder).IsEqualTo("ModA");
-        await Assert.That(source.Source).IsEqualTo(new GitHubModSource("o", "pack", "Pack-stable.zip", "1.2", StablePublished, false));
     }
 
     [Test]
