@@ -44,7 +44,7 @@ public class ShouldOfferPinForGitHubMods
 
             var unpin = library.Find<Button>("Details.Unpin");
             var result = (
-                library.Find<TextBlock>("Details.Version").Text,
+                library.Find<TextBlock>("Details.Status").Text,
                 unpin.IsEffectivelyVisible,
                 library.Find<Button>("Details.Pin").IsEffectivelyVisible,
                 (IReadOnlyList<string>)[]);
@@ -73,7 +73,7 @@ public class ShouldOfferPinForGitHubMods
             LibraryWindow.Settle(library.Window);
 
             var result = (
-                library.Find<TextBlock>("Details.Version").Text,
+                library.Find<TextBlock>("Details.Status").Text,
                 library.Find<Button>("Details.Unpin").IsEffectivelyVisible,
                 library.Find<Button>("Details.Pin").IsEffectivelyVisible);
             library.Window.Close();

@@ -22,7 +22,7 @@ public class ForActivateAndDeactivate : LibraryViewModelTestBase
         await backpack.ToggleActiveCommand.ExecuteAsync(null);
 
         await Assert.That(backpack.IsActive).IsFalse();
-        await Assert.That(backpack.Status).IsEqualTo(ModStatus.Disabled);
+        await Assert.That(backpack.Status).IsEqualTo(ModStatus.UnknownBaseline);
         await Assert.That(library.Inactive.Rows).Contains(backpack);
         await Assert.That(library.Inactive.SelectedRows).Contains(backpack);
         await Assert.That(library.SelectedMod).IsSameReferenceAs(backpack);

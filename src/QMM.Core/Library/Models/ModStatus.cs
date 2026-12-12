@@ -51,9 +51,4 @@ public enum ModStatus
     /// An archive or manual mod, which QMM can't update.
     /// </summary>
     NotUpdatable,
-
-    /// <summary>
-    /// The mod is in the game's <c>Disabled</c> list.
-    /// </summary>
-    Disabled,
 }

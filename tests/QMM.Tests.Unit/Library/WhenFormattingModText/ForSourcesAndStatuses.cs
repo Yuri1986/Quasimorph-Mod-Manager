@@ -29,7 +29,6 @@ public class ForSourcesAndStatuses
         await Assert.That(texts).Contains("Up to date");
         await Assert.That(texts).Contains("Unknown baseline");
         await Assert.That(texts).Contains("Not updatable");
-        await Assert.That(texts).Contains("Disabled");
         await Assert.That(texts.Distinct().Count()).IsEqualTo(texts.Count);
     }
 

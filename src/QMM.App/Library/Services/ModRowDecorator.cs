@@ -47,7 +47,7 @@ public sealed class ModRowDecorator : IModRowDecorator
         var loadFailures = decoration.LoadFailures;
         foreach (var row in rows)
         {
-            var status = _statusResolver.Resolve(row.Mod, decoration.Staged);
+            var status = _statusResolver.Resolve(row.Mod);
             var place = row.Mod.UniqueModName is { } name && position.TryGetValue(name, out var found) ? found : (int?)null;
             var remote = _updateStatuses.Get(row.Folder);
             var version = _formatter.FormatVersion(row.Mod, status, remote);

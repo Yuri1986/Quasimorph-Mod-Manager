@@ -31,7 +31,6 @@ public sealed class ModStateFormatter : IModStateFormatter
         ModStatus.Pinned => "Pinned",
         ModStatus.PinnedUpdateAvailable => "Pinned · newer version on the Workshop",
         ModStatus.NotUpdatable => "Not updatable",
-        ModStatus.Disabled => "Disabled",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown mod status."),
     };
 

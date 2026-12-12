@@ -59,7 +59,7 @@ public class ShouldOfferPinForWorkshopMods
 
             var unpin = library.Find<Button>("Details.Unpin");
             var result = (
-                library.Find<TextBlock>("Details.Version").Text,
+                library.Find<TextBlock>("Details.Status").Text,
                 unpin.IsEffectivelyVisible,
                 library.Find<Button>("Details.Pin").IsEffectivelyVisible,
                 library.Find<Border>("Details.UpdateBanner").IsEffectivelyVisible,
