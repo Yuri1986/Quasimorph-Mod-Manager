@@ -58,23 +58,33 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
         }
 
         progress?.Report($"Downloading {requests.Count} Workshop items with SteamCMD");
-        SteamCmdDownloadResult download;
-        try
-        {
-            download = await _steamCmd.DownloadAsync(requests.Select(request => request.Id), progress, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (SteamCmdDownloadCancelledException exception)
-        {
-            // Cancelled between SteamCMD runs, or during one: the items already downloaded were never installed.
-            await CleanUpNotInstalledAsync(requests, exception.Downloaded.ToDictionary(item => item.Id)).ConfigureAwait(false);
-            throw;
-        }
-
-        var results = download.Items.ToDictionary(item => item.Id);
         var pending = new Queue<WorkshopInstallRequest>(requests);
+        var results = new Dictionary<ulong, SteamCmdItemResult>();
         try
         {
+            SteamCmdDownloadResult download;
+            try
+            {
+                download = await _steamCmd.DownloadAsync(requests.Select(request => request.Id), progress, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (SteamCmdDownloadCancelledException exception)
+            {
+                // Cancelled between SteamCMD runs, or during one: the items already downloaded were never installed,
+                // so the finally deletes their copies.
+                foreach (var item in exception.Downloaded)
+                {
+                    results[item.Id] = item;
+                }
+
+                throw;
+            }
+
+            foreach (var item in download.Items)
+            {
+                results.Add(item.Id, item);
+            }
+
             while (pending.TryDequeue(out var request))
             {
                 var title = request.Details?.Title is { Length: > 0 } fresh ? fresh : request.Title;
@@ -91,7 +101,8 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
         }
         finally
         {
-            // A cancelled run (or a caller that stops early) leaves the items it never reached: delete their copies.
+            // A cancelled download or run (or a caller that stops early) leaves the items it never reached: delete
+            // their copies.
             await CleanUpNotInstalledAsync(pending, results).ConfigureAwait(false);
         }
     }
@@ -103,28 +114,31 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
         CancellationToken cancellationToken)
     {
         var source = _sources.Create(request.Id, path, request.Details);
+        var installed = false;
         try
         {
             var result = await _installer.InstallAsync(source, cancellationToken).ConfigureAwait(false);
             if (result.Status == ModInstallStatus.Installed)
             {
+                installed = true;
                 return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Installed, null, result.Warnings);
             }
 
-            await CleanUpAsync(source).ConfigureAwait(false);
             return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Cancelled, null, []);
         }
         catch (ModInstallException exception)
         {
             _logger.LogError(exception, "Couldn't install Workshop item {WorkshopId}", request.Id);
-            await CleanUpAsync(source).ConfigureAwait(false);
             return new WorkshopInstallOutcome(request.Id, title, InstallOutcomeStatus.Failed, exception.Message, []);
         }
-        catch
+        finally
         {
-            // Cancelled, or an error the installer didn't expect: the copy goes, and the caller sees the exception.
-            await CleanUpAsync(source).ConfigureAwait(false);
-            throw;
+            // Not installed (cancelled, failed, or an error the installer didn't expect, which the caller sees): the
+            // copy goes.
+            if (!installed)
+            {
+                await CleanUpAsync(source).ConfigureAwait(false);
+            }
         }
     }
 
