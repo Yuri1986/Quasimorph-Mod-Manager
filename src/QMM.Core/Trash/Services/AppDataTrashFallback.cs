@@ -67,14 +67,18 @@ public sealed class AppDataTrashFallback : ITrashFallback
         var folder = CreateTimestampFolder();
         var target = _fileSystem.Path.Combine(folder, _fileSystem.Path.GetFileName(source));
         bool moved;
+        var tried = false;
         try
         {
             moved = TryMove(source, target, isFolder);
+            tried = true;
         }
-        catch
+        finally
         {
-            RemoveEmptyTimestampFolder(folder, target);
-            throw;
+            if (!tried)
+            {
+                RemoveEmptyTimestampFolder(folder, target);
+            }
         }
 
         if (moved)
@@ -126,6 +130,7 @@ public sealed class AppDataTrashFallback : ITrashFallback
     // original that can't be deleted (fully) is logged and returned as a warning for the user.
     private async Task<string?> CopyThenDeleteAsync(string source, string timestampFolder, string target, bool isFolder, CancellationToken cancellationToken)
     {
+        var copied = false;
         try
         {
             if (isFolder)
@@ -138,11 +143,14 @@ public sealed class AppDataTrashFallback : ITrashFallback
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+            copied = true;
         }
-        catch
+        finally
         {
-            RemovePartialCopy(timestampFolder);
-            throw;
+            if (!copied)
+            {
+                RemovePartialCopy(timestampFolder);
+            }
         }
 
         try
