@@ -19,7 +19,7 @@ public class ForUpdateNow
     private static SelfUpdateDialogViewModel Prompt(
         Func<IProgress<int>, CancellationToken, Task<SelfUpdateOutcome>> update,
         SelfUpdateOffer? offer = null) =>
-        new(offer ?? Offer, update, new OperationTracker(), new ImmediateUiDispatcher(), NullLogger.Instance);
+        new(offer ?? Offer, update, new OperationTracker(), new ImmediateUiDispatcher(), NullLogger<SelfUpdateDialogViewModel>.Instance);
 
     [Test]
     public async Task ItShowsBothVersions_AndTheNotes()
