@@ -257,9 +257,9 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         await LoadListAsync(list);
     }
 
-    // Makes list the Active list and the current list, applies it to the game and offers its missing mods. When the
-    // load order can't be staged nothing changes; when applying is refused (the guard) or fails, the list stays current
-    // and staged, so Apply to game can write it later.
+    // Makes list the Active list and the current list, applies it to the game and offers its missing mods (queued, or
+    // removed from the list, as the user chooses). When the load order can't be staged nothing changes; when applying is
+    // refused (the guard) or fails, the list stays current and staged, so Apply to game can write it later.
     private async Task LoadListAsync(ModList list)
     {
         if (!await StageAsync(list))
@@ -274,7 +274,34 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
             _logger.LogInformation("Loaded the mod list {ModList}", list.Name);
         }
 
-        await _missingOffer.OfferAsync(list, _library.InstalledMods);
+        var answer = await _missingOffer.OfferAsync(list, _library.InstalledMods);
+        if (answer.Choice == MissingModsChoice.RemoveFromList)
+        {
+            await RemoveMissingAsync(list.Name, answer.Missing);
+        }
+    }
+
+    // "Remove from list" in the missing-mods offer: the entries it showed leave the stored list, the others keep their
+    // order. The tracker follows the session, so they are no longer missing mods that later saves keep.
+    private async Task RemoveMissingAsync(string name, IReadOnlyList<ModListEntry> missing)
+    {
+        if (_session.Find(name) is not { } stored)
+        {
+            return;
+        }
+
+        var trimmed = _composer.Without(stored, [.. missing.Select(entry => entry.UniqueModName)]);
+        var count = stored.Mods.Count - trimmed.Mods.Count;
+        if (count == 0)
+        {
+            return;
+        }
+
+        await PersistAsync(() => _session.PutAsync(trimmed));
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Removed {Count} missing mods from the mod list {ModList}", count, stored.Name);
+        }
     }
 
     private Task<bool> StageAsync(ModList list) =>

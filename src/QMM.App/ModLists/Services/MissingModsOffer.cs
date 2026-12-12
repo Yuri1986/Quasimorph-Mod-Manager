@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.ModLists.Abstractions;
+using QMM.App.ModLists.Models;
 using QMM.App.Queue.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
@@ -15,10 +17,14 @@ namespace QMM.App.ModLists.Services;
 
 /// <summary>
 /// <see cref="IMissingModsOffer" /> that asks in a dialog and queues through <see cref="IAddToQueueWorkflow" />, so
-/// Steam's details and the app check apply as to any added mod. Holds no state.
+/// Steam's details and the app check apply as to any added mod. "Remove from list" is only answered here: the caller
+/// changes the list. Holds no state.
 /// </summary>
 public sealed class MissingModsOffer : IMissingModsOffer
 {
+    private const string Title = "Mods missing";
+    private const string RemoveButton = "Remove from list";
+
     private readonly IModListComposer _composer;
     private readonly IDialogService _dialogs;
     private readonly IShortListFormatter _shortList;
@@ -49,14 +55,14 @@ public sealed class MissingModsOffer : IMissingModsOffer
     }
 
     /// <inheritdoc />
-    public async Task OfferAsync(ModList list, IReadOnlyList<InstalledMod> installed)
+    public async Task<MissingModsAnswer> OfferAsync(ModList list, IReadOnlyList<InstalledMod> installed)
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(installed);
         var missing = _composer.Missing(list, installed);
         if (missing.Count == 0)
         {
-            return;
+            return new MissingModsAnswer(MissingModsChoice.NothingMissing, missing);
         }
 
         var downloadable = missing.Where(entry => entry.CanDownload).ToList();
@@ -70,20 +76,36 @@ public sealed class MissingModsOffer : IMissingModsOffer
 
         if (downloadable.Count == 0)
         {
-            await _dialogs.ShowMessageAsync("Mods missing", message.ToString());
-            return;
+            var kept = await _dialogs.ChooseAsync(
+                DialogKind.Information,
+                Title,
+                message.ToString(),
+                [
+                    new DialogChoice<MissingModsChoice>(RemoveButton, MissingModsChoice.RemoveFromList),
+                    new DialogChoice<MissingModsChoice>(DialogTexts.OkButton, MissingModsChoice.Keep),
+                ]);
+            return new MissingModsAnswer(kept, missing);
         }
 
         message.Append(CultureInfo.CurrentCulture, $"\n\nQueue {(downloadable.Count == 1 ? "the one" : $"the {downloadable.Count}")} QMM can download? They join the Active list once installed.");
-        if (!await _dialogs.ConfirmAsync("Mods missing", message.ToString(), "Queue for download", "Not now"))
+        var choice = await _dialogs.ChooseAsync(
+            DialogKind.Question,
+            Title,
+            message.ToString(),
+            [
+                new DialogChoice<MissingModsChoice>("Queue for download", MissingModsChoice.QueueForDownload),
+                new DialogChoice<MissingModsChoice>(RemoveButton, MissingModsChoice.RemoveFromList),
+                new DialogChoice<MissingModsChoice>("Not now", MissingModsChoice.Keep),
+            ]);
+        if (choice == MissingModsChoice.QueueForDownload)
         {
-            return;
+            var inputs = _classifier.Classify(string.Join("\n", downloadable.Select(QueueInput)))
+                .Where(input => input.Kind != ModInputKind.Rejected)
+                .ToList();
+            await _queue.AddInputsAsync(inputs);
         }
 
-        var inputs = _classifier.Classify(string.Join("\n", downloadable.Select(QueueInput)))
-            .Where(input => input.Kind != ModInputKind.Rejected)
-            .ToList();
-        await _queue.AddInputsAsync(inputs);
+        return new MissingModsAnswer(choice, missing);
     }
 
     private static string Mods(int count) =>

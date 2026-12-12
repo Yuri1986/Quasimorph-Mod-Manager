@@ -133,7 +133,7 @@ public class ForLoadingAList : ModListMenuTestBase
             new("Tabs", "Sort to tabs", GitHubRepository: "owner/tabs"),
             new("Manual", "Hand made"),
         ]));
-        Builder.Dialogs.Answer(true);
+        Builder.Dialogs.Answer(MissingModsChoice.QueueForDownload);
 
         await menu.LoadListCommand.ExecuteAsync(menu.Lists[1]);
 
