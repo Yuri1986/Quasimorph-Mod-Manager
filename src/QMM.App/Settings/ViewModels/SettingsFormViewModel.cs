@@ -74,7 +74,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
 
         foreach (var folder in editors.Folders)
         {
-            folder.CreateFolderRequested += async (_, _) => await CreateFolderAsync(folder);
+            folder.CreateFolderRequested += OnCreateFolderRequested;
         }
     }
 
@@ -196,6 +196,16 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         else
         {
             Revalidate();
+        }
+    }
+
+    // An event handler, so async void; the folder creator never throws (review PA-A3). The editors belong to the form,
+    // so the handler isn't removed.
+    private async void OnCreateFolderRequested(object? sender, EventArgs e)
+    {
+        if (sender is FolderSettingViewModel folder)
+        {
+            await CreateFolderAsync(folder);
         }
     }
 

@@ -10,7 +10,7 @@ public interface IFormFolderCreator
 {
     /// <summary>
     /// Creates the folder of <paramref name="folder" />'s setting in <paramref name="draft" />, and tells the user when
-    /// it can't.
+    /// it can't. Never throws: an unexpected failure is logged.
     /// </summary>
     Task CreateAsync(QmmSettings draft, FolderSettingViewModel folder);
 }
