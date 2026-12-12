@@ -75,10 +75,10 @@ public class ForAuthorLookups : InactiveSortTestBase
     }
 
     [Test]
-    public async Task ACancellation_IsPassedOn_NotLoggedAsAnError()
+    public async Task ACancellation_IsLoggedAtDebug_NotAsAnError_AndDoesNotEscape()
     {
-        // The lookup passes no token, so this can't happen by the resolver's contract; were it to, the cancellation
-        // goes on to the context that started the lookup instead of becoming an error entry.
+        // The lookup passes no token, so this can't happen by the resolver's contract; were it to, the async void start
+        // has no caller to pass it to, so it is logged at Debug instead of escaping to the dispatcher as a crash.
         var library = await InactiveLibrary();
         Builder.Authors.RespondWithLookup = (_, _) => Task.FromException<ModAuthorLookup>(new OperationCanceledException());
         var logger = new FakeLogger<InactiveSortViewModel>();
@@ -98,10 +98,13 @@ public class ForAuthorLookups : InactiveSortTestBase
         }
 
         await choose;
-        await WaitUntilAsync(() => !sort.IsLookingUpAuthors && context.Exceptions.Count > 0);
+        await WaitUntilAsync(() => !sort.IsLookingUpAuthors
+            && logger.Collector.GetSnapshot().Any(record => record.Exception is OperationCanceledException));
 
-        await Assert.That(context.Exceptions.Single()).IsTypeOf<OperationCanceledException>();
+        await Assert.That(context.Exceptions).IsEmpty();
         await Assert.That(logger.Collector.GetSnapshot().Where(record => record.Level >= LogLevel.Error)).IsEmpty();
+        await Assert.That(logger.Collector.GetSnapshot().Single(record => record.Exception is OperationCanceledException).Level)
+            .IsEqualTo(LogLevel.Debug);
     }
 
     private int Asked(string folder) => Builder.Authors.Requests.Count(mod => mod.Folder == folder);
