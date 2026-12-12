@@ -13,7 +13,6 @@ using QMM.Core.Operations.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
-using QMM.Core.Versioning.Abstractions;
 
 namespace QMM.App.SelfUpdate.Services;
 

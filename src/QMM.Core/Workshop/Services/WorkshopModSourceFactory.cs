@@ -9,7 +9,6 @@ using QMM.Core.Library.Models;
 using QMM.Core.Settings.Models;
 using QMM.Core.Storage.Abstractions;
 using QMM.Core.Workshop.Abstractions;
-using QMM.Core.Workshop.Models;
 using QMM.Core.WorkshopApi.Models;
 
 namespace QMM.Core.Workshop.Services;
