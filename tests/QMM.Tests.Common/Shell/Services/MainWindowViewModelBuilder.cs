@@ -304,7 +304,7 @@ public sealed class MainWindowViewModelBuilder
             new ModListComposer(),
             Dialogs,
             new ShortListFormatter(),
-            new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
+            new GitHubUrls(),
             AddToQueue,
             new ModPageLinks(new WorkshopAddresses(), new GitHubUrls())),
             BuildCurrentListTracker(session),

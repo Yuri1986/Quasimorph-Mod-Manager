@@ -6,11 +6,11 @@ using QMM.App.Dialogs.Models;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.ModLists.Models;
 using QMM.App.Queue.Abstractions;
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Models;
-using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 
 namespace QMM.App.ModLists.Services;
@@ -28,7 +28,7 @@ public sealed class MissingModsOffer : IMissingModsOffer
     private readonly IModListComposer _composer;
     private readonly IDialogService _dialogs;
     private readonly IShortListFormatter _shortList;
-    private readonly IModInputClassifier _classifier;
+    private readonly IGitHubUrls _gitHubUrls;
     private readonly IAddToQueueWorkflow _queue;
     private readonly IModPageLinks _pageLinks;
 
@@ -36,20 +36,20 @@ public sealed class MissingModsOffer : IMissingModsOffer
         IModListComposer composer,
         IDialogService dialogs,
         IShortListFormatter shortList,
-        IModInputClassifier classifier,
+        IGitHubUrls gitHubUrls,
         IAddToQueueWorkflow queue,
         IModPageLinks pageLinks)
     {
         ArgumentNullException.ThrowIfNull(composer);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(shortList);
-        ArgumentNullException.ThrowIfNull(classifier);
+        ArgumentNullException.ThrowIfNull(gitHubUrls);
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(pageLinks);
         _composer = composer;
         _dialogs = dialogs;
         _shortList = shortList;
-        _classifier = classifier;
+        _gitHubUrls = gitHubUrls;
         _queue = queue;
         _pageLinks = pageLinks;
     }
@@ -101,9 +101,7 @@ public sealed class MissingModsOffer : IMissingModsOffer
             ]);
         if (choice == MissingModsChoice.QueueForDownload)
         {
-            var inputs = _classifier.Classify(string.Join("\n", downloadable.Select(QueueInput)))
-                .Where(input => input.Kind != ModInputKind.Rejected)
-                .ToList();
+            var inputs = downloadable.Select(QueueInput).OfType<ClassifiedInput>().ToList();
             await _queue.AddInputsAsync(inputs);
         }
 
@@ -124,15 +122,18 @@ public sealed class MissingModsOffer : IMissingModsOffer
         };
     }
 
-    // A GitHub entry's repository is "owner/repo" (checked when the list was read).
-    private string QueueInput(ModListEntry entry)
+    // The queue input built from the entry's own fields, as the Add box would classify its ID or repository page. A
+    // Workshop ID of 0 isn't one (the Add box's ID rule rejects it), so it gives none; a GitHub repository was checked
+    // as owner/repo with the same rule when the list was read.
+    private ClassifiedInput? QueueInput(ModListEntry entry) => entry switch
     {
-        if (entry.WorkshopId is { } id)
-        {
-            return id.ToString(CultureInfo.InvariantCulture);
-        }
-
-        var parts = entry.GitHubRepository!.Split('/', 2);
-        return _pageLinks.GitHubRepositoryPage(parts[0], parts[1]).AbsoluteUri;
-    }
+        { WorkshopId: { } id } => id > 0
+            ? new ClassifiedInput(id.ToString(CultureInfo.InvariantCulture), ModInputKind.Workshop, WorkshopId: id)
+            : null,
+        { GitHubRepository: { } repository } when _gitHubUrls.TryParseFullName(repository, out var reference) => new ClassifiedInput(
+            _pageLinks.GitHubRepositoryPage(reference.Owner, reference.Repository).AbsoluteUri,
+            ModInputKind.GitHub,
+            GitHub: reference),
+        _ => null,
+    };
 }

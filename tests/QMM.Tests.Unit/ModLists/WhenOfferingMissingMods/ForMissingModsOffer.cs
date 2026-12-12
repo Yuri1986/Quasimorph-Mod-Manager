@@ -8,6 +8,7 @@ using QMM.Core.Http.Services;
 using QMM.Core.Library.Services;
 using QMM.Core.ModLists.Models;
 using QMM.Core.ModLists.Services;
+using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.Dialogs.Services;
@@ -25,7 +26,7 @@ public class ForMissingModsOffer
         new ModListComposer(),
         _dialogs,
         new ShortListFormatter(),
-        new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
+        new GitHubUrls(),
         _queue,
         new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()));
 
@@ -102,6 +103,33 @@ public class ForMissingModsOffer
         await Assert.That(_queue.Inputs.Single().Select(input => input.Text))
             .IsEquivalentTo(["7", "https://github.com/o/r"]);
         await Assert.That(answer.Choice).IsEqualTo(MissingModsChoice.QueueForDownload);
+    }
+
+    [Test]
+    public async Task AnAcceptedOffer_QueuesTheEntriesTypedValues()
+    {
+        _dialogs.Answer(MissingModsChoice.QueueForDownload);
+
+        await Offer().OfferAsync(
+            new ModList("Shared", [new ModListEntry("A", "A", WorkshopId: 7), new ModListEntry("B", "B", GitHubRepository: "o/r")]),
+            []);
+
+        var inputs = _queue.Inputs.Single();
+        await Assert.That(inputs[0]).IsEqualTo(new ClassifiedInput("7", ModInputKind.Workshop, WorkshopId: 7));
+        await Assert.That(inputs[1]).IsEqualTo(
+            new ClassifiedInput("https://github.com/o/r", ModInputKind.GitHub, GitHub: new GitHubRepositoryReference("o", "r", null)));
+    }
+
+    [Test]
+    public async Task AnAcceptedOffer_LeavesOutAWorkshopIdOfZero()
+    {
+        _dialogs.Answer(MissingModsChoice.QueueForDownload);
+
+        await Offer().OfferAsync(
+            new ModList("Shared", [new ModListEntry("Zero", "Zero", WorkshopId: 0), new ModListEntry("A", "A", WorkshopId: 7)]),
+            []);
+
+        await Assert.That(_queue.Inputs.Single().Select(input => input.Text)).IsEquivalentTo(["7"]);
     }
 
     [Test]

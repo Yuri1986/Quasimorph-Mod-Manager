@@ -44,7 +44,7 @@ public class ShouldOfferRemoveFromList
                 new ModListComposer(),
                 host.Dialogs,
                 new ShortListFormatter(),
-                new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
+                new GitHubUrls(),
                 queue,
                 new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()));
 
