@@ -1,6 +1,8 @@
 using QMM.Core.ModPrefs.Exceptions;
 using QMM.Tests.Unit.Installation;
 
+using TUnit.Assertions.Enums;
+
 namespace QMM.Tests.Unit.ModPrefs.WhenReadingModPrefs;
 
 public class ForSetupAndContent : InstallTestBase
@@ -29,8 +31,7 @@ public class ForSetupAndContent : InstallTestBase
 
         var prefs = await Pipeline.ModPrefs.LoadAsync();
 
-        await Assert.That(prefs!.Order).IsEquivalentTo(["B", "A", "C"]);
-        await Assert.That(prefs.Order[0]).IsEqualTo("B");
+        await Assert.That(prefs!.Order).IsEquivalentTo(["B", "A", "C"], CollectionOrdering.Matching);
         await Assert.That(prefs.Disabled).IsEquivalentTo(["A"]);
     }
 
