@@ -103,12 +103,21 @@ public class ForSortMenu : InactiveSortTestBase
         await Assert.That(sort.Label).IsEqualTo("Author, A to Z");
     }
 
-    // The author lookups run on the thread pool; the immediate dispatcher runs the rest inline.
+    // The author lookups run on the thread pool and the sort exposes no task for them; the immediate dispatcher runs
+    // the rest inline. A lookup that never finishes fails here with a timeout, not later with a wrong order.
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        for (var attempt = 0; attempt < 200 && !condition(); attempt++)
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (!condition())
         {
-            await Task.Delay(10);
+            try
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+            catch (OperationCanceledException exception)
+            {
+                throw new TimeoutException("The author lookup and the re-sort did not finish within 10 seconds.", exception);
+            }
         }
     }
 }
