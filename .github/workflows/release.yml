@@ -12,11 +12,14 @@ name: Release
 # 5. Pruning (scripts/ci/prune-releases.sh, ADR 0013): a stable release deletes the releases and tags of every release
 #    candidate and developer build below it. A release candidate deletes nothing: the history stays until then.
 # Only stable versions (1.2.3) and release candidates (1.2.3-rc.1) are released here; developer builds (-dev.N) are
-# published by the nightly run (nightly.yml), and any other suffix is refused.
+# published by the nightly run only (nightly.yml, Jerzy 2026-12-12), and any other suffix is refused.
 # Two ways to start it (docs/releasing.md):
-# - Actions -> Release -> Run workflow on main, with the version (for example 1.0.0-rc.2). Nothing is tagged until
-#   every check has passed: the release step then creates the tag v<version> on the commit that was tested. A tag
-#   created with the workflow's token doesn't start this workflow again.
+# - Actions -> Release -> Run workflow on main, with the version X.Y.Z (for example 1.0.0) and the kind (stable or
+#   rc). The workflow works out the number itself from the existing tags and releases (scripts/ci/versions.sh
+#   next-release): rc.N+1 for that X.Y.Z, so nobody has to remember it (Jerzy, 2026-12-12). It fails when
+#   the stable release X.Y.Z already exists or X.Y.Z is below the newest stable release. Nothing is tagged until every
+#   check has passed: the release step then creates the tag v<version> on the commit that was tested. A tag created
+#   with the workflow's token doesn't start this workflow again.
 # - Pushing a tag v*.*.* from a local clone, as before.
 on:
   push:
@@ -25,15 +28,25 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, without the v: 1.2.0-rc.1 (release candidate) or 1.2.0 (stable)"
+        description: "Version X.Y.Z, without the v or a suffix (for example 1.2.0). The kind below adds -rc.N"
         required: true
         type: string
+      # One choice rather than a checkbox per kind, so two kinds can't be ticked at once.
+      kind:
+        description: "Kind: stable (X.Y.Z) or rc (the next X.Y.Z-rc.N)"
+        required: true
+        type: choice
+        default: rc
+        options:
+          - rc
+          - stable
       release_description:
         description: "Release description (optional): the summary on top of the release notes. Empty: no summary"
         required: false
         type: string
 
 concurrency:
+  # Per X.Y.Z: a second manual run of the same version waits, then counts on from the first one's tag.
   group: release-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 
@@ -56,6 +69,7 @@ jobs:
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_KIND: ${{ inputs.kind }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
@@ -63,20 +77,22 @@ jobs:
               echo "::error::Run the release from main, not $GITHUB_REF_NAME"
               exit 1
             fi
-            version="${INPUT_VERSION#v}"
+            # Tags and release names both count, so a number is never reused while either still exists.
+            tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | sub("^refs/tags/"; "")')
+            releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+            version=$(printf '%s\n%s\n' "$tags" "$releases" | scripts/ci/versions.sh next-release "$INPUT_VERSION" "$INPUT_KIND" 2>error.txt) || {
+              echo "::error::$(cat error.txt)"
+              exit 1
+            }
+            tag="v$version"
           else
             version="${GITHUB_REF_NAME#v}"
-          fi
-          kind=$(scripts/ci/versions.sh kind "$version" || true)
-          if [ "$kind" != stable ] && [ "$kind" != rc ]; then
-            echo "::error::'$version' is neither X.Y.Z nor X.Y.Z-rc.N; developer builds (-dev.N) come from nightly.yml"
-            exit 1
-          fi
-          tag="v$version"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] &&
-            gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" > /dev/null 2>&1; then
-            echo "::error::The tag $tag already exists; tags are permanent, so pick the next version"
-            exit 1
+            kind=$(scripts/ci/versions.sh kind "$version" || true)
+            if [ "$kind" != stable ] && [ "$kind" != rc ]; then
+              echo "::error::'$version' is neither X.Y.Z nor X.Y.Z-rc.N; developer builds (-dev.N) come from nightly.yml"
+              exit 1
+            fi
+            tag="v$version"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -142,6 +158,11 @@ jobs:
           # A pushed tag already exists; a manual run creates the tag here, on the commit the checks ran on.
           tag_option="--verify-tag"
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            # The number was worked out before the tests; never attach this release to a tag someone created meanwhile.
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+              echo "::error::The tag $TAG was created while this run was testing; run the release again for the next number"
+              exit 1
+            fi
             tag_option="--target=$GITHUB_SHA"
           fi
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" "$tag_option" \

@@ -27,7 +27,7 @@ name: Nightly
 # changed; with force_release it publishes one even when it didn't (for example to try the self-update). That is also
 # how to get a developer build before tonight.
 # The version needs no person: after stable X.Y.Z the developer builds are X.Y.(Z+1), and after a release candidate of
-# another version (made with the Release workflow's version input) they follow it. Only to start a minor or major line
+# another version (made with the Release workflow's version and kind inputs) they follow it. Only to start a minor or major line
 # before its first release candidate does a person pick it, as this manual run's next_version input (for example
 # 1.1.0); the build it publishes carries it and later ones keep it (versions.sh next-dev). No repository variable.
 # Older developer builds stay published until the next stable release prunes them (release.yml).
