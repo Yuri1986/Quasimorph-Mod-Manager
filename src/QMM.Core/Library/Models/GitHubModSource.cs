@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 
 using QMM.Core.GitHub.Models;
+using QMM.Core.ModLists.Models;
+using QMM.Core.ModUpdates.Models;
 
 namespace QMM.Core.Library.Models;
 
@@ -26,6 +28,10 @@ public sealed record GitHubModSource(
 {
     /// <inheritdoc />
     public override bool IsUpdatable => true;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    public override bool IsPinned => Pinned;
 
     /// <summary>
     /// The repository as <c>&lt;owner&gt;/&lt;repo&gt;</c>, as recorded: for prompts, progress, labels and the log.
@@ -78,4 +84,35 @@ public sealed record GitHubModSource(
         ArgumentNullException.ThrowIfNull(other);
         return KeyComparer.Equals(Key, other.Key);
     }
+
+    /// <inheritdoc />
+    public override ModSource AsPinned() => this with { Pinned = true };
+
+    /// <inheritdoc />
+    public override ModSource AsUnpinned() => this with { Pinned = false };
+
+    /// <summary>
+    /// The remote version is newer when it is a release (<see cref="IsUpdatedByRelease" />).
+    /// </summary>
+    public override bool IsUpdatedBy(RemoteModVersion remote, ModStateEntry? state)
+    {
+        ArgumentNullException.ThrowIfNull(remote);
+        return remote is { Tag: { } tag, UpdatedAt: { } publishedAt } && IsUpdatedByRelease(tag, publishedAt);
+    }
+
+    /// <summary>
+    /// Whether a release tagged <paramref name="tag" /> and published at <paramref name="publishedAt" /> is an update
+    /// for the release recorded here: its tag differs and it was published later, or the installed release's date is
+    /// unknown. Pinning isn't looked at.
+    /// </summary>
+    public bool IsUpdatedByRelease(string tag, DateTimeOffset publishedAt)
+    {
+        ArgumentNullException.ThrowIfNull(tag);
+        return !string.Equals(tag, Tag, StringComparison.Ordinal)
+            && (PublishedAt is not { } installedAt || publishedAt > installedAt);
+    }
+
+    /// <inheritdoc />
+    public override ModListEntry ToListEntry(string uniqueModName, string? title) =>
+        new(uniqueModName, title, GitHubRepository: FullName);
 }

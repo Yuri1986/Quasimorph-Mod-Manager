@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 
+using QMM.Core.ModLists.Models;
+using QMM.Core.ModUpdates.Models;
+
 namespace QMM.Core.Library.Models;
 
 /// <summary>
@@ -14,9 +17,32 @@ public sealed record WorkshopModSource(ulong WorkshopId, bool Pinned = false) : 
     /// <inheritdoc />
     public override bool IsUpdatable => true;
 
+    /// <inheritdoc />
+    [JsonIgnore]
+    public override bool IsPinned => Pinned;
+
     /// <summary>
     /// Identifies the item in the download queue and in update progress: <c>workshop:&lt;id&gt;</c>.
     /// </summary>
     [JsonIgnore]
     public string Key => string.Create(CultureInfo.InvariantCulture, $"workshop:{WorkshopId}");
+
+    /// <inheritdoc />
+    public override ModSource AsPinned() => this with { Pinned = true };
+
+    /// <inheritdoc />
+    public override ModSource AsUnpinned() => this with { Pinned = false };
+
+    /// <summary>
+    /// The remote version is newer when its <c>time_updated</c> is later than the baseline recorded in
+    /// <paramref name="state" />; with an unknown baseline it never is.
+    /// </summary>
+    public override bool IsUpdatedBy(RemoteModVersion remote, ModStateEntry? state)
+    {
+        ArgumentNullException.ThrowIfNull(remote);
+        return remote.UpdatedAt is { } updatedAt && state?.TimeUpdated is { } baseline && updatedAt > baseline;
+    }
+
+    /// <inheritdoc />
+    public override ModListEntry ToListEntry(string uniqueModName, string? title) => new(uniqueModName, title, WorkshopId: WorkshopId);
 }
