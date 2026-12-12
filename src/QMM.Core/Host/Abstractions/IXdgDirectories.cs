@@ -26,16 +26,4 @@ public interface IXdgDirectories
     /// </summary>
     /// <exception cref="HomeFolderNotFoundException">The default is needed and there is no home folder.</exception>
     string ConfigHome { get; }
-
-    /// <summary>
-    /// <c>$XDG_CACHE_HOME</c>, default <c>~/.cache</c>.
-    /// </summary>
-    /// <exception cref="HomeFolderNotFoundException">The default is needed and there is no home folder.</exception>
-    string CacheHome { get; }
-
-    /// <summary>
-    /// <c>$XDG_STATE_HOME</c>, default <c>~/.local/state</c>.
-    /// </summary>
-    /// <exception cref="HomeFolderNotFoundException">The default is needed and there is no home folder.</exception>
-    string StateHome { get; }
 }

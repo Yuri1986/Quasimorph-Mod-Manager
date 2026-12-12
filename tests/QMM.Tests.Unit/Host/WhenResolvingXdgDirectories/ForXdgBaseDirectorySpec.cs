@@ -31,8 +31,6 @@ public class ForXdgBaseDirectorySpec
     [Test]
     [Arguments("XDG_DATA_HOME")]
     [Arguments("XDG_CONFIG_HOME")]
-    [Arguments("XDG_CACHE_HOME")]
-    [Arguments("XDG_STATE_HOME")]
     public async Task AnAbsoluteVariable_IsUsed(string variable)
     {
         var custom = Path.Combine(Home, "custom");
@@ -46,8 +44,6 @@ public class ForXdgBaseDirectorySpec
     [Test]
     [Arguments("XDG_DATA_HOME")]
     [Arguments("XDG_CONFIG_HOME")]
-    [Arguments("XDG_CACHE_HOME")]
-    [Arguments("XDG_STATE_HOME")]
     public async Task AnAbsoluteVariable_IsUsedEvenWithoutAHomeFolder(string variable)
     {
         var custom = Path.Combine(Home, "custom");
@@ -59,8 +55,6 @@ public class ForXdgBaseDirectorySpec
     [Test]
     [Arguments("XDG_DATA_HOME", ".local/share")]
     [Arguments("XDG_CONFIG_HOME", ".config")]
-    [Arguments("XDG_CACHE_HOME", ".cache")]
-    [Arguments("XDG_STATE_HOME", ".local/state")]
     public async Task AnUnsetEmptyOrRelativeVariable_FallsBackToTheDefaultUnderHome(string variable, string defaultFolder)
     {
         var expected = Path.Combine([Home, .. defaultFolder.Split('/')]);
@@ -79,8 +73,6 @@ public class ForXdgBaseDirectorySpec
     [Test]
     [Arguments("XDG_DATA_HOME")]
     [Arguments("XDG_CONFIG_HOME")]
-    [Arguments("XDG_CACHE_HOME")]
-    [Arguments("XDG_STATE_HOME")]
     public async Task WithoutTheVariableOrAHomeFolder_Throws(string variable)
     {
         var xdg = new XdgDirectories(new FakeSystemEnvironment().WithVariable(variable, "relative"));
@@ -92,8 +84,6 @@ public class ForXdgBaseDirectorySpec
     {
         "XDG_DATA_HOME" => xdg.DataHome,
         "XDG_CONFIG_HOME" => xdg.ConfigHome,
-        "XDG_CACHE_HOME" => xdg.CacheHome,
-        "XDG_STATE_HOME" => xdg.StateHome,
         _ => throw new ArgumentOutOfRangeException(nameof(variable)),
     };
 }

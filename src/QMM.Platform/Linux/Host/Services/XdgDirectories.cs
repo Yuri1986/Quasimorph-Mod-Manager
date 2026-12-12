@@ -28,12 +28,6 @@ public sealed class XdgDirectories : IXdgDirectories
     /// <inheritdoc />
     public string ConfigHome => FromVariable("XDG_CONFIG_HOME") ?? Path.Combine(Home, ".config");
 
-    /// <inheritdoc />
-    public string CacheHome => FromVariable("XDG_CACHE_HOME") ?? Path.Combine(Home, ".cache");
-
-    /// <inheritdoc />
-    public string StateHome => FromVariable("XDG_STATE_HOME") ?? Path.Combine(Home, ".local", "state");
-
     // The XDG Base Directory spec: a relative path is invalid and must be ignored.
     private string? FromVariable(string name) =>
         _environment.GetEnvironmentVariable(name) is { Length: > 0 } path && Path.IsPathFullyQualified(path)
