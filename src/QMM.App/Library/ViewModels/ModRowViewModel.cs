@@ -310,12 +310,13 @@ public sealed partial class ModRowViewModel : ObservableObject
     public IAsyncRelayCommand RemoveCommand { get; }
 
     /// <summary>
-    /// Sets the staged active state, the place in the Active list, the update status and the Version text.
+    /// Sets the place in the Active list (<see langword="null" /> when the mod is inactive, which also sets the staged
+    /// active state), the update status and the Version text.
     /// </summary>
-    public void SetLoadState(bool isActive, int? loadPosition, ModStatus status, string statusText, string versionText)
+    public void SetLoadState(int? loadPosition, ModStatus status, string statusText, string versionText)
     {
-        IsActive = isActive;
-        LoadPosition = isActive ? loadPosition : null;
+        IsActive = loadPosition is not null;
+        LoadPosition = loadPosition;
         Status = status;
         StatusText = statusText;
         VersionText = versionText;
