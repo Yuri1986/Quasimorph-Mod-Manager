@@ -66,7 +66,18 @@ public sealed class AppDataTrashFallback : ITrashFallback
 
         var folder = CreateTimestampFolder();
         var target = _fileSystem.Path.Combine(folder, _fileSystem.Path.GetFileName(source));
-        if (TryMove(source, target, isFolder))
+        bool moved;
+        try
+        {
+            moved = TryMove(source, target, isFolder);
+        }
+        catch
+        {
+            RemoveEmptyTimestampFolder(folder, target);
+            throw;
+        }
+
+        if (moved)
         {
             return new TrashFallbackMove(target, null);
         }
@@ -166,6 +177,25 @@ public sealed class AppDataTrashFallback : ITrashFallback
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(exception, "Couldn't remove the partial copy in {TrashFolder}", timestampFolder);
+        }
+    }
+
+    // Runs while a failed move propagates. The folder is removed only when the move left nothing in it; a failure here
+    // is logged, so it can't replace the move's exception.
+    private void RemoveEmptyTimestampFolder(string timestampFolder, string target)
+    {
+        if (Exists(target))
+        {
+            return;
+        }
+
+        try
+        {
+            _fileSystem.Directory.Delete(timestampFolder, recursive: false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(exception, "Couldn't remove the empty trash folder {TrashFolder}", timestampFolder);
         }
     }
 
