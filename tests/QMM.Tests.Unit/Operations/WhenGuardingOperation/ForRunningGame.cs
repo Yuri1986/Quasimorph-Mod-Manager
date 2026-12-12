@@ -2,16 +2,18 @@ using QMM.App.Dialogs.Models;
 using QMM.App.Operations.Models;
 using QMM.App.Operations.Services;
 using QMM.Core.Operations.Models;
+using QMM.Core.Operations.Services;
 
 namespace QMM.Tests.Unit.Operations.WhenGuardingOperation;
 
 public class ForRunningGame : GuardTestBase
 {
-    public static IEnumerable<Operation> RuleFiveOperations() =>
-    [
-        Operation.Install, Operation.DownloadQueue, Operation.Update, Operation.EnableDisable, Operation.Reorder,
-        Operation.CleanUpModList, Operation.Remove,
-    ];
+    // Every operation the catalogue marks as needing the game closed, so a new one can't be left out.
+    public static IEnumerable<Operation> RuleFiveOperations()
+    {
+        var catalogue = new OperationRequirementsCatalogue();
+        return Enum.GetValues<Operation>().Where(operation => catalogue.Get(operation).RequiresGameClosed);
+    }
 
     [Test]
     [MethodDataSource(nameof(RuleFiveOperations))]
