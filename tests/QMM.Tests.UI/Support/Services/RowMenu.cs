@@ -2,7 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
-namespace QMM.Tests.UI.Library;
+namespace QMM.Tests.UI.Support.Services;
 
 /// <summary>
 /// A row of the library lists with its context menu open. Create and close it inside one headless dispatch.

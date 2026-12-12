@@ -1,16 +1,11 @@
-using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 
-using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
-using QMM.App.Dialogs.Services;
 using QMM.App.Dialogs.ViewModels;
 using QMM.App.Dialogs.Views;
-using QMM.App.Threading.Services;
 using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.Dialogs.WhenShowingChoice;
 
@@ -24,26 +19,18 @@ public class ShouldReturnTheClickedValue
         _session = session;
     }
 
-    private static T Find<T>(Visual root, string automationId)
-        where T : Control =>
-        root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
-
     /// <param name="automationId">The button to click, or <see langword="null" /> to close the window without one.</param>
     private Task<(int Value, IReadOnlyList<string> Texts)> Choose(string? automationId) =>
         _session.Dispatch(async () =>
         {
-            var owner = new Window();
-            owner.Show();
-            var views = new ViewFactory([new ViewRegistration(typeof(MessageDialogViewModel), () => new MessageDialogView())]);
-            var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
+            var host = DialogHost.Show(new ViewRegistration(typeof(MessageDialogViewModel), () => new MessageDialogView()));
 
-            var choosing = service.ChooseAsync(
+            var choosing = host.Dialogs.ChooseAsync(
                 DialogKind.Question,
                 "Pick",
                 "Pick one",
                 [new DialogChoice<int>("One", 1), new DialogChoice<int>("Two", 2), new DialogChoice<int>("Cancel", 0)]);
-            Dispatcher.UIThread.RunJobs();
-            var dialog = owner.OwnedWindows.OfType<DialogWindow>().Single();
+            var dialog = host.ShownDialog();
             IReadOnlyList<string> texts = [.. dialog.GetVisualDescendants().OfType<Button>().Select(b => b.Content?.ToString() ?? string.Empty)];
             if (automationId is null)
             {
@@ -51,12 +38,12 @@ public class ShouldReturnTheClickedValue
             }
             else
             {
-                var button = Find<Button>(dialog, automationId);
+                var button = host.Find<Button>(automationId);
                 button.Command!.Execute(button.CommandParameter);
             }
 
             var value = await choosing;
-            owner.Close();
+            host.Close();
             return (value, texts);
         });
 
@@ -85,17 +72,5 @@ public class ShouldReturnTheClickedValue
         var (value, _) = await Choose(null);
 
         await Assert.That(value).IsEqualTo(0);
-    }
-
-    private sealed class FixedOwner : IWindowOwnerProvider
-    {
-        private readonly Window _owner;
-
-        public FixedOwner(Window owner)
-        {
-            _owner = owner;
-        }
-
-        public Window? GetOwner() => _owner;
     }
 }

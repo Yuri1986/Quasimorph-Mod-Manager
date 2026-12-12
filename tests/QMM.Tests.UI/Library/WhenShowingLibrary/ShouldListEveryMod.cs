@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using QMM.App.Shell.Views;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Shell.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.Library.WhenShowingLibrary;
 

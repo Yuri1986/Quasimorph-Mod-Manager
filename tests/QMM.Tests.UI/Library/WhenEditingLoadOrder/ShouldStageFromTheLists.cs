@@ -2,12 +2,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
-using Avalonia.Input.Raw;
 using Avalonia.VisualTree;
 
 using QMM.App.Library.ViewModels;
 using QMM.App.Library.Views;
 using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.Library.WhenEditingLoadOrder;
 

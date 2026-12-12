@@ -1,16 +1,10 @@
-using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
 
-using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
-using QMM.App.Dialogs.Services;
 using QMM.App.Dialogs.ViewModels;
 using QMM.App.Dialogs.Views;
-using QMM.App.Threading.Services;
 using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.Dialogs.WhenShowingConfirmation;
 
@@ -24,29 +18,21 @@ public class ShouldReturnTheClickedButton
         _session = session;
     }
 
-    private static T Find<T>(Visual root, string automationId)
-        where T : Control =>
-        root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
-
     private Task<(string? Title, string? Message, bool Confirmed, bool Closed)> ClickButton(string automationId) =>
         _session.Dispatch(async () =>
         {
-            var owner = new Window();
-            owner.Show();
-            var views = new ViewFactory([new ViewRegistration(typeof(MessageDialogViewModel), () => new MessageDialogView())]);
-            var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
+            var host = DialogHost.Show(new ViewRegistration(typeof(MessageDialogViewModel), () => new MessageDialogView()));
 
-            var confirmation = service.ConfirmAsync("Remove mod", "Remove SampleMod?", "Remove", "Cancel");
-            Dispatcher.UIThread.RunJobs();
-            var dialog = owner.OwnedWindows.OfType<DialogWindow>().Single();
+            var confirmation = host.Dialogs.ConfirmAsync("Remove mod", "Remove SampleMod?", "Remove", "Cancel");
+            var dialog = host.ShownDialog();
             var title = dialog.Title;
-            var message = Find<SelectableTextBlock>(dialog, "Dialog.Message").Text;
-            var button = Find<Button>(dialog, automationId);
+            var message = host.Find<SelectableTextBlock>("Dialog.Message").Text;
+            var button = host.Find<Button>(automationId);
             button.Command!.Execute(button.CommandParameter);
 
             var confirmed = await confirmation;
             var closed = !dialog.IsVisible;
-            owner.Close();
+            host.Close();
             return (title, message, confirmed, closed);
         });
 
@@ -68,17 +54,5 @@ public class ShouldReturnTheClickedButton
 
         await Assert.That(confirmed).IsFalse();
         await Assert.That(closed).IsTrue();
-    }
-
-    private sealed class FixedOwner : IWindowOwnerProvider
-    {
-        private readonly Window _owner;
-
-        public FixedOwner(Window owner)
-        {
-            _owner = owner;
-        }
-
-        public Window? GetOwner() => _owner;
     }
 }

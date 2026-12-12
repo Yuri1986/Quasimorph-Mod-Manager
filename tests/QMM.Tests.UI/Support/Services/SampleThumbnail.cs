@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Media.Imaging;
 
-namespace QMM.Tests.UI.Library;
+namespace QMM.Tests.UI.Support.Services;
 
 /// <summary>
 /// A blank preview image of a given size for the thumbnail tests. Use it on the headless UI thread (Skia renders it).

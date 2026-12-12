@@ -1,22 +1,15 @@
-using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
-using QMM.App.Dialogs.Services;
-using QMM.App.Dialogs.Views;
 using QMM.App.SelfUpdate.ViewModels;
 using QMM.App.SelfUpdate.Views;
-using QMM.App.Threading.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Threading.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.SelfUpdate.WhenShowingTheUpdatePrompt;
 
@@ -41,19 +34,12 @@ public class ShouldShowTheOffer
         _session = session;
     }
 
-    private static T Find<T>(Visual root, string automationId)
-        where T : Control =>
-        root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
-
     [Test]
     public async Task WithVersionsNotesAndButtons_AndLaterCloses()
     {
         var seen = await _session.Dispatch(async () =>
         {
-            var owner = new Window();
-            owner.Show();
-            var views = new ViewFactory([new ViewRegistration(typeof(SelfUpdateDialogViewModel), () => new SelfUpdateDialogView())]);
-            var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
+            var host = DialogHost.Show(new ViewRegistration(typeof(SelfUpdateDialogViewModel), () => new SelfUpdateDialogView()));
             var tracker = new OperationTracker();
             using var install = tracker.Begin("Installing 3 mods");
             using var prompt = new SelfUpdateDialogViewModel(
@@ -63,19 +49,18 @@ public class ShouldShowTheOffer
                 new ImmediateUiDispatcher(),
                 NullLogger.Instance);
 
-            var showing = service.ShowDialogAsync(prompt);
-            Dispatcher.UIThread.RunJobs();
-            var dialog = owner.OwnedWindows.OfType<DialogWindow>().Single();
+            var showing = host.Dialogs.ShowDialogAsync(prompt);
+            var dialog = host.ShownDialog();
             var title = dialog.Title;
-            var heading = Find<TextBlock>(dialog, "SelfUpdate.Heading").Text;
-            var notes = Find<SelectableTextBlock>(dialog, "SelfUpdate.ReleaseNotes").Text;
-            var manualCopyShown = Find<TextBlock>(dialog, "SelfUpdate.ManualCopy").IsVisible;
-            var updateNowEnabled = Find<Button>(dialog, "SelfUpdate.UpdateNow").IsEffectivelyEnabled;
-            var cancelShown = Find<Button>(dialog, "SelfUpdate.Cancel").IsVisible;
-            var later = Find<Button>(dialog, "SelfUpdate.Later");
+            var heading = host.Find<TextBlock>("SelfUpdate.Heading").Text;
+            var notes = host.Find<SelectableTextBlock>("SelfUpdate.ReleaseNotes").Text;
+            var manualCopyShown = host.Find<TextBlock>("SelfUpdate.ManualCopy").IsVisible;
+            var updateNowEnabled = host.Find<Button>("SelfUpdate.UpdateNow").IsEffectivelyEnabled;
+            var cancelShown = host.Find<Button>("SelfUpdate.Cancel").IsVisible;
+            var later = host.Find<Button>("SelfUpdate.Later");
             later.Command!.Execute(later.CommandParameter);
             var outcome = await showing;
-            owner.Close();
+            host.Close();
             return new Seen(title, heading, notes, manualCopyShown, updateNowEnabled, cancelShown, outcome);
         });
 
@@ -99,16 +84,4 @@ public class ShouldShowTheOffer
         bool UpdateNowEnabled,
         bool CancelShown,
         SelfUpdateOutcome? Outcome);
-
-    private sealed class FixedOwner : IWindowOwnerProvider
-    {
-        private readonly Window _owner;
-
-        public FixedOwner(Window owner)
-        {
-            _owner = owner;
-        }
-
-        public Window? GetOwner() => _owner;
-    }
 }

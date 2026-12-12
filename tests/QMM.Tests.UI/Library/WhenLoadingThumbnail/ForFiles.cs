@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.App.Library.Services;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Storage.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.Library.WhenLoadingThumbnail;
 

@@ -478,6 +478,17 @@ public sealed class MainWindowViewModelBuilder
             NullLogger<PlayerLogCheckWorkflow>.Instance);
 
     /// <summary>
+    /// Builds the status bar alone, over the same fakes as <see cref="Build" />, with its own library, mod update
+    /// commands, log drawer and queue; status notes go to <paramref name="notes" />.
+    /// </summary>
+    public StatusBarViewModel BuildStatusBar(IStatusNotes notes)
+    {
+        var modUpdates = BuildModUpdates();
+        var library = BuildLibrary(modUpdates);
+        return new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, BuildLogPane(), BuildQueue(library, notes), Markers);
+    }
+
+    /// <summary>
     /// Builds the log drawer over <see cref="LogFeed" />.
     /// </summary>
     public LogPaneViewModel BuildLogPane() =>
