@@ -1,3 +1,5 @@
+using System.Runtime.ExceptionServices;
+
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.Import.Abstractions;
@@ -10,6 +12,7 @@ using QMM.Core.Library.Models;
 using QMM.Core.Operations.Abstractions;
 using QMM.Core.Operations.Models;
 using QMM.Core.Queue.Abstractions;
+using QMM.Core.Queue.Exceptions;
 using QMM.Core.Queue.Models;
 
 namespace QMM.App.Queue.Services;
@@ -18,9 +21,10 @@ namespace QMM.App.Queue.Services;
 /// <see cref="IDownloadQueueWorkflow" /> on the operation guard, the operation tracker, <see cref="IDownloadQueueRunner" />
 /// for the Workshop entries and <see cref="IGitHubQueueRunner" /> for the GitHub entries, which run when the one-time
 /// trust notice, asked before the run starts, was accepted. A queue with only GitHub entries needs the Install operation's settings (no SteamCMD). Failures are
-/// shown in an error dialog, warnings alone in a message. A cancelled run shows them too, for what it did before the
-/// cancel (the GitHub entries don't start after a cancelled Workshop run), then throws the
-/// <see cref="OperationCanceledException" />. While it runs, every entry the run will download shows as
+/// shown in an error dialog, warnings alone in a message. A cancelled run (<see cref="QueueRunCancelledException" /> from
+/// the Workshop runner, or a cancel during the GitHub entries) shows them too, under <see cref="StoppedTitle" />, for
+/// what it did before the cancel (the GitHub entries don't start after a cancelled Workshop run), then rethrows the
+/// cancellation. While it runs, every entry the run will download shows as
 /// waiting (<see cref="IQueueActivity" />) and each step carries the time since the run started.
 /// </summary>
 public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
@@ -36,7 +40,8 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
     public const string SummaryTitle = "Download queue finished";
 
     /// <summary>
-    /// The title of the summary of a cancelled run, when some items failed or the installer has warnings.
+    /// The title of the summary of a cancelled run, when some items failed or the installer has warnings, whether or not
+    /// anything was installed.
     /// </summary>
     public const string StoppedTitle = "Download queue stopped";
 
@@ -101,6 +106,7 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         }
 
         QueueRunResult result;
+        OperationCanceledException? cancelled = null;
         using (_tracker.Begin("Downloading the queue"))
         {
             using var timed = progress is null ? null : _elapsed.Start(progress);
@@ -111,10 +117,10 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
                 QueueEntryActivity.Waiting);
             try
             {
-                result = gitHubOnly ? QueueRunResult.Empty : await _runner.RunAsync(timed, cancellationToken);
-                if (runGitHub && result.Completion == QueueRunCompletion.Finished)
+                (result, cancelled) = gitHubOnly ? (QueueRunResult.Empty, null) : await RunWorkshopAsync(timed, cancellationToken);
+                if (runGitHub && cancelled is null)
                 {
-                    result = await RunGitHubAsync(result, timed, cancellationToken);
+                    (result, cancelled) = await RunGitHubAsync(result, timed, cancellationToken);
                 }
             }
             finally
@@ -127,33 +133,48 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         await _reporter.ReportAsync(new BatchReport(
             result.Installed.Count,
             $"Installed {result.Installed.Count} of {total} mods. These failed and stay in the queue:",
-            FailedTitle,
-            result.Completion == QueueRunCompletion.Cancelled ? StoppedTitle : SummaryTitle,
+            cancelled is null ? FailedTitle : StoppedTitle,
+            cancelled is null ? SummaryTitle : StoppedTitle,
             [.. result.Failures.Select(failure => new BatchFailure(failure.Title, failure.Error))],
             result.Warnings));
 
         // The caller still learns that the run was cancelled; the summary above only keeps its results from being lost.
-        if (result.Completion == QueueRunCompletion.Cancelled)
+        if (cancelled is not null)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ExceptionDispatchInfo.Throw(cancelled);
         }
 
         return result;
     }
 
-    // A cancel during the GitHub entries keeps the Workshop entries' results, marked cancelled.
-    private async Task<QueueRunResult> RunGitHubAsync(
+    // A cancel during the Workshop entries carries what they did before it.
+    private async Task<(QueueRunResult Result, OperationCanceledException? Cancelled)> RunWorkshopAsync(
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await _runner.RunAsync(progress, cancellationToken), null);
+        }
+        catch (QueueRunCancelledException exception)
+        {
+            return (exception.Result, exception);
+        }
+    }
+
+    // A cancel during the GitHub entries keeps the Workshop entries' results.
+    private async Task<(QueueRunResult Result, OperationCanceledException? Cancelled)> RunGitHubAsync(
         QueueRunResult workshop,
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
         try
         {
-            return Combine(workshop, await _gitHubRunner.RunAsync(progress, cancellationToken));
+            return (Combine(workshop, await _gitHubRunner.RunAsync(progress, cancellationToken)), null);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
-            return workshop with { Completion = QueueRunCompletion.Cancelled };
+            return (workshop, exception);
         }
     }
 
@@ -161,6 +182,5 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         [.. first.Installed, .. second.Installed],
         [.. first.Failures, .. second.Failures],
         [.. first.Cancelled, .. second.Cancelled],
-        [.. first.Warnings, .. second.Warnings],
-        second.Completion);
+        [.. first.Warnings, .. second.Warnings]);
 }

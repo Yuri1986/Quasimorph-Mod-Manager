@@ -16,6 +16,7 @@ public interface IDownloadQueueWorkflow
     /// <returns>What the run did, or <see langword="null" /> when the guard refused or a queue of only GitHub
     /// entries was stopped at the trust notice.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled; the summary of
-    /// what the run did before the cancel was shown first.</exception>
+    /// what the run did before the cancel (its failures and warnings, titled "Download queue stopped") was shown first,
+    /// and the GitHub entries didn't start when the cancel came during the Workshop entries.</exception>
     Task<QueueRunResult?> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default);
 }

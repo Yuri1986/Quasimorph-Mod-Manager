@@ -4,6 +4,7 @@ using QMM.Core.Installation.Models;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Abstractions;
+using QMM.Core.Queue.Exceptions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Models;
@@ -20,7 +21,8 @@ namespace QMM.Core.Queue.Services;
 /// the details call fails, the items are still downloaded and installed as <c>"&lt;id&gt;"</c> with an unknown
 /// baseline. An item that fails doesn't stop the others. An item installed and pinned (<see cref="WorkshopModSource.Pinned" />
 /// in <c>state.json</c>) isn't downloaded: it leaves the queue with a warning, and its copy stays as it is. The items handed to SteamCMD show as downloading
-/// (<see cref="IQueueActivity" />) until each one's outcome is recorded.
+/// (<see cref="IQueueActivity" />) until each one's outcome is recorded. A cancel by the caller's token throws
+/// <see cref="QueueRunCancelledException" /> with what the run did before it.
 /// </summary>
 public sealed class DownloadQueueRunner : IDownloadQueueRunner
 {
@@ -74,18 +76,18 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
 
             await RunEntriesAsync(entries, run, progress, cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
-            // What was installed before the cancel (and its warnings) is still reported; the rest stays queued.
+            // What was installed before the cancel (and its warnings) travels with the cancel; the rest stays queued.
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("The download queue was cancelled after installing {Count} item(s)", run.Installed.Count);
             }
 
-            return run.ToResult(QueueRunCompletion.Cancelled);
+            throw new QueueRunCancelledException(run.ToResult(), exception);
         }
 
-        return run.ToResult(QueueRunCompletion.Finished);
+        return run.ToResult();
     }
 
     private async Task RunEntriesAsync(
@@ -231,6 +233,6 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
 
         public List<string> Warnings { get; } = [];
 
-        public QueueRunResult ToResult(QueueRunCompletion completion) => new(Installed, Failures, Cancelled, Warnings, completion);
+        public QueueRunResult ToResult() => new(Installed, Failures, Cancelled, Warnings);
     }
 }

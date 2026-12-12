@@ -14,6 +14,7 @@ using QMM.Core.Library.Models;
 using QMM.Core.Operations.Models;
 using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Abstractions;
+using QMM.Core.Queue.Exceptions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Tests.Common.Dialogs.Services;
@@ -170,13 +171,11 @@ public class ForWorkflow
         // CS-A3: the summary of the items installed before the cancel isn't lost, and the caller still sees the cancel.
         _queue.With(WorkshopEntry(), GitHubEntry());
         using var cancellation = new CancellationTokenSource();
-        _runner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(_ =>
-        {
-            cancellation.Cancel();
-            return new QueueRunResult(["One"], [], [], ["One needs mods that aren't installed: MCM."], QueueRunCompletion.Cancelled);
-        });
+        CancelRunWith(cancellation, new QueueRunResult(["One"], [], [], ["One needs mods that aren't installed: MCM."]));
 
-        await Assert.That(() => _workflow.RunAsync(null, cancellation.Token)).Throws<OperationCanceledException>();
+        var thrown = await Assert.That(() => _workflow.RunAsync(null, cancellation.Token)).Throws<OperationCanceledException>();
+
+        await Assert.That(thrown).IsTypeOf<QueueRunCancelledException>();
 
         var dialog = _dialogs.Shown.Single();
         await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Information);
@@ -209,16 +208,35 @@ public class ForWorkflow
     public async Task ACancelledRunThatDidNothing_ShowsNoDialog()
     {
         using var cancellation = new CancellationTokenSource();
-        _runner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(_ =>
-        {
-            cancellation.Cancel();
-            return QueueRunResult.Empty with { Completion = QueueRunCompletion.Cancelled };
-        });
+        CancelRunWith(cancellation, QueueRunResult.Empty);
 
         await Assert.That(() => _workflow.RunAsync(null, cancellation.Token)).Throws<OperationCanceledException>();
 
         await Assert.That(_dialogs.Shown).IsEmpty();
     }
+
+    [Test]
+    public async Task ACancelledRunWithOnlyFailures_IsTitledStopped_NotFailed()
+    {
+        // CS-A3: nothing installed before the cancel is still a stopped run, not a failed one.
+        _queue.With(WorkshopEntry());
+        using var cancellation = new CancellationTokenSource();
+        CancelRunWith(cancellation, new QueueRunResult([], [new InstallFailure("One", "Failure")], [], []));
+
+        await Assert.That(() => _workflow.RunAsync(null, cancellation.Token)).Throws<OperationCanceledException>();
+
+        var dialog = _dialogs.Shown.Single();
+        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
+        await Assert.That(dialog.Title).IsEqualTo(DownloadQueueWorkflow.StoppedTitle);
+        await Assert.That(dialog.Message).Contains("One: Failure");
+    }
+
+    private void CancelRunWith(CancellationTokenSource cancellation, QueueRunResult partial) =>
+        _runner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns<QueueRunResult>(_ =>
+        {
+            cancellation.Cancel();
+            throw new QueueRunCancelledException(partial, new OperationCanceledException(cancellation.Token));
+        });
 
     private static QueueEntry GitHubEntry() => new(
         new GitHubModSource("o", "r", "r-*.zip", "v1", FakeClock.DefaultStart, false),
