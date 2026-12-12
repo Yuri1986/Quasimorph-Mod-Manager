@@ -144,15 +144,26 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
             return false;
         }
 
-        SelfUpdateOutcome? outcome;
+        // The outcome comes from the last "Update now" itself, not from the prompt's result: a prompt closed through
+        // the title bar just as the download completed has no result, although the update is set to be applied at
+        // exit (review PA-A5). Closing the prompt cancels a download still running; its end is awaited here.
+        Task<SelfUpdateOutcome>? updating = null;
         using (var prompt = new SelfUpdateDialogViewModel(
             offer,
-            (progress, token) => UpdateAsync(offer, channel, progress, token),
+            (progress, token) => updating = UpdateAsync(offer, channel, progress, token),
             _tracker,
             _dispatcher,
             _logger))
         {
-            outcome = await _dialogs.ShowDialogAsync(prompt);
+            await _dialogs.ShowDialogAsync(prompt);
+        }
+
+        SelfUpdateOutcome? outcome = null;
+        if (updating is { } update)
+        {
+            // The prompt has shown or logged its failure; only a completed update counts here.
+            await ((Task)update).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            outcome = update.IsCompletedSuccessfully ? update.Result : null;
         }
 
         switch (outcome)
