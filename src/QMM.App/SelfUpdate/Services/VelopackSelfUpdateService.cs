@@ -11,8 +11,6 @@ using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Abstractions;
 
-using Velopack;
-
 namespace QMM.App.SelfUpdate.Services;
 
 /// <summary>

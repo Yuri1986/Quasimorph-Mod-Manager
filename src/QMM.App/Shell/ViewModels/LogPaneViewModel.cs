@@ -3,15 +3,12 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using Microsoft.Extensions.Logging;
-
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Shell.Models;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Logging.Abstractions;
 using QMM.Core.Logging.Models;
-using QMM.Core.Logging.Services;
 
 namespace QMM.App.Shell.ViewModels;
 

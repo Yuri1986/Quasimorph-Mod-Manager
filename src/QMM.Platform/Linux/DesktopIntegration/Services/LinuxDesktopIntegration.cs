@@ -5,7 +5,6 @@ using Microsoft.Extensions.Logging;
 
 using QMM.Core.DesktopIntegration.Abstractions;
 using QMM.Core.DesktopIntegration.Models;
-using QMM.Core.DesktopIntegration.Services;
 using QMM.Core.Host.Abstractions;
 using QMM.Core.Processes.Abstractions;
 using QMM.Core.Processes.Models;

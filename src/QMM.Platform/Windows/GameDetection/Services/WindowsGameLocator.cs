@@ -6,7 +6,6 @@ using QMM.Core.AppData.Abstractions;
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Host.Abstractions;
-using QMM.Platform.Shared.GameDetection.Models;
 using QMM.Platform.Shared.GameDetection.Services;
 
 namespace QMM.Platform.Windows.GameDetection.Services;
