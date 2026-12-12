@@ -281,38 +281,50 @@ public sealed class MainWindowViewModelBuilder
 
     /// <summary>
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
-    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted) and its log to
-    /// <paramref name="logger" /> (nowhere when omitted).
+    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted), the log of its
+    /// workflows to <paramref name="logger" /> and the log of the after-save sync to <paramref name="syncLogger" />
+    /// (nowhere when omitted).
     /// </summary>
     public ModListMenuViewModel BuildModLists(
         LibraryViewModel library,
         IModListSession? session = null,
         IStatusNotes? notes = null,
-        ILogger<ModListMenuViewModel>? logger = null)
+        ILogger<ModListSwitchWorkflow>? logger = null,
+        ILogger<CurrentListSync>? syncLogger = null)
     {
         session ??= new ModListSession(ModLists, NullLogger<ModListSession>.Instance);
-        return new(
+        var saves = new ModListSaveReporter(Dialogs, NullLogger<ModListSaveReporter>.Instance);
+        var sync = new CurrentListSync(
             session,
             new ModListComposer(),
-        new ModListFileTransfer(
-            new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem), new GitHubUrls()),
-            FilePicker,
-            Dialogs,
-            new FolderNameSanitizer(),
-            NullLogger<ModListFileTransfer>.Instance),
-        new MissingModsOffer(
-            new ModListComposer(),
-            Dialogs,
-            new ShortListFormatter(),
-            new GitHubUrls(),
-            AddToQueue,
-            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls())),
             BuildCurrentListTracker(session),
             library,
             library,
+            saves,
+            syncLogger ?? NullLogger<CurrentListSync>.Instance);
+        var workflow = new ModListSwitchWorkflow(
+            session,
+            new ModListComposer(),
+            new ModListFileTransfer(
+                new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem), new GitHubUrls()),
+                FilePicker,
+                Dialogs,
+                new FolderNameSanitizer(),
+                NullLogger<ModListFileTransfer>.Instance),
+            new MissingModsOffer(
+                new ModListComposer(),
+                Dialogs,
+                new ShortListFormatter(),
+                new GitHubUrls(),
+                AddToQueue,
+                new ModPageLinks(new WorkshopAddresses(), new GitHubUrls())),
+            sync,
+            library,
+            library,
             Dialogs,
-            notes ?? new StatusNotes(Dispatcher),
-            logger ?? NullLogger<ModListMenuViewModel>.Instance);
+            saves,
+            logger ?? NullLogger<ModListSwitchWorkflow>.Instance);
+        return new(session, workflow, notes ?? new StatusNotes(Dispatcher));
     }
 
     /// <summary>

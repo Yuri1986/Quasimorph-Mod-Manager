@@ -26,7 +26,7 @@ public class ForTheLoadedList : ModListMenuTestBase
     private static readonly ModListEntry Tabs = new("Tabs", "Sort to tabs", GitHubRepository: "owner/tabs");
     private static readonly ModListEntry Manual = new("Manual", "Hand made");
 
-    private readonly FakeLogger<ModListMenuViewModel> _logger = new();
+    private readonly FakeLogger<ModListSwitchWorkflow> _logger = new();
 
     private CurrentListTracker _tracker = null!;
 
