@@ -650,8 +650,10 @@ public sealed partial class LibraryViewModel
 
     private void ShowRows(LibrarySnapshot snapshot, StagedEdits edits, LibrarySelectionSnapshot selection)
     {
-        ClearMods();
+        // Set before the rows are cleared, so a listener that reads InstalledMods on ModsChanged (Reset) sees this scan's
+        // mods, also when the scan found none and no row is added after the Reset.
         InstalledMods = snapshot.Mods;
+        ClearMods();
         _scanProblems = snapshot.Problems;
         foreach (var mod in snapshot.Mods)
         {

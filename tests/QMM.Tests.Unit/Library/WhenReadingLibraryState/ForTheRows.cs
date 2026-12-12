@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.ViewModels;
+using QMM.Core.Library.Models;
 
 namespace QMM.Tests.Unit.Library.WhenReadingLibraryState;
 
@@ -37,6 +38,22 @@ public class ForTheRows : LibraryViewModelTestBase
         await Assert.That(changes).Contains(NotifyCollectionChangedAction.Reset);
         await Assert.That(changes.Count(action => action == NotifyCollectionChangedAction.Add)).IsEqualTo(5);
         await Assert.That(sender).IsSameReferenceAs(library);
+    }
+
+    [Test]
+    public async Task ARescanWithNoMods_ShowsAListenerOfModsChangedNoInstalledMods()
+    {
+        var library = await RefreshedLibrary(Fixture.ExistingInstall());
+        var seen = new List<int>();
+        ((ILibraryState)library).ModsChanged += (_, _) => seen.Add(((ILibraryState)library).InstalledMods.Count);
+        Builder.LibraryLoader.Snapshot = LibrarySnapshot.Empty;
+
+        await library.RefreshCommand.ExecuteAsync(null);
+
+        // The Reset came before the new scan's mods were set, so the listener read the previous scan's five mods, and
+        // with no rows to add nothing corrected it.
+        await Assert.That(seen).IsNotEmpty();
+        await Assert.That(seen[^1]).IsEqualTo(0);
     }
 
     [Test]
