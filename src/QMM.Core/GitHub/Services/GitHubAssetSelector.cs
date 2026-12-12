@@ -35,7 +35,7 @@ public sealed partial class GitHubAssetSelector : IGitHubAssetSelector
         var archives = release.Assets.Where(asset => IsArchive(asset.Name)).ToList();
         if (assetPattern == ZipballPattern && archives.Count == 0)
         {
-            return new GitHubAssetSelection(null, true, []);
+            return new GitHubZipballSelected();
         }
 
         if (!string.IsNullOrEmpty(assetPattern) && assetPattern != ZipballPattern)
@@ -43,13 +43,16 @@ public sealed partial class GitHubAssetSelector : IGitHubAssetSelector
             var matches = archives.Where(asset => Matches(assetPattern, asset.Name)).ToList();
             if (matches.Count == 1)
             {
-                return new GitHubAssetSelection(matches[0], false, []);
+                return new GitHubAssetSelected(matches[0]);
             }
         }
 
-        return archives.Count == 1
-            ? new GitHubAssetSelection(archives[0], false, [])
-            : new GitHubAssetSelection(null, false, archives);
+        return archives.Count switch
+        {
+            0 => new GitHubNoArchiveFound(),
+            1 => new GitHubAssetSelected(archives[0]),
+            _ => new GitHubAssetChoiceNeeded(archives),
+        };
     }
 
     /// <inheritdoc />

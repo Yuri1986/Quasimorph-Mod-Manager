@@ -30,27 +30,26 @@ public sealed class GitHubTargetChooser : IGitHubTargetChooser
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(release);
-        var selection = _selector.Select(release, assetPattern);
-        if (selection.Asset is { } asset)
+        return _selector.Select(release, assetPattern) switch
         {
-            return Asset(asset);
-        }
+            GitHubAssetSelected selected => Asset(selected.Asset),
+            GitHubZipballSelected when release.ZipballUrl is not null => Zipball(repository, release),
+            GitHubAssetChoiceNeeded choice => await ChooseAssetAsync(name, release, choice.Candidates).ConfigureAwait(false),
+            // No archive, or a remembered source archive the release no longer offers: the source archive is offered.
+            _ => await OfferZipballAsync(name, repository, release).ConfigureAwait(false),
+        };
+    }
 
-        if (selection.UseZipball && release.ZipballUrl is not null)
-        {
-            return Zipball(repository, release);
-        }
+    private async Task<GitHubTargetChoice> ChooseAssetAsync(string name, GitHubRelease release, IReadOnlyList<GitHubReleaseAsset> candidates)
+    {
+        var chosen = await _choices.ChooseAssetAsync(name, release, candidates).ConfigureAwait(false);
+        return chosen is null ? new GitHubTargetChoice(GitHubTargetChoiceStatus.NoAssetChosen, null, null) : Asset(chosen);
+    }
 
-        if (selection.Candidates.Count > 1)
-        {
-            var chosen = await _choices.ChooseAssetAsync(name, release, selection.Candidates).ConfigureAwait(false);
-            return chosen is null ? new GitHubTargetChoice(GitHubTargetChoiceStatus.NoAssetChosen, null, null) : Asset(chosen);
-        }
-
-        return release.ZipballUrl is not null && await _choices.ConfirmZipballAsync(name, release).ConfigureAwait(false)
+    private async Task<GitHubTargetChoice> OfferZipballAsync(string name, string repository, GitHubRelease release) =>
+        release.ZipballUrl is not null && await _choices.ConfirmZipballAsync(name, release).ConfigureAwait(false)
             ? Zipball(repository, release)
             : new GitHubTargetChoice(GitHubTargetChoiceStatus.NoArchive, null, null);
-    }
 
     private GitHubTargetChoice Asset(GitHubReleaseAsset asset) =>
         new(GitHubTargetChoiceStatus.Chosen, _selector.ForAsset(asset), asset.Name);

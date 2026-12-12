@@ -1,3 +1,4 @@
+using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
@@ -26,7 +27,7 @@ public class ForAssetNames
 
         var selection = _selector.Select(release, pattern);
 
-        await Assert.That(selection.Asset?.Name == name).IsEqualTo(expected);
+        await Assert.That((selection as GitHubAssetSelected)?.Asset.Name == name).IsEqualTo(expected);
     }
 
     [Test]
@@ -42,6 +43,6 @@ public class ForAssetNames
 
         var selection = _selector.Select(release, null);
 
-        await Assert.That(selection.Asset?.Name == name).IsEqualTo(expected);
+        await Assert.That((selection as GitHubAssetSelected)?.Asset.Name == name).IsEqualTo(expected);
     }
 }

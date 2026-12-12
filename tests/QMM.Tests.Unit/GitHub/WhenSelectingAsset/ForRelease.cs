@@ -1,3 +1,4 @@
+using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
@@ -15,8 +16,7 @@ public class ForRelease
 
         var selection = _selector.Select(release, null);
 
-        await Assert.That(selection.Asset!.Name).IsEqualTo("Mod-1.0.zip");
-        await Assert.That(selection.NeedsUser).IsFalse();
+        await Assert.That(((GitHubAssetSelected)selection).Asset.Name).IsEqualTo("Mod-1.0.zip");
     }
 
     [Test]
@@ -26,8 +26,7 @@ public class ForRelease
 
         var selection = _selector.Select(release, null);
 
-        await Assert.That(selection.Asset).IsNull();
-        await Assert.That(selection.Candidates.Select(asset => asset.Name)).IsEquivalentTo(["Mod-1.0.zip", "Mod-1.0-linux.tar.gz"]);
+        await Assert.That(((GitHubAssetChoiceNeeded)selection).Candidates.Select(asset => asset.Name)).IsEquivalentTo(["Mod-1.0.zip", "Mod-1.0-linux.tar.gz"]);
     }
 
     [Test]
@@ -37,7 +36,7 @@ public class ForRelease
 
         var selection = _selector.Select(release, "Mod-*.zip");
 
-        await Assert.That(selection.Asset!.Name).IsEqualTo("Mod-2.0.zip");
+        await Assert.That(((GitHubAssetSelected)selection).Asset.Name).IsEqualTo("Mod-2.0.zip");
     }
 
     [Test]
@@ -47,8 +46,7 @@ public class ForRelease
 
         var selection = _selector.Select(release, "Mod-*.zip");
 
-        await Assert.That(selection.NeedsUser).IsTrue();
-        await Assert.That(selection.Candidates.Count).IsEqualTo(2);
+        await Assert.That(((GitHubAssetChoiceNeeded)selection).Candidates.Count).IsEqualTo(2);
     }
 
     [Test]
@@ -58,7 +56,7 @@ public class ForRelease
 
         var selection = _selector.Select(release, "Mod-*.zip");
 
-        await Assert.That(selection.NeedsUser).IsTrue();
+        await Assert.That(selection).IsTypeOf<GitHubAssetChoiceNeeded>();
     }
 
     [Test]
@@ -68,8 +66,7 @@ public class ForRelease
 
         var selection = _selector.Select(release, null);
 
-        await Assert.That(selection.NeedsUser).IsTrue();
-        await Assert.That(selection.Candidates).IsEmpty();
+        await Assert.That(selection).IsTypeOf<GitHubNoArchiveFound>();
     }
 
     [Test]
@@ -79,8 +76,7 @@ public class ForRelease
 
         var selection = _selector.Select(release, GitHubAssetSelector.ZipballPattern);
 
-        await Assert.That(selection.UseZipball).IsTrue();
-        await Assert.That(selection.NeedsUser).IsFalse();
+        await Assert.That(selection).IsTypeOf<GitHubZipballSelected>();
     }
 
     [Test]
@@ -90,7 +86,7 @@ public class ForRelease
 
         var selection = _selector.Select(release, GitHubAssetSelector.ZipballPattern);
 
-        await Assert.That(selection.Asset!.Name).IsEqualTo("Mod-3.0.zip");
+        await Assert.That(((GitHubAssetSelected)selection).Asset.Name).IsEqualTo("Mod-3.0.zip");
     }
 
     [Test]
