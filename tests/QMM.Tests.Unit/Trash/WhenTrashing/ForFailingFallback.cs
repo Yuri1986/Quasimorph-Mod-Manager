@@ -2,6 +2,7 @@ using NSubstitute;
 
 using QMM.Core.Trash.Abstractions;
 using QMM.Core.Trash.Exceptions;
+using QMM.Core.Trash.Models;
 using QMM.Core.Trash.Services;
 using QMM.Tests.Common.Trash.Services;
 
@@ -19,7 +20,7 @@ public class ForFailingFallback : TrashTestBase
         var trash = new FakeSystemTrash("Recycle Bin", FileSystem, failure: "failed");
         var fallback = Substitute.For<ITrashFallback>();
         Exception failure = accessDenied ? new UnauthorizedAccessException("denied") : new IOException("disk full");
-        fallback.MoveToFallbackAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<string>(failure));
+        fallback.MoveToFallbackAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<TrashFallbackMove>(failure));
 
         var exception = await Assert.That(() => new TrashWithFallback([trash], fallback, FileSystem, TrashLogger)
                 .MoveToTrashAsync(file, CancellationToken.None))

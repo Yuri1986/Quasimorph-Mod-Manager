@@ -45,7 +45,7 @@ public abstract class RemovalWorkflowTestBase
     protected static ModRemovalResult Removed(string folder, string uniqueModName, TrashDestination destination) => new(
         folder,
         uniqueModName,
-        new TrashResult(destination, destination == TrashDestination.FallbackFolder ? "fallback/" + folder : null, []),
+        new TrashResult(destination, destination == TrashDestination.FallbackFolder ? "fallback/" + folder : null, [], null),
         true,
         []);
 }

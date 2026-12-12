@@ -87,6 +87,11 @@ public sealed class ModRemover : IModRemover
         // The folder is gone, so what the last update check found for it no longer applies.
         _updateStatuses.Remove(mod.Folder);
         var warnings = new List<string>();
+        if (trash.Warning is not null)
+        {
+            warnings.Add(trash.Warning);
+        }
+
         await ForgetStateAsync(mod, warnings).ConfigureAwait(false);
         var loadOrderUpdated = await RemoveFromLoadOrderAsync(mod, mods, warnings).ConfigureAwait(false);
         return new ModRemovalResult(mod.Folder, mod.UniqueModName, trash, loadOrderUpdated, warnings);

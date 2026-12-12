@@ -7,6 +7,7 @@ using QMM.Core.AppData.Abstractions;
 using QMM.Core.Storage.Abstractions;
 using QMM.Core.Time.Abstractions;
 using QMM.Core.Trash.Abstractions;
+using QMM.Core.Trash.Models;
 
 namespace QMM.Core.Trash.Services;
 
@@ -45,7 +46,7 @@ public sealed class AppDataTrashFallback : ITrashFallback
     }
 
     /// <inheritdoc />
-    public Task<string> MoveToFallbackAsync(string path, CancellationToken cancellationToken)
+    public Task<TrashFallbackMove> MoveToFallbackAsync(string path, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
@@ -54,7 +55,7 @@ public sealed class AppDataTrashFallback : ITrashFallback
         return Task.Run(() => MoveOnPoolAsync(path, cancellationToken), cancellationToken);
     }
 
-    private async Task<string> MoveOnPoolAsync(string path, CancellationToken cancellationToken)
+    private async Task<TrashFallbackMove> MoveOnPoolAsync(string path, CancellationToken cancellationToken)
     {
         var source = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(path));
         var isFolder = _fileSystem.Directory.Exists(source);
@@ -65,13 +66,14 @@ public sealed class AppDataTrashFallback : ITrashFallback
 
         var folder = CreateTimestampFolder();
         var target = _fileSystem.Path.Combine(folder, _fileSystem.Path.GetFileName(source));
-        if (!TryMove(source, target, isFolder))
+        if (TryMove(source, target, isFolder))
         {
-            // Most likely another volume, where a move isn't possible: copy, then delete the original.
-            await CopyThenDeleteAsync(source, folder, target, isFolder, cancellationToken).ConfigureAwait(false);
+            return new TrashFallbackMove(target, null);
         }
 
-        return target;
+        // Most likely another volume, where a move isn't possible: copy, then delete the original.
+        var warning = await CopyThenDeleteAsync(source, folder, target, isFolder, cancellationToken).ConfigureAwait(false);
+        return new TrashFallbackMove(target, warning);
     }
 
     private string CreateTimestampFolder()
@@ -109,8 +111,9 @@ public sealed class AppDataTrashFallback : ITrashFallback
     }
 
     // The original is deleted only after the copy is complete. A cancelled or failed copy is removed with its new
-    // timestamp folder, so neither a half copy nor a half-deleted original is left behind.
-    private async Task CopyThenDeleteAsync(string source, string timestampFolder, string target, bool isFolder, CancellationToken cancellationToken)
+    // timestamp folder, so no half copy is left behind. Once the copy is complete the item counts as trashed: an
+    // original that can't be deleted (fully) is logged and returned as a warning for the user.
+    private async Task<string?> CopyThenDeleteAsync(string source, string timestampFolder, string target, bool isFolder, CancellationToken cancellationToken)
     {
         try
         {
@@ -131,13 +134,24 @@ public sealed class AppDataTrashFallback : ITrashFallback
             throw;
         }
 
-        if (isFolder)
+        try
         {
-            _fileSystem.Directory.Delete(source, recursive: true);
+            if (isFolder)
+            {
+                _fileSystem.Directory.Delete(source, recursive: true);
+            }
+            else
+            {
+                _fileSystem.File.Delete(source);
+            }
+
+            return null;
         }
-        else
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _fileSystem.File.Delete(source);
+            _logger.LogWarning(exception, "Copied {Path} to {TrashPath}, but couldn't delete the original", source, target);
+            return $"{source} was copied to {target}, but the original couldn't be deleted ({exception.Message}). "
+                + "Delete what is left of it by hand.";
         }
     }
 

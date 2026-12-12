@@ -16,7 +16,7 @@ public class ShouldNotBlockTheCaller : TrashTestBase
         var moving = Fallback.MoveToFallbackAsync(folder, CancellationToken.None);
         var completedWhenReturned = moving.IsCompleted;
         gate.Set();
-        var newPath = await moving;
+        var newPath = (await moving).Path;
 
         await Assert.That(completedWhenReturned).IsFalse();
         await Assert.That(newPath).IsEqualTo(FallbackPath(DefaultStamp, "Mod"));

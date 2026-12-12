@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Logging;
 
+using NSubstitute;
+
+using QMM.Core.Trash.Abstractions;
 using QMM.Core.Trash.Models;
 using QMM.Core.Trash.Services;
 using QMM.Tests.Common.Trash.Services;
@@ -19,7 +22,7 @@ public class ForFailingSystemTrash : TrashTestBase
 
         var expected = FallbackPath(DefaultStamp, "Mod");
         await Assert.That(result).IsEquivalentTo(
-            new TrashResult(TrashDestination.FallbackFolder, expected, ["Recycle Bin: network drive"]));
+            new TrashResult(TrashDestination.FallbackFolder, expected, ["Recycle Bin: network drive"], null));
         await Assert.That(FileSystem.Directory.Exists(folder)).IsFalse();
         await Assert.That(FileSystem.File.ReadAllText(FileSystem.Path.Combine(expected, "data", "items.txt")))
             .IsEqualTo("items");
@@ -52,5 +55,20 @@ public class ForFailingSystemTrash : TrashTestBase
         await Assert.That(warning.Message).Contains(FallbackPath(DefaultStamp, "Mod"));
         await Assert.That(warning.Message).Contains("Recycle Bin: network drive");
         await Assert.That(warning.Message).Contains("gio trash: no trash on this mount");
+    }
+
+    [Test]
+    public async Task PassesOnTheFallbacksWarning()
+    {
+        var folder = CreateModFolder("Mod");
+        var fallback = Substitute.For<ITrashFallback>();
+        fallback.MoveToFallbackAsync(folder, Arg.Any<CancellationToken>())
+            .Returns(new TrashFallbackMove("moved", "Part of the original is left."));
+
+        var result = await new TrashWithFallback([], fallback, FileSystem, TrashLogger)
+            .MoveToTrashAsync(folder, CancellationToken.None);
+
+        await Assert.That(result.FallbackPath).IsEqualTo("moved");
+        await Assert.That(result.Warning).IsEqualTo("Part of the original is left.");
     }
 }
