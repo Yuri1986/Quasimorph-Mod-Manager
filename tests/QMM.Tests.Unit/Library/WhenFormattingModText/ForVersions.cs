@@ -20,7 +20,7 @@ public class ForVersions
     {
         var mod = _fixture.Mod("QM_CapAttack", "QM_CapAttack", GitHub with { Pinned = true });
 
-        await Assert.That(_states.FormatVersion(mod, ModStatus.Pinned, null)).IsEqualTo("v1.5.5 · Pinned");
+        await Assert.That(_states.FormatDetailsStatus(mod, ModStatus.Pinned, null)).IsEqualTo("v1.5.5 · Pinned");
     }
 
     [Test]
@@ -29,8 +29,8 @@ public class ForVersions
         var mod = _fixture.Mod("QM_CapAttack", "QM_CapAttack", GitHub);
         var remote = new RemoteModVersion(RemoteModVersionKind.Available, DateTimeOffset.UnixEpoch, "v1.6.0");
 
-        await Assert.That(_states.FormatVersion(mod, ModStatus.UpdateAvailable, remote)).IsEqualTo("v1.5.5 · Update available: v1.6.0");
-        await Assert.That(_states.FormatVersion(mod, ModStatus.UpToDate, remote)).IsEqualTo("v1.5.5 · Up to date");
+        await Assert.That(_states.FormatDetailsStatus(mod, ModStatus.UpdateAvailable, remote)).IsEqualTo("v1.5.5 · Update available: v1.6.0");
+        await Assert.That(_states.FormatDetailsStatus(mod, ModStatus.UpToDate, remote)).IsEqualTo("v1.5.5 · Up to date");
     }
 
     [Test]
@@ -38,8 +38,8 @@ public class ForVersions
     {
         var mod = _fixture.Mod("1 Mod", "Mod", new WorkshopModSource(1, Pinned: true));
 
-        await Assert.That(_states.FormatVersion(mod, ModStatus.Pinned, null)).IsEqualTo("Pinned");
-        await Assert.That(_states.FormatVersion(mod, ModStatus.PinnedUpdateAvailable, null))
+        await Assert.That(_states.FormatDetailsStatus(mod, ModStatus.Pinned, null)).IsEqualTo("Pinned");
+        await Assert.That(_states.FormatDetailsStatus(mod, ModStatus.PinnedUpdateAvailable, null))
             .IsEqualTo("Pinned · newer version on the Workshop");
     }
 
@@ -49,8 +49,8 @@ public class ForVersions
         var workshop = _fixture.Mod("1 Mod", "Mod", new WorkshopModSource(1));
         var manual = _fixture.Mod("Manual", "Manual");
 
-        await Assert.That(_states.FormatVersion(workshop, ModStatus.UpdateAvailable, new RemoteModVersion(RemoteModVersionKind.Available, DateTimeOffset.UnixEpoch)))
+        await Assert.That(_states.FormatDetailsStatus(workshop, ModStatus.UpdateAvailable, new RemoteModVersion(RemoteModVersionKind.Available, DateTimeOffset.UnixEpoch)))
             .IsEqualTo("Update available");
-        await Assert.That(_states.FormatVersion(manual, ModStatus.NotUpdatable, null)).IsEqualTo("Not updatable");
+        await Assert.That(_states.FormatDetailsStatus(manual, ModStatus.NotUpdatable, null)).IsEqualTo("Not updatable");
     }
 }

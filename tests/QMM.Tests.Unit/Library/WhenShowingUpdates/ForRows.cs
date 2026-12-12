@@ -27,7 +27,7 @@ public class ForRows : LibraryViewModelTestBase
 
         await Assert.That(row.IsActive).IsFalse();
         await Assert.That(row.StatusText).IsEqualTo("Update available");
-        await Assert.That(row.VersionText).IsEqualTo("Update available");
+        await Assert.That(row.DetailsStatusText).IsEqualTo("Update available");
         await Assert.That(row.CanUpdate).IsTrue();
     }
 

@@ -184,7 +184,7 @@
                             <TextBlock Grid.Row="3" Grid.Column="0" Classes="term" Text="Status" />
                             <StackPanel Grid.Row="3" Grid.Column="1" Spacing="4" Margin="0,0,0,8">
                                 <TextBlock TextWrapping="Wrap"
-                                           Text="{Binding SelectedMod.VersionText, FallbackValue=''}"
+                                           Text="{Binding SelectedMod.DetailsStatusText, FallbackValue=''}"
                                            AutomationProperties.AutomationId="Details.Status" />
                                 <!-- GitHub and Workshop: a pinned mod gets no updates until it is unpinned. -->
                                 <Button Classes="raised" Height="26" Padding="10,0" Content="Unpin"

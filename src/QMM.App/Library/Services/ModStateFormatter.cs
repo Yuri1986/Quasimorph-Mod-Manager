@@ -35,7 +35,7 @@ public sealed class ModStateFormatter : IModStateFormatter
     };
 
     /// <inheritdoc />
-    public string FormatVersion(InstalledMod mod, ModStatus status, RemoteModVersion? remote)
+    public string FormatDetailsStatus(InstalledMod mod, ModStatus status, RemoteModVersion? remote)
     {
         ArgumentNullException.ThrowIfNull(mod);
 
