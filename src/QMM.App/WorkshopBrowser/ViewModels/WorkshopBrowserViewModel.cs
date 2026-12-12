@@ -229,17 +229,32 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
             return;
         }
 
-        var engine = _engineProbe.Probe();
-        if (!engine.IsAvailable)
+        switch (_engineProbe.Probe())
         {
-            _logger.LogWarning("The Workshop browser can't open: {Reason}", engine.Reason);
-            EngineMissingMessage =
-                $"The Workshop browser needs a web view engine, and none is installed ({engine.Reason}). "
-                + $"{_enginePlatform.MissingEngineHint}{Environment.NewLine}{Environment.NewLine}"
-                + $"Adding mods by link or ID keeps working ({AddByLinkMenuText.Path}).";
-            return;
+            case WebViewEngineUnavailable unavailable:
+                ShowEngineMissing(unavailable.Reason);
+                return;
+            case WebViewEngineAvailable available:
+                CreateWebView(available.Engine);
+                break;
         }
 
+        var target = _pending ?? StartPage();
+        _pending = null;
+        Navigate(target);
+    }
+
+    private void ShowEngineMissing(string reason)
+    {
+        _logger.LogWarning("The Workshop browser can't open: {Reason}", reason);
+        EngineMissingMessage =
+            $"The Workshop browser needs a web view engine, and none is installed ({reason}). "
+            + $"{_enginePlatform.MissingEngineHint}{Environment.NewLine}{Environment.NewLine}"
+            + $"Adding mods by link or ID keeps working ({AddByLinkMenuText.Path}).";
+    }
+
+    private void CreateWebView(string engine)
+    {
         EngineMissingMessage = null;
         var webView = _webViews.Create();
         webView.NavigationStarting += OnNavigationStarting;
@@ -250,12 +265,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         WebView = webView;
         if (_logger.IsEnabled(LogLevel.Information))
         {
-            _logger.LogInformation("Opened the Workshop browser with {Engine}", engine.Engine);
+            _logger.LogInformation("Opened the Workshop browser with {Engine}", engine);
         }
-
-        var target = _pending ?? StartPage();
-        _pending = null;
-        Navigate(target);
     }
 
     /// <summary>

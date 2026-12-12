@@ -12,7 +12,7 @@ public sealed class FixedWebViewEngineProbe : IWebViewEngineProbe
     /// <summary>
     /// The answer.
     /// </summary>
-    public WebViewEngineStatus Status { get; set; } = new(true, "Fake 1.0", null);
+    public WebViewEngineStatus Status { get; set; } = new WebViewEngineAvailable("Fake 1.0");
 
     /// <inheritdoc />
     public WebViewEngineStatus Probe() => Status;

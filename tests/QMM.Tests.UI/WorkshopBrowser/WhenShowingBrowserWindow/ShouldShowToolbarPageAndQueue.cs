@@ -76,7 +76,7 @@ public class ShouldShowToolbarPageAndQueue
         var (message, addEnabled, homeEnabled, closedViewModel) = await _session.Dispatch(() =>
         {
             var builder = new WorkshopBrowserViewModelBuilder();
-            builder.Engine.Status = new WebViewEngineStatus(false, null, "WebKitGtk library is not installed.");
+            builder.Engine.Status = new WebViewEngineUnavailable("WebKitGtk library is not installed.");
             var viewModel = builder.Build();
             var window = new WorkshopBrowserWindow { DataContext = viewModel, Queue = new MainWindowViewModelBuilder().Build().Queue };
             window.Show();

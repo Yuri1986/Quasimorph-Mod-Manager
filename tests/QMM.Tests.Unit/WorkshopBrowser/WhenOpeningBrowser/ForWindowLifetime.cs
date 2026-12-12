@@ -104,7 +104,7 @@ public class ForWindowLifetime
     [Test]
     public async Task WithoutAnEngine_ItExplainsWhatToInstall_AndCreatesNoWebView()
     {
-        _builder.Engine.Status = new WebViewEngineStatus(false, null, "WebKitGtk library is not installed.");
+        _builder.Engine.Status = new WebViewEngineUnavailable("WebKitGtk library is not installed.");
         var browser = _builder.Build();
 
         browser.Open();
@@ -122,12 +122,12 @@ public class ForWindowLifetime
     [Test]
     public async Task AnEngineInstalledLater_IsUsedOnTheNextOpen()
     {
-        _builder.Engine.Status = new WebViewEngineStatus(false, null, "missing");
+        _builder.Engine.Status = new WebViewEngineUnavailable("missing");
         var browser = _builder.Build();
         browser.Open();
         browser.Close();
 
-        _builder.Engine.Status = new WebViewEngineStatus(true, "WebKitGtk 2.44.0", null);
+        _builder.Engine.Status = new WebViewEngineAvailable("WebKitGtk 2.44.0");
         browser.Open();
 
         await Assert.That(browser.IsEngineMissing).IsFalse();

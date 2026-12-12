@@ -52,7 +52,7 @@ public sealed class NativeWebViewEngineProbe : IWebViewEngineProbe
 
             if (info.IsSupported && info.IsInstalled)
             {
-                return new WebViewEngineStatus(true, $"{info.Type} {info.Version}".TrimEnd(), null);
+                return new WebViewEngineAvailable($"{info.Type} {info.Version}".TrimEnd());
             }
 
             if (info.IsSupported)
@@ -61,6 +61,6 @@ public sealed class NativeWebViewEngineProbe : IWebViewEngineProbe
             }
         }
 
-        return new WebViewEngineStatus(false, null, reason ?? "No web view engine was found.");
+        return new WebViewEngineUnavailable(reason ?? "No web view engine was found.");
     }
 }
