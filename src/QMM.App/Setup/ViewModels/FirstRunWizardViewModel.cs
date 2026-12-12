@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 
 using QMM.App.DesktopIntegration.ViewModels;
 using QMM.App.Settings.Abstractions;
+using QMM.App.Settings.Models;
 using QMM.App.Settings.ViewModels;
 using QMM.App.Setup.Models;
 using QMM.App.SteamCmd.ViewModels;
@@ -214,8 +215,8 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     /// </summary>
     public Task DetectAsync(CancellationToken cancellationToken = default) =>
         Task.WhenAll(
-            GameFolder.DetectAsync(overwrite: false, cancellationToken),
-            GameDataFolder.DetectAsync(overwrite: false, cancellationToken));
+            GameFolder.DetectAsync(DetectMode.FillEmpty, cancellationToken),
+            GameDataFolder.DetectAsync(DetectMode.FillEmpty, cancellationToken));
 
     /// <summary>
     /// Shows <paramref name="step" />.

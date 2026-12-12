@@ -36,7 +36,7 @@ public sealed class SystemProcessRunner : SystemProcessLauncherBase, IProcessRun
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var process = Start(request, redirectStreams: true);
+        using var process = StartWithRedirectedStreams(request);
         var outputLock = new Lock();
         process.OutputDataReceived += (_, e) => Forward(ProcessOutputStream.StandardOutput, e.Data);
         process.ErrorDataReceived += (_, e) => Forward(ProcessOutputStream.StandardError, e.Data);

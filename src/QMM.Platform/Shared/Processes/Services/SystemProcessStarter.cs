@@ -14,6 +14,6 @@ public sealed class SystemProcessStarter : SystemProcessLauncherBase, IProcessSt
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<IStartedProcess>(new SystemStartedProcess(Start(request, redirectStreams: false)));
+        return Task.FromResult<IStartedProcess>(new SystemStartedProcess(StartWithoutRedirection(request)));
     }
 }

@@ -14,18 +14,42 @@ namespace QMM.Platform.Shared.Processes.Services;
 public abstract class SystemProcessLauncherBase
 {
     /// <summary>
-    /// Starts <paramref name="request" />. The caller owns (and disposes) the returned process.
+    /// Starts <paramref name="request" /> with standard input, output and error redirected to QMM. The caller owns (and
+    /// disposes) the returned process.
     /// </summary>
     /// <param name="request">What to start.</param>
-    /// <param name="redirectStreams">
-    /// Whether standard input, output and error are redirected to QMM; otherwise the child inherits nothing it has to
-    /// keep open for QMM.
-    /// </param>
     /// <exception cref="ProcessStartException">The process couldn't be started.</exception>
-    protected static Process Start(ProcessRequest request, bool redirectStreams)
+    protected static Process StartWithRedirectedStreams(ProcessRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var process = new Process { StartInfo = CreateStartInfo(request, redirectStreams) };
+        var startInfo = CreateStartInfo(request);
+        startInfo.RedirectStandardInput = true;
+        startInfo.RedirectStandardOutput = true;
+        startInfo.RedirectStandardError = true;
+        if (request.OutputEncoding is { } encoding)
+        {
+            startInfo.StandardOutputEncoding = encoding;
+            startInfo.StandardErrorEncoding = encoding;
+        }
+
+        return Start(request, startInfo);
+    }
+
+    /// <summary>
+    /// Starts <paramref name="request" /> without redirected streams, so the child inherits nothing it has to keep open
+    /// for QMM. The caller owns (and disposes) the returned process.
+    /// </summary>
+    /// <param name="request">What to start.</param>
+    /// <exception cref="ProcessStartException">The process couldn't be started.</exception>
+    protected static Process StartWithoutRedirection(ProcessRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Start(request, CreateStartInfo(request));
+    }
+
+    private static Process Start(ProcessRequest request, ProcessStartInfo startInfo)
+    {
+        var process = new Process { StartInfo = startInfo };
         try
         {
             // The real start behind IProcessRunner and IProcessStarter (BannedSymbols.txt, ADR 0019).
@@ -41,7 +65,7 @@ public abstract class SystemProcessLauncherBase
         }
     }
 
-    private static ProcessStartInfo CreateStartInfo(ProcessRequest request, bool redirectStreams)
+    private static ProcessStartInfo CreateStartInfo(ProcessRequest request)
     {
         var startInfo = new ProcessStartInfo(request.FileName)
         {
@@ -49,17 +73,8 @@ public abstract class SystemProcessLauncherBase
             // No console window for console programs (a launch command such as cmd). GUI programs (the game, explorer,
             // an uninstaller) ignore it and show their windows as usual.
             CreateNoWindow = true,
-            RedirectStandardInput = redirectStreams,
-            RedirectStandardOutput = redirectStreams,
-            RedirectStandardError = redirectStreams,
             WorkingDirectory = request.WorkingDirectory ?? string.Empty,
         };
-        if (redirectStreams && request.OutputEncoding is { } encoding)
-        {
-            startInfo.StandardOutputEncoding = encoding;
-            startInfo.StandardErrorEncoding = encoding;
-        }
-
         foreach (var argument in request.Arguments)
         {
             startInfo.ArgumentList.Add(argument);
