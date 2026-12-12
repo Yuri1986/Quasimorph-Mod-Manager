@@ -7,7 +7,8 @@ namespace QMM.Core.DependencyInjection;
 
 /// <summary>
 /// Registers the named mod lists: their store in <c>&lt;AppData&gt;</c>, export and import. Needs
-/// <c>AddQmmCore()</c> (the JSON store, the file system and the <c>&lt;AppData&gt;</c> paths).
+/// <c>AddQmmCore()</c> (the JSON store, the file system and the <c>&lt;AppData&gt;</c> paths) and <c>AddQmmGitHub()</c>
+/// (the <c>IGitHubUrls</c> that checks an imported list's repositories).
 /// </summary>
 public static class ModListsServiceCollectionExtensions
 {

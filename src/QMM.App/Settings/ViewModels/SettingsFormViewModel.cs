@@ -14,9 +14,10 @@ namespace QMM.App.Settings.ViewModels;
 /// validates that draft whenever a value changes (<see cref="ISettingsDraftValidator" />), and saves only what the user
 /// changed (<see cref="ISettingsFormSaver" />). The validators touch the file system, so typing in a text box validates
 /// once typing pauses (<see cref="ValidationDelay" />); a picked value, leaving the box or pressing Enter in it, and every
-/// action that reads the result (saving, "Create folder", Open, moving between wizard steps) validate at once.
+/// action that reads the result (saving, "Create folder", Open, moving between wizard steps) validate at once. Its
+/// opener creates it, and disposes it once the window has closed, which removes its event handlers.
 /// </summary>
-public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
+public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>, IDisposable
 {
     /// <summary>
     /// How long typing must pause before the form validates.
@@ -68,8 +69,8 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         foreach (var editor in Editors)
         {
             editor.Load(_baseline);
-            editor.ValueChanged += (_, _) => OnEditorValueChanged(editor);
-            editor.EditCommitted += (_, _) => FlushValidation();
+            editor.ValueChanged += OnEditorValueChanged;
+            editor.EditCommitted += OnEditCommitted;
         }
 
         foreach (var folder in editors.Folders)
@@ -132,15 +133,7 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         _steamCmdDownload = download;
         var folder = EditorSet.SteamCmdFolder;
         download.Attach(() => folder.Text);
-        download.Installed += (_, path) =>
-        {
-            if (folder.Text.Trim().Length == 0)
-            {
-                folder.Text = path;
-            }
-
-            Revalidate();
-        };
+        download.Installed += OnSteamCmdInstalled;
     }
 
     /// <summary>
@@ -156,6 +149,40 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     {
         _debouncer.Cancel();
         return _steamCmdDownload?.StopForClosedWindowAsync() ?? Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Removes the form's event handlers from its editors and parts. Called by the opener once the window has closed.
+    /// </summary>
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Removes the event handlers; a derived class removes its own and calls the base.
+    /// </summary>
+    /// <param name="disposing">Whether <see cref="Dispose()" /> called it (always, as no finalizer exists).</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing)
+        {
+            return;
+        }
+
+        foreach (var editor in Editors)
+        {
+            editor.ValueChanged -= OnEditorValueChanged;
+            editor.EditCommitted -= OnEditCommitted;
+        }
+
+        foreach (var folder in EditorSet.Folders)
+        {
+            folder.CreateFolderRequested -= OnCreateFolderRequested;
+        }
+
+        _steamCmdDownload?.Installed -= OnSteamCmdInstalled;
     }
 
     /// <summary>
@@ -185,9 +212,9 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
     }
 
     // Text boxes validate once typing pauses; a choice or a switch at once.
-    private void OnEditorValueChanged(SettingEditorViewModel editor)
+    private void OnEditorValueChanged(object? sender, EventArgs e)
     {
-        if (editor.ValidatesOnPause)
+        if (sender is SettingEditorViewModel { ValidatesOnPause: true })
         {
             _debouncer.Schedule(ValidationDelay, Revalidate);
             OnPropertyChanged(nameof(HasChanges));
@@ -199,8 +226,22 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         }
     }
 
+    private void OnEditCommitted(object? sender, EventArgs e) => FlushValidation();
+
+    // A successful install fills an empty SteamCMD box and validates again.
+    private void OnSteamCmdInstalled(object? sender, string path)
+    {
+        var folder = EditorSet.SteamCmdFolder;
+        if (folder.Text.Trim().Length == 0)
+        {
+            folder.Text = path;
+        }
+
+        Revalidate();
+    }
+
     // An event handler, so async void; the folder creator throws nothing but a cancellation (review PA-A3), which no
-    // dialog it shows raises today (they take no token). The editors belong to the form, so the handler isn't removed.
+    // dialog it shows raises today (they take no token). Removed in Dispose.
     private async void OnCreateFolderRequested(object? sender, EventArgs e)
     {
         if (sender is FolderSettingViewModel folder)

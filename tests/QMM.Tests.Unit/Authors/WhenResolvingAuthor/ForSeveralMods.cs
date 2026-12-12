@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using NSubstitute;
 
 using QMM.Core.Authors.Models;
@@ -66,6 +68,11 @@ public class ForSeveralMods : AuthorResolverTestBase
         withAuthor = withAuthor with { Manifest = withAuthor.Manifest with { Manifest = withAuthor.Manifest.Manifest! with { Author = "Someone" } } };
 
         var lookups = await CreateResolver().ResolveAllAsync([withAuthor, Mod(2)]);
+
+        // CS-D4: the resolver handles the failure, so it logs it (the transport logs it only at Debug).
+        var warning = Log.Collector.GetSnapshot().Single(record => record.Level == LogLevel.Warning);
+        await Assert.That(warning.Message).Contains("Couldn't reach Steam.");
+        await Assert.That(warning.GetStructuredStateValue("Kind")).IsEqualTo(nameof(WorkshopApiErrorKind.Network));
 
         await Assert.That(lookups).IsEquivalentTo(
             [

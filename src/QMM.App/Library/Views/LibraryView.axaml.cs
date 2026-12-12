@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
+using QMM.App.Library.Models;
 using QMM.App.Library.ViewModels;
 
 namespace QMM.App.Library.Views;
@@ -142,17 +143,17 @@ public partial class LibraryView : UserControl
         }
 
         _dropItem = item;
-        if (item?.DataContext is not ModRowViewModel target || _dragged is not { } dragged || ReferenceEquals(target, dragged))
+        if (item is null)
         {
-            item?.Classes.Remove(DropBeforeClass);
-            item?.Classes.Remove(DropAfterClass);
             return;
         }
 
-        // The load order moves a row after its target when dragged down and before it when dragged up.
-        var down = (dragged.LoadPosition ?? 0) < (target.LoadPosition ?? 0);
-        item.Classes.Set(DropAfterClass, down);
-        item.Classes.Set(DropBeforeClass, !down);
+        // The row's view model says where the drop lands, as the library's Move does it.
+        var placement = item.DataContext is ModRowViewModel target && _dragged is { } dragged
+            ? dragged.DropPlacementOn(target)
+            : DropPlacement.None;
+        item.Classes.Set(DropAfterClass, placement == DropPlacement.After);
+        item.Classes.Set(DropBeforeClass, placement == DropPlacement.Before);
     }
 
     private static void ScrollNearEdges(ListBox rows, Point position)

@@ -8,6 +8,7 @@
         xmlns:views="using:QMM.App.Shell.Views"
         xmlns:libraryViews="using:QMM.App.Library.Views"
         xmlns:queueViews="using:QMM.App.Queue.Views"
+        xmlns:queueModels="using:QMM.App.Queue.Models"
         xmlns:modListViews="using:QMM.App.ModLists.Views"
         xmlns:theme="using:QMM.App.Theme.Views"
         mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="900"
@@ -84,7 +85,7 @@
                                         <theme:LucideIcon Data="{StaticResource Icon.Compass}" Width="15" Height="15" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem Header="Workshop or GitHub link or ID..."
+                                <MenuItem Header="{x:Static queueModels:AddByLinkMenuText.Item}"
                                           Command="{Binding ModsMenu.AddByIdCommand}"
                                           ToolTip.Tip="{Binding ModsMenu.AddByIdMarker.ToolTip, TargetNullValue='Add Workshop mods or GitHub repositories to the download queue'}"
                                           AutomationProperties.AutomationId="TopBar.AddMod.ById">

@@ -13,7 +13,7 @@ namespace QMM.Core.DesktopIntegration.Services;
 public sealed class DesktopEntryFormatter : IDesktopEntryFormatter
 {
     /// <inheritdoc />
-    public string Format(string executable, bool hasIcon)
+    public string Format(string executable, string? iconName)
     {
         ArgumentNullException.ThrowIfNull(executable);
 
@@ -25,9 +25,9 @@ public sealed class DesktopEntryFormatter : IDesktopEntryFormatter
         entry.Append("GenericName=Mod manager\n");
         entry.Append("Comment=Install and update Quasimorph mods\n");
         entry.Append(CultureInfo.InvariantCulture, $"Exec={QuoteExec(executable)}\n");
-        if (hasIcon)
+        if (iconName is not null)
         {
-            entry.Append(CultureInfo.InvariantCulture, $"Icon={DesktopEntryNames.Id}\n");
+            entry.Append(CultureInfo.InvariantCulture, $"Icon={iconName}\n");
         }
 
         entry.Append("Terminal=false\n");

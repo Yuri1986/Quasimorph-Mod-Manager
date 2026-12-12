@@ -43,10 +43,16 @@ public sealed partial class WindowsRecycleBin : ISystemTrash
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var fullPath = _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(path));
-        EnsureDriveHasRecycleBin(fullPath);
 
-        // SHFileOperation blocks while it works, so keep it off the caller's (UI) thread.
-        return Task.Run(() => Recycle(fullPath), cancellationToken);
+        // SHFileOperation blocks while it works, and asking a drive for its type may block on a slow drive, so keep
+        // both off the caller's (UI) thread.
+        return Task.Run(
+            () =>
+            {
+                EnsureDriveHasRecycleBin(fullPath);
+                Recycle(fullPath);
+            },
+            cancellationToken);
     }
 
     private void EnsureDriveHasRecycleBin(string fullPath)

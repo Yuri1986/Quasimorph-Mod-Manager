@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
 
@@ -52,6 +53,8 @@ public abstract class WorkflowTestBase
 
     protected FakeSettingsMonitor Settings { get; } = new();
 
+    protected FakeLogger<SelfUpdateDialogViewModel> PromptLogger { get; } = new();
+
     protected SelfUpdateWorkflow Workflow => field ??= new SelfUpdateWorkflow(
                 Service,
                 Tracker,
@@ -61,7 +64,8 @@ public abstract class WorkflowTestBase
                 new ImmediateUiDispatcher(),
                 Settings,
                 new ExclusiveGate(),
-                NullLogger<SelfUpdateWorkflow>.Instance);
+                NullLogger<SelfUpdateWorkflow>.Instance,
+                PromptLogger);
 
 
     protected SelfUpdateCheckResult CheckResult { get; set; } = SelfUpdateCheckResult.UpToDate("0.1.0");

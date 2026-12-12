@@ -24,7 +24,7 @@ public class ForAFileThatCouldntBeUsed
         using var session = new ModListSession(_store, _logger);
 
         await session.LoadAsync();
-        await session.PutAsync(new ModList("Default", []), makeCurrent: true);
+        await session.PutAsCurrentAsync(new ModList("Default", []));
         await session.SetCurrentAsync("Default");
 
         await Assert.That(session.Problem).IsEqualTo("The mod lists couldn't be read.");
@@ -38,8 +38,8 @@ public class ForAFileThatCouldntBeUsed
         _store.LoadResult = new ModListsLoadResult(ModListsDocument.Empty, ModListsLoadStatus.Unreadable, "The mod lists couldn't be read.");
         using var session = new ModListSession(_store, _logger);
 
-        await session.PutAsync(new ModList("Default", []), makeCurrent: true);
-        await session.PutAsync(new ModList("Minimal", []), makeCurrent: false);
+        await session.PutAsCurrentAsync(new ModList("Default", []));
+        await session.PutAsync(new ModList("Minimal", []));
         await session.SetCurrentAsync("Minimal");
 
         var records = _logger.Collector.GetSnapshot();
@@ -54,7 +54,7 @@ public class ForAFileThatCouldntBeUsed
         using var session = new ModListSession(_store, _logger);
 
         await session.LoadAsync();
-        await session.PutAsync(new ModList("Default", []), makeCurrent: true);
+        await session.PutAsCurrentAsync(new ModList("Default", []));
 
         await Assert.That(session.Problem).IsEqualTo("The mod lists couldn't be read and start empty.");
         await Assert.That(_store.SaveCount).IsEqualTo(1);
@@ -66,7 +66,7 @@ public class ForAFileThatCouldntBeUsed
         _store.Document = new ModListsDocument("Minimal", [new ModList("Minimal", [])]);
         using var session = new ModListSession(_store, _logger);
 
-        await session.PutAsync(new ModList("Default", []), makeCurrent: true);
+        await session.PutAsCurrentAsync(new ModList("Default", []));
 
         await Assert.That(_store.Document.Lists.Select(list => list.Name)).IsEquivalentTo(["Minimal", "Default"]);
     }

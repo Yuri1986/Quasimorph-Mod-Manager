@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 
 using QMM.App.DesktopIntegration.ViewModels;
 using QMM.App.Settings.Abstractions;
+using QMM.App.Settings.Models;
 using QMM.App.Settings.ViewModels;
 using QMM.App.Setup.Models;
 using QMM.App.SteamCmd.ViewModels;
@@ -53,7 +54,6 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
         ArgumentNullException.ThrowIfNull(appearance);
         ArgumentNullException.ThrowIfNull(desktopIntegration);
         DesktopIntegration = desktopIntegration;
-        DesktopIntegration.ProposeDefaults();
         _appearance = appearance;
         SteamCmdDownload = steamCmdDownload;
         AttachSteamCmdDownload(steamCmdDownload);
@@ -69,8 +69,8 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
             new WizardStepViewModel(WizardStep.Look, "Pick a look"),
             new WizardStepViewModel(WizardStep.Ready, "Ready"),
         ];
-        Accent.ValueChanged += (_, _) => PreviewLook();
-        Theme.ValueChanged += (_, _) => PreviewLook();
+        Accent.ValueChanged += OnLookChanged;
+        Theme.ValueChanged += OnLookChanged;
         Revalidate();
     }
 
@@ -210,12 +210,17 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     public ICommand SkipCommand { get; }
 
     /// <summary>
-    /// Runs the game and game data detectors and fills the empty boxes with what they find.
+    /// Reads which desktop entries exist and proposes the defaults for them, then runs the game and game data detectors
+    /// and fills the empty boxes with what they find.
     /// </summary>
-    public Task DetectAsync(CancellationToken cancellationToken = default) =>
-        Task.WhenAll(
-            GameFolder.DetectAsync(overwrite: false, cancellationToken),
-            GameDataFolder.DetectAsync(overwrite: false, cancellationToken));
+    public async Task DetectAsync(CancellationToken cancellationToken = default)
+    {
+        await DesktopIntegration.LoadAsync(cancellationToken);
+        DesktopIntegration.ProposeDefaults();
+        await Task.WhenAll(
+            GameFolder.DetectAsync(DetectMode.FillEmpty, cancellationToken),
+            GameDataFolder.DetectAsync(DetectMode.FillEmpty, cancellationToken));
+    }
 
     /// <summary>
     /// Shows <paramref name="step" />.
@@ -298,6 +303,20 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
             : folder.Text;
         return new WizardSummaryRowViewModel(id, label, value, folder.IsValid, isOptional: false, () => GoTo(WizardStep.Game));
     }
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Accent.ValueChanged -= OnLookChanged;
+            Theme.ValueChanged -= OnLookChanged;
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void OnLookChanged(object? sender, EventArgs e) => PreviewLook();
 
     private void PreviewLook()
     {

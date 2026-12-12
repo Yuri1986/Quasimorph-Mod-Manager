@@ -76,7 +76,25 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     private string TargetPath => _appImage.FilePath ?? _executable.Path;
 
     /// <inheritdoc />
-    public DesktopIntegrationState GetState()
+    public Task<DesktopIntegrationState> GetStateAsync(CancellationToken cancellationToken = default) =>
+        // Small files, but the home folder may be slow (a network home): read them off the caller's (UI) thread.
+        Task.Run(ReadState, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task ApplyAsync(DesktopIntegrationState wanted, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(wanted);
+
+        // Writes and deletes files before its first await: all of it runs on the pool, off the caller's (UI) thread.
+        await Task.Run(() => ApplyOnPoolAsync(wanted, cancellationToken), CancellationToken.None).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task RefreshAsync(CancellationToken cancellationToken = default) =>
+        // Reads the entries before its first await: all of it runs on the pool, off the caller's thread.
+        Task.Run(() => RefreshOnPoolAsync(cancellationToken), CancellationToken.None);
+
+    private DesktopIntegrationState ReadState()
     {
         // The paths themselves need the home folder and user-dirs.dirs, which may be missing or unreadable: then no
         // entry counts as existing, so the Settings window and the wizard still open.
@@ -91,13 +109,10 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
         }
     }
 
-    /// <inheritdoc />
-    public async Task ApplyAsync(DesktopIntegrationState wanted, CancellationToken cancellationToken = default)
+    private async Task ApplyOnPoolAsync(DesktopIntegrationState wanted, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(wanted);
-
         var hasIcon = wanted.MenuEntry || wanted.DesktopShortcut ? WriteIcon() : DeleteIcon();
-        var entry = _formatter.Format(TargetPath, hasIcon);
+        var entry = _formatter.Format(TargetPath, hasIcon ? DesktopEntryNames.Id : null);
         await SetAsync(MenuEntryPath, wanted.MenuEntry, entry, trust: false, cancellationToken).ConfigureAwait(false);
         await SetAsync(DesktopShortcutPath, wanted.DesktopShortcut, entry, trust: true, cancellationToken).ConfigureAwait(false);
         if (_logger.IsEnabled(LogLevel.Information))
@@ -109,8 +124,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
         }
     }
 
-    /// <inheritdoc />
-    public async Task RefreshAsync(CancellationToken cancellationToken = default)
+    private async Task RefreshOnPoolAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -129,7 +143,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
                 return;
             }
 
-            await ApplyAsync(state, cancellationToken).ConfigureAwait(false);
+            await ApplyOnPoolAsync(state, cancellationToken).ConfigureAwait(false);
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("Pointed QMM's desktop entries at {Executable}", TargetPath);

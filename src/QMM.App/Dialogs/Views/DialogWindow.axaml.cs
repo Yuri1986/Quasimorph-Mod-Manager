@@ -18,6 +18,9 @@ public partial class DialogWindow : Window
     /// Limits the view to <paramref name="available" /> (the client area the screen leaves, in device-independent
     /// pixels): a view with a fixed size larger than that is made smaller, and its own scroll viewers take over.
     /// </summary>
+    /// <remarks>
+    /// Presentation geometry only, with no logic worth a view model, so it stays in the code-behind (review PA-D8).
+    /// </remarks>
     public void FitInto(Size available)
     {
         MaxWidth = Math.Max(MinWidth, available.Width);
@@ -39,6 +42,10 @@ public partial class DialogWindow : Window
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Fits the window to the screen it opened on: presentation geometry only, with no logic worth a view model, so it
+    /// stays in the code-behind (review PA-D8).
+    /// </remarks>
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);

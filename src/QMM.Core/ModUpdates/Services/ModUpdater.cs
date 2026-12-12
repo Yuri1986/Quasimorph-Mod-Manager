@@ -115,7 +115,7 @@ public sealed class ModUpdater : IModUpdater
         var details = await _api.GetDetailsAsync(ids, cancellationToken).ConfigureAwait(false);
         if (!details.IsSuccess)
         {
-            _logger.LogWarning("Couldn't read Workshop details before updating: {Error}", details.Error.Message);
+            _logger.LogWarning("Couldn't read Workshop details before updating ({Kind}): {Error}", details.Error.Kind, details.Error.Message);
             foreach (var mod in workshopMods)
             {
                 Fail(run, WorkshopItem(mod), $"Couldn't read its details from Steam ({details.Error.Message}).");

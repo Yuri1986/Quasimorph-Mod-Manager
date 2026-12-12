@@ -49,6 +49,9 @@ public sealed class StartupCoordinator : IStartupCoordinator
             }
             catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
             {
+                // Swallowed on purpose (review PA-D7): the startup sequence is a "never throws" entry point run from the
+                // main window's Opened handler, and the token is only cancelled when QMM exits; the loop's check above
+                // then ends the sequence before the next step.
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
                     _logger.LogDebug(exception, "The startup step {StartupStep} was cancelled", step.Name);

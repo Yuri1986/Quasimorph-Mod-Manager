@@ -30,7 +30,7 @@ public sealed class FolderNameSanitizer : IFolderNameSanitizer
         var builder = new StringBuilder(name.Length);
         foreach (var character in name)
         {
-            var replaced = char.IsControl(character) || InvalidCharacters.Contains(character) ? ' ' : character;
+            var replaced = IsInvalid(character) ? ' ' : character;
             if (replaced == ' ' && (builder.Length == 0 || builder[^1] == ' '))
             {
                 continue;
@@ -46,6 +46,20 @@ public sealed class FolderNameSanitizer : IFolderNameSanitizer
     }
 
     /// <inheritdoc />
+    public string ReplaceInvalidCharacters(string name, char replacement)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var builder = new StringBuilder(name.Length);
+        foreach (var character in name)
+        {
+            builder.Append(IsInvalid(character) ? replacement : character);
+        }
+
+        return builder.ToString();
+    }
+
+    /// <inheritdoc />
     public string TruncateTitle(string title)
     {
         ArgumentNullException.ThrowIfNull(title);
@@ -55,6 +69,8 @@ public sealed class FolderNameSanitizer : IFolderNameSanitizer
             ? title
             : TrimEnd(elements.SubstringByTextElements(0, MaxTitleLength));
     }
+
+    private static bool IsInvalid(char character) => char.IsControl(character) || InvalidCharacters.Contains(character);
 
     private static string TrimEnd(string value) => value.TrimEnd('.', ' ');
 }

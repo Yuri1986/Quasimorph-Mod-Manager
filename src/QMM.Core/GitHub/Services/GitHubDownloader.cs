@@ -64,22 +64,25 @@ public sealed class GitHubDownloader : IGitHubDownloader
         ArgumentNullException.ThrowIfNull(url);
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         var name = _fileSystem.Path.GetFileName(filePath);
+        var completed = false;
         try
         {
             await _requests.RunAsync(
                 Timeout.InfiniteTimeSpan,
                 (client, token) => DownloadCoreAsync(client, url, filePath, name, progress, token),
                 cancellationToken).ConfigureAwait(false);
+            completed = true;
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException)
         {
-            DeletePartial(filePath);
             throw new GitHubDownloadException($"Couldn't download {name}: {exception.Message}", exception);
         }
-        catch
+        finally
         {
-            DeletePartial(filePath);
-            throw;
+            if (!completed)
+            {
+                DeletePartial(filePath);
+            }
         }
     }
 

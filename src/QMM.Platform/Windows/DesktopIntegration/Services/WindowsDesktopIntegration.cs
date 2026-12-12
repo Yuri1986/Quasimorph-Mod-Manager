@@ -13,7 +13,8 @@ public sealed class WindowsDesktopIntegration : IDesktopIntegration
     public bool IsAvailable => false;
 
     /// <inheritdoc />
-    public DesktopIntegrationState GetState() => DesktopIntegrationState.None;
+    public Task<DesktopIntegrationState> GetStateAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(DesktopIntegrationState.None);
 
     /// <inheritdoc />
     public Task ApplyAsync(DesktopIntegrationState wanted, CancellationToken cancellationToken = default) => Task.CompletedTask;

@@ -32,6 +32,7 @@ public sealed class ShouldShowTheSwitches : IDisposable
     {
         _fixture.Desktop.IsAvailable = true;
         var viewModel = _fixture.CreateSettingsWindow();
+        await viewModel.LoadAsync();
 
         var (onGame, onDesktop, changes) = await _session.Dispatch(() =>
         {

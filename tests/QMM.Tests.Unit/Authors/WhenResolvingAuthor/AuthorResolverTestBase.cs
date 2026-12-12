@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
 
@@ -27,13 +27,15 @@ public abstract class AuthorResolverTestBase
 
     protected LibraryFixture Fixture { get; } = new();
 
+    protected FakeLogger<ModAuthorResolver> Log { get; } = new();
+
     protected ModAuthorResolver CreateResolver() =>
         new(
             Workshop,
             Profiles,
             new WorkshopAddresses(),
             new ModPageLinks(new WorkshopAddresses()),
-            NullLogger<ModAuthorResolver>.Instance);
+            Log);
 
     /// <summary>
     /// Steam answers the details request with <paramref name="lookup" />.

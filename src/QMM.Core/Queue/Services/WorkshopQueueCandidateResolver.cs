@@ -47,7 +47,7 @@ public sealed class WorkshopQueueCandidateResolver : IWorkshopQueueCandidateReso
         var result = await _api.GetDetailsAsync(distinct, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
-            _logger.LogWarning("Couldn't read Workshop details for {WorkshopIds}: {Error}", distinct, result.Error.Message);
+            _logger.LogWarning("Couldn't read Workshop details for {WorkshopIds} ({Kind}): {Error}", distinct, result.Error.Kind, result.Error.Message);
             return new WorkshopQueueCandidates(
                 [.. distinct.Select(id => new QueueEntry(new WorkshopModSource(id), string.Empty, null, now))],
                 [],

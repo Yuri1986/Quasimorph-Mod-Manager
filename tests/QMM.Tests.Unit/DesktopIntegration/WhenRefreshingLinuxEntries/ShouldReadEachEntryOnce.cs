@@ -65,13 +65,13 @@ public class ShouldReadEachEntryOnce
 
         _fileSystem.File.Received(1).ReadAllText(MenuEntry);
         _fileSystem.File.DidNotReceive().ReadAllText(DesktopShortcut);
-        await Assert.That(Create().GetState()).IsEqualTo(new DesktopIntegrationState(true, false));
+        await Assert.That(await Create().GetStateAsync()).IsEqualTo(new DesktopIntegrationState(true, false));
     }
 
     private void AddEntry(string path, string target)
     {
         _fileSystem.File.Exists(path).Returns(true);
-        _fileSystem.File.ReadAllText(path).Returns(_formatter.Format(target, hasIcon: true));
+        _fileSystem.File.ReadAllText(path).Returns(_formatter.Format(target, iconName: DesktopEntryNames.Id));
     }
 
     private LinuxDesktopIntegration Create() =>

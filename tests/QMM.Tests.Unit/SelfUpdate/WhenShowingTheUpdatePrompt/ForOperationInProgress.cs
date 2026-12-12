@@ -23,7 +23,7 @@ public class ForOperationInProgress
         (_, _) => Task.FromResult(SelfUpdateOutcome.Restarting),
         _tracker,
         new ImmediateUiDispatcher(),
-        NullLogger.Instance);
+        NullLogger<SelfUpdateDialogViewModel>.Instance);
 
     [Test]
     public async Task UpdateNow_IsDisabled_WithATooltipNamingTheOperation()

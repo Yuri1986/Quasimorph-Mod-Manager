@@ -32,7 +32,8 @@ public sealed class FakeDesktopIntegration : IDesktopIntegration
     public int RefreshCount { get; private set; }
 
     /// <inheritdoc />
-    public DesktopIntegrationState GetState() => IsAvailable ? State : DesktopIntegrationState.None;
+    public Task<DesktopIntegrationState> GetStateAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(IsAvailable ? State : DesktopIntegrationState.None);
 
     /// <inheritdoc />
     public Task ApplyAsync(DesktopIntegrationState wanted, CancellationToken cancellationToken = default)

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using QMM.Core.SteamCmd.Models;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
@@ -46,6 +48,21 @@ public sealed class ForMixedBatch : SteamCmdTestBase
         await Assert.That(result.Items[1].Error).IsEqualTo("SteamCMD: download failed (File Not Found)");
         await Assert.That(result.Items[2].IsSuccess).IsFalse();
         await Assert.That(result.Items[2].Error).IsEqualTo("SteamCMD reported no result for this item.");
+    }
+
+    [Test]
+    public async Task LogsEachFailedItemOnlyAtDebug()
+    {
+        // CS-D4: the Workshop items installer turns a failed item into its failed outcome and logs the warning there.
+        EnqueueRun(0, SteamCmdOutputSamples.MixedBatch);
+        EnqueueRun(0);
+
+        _ = await CreateClient().DownloadAsync([Downloaded, Failed, Silent], null, CancellationToken.None);
+
+        var records = ClientLogger.Collector.GetSnapshot();
+        await Assert.That(records.Any(record => record.Level >= LogLevel.Warning)).IsFalse();
+        await Assert.That(records.Count(record =>
+            record.Level == LogLevel.Debug && record.Message.Contains("wasn't downloaded", StringComparison.Ordinal))).IsEqualTo(2);
     }
 
     [Test]

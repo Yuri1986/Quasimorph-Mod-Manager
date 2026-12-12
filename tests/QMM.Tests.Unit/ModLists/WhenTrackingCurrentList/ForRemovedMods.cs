@@ -34,7 +34,7 @@ public class ForRemovedMods : CurrentListTrackerTestBase
         await StartAsync(new ModLoadOrder(["A", "B"], []), "A", "B");
         Rescan(new ModLoadOrder(["A"], []), "A");
 
-        await Session.PutAsync(new ModList("Main", [new ModListEntry("A")]), makeCurrent: true);
+        await Session.PutAsCurrentAsync(new ModList("Main", [new ModListEntry("A")]));
 
         await Assert.That(Staged.HasChanges).IsFalse();
     }

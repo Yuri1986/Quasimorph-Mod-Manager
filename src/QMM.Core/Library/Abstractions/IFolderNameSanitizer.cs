@@ -1,7 +1,7 @@
 namespace QMM.Core.Library.Abstractions;
 
 /// <summary>
-/// Makes mod folder names portable (spec: "Platform specifics", folder names).
+/// Makes mod folder names, and other file names QMM suggests, portable (spec: "Platform specifics", folder names).
 /// </summary>
 public interface IFolderNameSanitizer
 {
@@ -12,6 +12,12 @@ public interface IFolderNameSanitizer
     /// Returns an empty string when nothing usable is left.
     /// </summary>
     string Sanitize(string name);
+
+    /// <summary>
+    /// Replaces each character Windows rejects in a file name (<c>&lt;&gt;:"/\|?*</c> and control characters) with
+    /// <paramref name="replacement" />, on every OS, and changes nothing else.
+    /// </summary>
+    string ReplaceInvalidCharacters(string name, char replacement);
 
     /// <summary>
     /// Cuts <paramref name="title" /> to 60 text elements (never inside a surrogate pair

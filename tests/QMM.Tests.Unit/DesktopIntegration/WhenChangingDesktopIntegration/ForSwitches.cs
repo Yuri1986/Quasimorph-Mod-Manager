@@ -17,7 +17,7 @@ public class ForSwitches
     {
         _integration.State = new DesktopIntegrationState(MenuEntry: false, DesktopShortcut: true);
 
-        var switches = Create();
+        var switches = await CreateAsync();
 
         await Assert.That(switches.MenuEntry).IsFalse();
         await Assert.That(switches.DesktopShortcut).IsTrue();
@@ -27,7 +27,7 @@ public class ForSwitches
     [Test]
     public async Task WithoutEntries_TheProposalIsTheMenuEntryOnly()
     {
-        var switches = Create();
+        var switches = await CreateAsync();
 
         switches.ProposeDefaults();
 
@@ -40,7 +40,7 @@ public class ForSwitches
     public async Task WithEntries_TheProposalKeepsThem()
     {
         _integration.State = new DesktopIntegrationState(MenuEntry: false, DesktopShortcut: true);
-        var switches = Create();
+        var switches = await CreateAsync();
 
         switches.ProposeDefaults();
 
@@ -51,7 +51,7 @@ public class ForSwitches
     [Test]
     public async Task ApplyCreatesWhatTheSwitchesAskFor_AndClearsTheChangeCount()
     {
-        var switches = Create();
+        var switches = await CreateAsync();
         switches.MenuEntry = true;
         switches.DesktopShortcut = true;
 
@@ -65,7 +65,7 @@ public class ForSwitches
     [Test]
     public async Task WithoutChanges_ApplyTouchesNothing()
     {
-        var applied = await Create().ApplyAsync();
+        var applied = await (await CreateAsync()).ApplyAsync();
 
         await Assert.That(applied).IsTrue();
         await Assert.That(_integration.Applied).IsEmpty();
@@ -75,7 +75,7 @@ public class ForSwitches
     public async Task WhenUnavailable_NothingIsAppliedEvenIfSwitched()
     {
         _integration.IsAvailable = false;
-        var switches = Create();
+        var switches = await CreateAsync();
         switches.MenuEntry = true;
 
         await Assert.That(await switches.ApplyAsync()).IsTrue();
@@ -87,7 +87,7 @@ public class ForSwitches
     public async Task AFailureIsShown_AndTheChangeStaysPending()
     {
         _integration.Failure = new IOException("There is no desktop folder (/home/u/Desktop).");
-        var switches = Create();
+        var switches = await CreateAsync();
         switches.DesktopShortcut = true;
 
         var applied = await switches.ApplyAsync();
@@ -98,6 +98,21 @@ public class ForSwitches
         await Assert.That(switches.ChangeCount).IsEqualTo(1);
     }
 
-    private DesktopIntegrationViewModel Create() =>
-        new(_integration, _dialogs, NullLogger<DesktopIntegrationViewModel>.Instance);
+    [Test]
+    public async Task BeforeLoading_BothSwitchesAreOff()
+    {
+        _integration.State = new DesktopIntegrationState(MenuEntry: true, DesktopShortcut: true);
+
+        var switches = new DesktopIntegrationViewModel(_integration, _dialogs, NullLogger<DesktopIntegrationViewModel>.Instance);
+
+        await Assert.That(switches.MenuEntry).IsFalse();
+        await Assert.That(switches.DesktopShortcut).IsFalse();
+    }
+
+    private async Task<DesktopIntegrationViewModel> CreateAsync()
+    {
+        var switches = new DesktopIntegrationViewModel(_integration, _dialogs, NullLogger<DesktopIntegrationViewModel>.Instance);
+        await switches.LoadAsync();
+        return switches;
+    }
 }

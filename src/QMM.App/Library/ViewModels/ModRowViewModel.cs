@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Library.Abstractions;
+using QMM.App.Library.Models;
 using QMM.Core.Library.Models;
 
 namespace QMM.App.Library.ViewModels;
@@ -175,6 +176,26 @@ public sealed partial class ModRowViewModel : ObservableObject
     /// The load position as text, empty when inactive.
     /// </summary>
     public string LoadPositionText => LoadPosition?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
+
+    /// <summary>
+    /// Where <see cref="LibraryViewModel.Move" /> puts this row when it is dropped on <paramref name="target" />, for
+    /// the drop indicator: after the target when dragged down the load order, before it when dragged up, and
+    /// <see cref="DropPlacement.None" /> when the drop moves nothing (the row itself, or a row that isn't active).
+    /// </summary>
+    public DropPlacement DropPlacementOn(ModRowViewModel target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+
+        return ReferenceEquals(this, target)
+            || Mod.UniqueModName is null
+            || target.Mod.UniqueModName is null
+            || !IsActive
+            || !target.IsActive
+            ? DropPlacement.None
+            : (LoadPosition ?? 0) < (target.LoadPosition ?? 0)
+            ? DropPlacement.After
+            : DropPlacement.Before;
+    }
 
     /// <summary>
     /// The details panel's State: "Active, position 3", "Inactive", or why the game can't load it.

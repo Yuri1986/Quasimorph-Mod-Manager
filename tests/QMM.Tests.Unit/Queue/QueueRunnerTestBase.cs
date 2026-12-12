@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
 
@@ -55,13 +56,18 @@ public abstract class QueueRunnerTestBase : InstallTestBase
                 NullLogger<WorkshopItemsInstaller>.Instance),
             Pipeline.StateStore,
             Activity,
-            NullLogger<DownloadQueueRunner>.Instance);
+            RunnerLog);
     }
 
     /// <summary>
     /// What the runner marks as downloading.
     /// </summary>
     protected QueueActivity Activity { get; } = new();
+
+    /// <summary>
+    /// What the runner logged.
+    /// </summary>
+    protected FakeLogger<DownloadQueueRunner> RunnerLog { get; } = new();
 
     protected string SteamCmdFolder { get; }
 

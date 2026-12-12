@@ -1,3 +1,4 @@
+using QMM.Core.DesktopIntegration.Models;
 using QMM.Core.DesktopIntegration.Services;
 
 namespace QMM.Tests.Unit.DesktopIntegration.WhenFormattingDesktopEntry;
@@ -33,7 +34,7 @@ public class ForExecutablePath
     [Test]
     public async Task TheEntryLaunchesTheQuotedPath_AndIsMarkedAsQmms()
     {
-        var entry = _formatter.Format("/home/u/My Apps/QMM.AppImage", hasIcon: true);
+        var entry = _formatter.Format("/home/u/My Apps/QMM.AppImage", iconName: DesktopEntryNames.Id);
 
         await Assert.That(entry).StartsWith("[Desktop Entry]\nType=Application\n");
         await Assert.That(entry).Contains("Exec=\"/home/u/My Apps/QMM.AppImage\"\n");
@@ -45,13 +46,13 @@ public class ForExecutablePath
     [Test]
     public async Task WithoutAnIcon_TheEntryHasNoIconKey()
     {
-        await Assert.That(_formatter.Format("/opt/QMM", hasIcon: false)).DoesNotContain("Icon=");
+        await Assert.That(_formatter.Format("/opt/QMM", iconName: null)).DoesNotContain("Icon=");
     }
 
     [Test]
     public async Task ReadExecReturnsTheValueWritten()
     {
-        var entry = _formatter.Format("/home/u/My Apps/QMM.AppImage", hasIcon: false).Replace("\n", "\r\n", StringComparison.Ordinal);
+        var entry = _formatter.Format("/home/u/My Apps/QMM.AppImage", iconName: null).Replace("\n", "\r\n", StringComparison.Ordinal);
 
         await Assert.That(_formatter.ReadExec(entry)).IsEqualTo(_formatter.QuoteExec("/home/u/My Apps/QMM.AppImage"));
         await Assert.That(_formatter.ReadExec("[Desktop Entry]\nName=X\n")).IsNull();

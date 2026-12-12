@@ -27,6 +27,17 @@ public sealed class ExitAfterStartupBehavior
     public void Attach(Window window)
     {
         ArgumentNullException.ThrowIfNull(window);
-        window.Opened += (_, _) => _dispatcher.PostBackground(() => _lifetime.Shutdown());
+        window.Opened += OnWindowOpened;
+    }
+
+    // Runs once: the handler removes itself, so the window keeps no reference to this object.
+    private void OnWindowOpened(object? sender, EventArgs e)
+    {
+        if (sender is Window window)
+        {
+            window.Opened -= OnWindowOpened;
+        }
+
+        _dispatcher.PostBackground(() => _lifetime.Shutdown());
     }
 }

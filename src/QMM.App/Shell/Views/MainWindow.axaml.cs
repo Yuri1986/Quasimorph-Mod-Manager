@@ -25,7 +25,9 @@ public partial class MainWindow : Window
 
     private ColumnDefinition ListsColumn => MainContent.ColumnDefinitions[2];
 
-    // Wiring only: the saved pane sizes become star widths, and a finished splitter drag hands the widths back.
+    // Wiring only: the saved pane sizes become star widths, and a finished splitter drag hands the widths back. The
+    // share-to-GridLength conversion is presentation geometry with no logic worth a view model, so it stays here
+    // (review PA-D8).
     private async void OnOpened(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel { Panes: var panes })

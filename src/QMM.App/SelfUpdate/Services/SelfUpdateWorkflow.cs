@@ -58,6 +58,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IExclusiveGate _gate;
     private readonly ILogger<SelfUpdateWorkflow> _logger;
+    private readonly ILogger<SelfUpdateDialogViewModel> _promptLogger;
 
     public SelfUpdateWorkflow(
         ISelfUpdateService service,
@@ -68,7 +69,8 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         IUiDispatcher dispatcher,
         IOptionsMonitor<QmmSettings> settings,
         IExclusiveGate gate,
-        ILogger<SelfUpdateWorkflow> logger)
+        ILogger<SelfUpdateWorkflow> logger,
+        ILogger<SelfUpdateDialogViewModel> promptLogger)
     {
         ArgumentNullException.ThrowIfNull(service);
         ArgumentNullException.ThrowIfNull(tracker);
@@ -79,6 +81,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(gate);
         ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(promptLogger);
         _service = service;
         _tracker = tracker;
         _dialogs = dialogs;
@@ -88,6 +91,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
         _settings = settings;
         _gate = gate;
         _logger = logger;
+        _promptLogger = promptLogger;
     }
 
     /// <inheritdoc />
@@ -153,7 +157,7 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
             (progress, token) => updating = UpdateAsync(offer, channel, progress, token),
             _tracker,
             _dispatcher,
-            _logger))
+            _promptLogger))
         {
             await _dialogs.ShowDialogAsync(prompt);
         }

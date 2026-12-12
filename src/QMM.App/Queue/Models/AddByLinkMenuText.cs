@@ -2,7 +2,7 @@ namespace QMM.App.Queue.Models;
 
 /// <summary>
 /// The wording of the top bar's Add mod ▾ item that opens the Add by link or ID dialog, for messages that point to it.
-/// The item's header in the main window must read <see cref="Item" />; a UI test checks that it does.
+/// The main window binds the item's header to <see cref="Item" /> (<c>x:Static</c>); a UI test checks that it reads the same.
 /// </summary>
 public static class AddByLinkMenuText
 {

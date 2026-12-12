@@ -1,3 +1,8 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+
+using QMM.App.Library.Services;
+using QMM.App.Library.ViewModels;
 using QMM.Core.Authors.Models;
 using QMM.Core.Library.Models;
 using QMM.Tests.Common.Library.Services;
@@ -69,5 +74,70 @@ public class ForAuthorLookups : InactiveSortTestBase
         await Assert.That(library.Inactive.Sort).IsSameReferenceAs(sort);
     }
 
+    [Test]
+    public async Task ACancellation_IsLoggedAtDebug_NotAsAnError_AndDoesNotEscape()
+    {
+        // The lookup passes no token, so this can't happen by the resolver's contract; were it to, the async void start
+        // has no caller to pass it to, so it is logged at Debug instead of escaping to the dispatcher as a crash.
+        var library = await InactiveLibrary();
+        Builder.Authors.RespondWithLookup = (_, _) => Task.FromException<ModAuthorLookup>(new OperationCanceledException());
+        var logger = new FakeLogger<InactiveSortViewModel>();
+        var sort = new InactiveSortViewModel(library, Builder.Settings, new ModRowOrdering(), Builder.Authors, Builder.Dispatcher, logger);
+        await sort.StartAsync();
+        var context = new RecordingSynchronizationContext();
+        var previous = SynchronizationContext.Current;
+        Task choose;
+        SynchronizationContext.SetSynchronizationContext(context);
+        try
+        {
+            choose = sort.ChooseAsync(new ModSortOrder(ModSortKey.Author, SortDirection.Ascending));
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        await choose;
+        await WaitUntilAsync(() => !sort.IsLookingUpAuthors
+            && logger.Collector.GetSnapshot().Any(record => record.Exception is OperationCanceledException));
+
+        await Assert.That(context.Exceptions).IsEmpty();
+        await Assert.That(logger.Collector.GetSnapshot().Where(record => record.Level >= LogLevel.Error)).IsEmpty();
+        await Assert.That(logger.Collector.GetSnapshot().Single(record => record.Exception is OperationCanceledException).Level)
+            .IsEqualTo(LogLevel.Debug);
+    }
+
     private int Asked(string folder) => Builder.Authors.Requests.Count(mod => mod.Folder == folder);
+
+    // Runs what is posted at once and keeps what it throws: an async void method passes its exception on this way.
+    private sealed class RecordingSynchronizationContext : SynchronizationContext
+    {
+        private readonly List<Exception> _exceptions = [];
+
+        public IReadOnlyList<Exception> Exceptions
+        {
+            get
+            {
+                lock (_exceptions)
+                {
+                    return [.. _exceptions];
+                }
+            }
+        }
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            try
+            {
+                d(state);
+            }
+            catch (Exception exception)
+            {
+                lock (_exceptions)
+                {
+                    _exceptions.Add(exception);
+                }
+            }
+        }
+    }
 }

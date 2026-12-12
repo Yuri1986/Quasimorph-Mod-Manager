@@ -10,18 +10,19 @@ namespace QMM.App.DesktopIntegration.ViewModels;
 
 /// <summary>
 /// The "Add QMM to the application menu" and "Add a desktop shortcut" switches of the first-run wizard and the Settings
-/// window (ADR 0014). They show the entries that exist now and change them only when <see cref="ApplyAsync" /> runs.
-/// Hidden where QMM manages no entries (Windows, whose installer owns the shortcuts).
+/// window (ADR 0014). They show the entries that exist now, read by <see cref="LoadAsync" /> before the form is shown,
+/// and change them only when <see cref="ApplyAsync" /> runs. Hidden where QMM manages no entries (Windows, whose
+/// installer owns the shortcuts).
 /// </summary>
 public sealed partial class DesktopIntegrationViewModel : ObservableObject
 {
     private readonly IDesktopIntegration _integration;
     private readonly IDialogService _dialogs;
     private readonly ILogger<DesktopIntegrationViewModel> _logger;
-    private DesktopIntegrationState _saved;
+    private DesktopIntegrationState _saved = DesktopIntegrationState.None;
 
     /// <summary>
-    /// Reads which entries exist.
+    /// Creates the switches, both off until <see cref="LoadAsync" /> has read which entries exist.
     /// </summary>
     public DesktopIntegrationViewModel(
         IDesktopIntegration integration,
@@ -35,9 +36,6 @@ public sealed partial class DesktopIntegrationViewModel : ObservableObject
         _dialogs = dialogs;
         _logger = logger;
         IsAvailable = integration.IsAvailable;
-        _saved = integration.GetState();
-        MenuEntry = _saved.MenuEntry;
-        DesktopShortcut = _saved.DesktopShortcut;
     }
 
     /// <summary>
@@ -65,7 +63,20 @@ public sealed partial class DesktopIntegrationViewModel : ObservableObject
     public int ChangeCount => (MenuEntry != _saved.MenuEntry ? 1 : 0) + (DesktopShortcut != _saved.DesktopShortcut ? 1 : 0);
 
     /// <summary>
-    /// The first-run wizard's proposal when QMM has no entries yet: the menu entry, no desktop shortcut.
+    /// Reads which entries exist (on the thread pool, as the files may be slow to read) and sets the switches to match.
+    /// The form's opener awaits it before showing the form.
+    /// </summary>
+    public async Task LoadAsync(CancellationToken cancellationToken = default)
+    {
+        _saved = await _integration.GetStateAsync(cancellationToken);
+        MenuEntry = _saved.MenuEntry;
+        DesktopShortcut = _saved.DesktopShortcut;
+        OnPropertyChanged(nameof(ChangeCount));
+    }
+
+    /// <summary>
+    /// The first-run wizard's proposal when QMM has no entries yet: the menu entry, no desktop shortcut. Call it after
+    /// <see cref="LoadAsync" />.
     /// </summary>
     public void ProposeDefaults()
     {

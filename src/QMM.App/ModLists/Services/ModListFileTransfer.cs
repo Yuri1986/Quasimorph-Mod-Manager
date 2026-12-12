@@ -1,11 +1,10 @@
-using System.Text;
-
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.ModLists.Models;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Exceptions;
 using QMM.Core.ModLists.Models;
@@ -14,7 +13,8 @@ namespace QMM.App.ModLists.Services;
 
 /// <summary>
 /// <see cref="IModListFileTransfer" /> over <see cref="IFilePickerService" /> and <see cref="IModListFiles" />. Holds
-/// no state.
+/// no state. The suggested export file name replaces the characters <see cref="IFolderNameSanitizer" /> knows Windows
+/// rejects with <c>_</c>, on every OS.
 /// </summary>
 public sealed class ModListFileTransfer : IModListFileTransfer
 {
@@ -23,21 +23,25 @@ public sealed class ModListFileTransfer : IModListFileTransfer
     private readonly IModListFiles _files;
     private readonly IFilePickerService _picker;
     private readonly IDialogService _dialogs;
+    private readonly IFolderNameSanitizer _sanitizer;
     private readonly ILogger<ModListFileTransfer> _logger;
 
     public ModListFileTransfer(
         IModListFiles files,
         IFilePickerService picker,
         IDialogService dialogs,
+        IFolderNameSanitizer sanitizer,
         ILogger<ModListFileTransfer> logger)
     {
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(sanitizer);
         ArgumentNullException.ThrowIfNull(logger);
         _files = files;
         _picker = picker;
         _dialogs = dialogs;
+        _sanitizer = sanitizer;
         _logger = logger;
     }
 
@@ -90,16 +94,11 @@ public sealed class ModListFileTransfer : IModListFileTransfer
         }
     }
 
-    // The same characters are replaced on every OS, so a name gives the same file name everywhere. Not
-    // IFolderNameSanitizer: the spec names the file with "_" for each such character, not a space.
-    private static string FileNameFor(string name)
+    // The same characters are replaced on every OS, so a name gives the same file name everywhere. The spec names the
+    // file with "_" for each such character, not with the folder rule (spaces, collapsed and trimmed).
+    private string FileNameFor(string name)
     {
-        var builder = new StringBuilder(name.Length);
-        foreach (var character in name.Trim())
-        {
-            builder.Append(char.IsControl(character) || "<>:\"/\\|?*".Contains(character, StringComparison.Ordinal) ? '_' : character);
-        }
-
-        return builder.Length == 0 ? ModListNames.Default : builder.ToString();
+        var fileName = _sanitizer.ReplaceInvalidCharacters(name.Trim(), '_');
+        return fileName.Length == 0 ? ModListNames.Default : fileName;
     }
 }

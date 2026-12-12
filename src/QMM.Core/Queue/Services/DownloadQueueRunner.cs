@@ -107,9 +107,22 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         var details = await GetDetailsAsync(entries, run.Warnings, cancellationToken).ConfigureAwait(false);
         var requests = await PlanAsync(entries, details, run).ConfigureAwait(false);
         _activity.Set(run.Downloading.Values.Select(entry => entry.Key), QueueEntryActivity.Downloading);
-        await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
+        try
         {
-            await RecordAsync(run.Downloading[outcome.Id], outcome, run).ConfigureAwait(false);
+            await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
+            {
+                await RecordAsync(run.Downloading[outcome.Id], outcome, run).ConfigureAwait(false);
+                run.Downloading.Remove(outcome.Id);
+            }
+        }
+        finally
+        {
+            // A cancel or an unexpected error ends the run before every outcome is in: the entries left stop showing
+            // as downloading.
+            foreach (var entry in run.Downloading.Values)
+            {
+                _activity.Clear(entry.Key);
+            }
         }
     }
 
@@ -164,7 +177,9 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
             }
             else
             {
-                await FailAsync(entry, entry.DisplayTitle, plan.Reason ?? UnavailableSentence, run.Failures).ConfigureAwait(false);
+                var reason = plan.Reason ?? UnavailableSentence;
+                _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, reason);
+                await FailAsync(entry, entry.DisplayTitle, reason, run.Failures).ConfigureAwait(false);
             }
         }
 
@@ -186,7 +201,14 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
                 run.Cancelled.Add(outcome.Title);
                 break;
             default:
-                await FailAsync(entry, outcome.Title, outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason, run.Failures).ConfigureAwait(false);
+                var error = outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason;
+                // The Workshop items installer logged the failure where it happened.
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.LogDebug("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
+                }
+
+                await FailAsync(entry, outcome.Title, error, run.Failures).ConfigureAwait(false);
                 break;
         }
 
@@ -204,22 +226,22 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
             return result.Value.ToDictionary(lookup => lookup.Id);
         }
 
-        _logger.LogWarning("Couldn't read Workshop details before downloading: {Error}", result.Error.Message);
+        _logger.LogWarning("Couldn't read Workshop details before downloading ({Kind}): {Error}", result.Error.Kind, result.Error.Message);
         warnings.Add(
             $"Couldn't read the items' details from Steam ({result.Error.Message}). New mods are installed into folders named by their ID, and their update baseline is unknown.");
         return null;
     }
 
+    // The caller has logged the failure.
     private async Task FailAsync(QueueEntry entry, string title, string error, List<InstallFailure> failures)
     {
-        _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
         failures.Add(new InstallFailure(title, error));
         await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
         _activity.Clear(entry.Key);
     }
 
     /// <summary>
-    /// What one run has done so far, and the entries being downloaded by Workshop ID.
+    /// What one run has done so far, and the entries being downloaded by Workshop ID (until their outcome is in).
     /// </summary>
     private sealed class RunState
     {

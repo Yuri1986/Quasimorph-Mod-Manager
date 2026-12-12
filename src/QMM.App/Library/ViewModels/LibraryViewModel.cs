@@ -274,7 +274,7 @@ public sealed partial class LibraryViewModel
 
     /// <summary>
     /// Drag and drop in the Active list: moves <paramref name="row" /> to the place of <paramref name="target" />
-    /// (staged).
+    /// (staged), where <see cref="ModRowViewModel.DropPlacementOn" /> says.
     /// </summary>
     public void Move(ModRowViewModel row, ModRowViewModel target)
     {

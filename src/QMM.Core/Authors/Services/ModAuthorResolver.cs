@@ -136,7 +136,7 @@ public sealed class ModAuthorResolver : IModAuthorResolver
         var result = await _workshop.GetDetailsAsync(workshopIds, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
-            // The transport has logged the failure.
+            _logger.LogWarning("Couldn't read the creators of Workshop items {WorkshopIds} ({Kind}): {Error}", workshopIds, result.Error.Kind, result.Error.Message);
             return null;
         }
 

@@ -163,12 +163,13 @@ public sealed class SteamWebApiTransport : IWorkshopApiTransport
         }
     }
 
+    // Debug only: every caller of the Workshop API logs a failed call where it handles it.
     private void LogIfFailed<TResponse>(Uri uri, WorkshopApiResult<TResponse> result)
         where TResponse : class
     {
-        if (!result.IsSuccess)
+        if (!result.IsSuccess && _logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogWarning(
+            _logger.LogDebug(
                 "Steam Web API call to {Uri} failed ({Kind}: {Message})",
                 uri,
                 result.Error.Kind,

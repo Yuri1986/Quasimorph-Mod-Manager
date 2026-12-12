@@ -139,7 +139,7 @@ public sealed class ForDownloadAndCheck : IDisposable
             return false;
         });
         var opener = new FirstRunWizardOpener(
-            () => _fixture.Services.GetRequiredService<FirstRunWizardViewModel>(),
+            _fixture.CreateWizard,
             _fixture.Dialogs,
             _fixture.Appearance,
             new RecordingWizardFollowUp(),

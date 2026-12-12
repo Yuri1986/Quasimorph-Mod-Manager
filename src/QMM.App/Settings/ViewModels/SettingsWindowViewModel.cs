@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows.Input;
 
 using CommunityToolkit.Mvvm.Input;
@@ -54,7 +55,7 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
 
         GitHubToken = gitHubToken;
         DesktopIntegration = desktopIntegration;
-        DesktopIntegration.PropertyChanged += (_, _) => OnRevalidated();
+        DesktopIntegration.PropertyChanged += OnDesktopIntegrationChanged;
         _saveCommand = new AsyncRelayCommand(() => SaveAndCloseAsync(SettingsWindowResult.Saved), () => CanSave);
         _runWizardCommand = new AsyncRelayCommand(
             () => SaveAndCloseAsync(SettingsWindowResult.RunWizard),
@@ -201,6 +202,25 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
         OnPropertyChanged(nameof(SaveText));
         OnPropertyChanged(nameof(FootNote));
     }
+
+    /// <summary>
+    /// Reads what the window shows from slow sources (which desktop entries exist). The opener awaits it before showing
+    /// the window.
+    /// </summary>
+    public Task LoadAsync(CancellationToken cancellationToken = default) => DesktopIntegration.LoadAsync(cancellationToken);
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            DesktopIntegration.PropertyChanged -= OnDesktopIntegrationChanged;
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void OnDesktopIntegrationChanged(object? sender, PropertyChangedEventArgs e) => OnRevalidated();
 
     private SettingsSectionViewModel[] DesktopSection() => DesktopIntegration.IsAvailable
         ? [new(SettingsSectionId.Desktop, nameof(SettingsSectionId.Desktop), "Desktop integration", "Where QMM appears on your desktop.", [], [], Pick)]

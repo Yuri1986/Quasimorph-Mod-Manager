@@ -10,15 +10,15 @@ namespace QMM.Core.DesktopIntegration.Abstractions;
 public interface IDesktopIntegration
 {
     /// <summary>
-    /// Whether QMM manages the entries on this system. When <see langword="false" />, <see cref="GetState" /> reports
+    /// Whether QMM manages the entries on this system. When <see langword="false" />, <see cref="GetStateAsync" /> reports
     /// none and the other members do nothing.
     /// </summary>
     bool IsAvailable { get; }
 
     /// <summary>
-    /// Which of QMM's entries exist now.
+    /// Which of QMM's entries exist now. The files are read on the thread pool, never on the caller's thread.
     /// </summary>
-    DesktopIntegrationState GetState();
+    Task<DesktopIntegrationState> GetStateAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates the entries <paramref name="wanted" /> asks for, pointing at the running copy, and deletes the others.

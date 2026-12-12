@@ -10,6 +10,7 @@ using QMM.App.Queue.Models;
 using QMM.App.Shell.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.App.WorkshopBrowser.Models;
+using QMM.Core.Http.Models;
 using QMM.Core.Queue.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Workshop.Abstractions;
@@ -343,10 +344,9 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
             return;
         }
 
-        var withScheme = text.Contains("://", StringComparison.Ordinal) ? text : "https://" + text;
-        if (Uri.TryCreate(withScheme, UriKind.Absolute, out var uri))
+        if (WebAddress.TryParse(text, out var address))
         {
-            Navigate(uri);
+            Navigate(address.Uri);
         }
         else
         {
@@ -440,7 +440,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         }
         catch (Exception exception) when (exception is InvalidOperationException or OperationCanceledException or System.Runtime.InteropServices.COMException)
         {
-            // The page may already be gone; the next completed navigation runs the script again.
+            // The page may already be gone; the next completed navigation runs the script again. No caller can cancel
+            // this run (it takes no token), so a cancellation is the engine's own, for a page that went away.
             _logger.LogDebug(exception, "The URL watcher script didn't run");
         }
     }

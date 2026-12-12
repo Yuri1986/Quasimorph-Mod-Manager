@@ -35,7 +35,7 @@ public sealed partial class SelfUpdateDialogViewModel : DialogViewModel<SelfUpda
     private readonly Func<IProgress<int>, CancellationToken, Task<SelfUpdateOutcome>> _update;
     private readonly IOperationTracker _tracker;
     private readonly IUiDispatcher _dispatcher;
-    private readonly ILogger _logger;
+    private readonly ILogger<SelfUpdateDialogViewModel> _logger;
     private CancellationTokenSource? _cancellation;
     private bool _disposed;
 
@@ -52,7 +52,7 @@ public sealed partial class SelfUpdateDialogViewModel : DialogViewModel<SelfUpda
         Func<IProgress<int>, CancellationToken, Task<SelfUpdateOutcome>> update,
         IOperationTracker tracker,
         IUiDispatcher dispatcher,
-        ILogger logger)
+        ILogger<SelfUpdateDialogViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(offer);
         ArgumentNullException.ThrowIfNull(update);

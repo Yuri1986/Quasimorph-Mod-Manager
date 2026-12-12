@@ -48,7 +48,7 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
             () => IsValid && Text.Trim().Length > 0);
         _detector = detector;
         BrowseCommand = new AsyncRelayCommand(BrowseAsync);
-        DetectCommand = new AsyncRelayCommand(() => DetectAsync(overwrite: true), () => _detector is not null);
+        DetectCommand = new AsyncRelayCommand(() => DetectAsync(DetectMode.Overwrite), () => _detector is not null);
         CreateFolderCommand = new RelayCommand(() => CreateFolderRequested?.Invoke(this, EventArgs.Empty));
     }
 
@@ -171,10 +171,10 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
     public override string StatusSymbol => !IsValid ? "✗" : NeedsPick ? "⚠" : "✓";
 
     /// <summary>
-    /// Runs the detector. With <paramref name="overwrite" />, or when the box is empty, the first candidate goes in the
-    /// box; with several candidates the status is ⚠ until the user picks one.
+    /// Runs the detector. With <see cref="DetectMode.Overwrite" />, or when the box is empty, the first candidate goes
+    /// in the box; with several candidates the status is ⚠ until the user picks one.
     /// </summary>
-    public async Task DetectAsync(bool overwrite, CancellationToken cancellationToken = default)
+    public async Task DetectAsync(DetectMode mode, CancellationToken cancellationToken = default)
     {
         if (_detector is null)
         {
@@ -183,7 +183,7 @@ public sealed class FolderSettingViewModel : TextSettingViewModel
 
         var candidates = await _detector(cancellationToken);
         Candidates = candidates;
-        if (candidates.Count == 0 || (!overwrite && Text.Length > 0))
+        if (candidates.Count == 0 || (mode == DetectMode.FillEmpty && Text.Length > 0))
         {
             NeedsPick = false;
             return;

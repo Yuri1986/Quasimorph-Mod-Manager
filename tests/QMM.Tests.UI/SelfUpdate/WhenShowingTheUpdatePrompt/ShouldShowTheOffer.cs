@@ -47,7 +47,7 @@ public class ShouldShowTheOffer
                 (_, _) => Task.FromResult(SelfUpdateOutcome.ReleasePageOpened),
                 tracker,
                 new ImmediateUiDispatcher(),
-                NullLogger.Instance);
+                NullLogger<SelfUpdateDialogViewModel>.Instance);
 
             var showing = host.Dialogs.ShowDialogAsync(prompt);
             var dialog = host.ShownDialog();

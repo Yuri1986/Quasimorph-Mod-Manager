@@ -1,4 +1,5 @@
 using QMM.App.Dialogs.Models;
+using QMM.Core.GitHub.Services;
 using QMM.Core.ModLists.Models;
 using QMM.Core.ModLists.Services;
 using QMM.Core.Storage.Services;
@@ -28,7 +29,7 @@ public class ForImportAndExport : ModListMenuTestBase
         await menu.ExportCommand.ExecuteAsync(null);
 
         await Assert.That(Builder.FilePicker.SuggestedNames.Single()).IsEqualTo("My_ list.json");
-        var exported = await new ModListFiles(Builder.FileSystem, new AtomicFileWriter(Builder.FileSystem)).ImportAsync(path);
+        var exported = await new ModListFiles(Builder.FileSystem, new AtomicFileWriter(Builder.FileSystem), new GitHubUrls()).ImportAsync(path);
         await Assert.That(exported.Name).IsEqualTo("My: list");
         await Assert.That(exported.Mods.Select(entry => entry.UniqueModName)).IsEquivalentTo(SavedActive, TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(exported.Mods[0].WorkshopId).IsEqualTo(3348894966UL);
@@ -39,7 +40,7 @@ public class ForImportAndExport : ModListMenuTestBase
     {
         var menu = await Menu(List("Default", SavedActive));
         var path = PathFor("shared.json");
-        await new ModListFiles(Builder.FileSystem, new AtomicFileWriter(Builder.FileSystem)).ExportAsync(path, List("Default", "ShowHunger"));
+        await new ModListFiles(Builder.FileSystem, new AtomicFileWriter(Builder.FileSystem), new GitHubUrls()).ExportAsync(path, List("Default", "ShowHunger"));
         Builder.FilePicker.Answer(path);
 
         await menu.ImportCommand.ExecuteAsync(null);

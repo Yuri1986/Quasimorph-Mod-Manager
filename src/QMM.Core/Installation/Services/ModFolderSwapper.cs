@@ -92,14 +92,18 @@ public sealed class ModFolderSwapper : IModFolderSwapper
     // Copies the mod next to the target. A failed or cancelled copy is removed.
     private async Task CopyNextToTargetAsync(string modRoot, string copyPath, CancellationToken cancellationToken)
     {
+        var copied = false;
         try
         {
             await _folderCopier.CopyAsync(modRoot, copyPath, cancellationToken: cancellationToken).ConfigureAwait(false);
+            copied = true;
         }
-        catch
+        finally
         {
-            await Task.Run(() => DeleteFolder(copyPath), CancellationToken.None).ConfigureAwait(false);
-            throw;
+            if (!copied)
+            {
+                await Task.Run(() => DeleteFolder(copyPath), CancellationToken.None).ConfigureAwait(false);
+            }
         }
     }
 
@@ -114,15 +118,19 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         var hadOldVersion = _fileSystem.Directory.Exists(targetPath);
         if (hadOldVersion)
         {
+            var movedAside = false;
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 _fileSystem.Directory.Move(targetPath, oldPath);
+                movedAside = true;
             }
-            catch
+            finally
             {
-                DeleteFolder(copyPath);
-                throw;
+                if (!movedAside)
+                {
+                    DeleteFolder(copyPath);
+                }
             }
         }
 

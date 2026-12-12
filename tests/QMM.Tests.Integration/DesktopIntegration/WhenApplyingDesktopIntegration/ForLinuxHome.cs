@@ -58,7 +58,7 @@ public sealed class ForLinuxHome : IDisposable
         await Assert.That(File.ReadAllBytes(Icon)).IsEquivalentTo(IconBytes);
         await Assert.That(File.GetUnixFileMode(MenuEntry).HasFlag(UnixFileMode.UserExecute)).IsTrue();
         await Assert.That(File.Exists(DesktopShortcut)).IsFalse();
-        await Assert.That(integration.GetState()).IsEqualTo(new DesktopIntegrationState(true, false));
+        await Assert.That(await integration.GetStateAsync()).IsEqualTo(new DesktopIntegrationState(true, false));
     }
 
     [Test]
@@ -126,7 +126,7 @@ public sealed class ForLinuxHome : IDisposable
         await Assert.That(File.Exists(MenuEntry)).IsFalse();
         await Assert.That(File.Exists(DesktopShortcut)).IsFalse();
         await Assert.That(File.Exists(Icon)).IsFalse();
-        await Assert.That(integration.GetState()).IsEqualTo(DesktopIntegrationState.None);
+        await Assert.That(await integration.GetStateAsync()).IsEqualTo(DesktopIntegrationState.None);
     }
 
     [Test]
@@ -136,7 +136,7 @@ public sealed class ForLinuxHome : IDisposable
         File.WriteAllText(MenuEntry, "[Desktop Entry]\nType=Application\nName=Hand-made\nExec=qmm\n");
         var integration = Create("/opt/qmm/QMM");
 
-        await Assert.That(integration.GetState()).IsEqualTo(DesktopIntegrationState.None);
+        await Assert.That(await integration.GetStateAsync()).IsEqualTo(DesktopIntegrationState.None);
         await integration.ApplyAsync(DesktopIntegrationState.None);
 
         await Assert.That(File.ReadAllText(MenuEntry)).Contains("Name=Hand-made");

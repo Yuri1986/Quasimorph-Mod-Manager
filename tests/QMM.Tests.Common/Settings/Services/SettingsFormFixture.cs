@@ -130,7 +130,7 @@ public sealed class SettingsFormFixture : IDisposable
     /// <summary>
     /// A new first-run wizard (detection not run yet).
     /// </summary>
-    public FirstRunWizardViewModel CreateWizard() => Services.GetRequiredService<FirstRunWizardViewModel>();
+    public FirstRunWizardViewModel CreateWizard() => ActivatorUtilities.CreateInstance<FirstRunWizardViewModel>(Services);
 
     /// <summary>
     /// A first-run wizard opener over <see cref="CreateWizard" />, <see cref="Dialogs" /> and <see cref="Appearance" />,
@@ -152,7 +152,7 @@ public sealed class SettingsFormFixture : IDisposable
     /// <summary>
     /// A new Settings window view model.
     /// </summary>
-    public SettingsWindowViewModel CreateSettingsWindow() => Services.GetRequiredService<SettingsWindowViewModel>();
+    public SettingsWindowViewModel CreateSettingsWindow() => ActivatorUtilities.CreateInstance<SettingsWindowViewModel>(Services);
 
     /// <summary>
     /// Creates a valid game folder (<c>Quasimorph.exe</c> and <c>Quasimorph_Data/</c>) under <see cref="Root" />.
@@ -265,10 +265,8 @@ public sealed class SettingsFormFixture : IDisposable
         services.AddTransient<ISettingsDraftValidator, SettingsDraftValidator>();
         services.AddTransient<ISettingsFormSaver, SettingsFormSaver>();
         services.AddTransient<IFormFolderCreator, FormFolderCreator>();
-        services.AddTransient<SettingsWindowViewModel>();
         services.AddSingleton<IGitHubTokenStore>(GitHubToken);
         services.AddTransient<GitHubTokenViewModel>();
-        services.AddTransient<FirstRunWizardViewModel>();
         services.AddSingleton<ISteamCmdBootstrapper>(SteamCmd);
         services.AddSingleton<ISteamCmdHealthChecker>(SteamCmdCheck);
         services.AddSingleton<IUiDispatcher>(new ImmediateUiDispatcher());
