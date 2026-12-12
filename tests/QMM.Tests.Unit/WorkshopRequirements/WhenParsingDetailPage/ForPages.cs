@@ -1,3 +1,5 @@
+using QMM.Core.Http.Services;
+using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopBrowser.Models;
 using QMM.Core.WorkshopRequirements.Models;
 using QMM.Core.WorkshopRequirements.Services;
@@ -30,7 +32,7 @@ public class ForPages
         </body></html>
         """;
 
-    private readonly WorkshopRequiredItemsPageParser _parser = new();
+    private readonly WorkshopRequiredItemsPageParser _parser = new(new WorkshopUrls(new QueryStringReader()));
 
     [Test]
     public async Task TheContainersLinks_AreTheRequiredItems_OnceEach_WithoutItself_OrTheAuthorsOtherMods()
@@ -62,6 +64,19 @@ public class ForPages
 
         await Assert.That(lookup.Items.Select(item => item.Id)).IsEquivalentTo(
             [55555555UL, 66666666UL],
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task ALinkWhoseIdIsNotAWorkshopPageId_IsSkipped()
+    {
+        // The same rule as the page script's IDs: 6 to 12 digits.
+        var html = """<div id="RequiredItems"><a href="https://steamcommunity.com/workshop/filedetails/?id=12345">Short</a><a href="https://steamcommunity.com/workshop/filedetails/?id=1234567890123">Long</a><a href="https://steamcommunity.com/workshop/filedetails/?id=123456">Shortest</a><a href="https://steamcommunity.com/workshop/filedetails/?id=123456789012">Longest</a></div>""";
+
+        var lookup = _parser.Parse(Own, html);
+
+        await Assert.That(lookup.Items.Select(item => item.Id)).IsEquivalentTo(
+            [123456UL, 123456789012UL],
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

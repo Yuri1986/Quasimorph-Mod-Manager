@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 
+using QMM.Core.Workshop.Abstractions;
 using QMM.Core.WorkshopBrowser.Models;
 using QMM.Core.WorkshopRequirements.Abstractions;
 using QMM.Core.WorkshopRequirements.Models;
@@ -10,10 +10,19 @@ namespace QMM.Core.WorkshopRequirements.Services;
 
 /// <summary>
 /// <see cref="IWorkshopRequiredItemsPageParser" /> with regular expressions: the container's opening tag, its matching
-/// closing tag (counting nested tags of the same name), then every item link inside it.
+/// closing tag (counting nested tags of the same name), then every item link inside it whose ID passes
+/// <see cref="IWorkshopUrls.TryParsePageItemId" />, the same rule as the page script's IDs.
 /// </summary>
 public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredItemsPageParser
 {
+    private readonly IWorkshopUrls _urls;
+
+    public WorkshopRequiredItemsPageParser(IWorkshopUrls urls)
+    {
+        ArgumentNullException.ThrowIfNull(urls);
+        _urls = urls;
+    }
+
     /// <inheritdoc />
     public WorkshopRequiredItemsLookup Parse(ulong id, string html)
     {
@@ -71,14 +80,13 @@ public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredI
         return html[start..];
     }
 
-    private static List<WorkshopRequiredItem> ItemsIn(string body, ulong ownId)
+    private List<WorkshopRequiredItem> ItemsIn(string body, ulong ownId)
     {
         var items = new List<WorkshopRequiredItem>();
         var seen = new HashSet<ulong> { ownId };
         foreach (Match link in ItemLink().Matches(body))
         {
-            if (ulong.TryParse(link.Groups["id"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var required)
-                && seen.Add(required))
+            if (_urls.TryParsePageItemId(link.Groups["id"].Value, out var required) && seen.Add(required))
             {
                 var title = WebUtility.HtmlDecode(Tags().Replace(link.Groups["inner"].Value, " "));
                 items.Add(new WorkshopRequiredItem(required, Spaces().Replace(title, " ").Trim()));
@@ -95,7 +103,7 @@ public sealed partial class WorkshopRequiredItemsPageParser : IWorkshopRequiredI
     private static partial Regex ContainerTag();
 
     [GeneratedRegex(
-        """<a\b[^>]*\bhref\s*=\s*["'][^"']*filedetails/?\?(?:[^"']*&(?:amp;)?)?id=(?<id>\d{1,20})[^"']*["'][^>]*>(?<inner>.*?)</a\s*>""",
+        """<a\b[^>]*\bhref\s*=\s*["'][^"']*filedetails/?\?(?:[^"']*&(?:amp;)?)?id=(?<id>[0-9]+)[^"']*["'][^>]*>(?<inner>.*?)</a\s*>""",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline,
         1000)]
     private static partial Regex ItemLink();

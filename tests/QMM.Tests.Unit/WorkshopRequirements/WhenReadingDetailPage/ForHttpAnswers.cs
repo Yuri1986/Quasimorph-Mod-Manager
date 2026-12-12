@@ -26,7 +26,7 @@ public class ForHttpAnswers
     private static WorkshopRequiredItemsClient Client(StubHttpMessageHandler http) =>
         new(
             new HttpRequestTimeout(new StubHttpClientFactory(http), TimeProvider.System),
-            new WorkshopRequiredItemsPageParser(),
+            new WorkshopRequiredItemsPageParser(new WorkshopUrls(new QueryStringReader())),
             new WorkshopAddresses(),
             Options,
             NullLogger<WorkshopRequiredItemsClient>.Instance);
