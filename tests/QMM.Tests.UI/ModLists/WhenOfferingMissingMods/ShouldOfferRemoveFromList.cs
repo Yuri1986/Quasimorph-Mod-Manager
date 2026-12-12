@@ -46,7 +46,7 @@ public class ShouldOfferRemoveFromList
                 new ShortListFormatter(),
                 new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
                 queue,
-                new ModPageLinks(new WorkshopAddresses()));
+                new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()));
 
             var offering = offer.OfferAsync(new ModList("Shared", [new ModListEntry("Gone", "Gone mod", WorkshopId: 123)]), []);
             host.ShownDialog();
