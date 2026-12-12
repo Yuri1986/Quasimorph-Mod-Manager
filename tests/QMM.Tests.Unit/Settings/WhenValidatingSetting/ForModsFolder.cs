@@ -76,4 +76,15 @@ public class ForModsFolder : ValidatorTestBase
 
         await Assert.That(result.Reason).IsEqualTo($"Mods folder: {mods} isn't writable");
     }
+
+    [Test]
+    public async Task UnlistableGameFolder_IsInvalid_WithoutThrowing()
+    {
+        var game = CreateFolder("game");
+        FileSystem.EnumerateDirectoriesFault = path => path == game ? new UnauthorizedAccessException("denied") : null;
+
+        var result = Validate(SettingKey.ModsFolder, new QmmSettings { GameFolder = game });
+
+        await Assert.That(result.Reason).IsEqualTo($"Mods folder: {FileSystem.Path.Combine(game, "mods")} doesn't exist");
+    }
 }
