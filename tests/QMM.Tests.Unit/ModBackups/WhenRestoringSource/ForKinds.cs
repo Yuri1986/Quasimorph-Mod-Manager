@@ -7,6 +7,7 @@ using QMM.Core.ModBackups.Models;
 using QMM.Core.ModBackups.Services;
 using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
+using QMM.Tests.Common.Settings.Services;
 
 namespace QMM.Tests.Unit.ModBackups.WhenRestoringSource;
 
@@ -28,7 +29,7 @@ public class ForKinds : BackupTestBase
     [MethodDataSource(nameof(OtherKinds))]
     public async Task TheWorkshopRestorer_HandlesOnlyWorkshopSources(ModSource other)
     {
-        var restorer = new WorkshopSourceRestorer(FileSystem, new PathContainment(FileSystem, Location), new FolderNameSanitizer());
+        var restorer = new WorkshopSourceRestorer(new WorkshopModSourceFactory(FileSystem, new PathContainment(FileSystem, Location), new FolderNameSanitizer(), new FakeSettingsMonitor()));
 
         await Assert.That(restorer.Handles(Entry(new WorkshopModSource(1)))).IsTrue();
         await Assert.That(restorer.Handles(Entry(new GitHubModSource("owner", "repo", "*.zip", "v1", null, false)))).IsFalse();

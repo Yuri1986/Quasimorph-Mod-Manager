@@ -13,6 +13,7 @@ using QMM.Core.ModBackups.Services;
 using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Common.Import.Services;
@@ -43,7 +44,7 @@ public sealed class ImportFixture
         BackupReader = new ModBackupReader(
             fileSystem,
             [
-                new WorkshopSourceRestorer(fileSystem, containment, new FolderNameSanitizer()),
+                new WorkshopSourceRestorer(new WorkshopModSourceFactory(fileSystem, containment, new FolderNameSanitizer(), new FakeSettingsMonitor())),
                 new GitHubSourceRestorer(new GitHubUrls(), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), location, NullLogger<GitHubSourceRestorer>.Instance),
             ],
             location,

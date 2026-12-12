@@ -8,6 +8,7 @@ using QMM.Core.Library.Services;
 using QMM.Core.ModBackups.Services;
 using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
+using QMM.Tests.Common.Settings.Services;
 
 namespace QMM.Tests.Unit.ModBackups.WhenReadingBackup;
 
@@ -39,7 +40,7 @@ public class ForMetadata : BackupTestBase
         new(
             FileSystem,
             [
-                new WorkshopSourceRestorer(FileSystem, new PathContainment(FileSystem, Location), new FolderNameSanitizer()),
+                new WorkshopSourceRestorer(new WorkshopModSourceFactory(FileSystem, new PathContainment(FileSystem, Location), new FolderNameSanitizer(), new FakeSettingsMonitor())),
                 new GitHubSourceRestorer(new GitHubUrls(), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), Location, NullLogger<GitHubSourceRestorer>.Instance),
             ],
             Location,
