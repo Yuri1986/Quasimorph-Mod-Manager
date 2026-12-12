@@ -4,7 +4,7 @@ using System.Text;
 using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.SteamCmd.Services;
-using QMM.Tests.Common.SteamCmd.Services;
+using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.Storage.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenReadingSteamCmdArchive;
@@ -18,11 +18,11 @@ public sealed class ForSupportedArchives
     [Test]
     public async Task ATarGz_YieldsFilesFoldersAndLinks_WithModesAndContent()
     {
-        var path = Write("steamcmd_linux.tgz", new TestArchiveBuilder()
-            .File("linux32/")
-            .File("steamcmd.sh", "#!/bin/bash", executable: true)
+        var path = Write("steamcmd_linux.tgz", new TestArchive()
+            .Folder("linux32/")
+            .ExecutableFile("steamcmd.sh", "#!/bin/bash")
             .File("readme.txt", "hello")
-            .SymbolicLink("linux32/link", "../steamcmd.sh")
+            .Link("linux32/link", "../steamcmd.sh")
             .ToTarGz());
 
         var entries = await ReadAllAsync(path);
@@ -44,9 +44,9 @@ public sealed class ForSupportedArchives
     [Test]
     public async Task AZip_YieldsFilesWithTheirChecksum_AndFoldersWithoutContent()
     {
-        var path = Write("steamcmd.zip", new TestArchiveBuilder()
-            .File("sub/")
-            .File("steamcmd.exe", "MZ", executable: true)
+        var path = Write("steamcmd.zip", new TestArchive()
+            .Folder("sub/")
+            .ExecutableFile("steamcmd.exe", "MZ")
             .ToZip());
 
         var entries = await ReadAllAsync(path);

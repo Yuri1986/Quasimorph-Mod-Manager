@@ -6,20 +6,36 @@ namespace QMM.Tests.Common.Import.Services;
 
 /// <summary>
 /// Builds <c>.zip</c> and <c>.tar.gz</c> archives in memory from a list of entries, including unsafe ones (names
-/// with <c>..</c>, absolute names, links) that normal tools refuse to create.
+/// with <c>..</c>, absolute names, links) that normal tools refuse to create, and executable files with their Unix
+/// mode (for the SteamCMD bootstrap).
 /// </summary>
 public sealed class TestArchive
 {
     private const int UnixSymbolicLinkAttributes = 0xA1FF << 16;
 
-    private readonly List<(string Name, string? Content, string? LinkTarget)> _entries = [];
+    private const UnixFileMode ExecutableMode =
+        UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+        | UnixFileMode.GroupRead | UnixFileMode.GroupExecute
+        | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
+
+    private readonly List<(string Name, string? Content, string? LinkTarget, UnixFileMode? Mode)> _entries = [];
 
     /// <summary>
     /// Adds a file entry.
     /// </summary>
     public TestArchive File(string name, string content)
     {
-        _entries.Add((name, content, null));
+        _entries.Add((name, content, null, null));
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a file entry with the Unix mode <c>rwxr-xr-x</c> (in a zip, in the high 16 bits of the external
+    /// attributes, as zip tools on Unix store it).
+    /// </summary>
+    public TestArchive ExecutableFile(string name, string content)
+    {
+        _entries.Add((name, content, null, ExecutableMode));
         return this;
     }
 
@@ -28,7 +44,7 @@ public sealed class TestArchive
     /// </summary>
     public TestArchive Folder(string name)
     {
-        _entries.Add((name, null, null));
+        _entries.Add((name, null, null, null));
         return this;
     }
 
@@ -37,7 +53,7 @@ public sealed class TestArchive
     /// </summary>
     public TestArchive Link(string name, string target)
     {
-        _entries.Add((name, null, target));
+        _entries.Add((name, null, target, null));
         return this;
     }
 
@@ -60,18 +76,22 @@ public sealed class TestArchive
         using var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
         {
-            foreach (var (name, content, linkTarget) in _entries)
+            foreach (var (name, content, linkTarget, mode) in _entries)
             {
                 var entry = zip.CreateEntry(name);
                 if (linkTarget is not null)
                 {
                     entry.ExternalAttributes = UnixSymbolicLinkAttributes;
                 }
+                else if (mode is { } unixMode)
+                {
+                    entry.ExternalAttributes = (int)unixMode << 16;
+                }
 
                 if (content is not null || linkTarget is not null)
                 {
-                    using var writer = new StreamWriter(entry.Open(), Encoding.UTF8);
-                    writer.Write(content ?? linkTarget);
+                    using var entryStream = entry.Open();
+                    entryStream.Write(Encoding.UTF8.GetBytes(content ?? linkTarget!));
                 }
             }
         }
@@ -88,7 +108,7 @@ public sealed class TestArchive
         using (var gzip = new GZipStream(stream, CompressionLevel.Fastest, leaveOpen: true))
         using (var tar = new TarWriter(gzip, TarEntryFormat.Pax, leaveOpen: true))
         {
-            foreach (var (name, content, linkTarget) in _entries)
+            foreach (var (name, content, linkTarget, mode) in _entries)
             {
                 if (linkTarget is not null)
                 {
@@ -100,10 +120,16 @@ public sealed class TestArchive
                 }
                 else
                 {
-                    tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, name)
+                    var entry = new PaxTarEntry(TarEntryType.RegularFile, name)
                     {
                         DataStream = new MemoryStream(Encoding.UTF8.GetBytes(content)),
-                    });
+                    };
+                    if (mode is { } unixMode)
+                    {
+                        entry.Mode = unixMode;
+                    }
+
+                    tar.WriteEntry(entry);
                 }
             }
         }
