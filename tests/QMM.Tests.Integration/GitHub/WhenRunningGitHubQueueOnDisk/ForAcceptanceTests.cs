@@ -203,7 +203,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         var (runner, queue) = CreateRunner();
         using (queue)
         {
-            await queue.AddAsync([Entry(GitHubAssetSelector.ZipballPattern)]);
+            await queue.AddAsync([Entry(GitHubAssetChoice.ZipballText)]);
 
             var result = await runner.RunAsync();
 

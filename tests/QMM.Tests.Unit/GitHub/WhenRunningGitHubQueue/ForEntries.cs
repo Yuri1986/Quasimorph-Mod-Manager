@@ -168,7 +168,7 @@ public class ForEntries
     [Test]
     public async Task AcceptanceTestTwentySeven_ASourceArchiveWithoutManifest_FailsWithTheNeedsBuildingText()
     {
-        _queue.With(Entry(GitHubAssetSelector.ZipballPattern));
+        _queue.With(Entry(GitHubAssetChoice.ZipballText));
         Release(new GitHubReleaseBuilder().Tag("v1"));
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ModImportException("No modmanifest.json found in r-v1.zip.", ModImportFailure.NoManifest));
@@ -188,7 +188,7 @@ public class ForEntries
     [Test]
     public async Task ASourceArchiveThatFailsForAnotherReason_KeepsTheImportMessage()
     {
-        _queue.With(Entry(GitHubAssetSelector.ZipballPattern));
+        _queue.With(Entry(GitHubAssetChoice.ZipballText));
         Release(new GitHubReleaseBuilder().Tag("v1"));
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ModImportException("No modmanifest.json found in r-v1.zip."));

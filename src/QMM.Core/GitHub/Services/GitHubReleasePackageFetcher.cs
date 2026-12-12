@@ -72,7 +72,7 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
         ArgumentNullException.ThrowIfNull(release);
         ArgumentNullException.ThrowIfNull(installMods);
         var name = source.FullName;
-        var choice = await _chooser.ChooseAsync(name, source.Repo, release, source.AssetPattern).ConfigureAwait(false);
+        var choice = await _chooser.ChooseAsync(name, source.Repo, release, GitHubAssetChoice.Parse(source.AssetPattern)).ConfigureAwait(false);
         if (!choice.IsChosen)
         {
             return GitHubInstallOutcome.Cancelled(release.TagName);
@@ -101,7 +101,7 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
             _logger.LogError(exception, "Couldn't extract {Repository} {Tag}", name, release.TagName);
             var noManifest = exception.Reason == ModImportFailure.NoManifest;
             return GitHubInstallOutcome.Failed(
-                Labelled(target.IsZipball && noManifest ? NeedsBuildingReason : exception.Message),
+                Labelled(target.AssetChoice.IsZipball && noManifest ? NeedsBuildingReason : exception.Message),
                 release.TagName);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -123,7 +123,7 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
         {
             var recorded = source with
             {
-                AssetPattern = target.AssetPattern,
+                AssetPattern = target.AssetChoice.ToString(),
                 Tag = release.TagName,
                 PublishedAt = release.PublishedAt,
             };

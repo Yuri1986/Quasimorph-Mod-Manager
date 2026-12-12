@@ -34,7 +34,7 @@ public class ForRelease
     {
         var release = new GitHubReleaseBuilder().Tag("v2.0").Assets("Mod-2.0.zip", "Mod-2.0-linux.tar.gz").Build();
 
-        var selection = _selector.Select(release, "Mod-*.zip");
+        var selection = _selector.Select(release, GitHubAssetChoice.Pattern("Mod-*.zip"));
 
         await Assert.That(((GitHubAssetSelected)selection).Asset.Name).IsEqualTo("Mod-2.0.zip");
     }
@@ -44,7 +44,7 @@ public class ForRelease
     {
         var release = new GitHubReleaseBuilder().Assets("Mod-2.0.zip", "Mod-2.0-debug.zip").Build();
 
-        var selection = _selector.Select(release, "Mod-*.zip");
+        var selection = _selector.Select(release, GitHubAssetChoice.Pattern("Mod-*.zip"));
 
         await Assert.That(((GitHubAssetChoiceNeeded)selection).Candidates.Count).IsEqualTo(2);
     }
@@ -54,7 +54,7 @@ public class ForRelease
     {
         var release = new GitHubReleaseBuilder().Assets("Renamed-2.0.zip", "Renamed-2.0.tar.gz").Build();
 
-        var selection = _selector.Select(release, "Mod-*.zip");
+        var selection = _selector.Select(release, GitHubAssetChoice.Pattern("Mod-*.zip"));
 
         await Assert.That(selection).IsTypeOf<GitHubAssetChoiceNeeded>();
     }
@@ -74,7 +74,7 @@ public class ForRelease
     {
         var release = new GitHubReleaseBuilder().Build();
 
-        var selection = _selector.Select(release, GitHubAssetSelector.ZipballPattern);
+        var selection = _selector.Select(release, GitHubAssetChoice.Zipball);
 
         await Assert.That(selection).IsTypeOf<GitHubZipballSelected>();
     }
@@ -84,7 +84,7 @@ public class ForRelease
     {
         var release = new GitHubReleaseBuilder().Assets("Mod-3.0.zip").Build();
 
-        var selection = _selector.Select(release, GitHubAssetSelector.ZipballPattern);
+        var selection = _selector.Select(release, GitHubAssetChoice.Zipball);
 
         await Assert.That(((GitHubAssetSelected)selection).Asset.Name).IsEqualTo("Mod-3.0.zip");
     }
@@ -97,8 +97,8 @@ public class ForRelease
         var target = _selector.ForAsset(release.Assets[0]);
 
         await Assert.That(target.FileName).IsEqualTo("Mod_1.0__final_.zip");
-        await Assert.That(target.AssetPattern).IsEqualTo("Mod * (final).zip");
-        await Assert.That(target.IsZipball).IsFalse();
+        await Assert.That(target.AssetChoice).IsEqualTo(GitHubAssetChoice.Pattern("Mod * (final).zip"));
+        await Assert.That(target.AssetChoice.IsZipball).IsFalse();
     }
 
     [Test]
@@ -110,7 +110,7 @@ public class ForRelease
 
         await Assert.That(target.FileName).IsEqualTo("repo-v1.2.zip");
         await Assert.That(target.Url).IsEqualTo(release.ZipballUrl);
-        await Assert.That(target.AssetPattern).IsEqualTo(GitHubAssetSelector.ZipballPattern);
-        await Assert.That(target.IsZipball).IsTrue();
+        await Assert.That(target.AssetChoice).IsEqualTo(GitHubAssetChoice.Zipball);
+        await Assert.That(target.AssetChoice.ToString()).IsEqualTo(":zipball");
     }
 }

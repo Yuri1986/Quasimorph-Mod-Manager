@@ -41,14 +41,14 @@ public class ForChoiceDownloadAndExtraction
         _package = new ImportPackage("Mod-2.zip", "extracted", [], new ArchiveModSource("Mod-2.zip", null, FakeClock.DefaultStart));
         _staging.CreateFolder().Returns("download");
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_package);
-        Choose(isZipball: false);
+        Choose(GitHubAssetChoice.Pattern("Mod-?.zip"));
         _fetcher = new GitHubReleasePackageFetcher(_chooser, _downloader, new GitHubDownloadProgressFactory(), _staging, _preparer, _fileSystem, _log);
     }
 
-    private void Choose(bool isZipball) =>
-        _chooser.ChooseAsync("owner/repo", "repo", _release, "Mod-*.zip").Returns(new GitHubTargetChoice(
+    private void Choose(GitHubAssetChoice choice) =>
+        _chooser.ChooseAsync("owner/repo", "repo", _release, GitHubAssetChoice.Pattern("Mod-*.zip")).Returns(new GitHubTargetChoice(
             GitHubTargetChoiceStatus.Chosen,
-            new GitHubDownloadTarget("Mod-2.zip", new Uri("https://example.invalid/Mod-2.zip"), "Mod-?.zip", isZipball),
+            new GitHubDownloadTarget("Mod-2.zip", new Uri("https://example.invalid/Mod-2.zip"), choice),
             "Mod-2.zip"));
 
     private static Task<GitHubInstallOutcome> Installed(GitHubModSource recorded, ImportPackage package) =>
@@ -88,7 +88,7 @@ public class ForChoiceDownloadAndExtraction
     [Test]
     public async Task ACancelledChoice_IsCancelled_WithoutADownload()
     {
-        _chooser.ChooseAsync("owner/repo", "repo", _release, "Mod-*.zip")
+        _chooser.ChooseAsync("owner/repo", "repo", _release, GitHubAssetChoice.Pattern("Mod-*.zip"))
             .Returns(new GitHubTargetChoice(GitHubTargetChoiceStatus.NoAssetChosen, null, null));
 
         var outcome = await _fetcher.FetchAndInstallAsync(Source, _release, null, Installed, null, CancellationToken.None);
@@ -115,7 +115,7 @@ public class ForChoiceDownloadAndExtraction
     [Test]
     public async Task ASourceArchiveWithoutAManifest_NeedsBuilding()
     {
-        Choose(isZipball: true);
+        Choose(GitHubAssetChoice.Zipball);
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new ModImportException("No modmanifest.json.", ModImportFailure.NoManifest));
 

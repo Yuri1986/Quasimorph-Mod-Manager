@@ -25,7 +25,7 @@ public class ForAssetNames
         // A second archive the pattern doesn't match, so only a match picks the asset.
         var release = new GitHubReleaseBuilder().Assets(name, "unrelated.tgz").Build();
 
-        var selection = _selector.Select(release, pattern);
+        var selection = _selector.Select(release, GitHubAssetChoice.Pattern(pattern));
 
         await Assert.That((selection as GitHubAssetSelected)?.Asset.Name == name).IsEqualTo(expected);
     }

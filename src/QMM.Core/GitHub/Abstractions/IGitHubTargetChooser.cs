@@ -11,11 +11,11 @@ public interface IGitHubTargetChooser
 {
     /// <summary>
     /// Chooses the file of <paramref name="release" />, asking through <see cref="IGitHubChoices" /> only when
-    /// <paramref name="assetPattern" /> doesn't decide it.
+    /// <paramref name="remembered" /> doesn't decide it.
     /// </summary>
     /// <param name="name">The repository as <c>owner/repo</c>, for the questions.</param>
     /// <param name="repository">The repository's name, for the source archive's file name.</param>
     /// <param name="release">The release.</param>
-    /// <param name="assetPattern">The remembered pattern, or <see langword="null" /> for a repository added just now.</param>
-    Task<GitHubTargetChoice> ChooseAsync(string name, string repository, GitHubRelease release, string? assetPattern);
+    /// <param name="remembered">The remembered choice, or <see langword="null" /> for a repository added just now.</param>
+    Task<GitHubTargetChoice> ChooseAsync(string name, string repository, GitHubRelease release, GitHubAssetChoice? remembered);
 }

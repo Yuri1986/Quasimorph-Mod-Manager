@@ -25,12 +25,12 @@ public sealed class GitHubTargetChooser : IGitHubTargetChooser
     }
 
     /// <inheritdoc />
-    public async Task<GitHubTargetChoice> ChooseAsync(string name, string repository, GitHubRelease release, string? assetPattern)
+    public async Task<GitHubTargetChoice> ChooseAsync(string name, string repository, GitHubRelease release, GitHubAssetChoice? remembered)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(release);
-        return _selector.Select(release, assetPattern) switch
+        return _selector.Select(release, remembered) switch
         {
             GitHubAssetSelected selected => Asset(selected.Asset),
             GitHubZipballSelected when release.ZipballUrl is not null => Zipball(repository, release),
