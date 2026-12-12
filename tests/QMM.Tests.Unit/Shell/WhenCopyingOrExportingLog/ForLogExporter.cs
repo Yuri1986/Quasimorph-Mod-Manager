@@ -1,3 +1,7 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+
+using QMM.App.Shell.Services;
 using QMM.Tests.Common.Shell.Services;
 
 namespace QMM.Tests.Unit.Shell.WhenCopyingOrExportingLog;
@@ -43,5 +47,21 @@ public class ForLogExporter
         await _builder.BuildLogExporter().ExportAsync(() => "line");
 
         await Assert.That(_builder.Dialogs.Shown.Single().Title).IsEqualTo("Can't export the log");
+    }
+
+    [Test]
+    public async Task AFailedWriteIsLoggedAsAnErrorBeforeTheDialog()
+    {
+        var logger = new FakeLogger<LogExporter>();
+        var loggedBeforeDialog = 0;
+        _builder.Dialogs.Showing = _ => loggedBeforeDialog = logger.Collector.Count;
+        _builder.FilePicker.Answer(Path.Combine(Path.GetTempPath(), "qmm-log-exporter-missing", "out.txt"));
+
+        await _builder.BuildLogExporter(logger).ExportAsync(() => "line");
+
+        var entry = logger.Collector.GetSnapshot().Single();
+        await Assert.That(entry.Level).IsEqualTo(LogLevel.Error);
+        await Assert.That(entry.Exception).IsNotNull();
+        await Assert.That(loggedBeforeDialog).IsEqualTo(1);
     }
 }

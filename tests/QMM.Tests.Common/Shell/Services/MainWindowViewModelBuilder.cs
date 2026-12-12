@@ -536,9 +536,10 @@ public sealed class MainWindowViewModelBuilder
 
     /// <summary>
     /// Builds the log drawer's Copy and Export over <see cref="Clipboard" />, <see cref="FilePicker" /> and
-    /// <see cref="FileSystem" />.
+    /// <see cref="FileSystem" />, logging to <paramref name="logger" /> (by default nowhere).
     /// </summary>
-    public LogExporter BuildLogExporter() => new(Clipboard, FilePicker, FileSystem, Dialogs, Clock);
+    public LogExporter BuildLogExporter(ILogger<LogExporter>? logger = null) =>
+        new(Clipboard, FilePicker, FileSystem, Dialogs, Clock, logger ?? NullLogger<LogExporter>.Instance);
 
     /// <summary>
     /// Builds the view model. Each call creates new notes, banner, log pane and library, with the Inactive list's sort

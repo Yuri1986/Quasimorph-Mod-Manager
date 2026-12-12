@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.IO.Abstractions;
 
+using Microsoft.Extensions.Logging;
+
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.Shell.Abstractions;
@@ -24,24 +26,28 @@ public sealed class LogExporter : ILogExporter
     private readonly IFileSystem _fileSystem;
     private readonly IDialogService _dialogs;
     private readonly IClock _clock;
+    private readonly ILogger<LogExporter> _logger;
 
     public LogExporter(
         IClipboardService clipboard,
         IFilePickerService picker,
         IFileSystem fileSystem,
         IDialogService dialogs,
-        IClock clock)
+        IClock clock,
+        ILogger<LogExporter> logger)
     {
         ArgumentNullException.ThrowIfNull(clipboard);
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(logger);
         _clipboard = clipboard;
         _picker = picker;
         _fileSystem = fileSystem;
         _dialogs = dialogs;
         _clock = clock;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -68,6 +74,7 @@ public sealed class LogExporter : ILogExporter
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            _logger.LogError(exception, "Couldn't export the log to {Path}", path);
             await _dialogs.ShowErrorAsync("Can't export the log", exception.Message);
         }
     }
