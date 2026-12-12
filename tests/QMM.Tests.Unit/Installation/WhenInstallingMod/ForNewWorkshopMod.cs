@@ -29,7 +29,7 @@ public class ForNewWorkshopMod : InstallTestBase
 
         await Assert.That(result.Status).IsEqualTo(ModInstallStatus.Installed);
         await Assert.That(result.Folder).IsEqualTo("3348894966 Double Backpack Size");
-        await Assert.That(result.TargetReason).IsEqualTo(TargetFolderReason.New);
+        await Assert.That(LoggedTargetReason()).IsEqualTo(nameof(TargetFolderReason.New));
         await Assert.That(FileSystem.File.ReadAllText(ModFile(result.Folder, "data/items.txt"))).IsEqualTo("items");
         var entry = (await Pipeline.StateStore.LoadAsync())[result.Folder];
         await Assert.That(entry).IsEqualTo(new ModStateEntry(
@@ -113,8 +113,8 @@ public class ForNewWorkshopMod : InstallTestBase
 
         var result = await Pipeline.Installer.InstallAsync(source);
 
-        await Assert.That(result.MissingDependencies).IsEquivalentTo(["Crynano_QM_ImporterAPI"]);
         await Assert.That(result.Warnings).Contains(warning => warning.Contains("Crynano_QM_ImporterAPI", StringComparison.Ordinal));
+        await Assert.That(result.Warnings.Any(warning => warning.Contains("Crynano_ModConfigMenu", StringComparison.Ordinal))).IsFalse();
         var problem = LoggedProblems().Single();
         await Assert.That(problem.Level).IsEqualTo(LogLevel.Warning);
         await Assert.That(problem.Message).Contains("Crynano_QM_ImporterAPI");

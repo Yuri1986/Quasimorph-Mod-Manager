@@ -97,7 +97,7 @@ public sealed class ModBackupReader : IModBackupReader
             _logger.LogDebug("Found the backup metadata of {ModFolder} in {MetadataPath}", entry.Folder, path);
         }
 
-        return new RestoredMod(root, entry, source);
+        return new RestoredMod(root, source);
     }
 
     private string? FindMetadata(string stagingFolder)

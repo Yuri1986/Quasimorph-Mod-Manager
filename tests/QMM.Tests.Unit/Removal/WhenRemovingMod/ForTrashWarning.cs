@@ -22,7 +22,7 @@ public class ForTrashWarning : InstallTestBase
         Pipeline.InstallManually("ModA", "ModA");
         var trash = Substitute.For<ITrash>();
         trash.MoveToTrashAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(
-            new TrashResult(TrashDestination.FallbackFolder, "fallback", [], "Part of ModA is left."));
+            new TrashResult(TrashDestination.FallbackFolder, "fallback", "Part of ModA is left."));
         var remover = new ModRemover(
             Pipeline.Settings,
             new ModsFolderResolver(FileSystem),

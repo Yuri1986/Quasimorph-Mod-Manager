@@ -22,7 +22,7 @@ public class ForFailingSystemTrash : TrashTestBase
 
         var expected = FallbackPath(DefaultStamp, "Mod");
         await Assert.That(result).IsEquivalentTo(
-            new TrashResult(TrashDestination.FallbackFolder, expected, ["Recycle Bin: network drive"], null));
+            new TrashResult(TrashDestination.FallbackFolder, expected, null));
         await Assert.That(FileSystem.Directory.Exists(folder)).IsFalse();
         await Assert.That(FileSystem.File.ReadAllText(FileSystem.Path.Combine(expected, "data", "items.txt")))
             .IsEqualTo("items");

@@ -15,7 +15,6 @@ public class ShouldKeepConfigFile : OnDiskInstallTestBase
 
         await Assert.That(await File.ReadAllTextAsync(ModFile(second.Folder, "config.txt"))).IsEqualTo("volume=3");
         await Assert.That(await File.ReadAllTextAsync(ModFile(second.Folder, "DoubleBackpack.dll"))).IsEqualTo("2.0");
-        await Assert.That(second.RestoredUserFiles).IsEquivalentTo(["config.txt"]);
         await Assert.That(ModsFolderEntries()).IsEquivalentTo(["3348894966 Double Backpack Size"]);
     }
 

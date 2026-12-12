@@ -58,17 +58,17 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         }
 
         await CopyNextToTargetAsync(modRoot, copyPath, cancellationToken).ConfigureAwait(false);
-        var restored = await Task.Run(
+        var swapped = await Task.Run(
                 () => SwapIntoPlace(copyPath, oldPath, targetPath, cancellationToken),
                 CancellationToken.None)
             .ConfigureAwait(false);
-        if (restored is null)
+        if (swapped is null)
         {
-            return new ModFolderSwapResult([], null);
+            return new ModFolderSwapResult(null);
         }
 
         await TrashOldVersionAsync(oldPath).ConfigureAwait(false);
-        return restored;
+        return swapped;
     }
 
     // Leftovers of an earlier interrupted swap of this folder. Returns true when the old version must be trashed.
@@ -107,7 +107,7 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         }
     }
 
-    // Swaps the copy in. Returns the restored user files, or null when there was no old version (then nothing is left
+    // Swaps the copy in. Returns how restoring the user files went, or null when there was no old version (then nothing is left
     // to trash).
     private ModFolderSwapResult? SwapIntoPlace(
         string copyPath,
@@ -151,24 +151,23 @@ public sealed class ModFolderSwapper : IModFolderSwapper
     // reason is returned.
     private ModFolderSwapResult RestoreUserFiles(string oldPath, string targetPath)
     {
-        var restored = new List<string>();
         try
         {
             foreach (var file in _fileSystem.Directory.EnumerateFiles(oldPath, "*", SearchOption.AllDirectories))
             {
-                RestoreUserFile(oldPath, targetPath, file, restored);
+                RestoreUserFile(oldPath, targetPath, file);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(exception, "Couldn't read {OldPath} for user files to keep in {ModPath}", oldPath, targetPath);
-            return new ModFolderSwapResult(restored, exception.Message);
+            return new ModFolderSwapResult(exception.Message);
         }
 
-        return new ModFolderSwapResult(restored, null);
+        return new ModFolderSwapResult(null);
     }
 
-    private void RestoreUserFile(string oldPath, string targetPath, string file, List<string> restored)
+    private void RestoreUserFile(string oldPath, string targetPath, string file)
     {
         var relative = _fileSystem.Path.GetRelativePath(oldPath, file);
         var destination = _fileSystem.Path.Combine(targetPath, relative);
@@ -191,7 +190,6 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         {
             _fileSystem.Directory.CreateDirectory(_fileSystem.Path.GetDirectoryName(destination)!);
             _fileSystem.File.Copy(file, destination);
-            restored.Add(relative);
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("Kept user file {UserFile} in {ModPath}", relative, targetPath);
