@@ -66,6 +66,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         new GitHubReleasePackageFetcher(
             new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
             new GitHubDownloader(new HttpRequestTimeout(new StubHttpClientFactory(Handler), TimeProvider.System), FileSystem, new LimitedStreamCopier(FileSystem), _token, new GitHubApiOptions(), Import.Limits, NullLogger<GitHubDownloader>.Instance),
+            new GitHubDownloadProgressFactory(),
             Import.Staging,
             Import.Preparer,
             FileSystem,
