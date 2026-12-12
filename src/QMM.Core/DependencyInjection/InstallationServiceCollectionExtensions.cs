@@ -25,6 +25,7 @@ public static class InstallationServiceCollectionExtensions
         services.AddTransient<IInstallLeftoverCleaner, InstallLeftoverCleaner>();
         services.AddTransient<IInstallBookkeeper, InstallBookkeeper>();
         services.AddTransient<IModDependencyChecker, ModDependencyChecker>();
+        services.AddTransient<IInstallPlanner, InstallPlanner>();
         services.AddTransient<IModInstaller, ModInstaller>();
         services.AddTransient<IModRemover, ModRemover>();
         return services;
