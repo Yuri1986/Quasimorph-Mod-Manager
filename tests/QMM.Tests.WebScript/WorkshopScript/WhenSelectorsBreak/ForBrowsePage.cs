@@ -79,20 +79,24 @@ public class ForBrowsePage : IAsyncDisposable
     [Test]
     public async Task APageReachedThroughTheHistoryApi_WhoseTilesArentFound_IsReported_DespiteThePreviousPagesTiles()
     {
-        // A paused clock, as above. The first page's tiles are found; the page reached next keeps the tile elements
-        // (the marks the script left on them included) but no item link the selectors find.
+        // A paused clock, as above. The first page's tiles are found, and still are by the draw right after the History
+        // API change (the page hasn't re-rendered yet). Then the page swaps every item link for one the selectors don't
+        // find, keeping the tile elements and the marks the script left on them.
         await _page.LoadAsync(Url, "browse.html", pausedClock: true);
         await _page.Page.Clock.RunForAsync(5500);
 
+        await _page.Page.EvaluateAsync("() => history.pushState({}, '', '/workshop/browse/?appid=2059170&p=2')");
+        await _page.RunScriptAsync();
         await _page.Page.EvaluateAsync("""
             () => {
-              history.pushState({}, '', '/workshop/browse/?appid=2059170&p=2');
               for (const link of document.querySelectorAll('#root a[href*="filedetails"]')) {
-                link.setAttribute('href', 'https://steamcommunity.com/sharedfiles/details/' + link.textContent);
+                const replacement = document.createElement('a');
+                replacement.href = 'https://steamcommunity.com/sharedfiles/details/' + link.textContent;
+                replacement.textContent = link.textContent;
+                link.replaceWith(replacement);
               }
             }
             """);
-        await _page.RunScriptAsync();
         await _page.Page.Clock.RunForAsync(5500);
 
         var urls = (await _page.MessagesAsync())
@@ -100,6 +104,27 @@ public class ForBrowsePage : IAsyncDisposable
             .Select(item => item.Url!.AbsoluteUri)
             .ToList();
         await Assert.That(urls).IsEquivalentTo(["https://steamcommunity.com/workshop/browse/?appid=2059170&p=2"]);
+    }
+
+    [Test]
+    public async Task TilesThePageAddsJustBeforeTheCheck_AreCounted()
+    {
+        // A paused clock, as above. The page shows its tiles 4.8 s after the load, so the draw they schedule would come
+        // only after the check (due at 5 s).
+        await _page.LoadAsync(Url, "browse-broken.html", pausedClock: true);
+        await _page.Page.Clock.RunForAsync(4800);
+
+        await _page.Page.EvaluateAsync("""
+            () => {
+              const tile = document.createElement('div');
+              tile.innerHTML = '<a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3900000001">Fixture Mod Four</a>';
+              document.body.appendChild(tile);
+            }
+            """);
+        await _page.Page.Clock.RunForAsync(5000);
+
+        await Assert.That((await _page.MessagesAsync()).Count(item => item.Type == WorkshopPageMessageType.NoTiles)).IsEqualTo(0);
+        await Assertions.Expect(_page.Page.Locator(".qmm-badge")).ToHaveCountAsync(1);
     }
 
     /// <inheritdoc />

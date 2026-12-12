@@ -67,8 +67,9 @@
   var observer = null;
   // The address the 'notiles' message was posted for: once per page, also across History API page changes.
   var noTilesReportedFor = null;
-  // The address the last draw that found tiles ran on. Marks on elements could be left from the page before a History
-  // API change, so they don't count.
+  // The address of the last draw of tiles, if it found any (null if it found none). Only the last draw counts: the draw
+  // right after a History API change can still find the previous page's tiles, and marks on elements could be left
+  // from that page too.
   var tilesFoundFor = null;
   var lastRequired = null;
   var ownRemovalRedraws = 0;
@@ -266,6 +267,7 @@
   }
 
   function drawTiles() {
+    tilesFoundFor = null;
     var links = document.querySelectorAll(SELECTORS.itemLinks);
     for (var i = 0; i < links.length; i++) {
       var link = links[i];
@@ -527,6 +529,13 @@
     var mode = pageMode();
     if (scheduledFor !== location.href || noTilesReportedFor === location.href || (mode !== 'browse' && mode !== 'hub')) {
       return;
+    }
+
+    // A draw still waiting for its debounce runs now, so the last draw shows the page as it is.
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+      draw();
     }
 
     if (tilesFoundFor !== location.href) {
