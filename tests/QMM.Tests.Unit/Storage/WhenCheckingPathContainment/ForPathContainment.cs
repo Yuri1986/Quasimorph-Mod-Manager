@@ -67,4 +67,24 @@ public class ForPathContainment
 
         await Assert.That(Create(StringComparison.OrdinalIgnoreCase).IsAtOrInsideExactly(Folder, path)).IsFalse();
     }
+
+    [Test]
+    public async Task APathBelowARootFolder_IsInside()
+    {
+        var containment = Create(StringComparison.Ordinal);
+        var root = _fileSystem.Path.GetPathRoot(Folder)!;
+
+        await Assert.That(containment.IsInside(root, Folder)).IsTrue();
+        await Assert.That(containment.IsAtOrInsideExactly(root, Folder)).IsTrue();
+    }
+
+    [Test]
+    public async Task ARootFolderItself_IsNotInside_ButIsAtOrInside()
+    {
+        var containment = Create(StringComparison.Ordinal);
+        var root = _fileSystem.Path.GetPathRoot(Folder)!;
+
+        await Assert.That(containment.IsInside(root, root)).IsFalse();
+        await Assert.That(containment.IsAtOrInsideExactly(root, root)).IsTrue();
+    }
 }

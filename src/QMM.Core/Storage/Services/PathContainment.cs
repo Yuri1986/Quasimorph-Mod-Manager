@@ -26,7 +26,7 @@ public sealed class PathContainment : IPathContainment
     public bool IsInside(string folder, string path)
     {
         var (root, full) = Normalize(folder, path);
-        return full.StartsWith(root + _fileSystem.Path.DirectorySeparatorChar, _osComparison);
+        return full.Length > root.Length && full.StartsWith(WithSeparator(root), _osComparison);
     }
 
     /// <inheritdoc />
@@ -34,7 +34,7 @@ public sealed class PathContainment : IPathContainment
     {
         var (root, full) = Normalize(folder, path);
         return string.Equals(full, root, StringComparison.Ordinal)
-            || full.StartsWith(root + _fileSystem.Path.DirectorySeparatorChar, StringComparison.Ordinal);
+            || full.StartsWith(WithSeparator(root), StringComparison.Ordinal);
     }
 
     private (string Root, string Full) Normalize(string folder, string path)
@@ -43,6 +43,10 @@ public sealed class PathContainment : IPathContainment
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return (Trim(folder), Trim(path));
     }
+
+    // A root folder ("/", "C:\") keeps its separator when trimmed, so it gets no second one.
+    private string WithSeparator(string root) =>
+        _fileSystem.Path.EndsInDirectorySeparator(root) ? root : root + _fileSystem.Path.DirectorySeparatorChar;
 
     private string Trim(string path) => _fileSystem.Path.TrimEndingDirectorySeparator(_fileSystem.Path.GetFullPath(path));
 }
