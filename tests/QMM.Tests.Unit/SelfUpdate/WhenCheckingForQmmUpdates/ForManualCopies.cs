@@ -140,4 +140,18 @@ public class ForManualCopies : NotifyOnlyTestBase
         await Assert.That(result.Offer).IsNull();
         await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.NoReleaseOnChannel);
     }
+
+    [Test]
+    public async Task AMissingRepository_IsAFailedCheck_NotNoRelease()
+    {
+        Releases.ListReleasesAsync(default!, default!, default, default)
+            .ReturnsForAnyArgs(GitHubReleaseListLookup.Failed(new GitHubApiError(
+                GitHubApiErrorKind.NotFound,
+                "The repository Yuri1986/Quasimorph-Mod-Manager doesn't exist.")));
+
+        var result = await Service.CheckAsync(QmmUpdateChannel.Stable);
+
+        await Assert.That(result.Status).IsEqualTo(SelfUpdateCheckStatus.Failed);
+        await Assert.That(result.Error).IsEqualTo("The repository Yuri1986/Quasimorph-Mod-Manager doesn't exist.");
+    }
 }

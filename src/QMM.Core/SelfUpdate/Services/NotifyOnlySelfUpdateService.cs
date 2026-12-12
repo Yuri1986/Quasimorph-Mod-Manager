@@ -57,7 +57,7 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
     {
         var current = _version.InformationalVersion;
         var lookup = await FindNewestAsync(channel, cancellationToken).ConfigureAwait(false);
-        if (lookup.Error is { Kind: GitHubApiErrorKind.NotFound })
+        if (lookup is NewestRelease.NoneOnChannel)
         {
             // No release the channel could offer is published (with the fallbacks, no release of any known kind).
             if (_logger.IsEnabled(LogLevel.Information))
@@ -68,13 +68,13 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
             return SelfUpdateCheckResult.NoReleaseOnChannel(current);
         }
 
-        if (!lookup.IsSuccess)
+        if (lookup is NewestRelease.Failed { Error: var error })
         {
-            _logger.LogWarning("Couldn't check for QMM updates: {Error}", lookup.Error.Message);
-            return SelfUpdateCheckResult.Failed(current, lookup.Error.Message);
+            _logger.LogWarning("Couldn't check for QMM updates: {Error}", error.Message);
+            return SelfUpdateCheckResult.Failed(current, error.Message);
         }
 
-        var release = lookup.Release;
+        var release = ((NewestRelease.Found)lookup).Release;
         if (!_comparer.TryCompare(release.TagName, current, out var compared))
         {
             _logger.LogWarning(
@@ -130,13 +130,15 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
 
     // The highest eligible version among the listed releases, so a release candidate published after a developer build
     // doesn't hide it, and the other way round.
-    private async Task<GitHubReleaseLookup> FindNewestAsync(QmmUpdateChannel channel, CancellationToken cancellationToken)
+    // A failed request (also a repository GitHub doesn't find) is Failed; only a list without an eligible release is
+    // NoneOnChannel.
+    private async Task<NewestRelease> FindNewestAsync(QmmUpdateChannel channel, CancellationToken cancellationToken)
     {
         var (owner, repository) = SplitRepository();
         var list = await _releases.ListReleasesAsync(owner, repository, ReleasesPageSize, cancellationToken).ConfigureAwait(false);
         if (!list.IsSuccess)
         {
-            return GitHubReleaseLookup.Failed(list.Error);
+            return new NewestRelease.Failed(list.Error);
         }
 
         var eligible = _channels.Eligible(channel, list.Releases.Select(release => release.TagName)).ToHashSet(StringComparer.Ordinal);
@@ -149,16 +151,22 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
             }
         }
 
-        return newest is null
-            ? GitHubReleaseLookup.Failed(new GitHubApiError(
-                GitHubApiErrorKind.NotFound,
-                $"{ProductInfo.UpdateRepository} has no published release on the {channel} channel."))
-            : GitHubReleaseLookup.Found(newest);
+        return newest is null ? new NewestRelease.NoneOnChannel() : new NewestRelease.Found(newest);
     }
 
     private static (string Owner, string Repository) SplitRepository()
     {
         var slash = ProductInfo.UpdateRepository.IndexOf('/', StringComparison.Ordinal);
         return (ProductInfo.UpdateRepository[..slash], ProductInfo.UpdateRepository[(slash + 1)..]);
+    }
+
+    // Used only by this class: what looking for the newest eligible release found.
+    private abstract record NewestRelease
+    {
+        public sealed record Found(GitHubRelease Release) : NewestRelease;
+
+        public sealed record NoneOnChannel : NewestRelease;
+
+        public sealed record Failed(GitHubApiError Error) : NewestRelease;
     }
 }
