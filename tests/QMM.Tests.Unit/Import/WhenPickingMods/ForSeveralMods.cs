@@ -61,9 +61,12 @@ public class ForSeveralMods
     public async Task Cancel_ClosesWithoutAResult()
     {
         var picker = Picker();
+        var closed = false;
+        picker.CloseRequested += (_, _) => closed = true;
 
         picker.CancelCommand.Execute(null);
 
+        await Assert.That(closed).IsTrue();
         await Assert.That(picker.Result).IsNull();
     }
 }

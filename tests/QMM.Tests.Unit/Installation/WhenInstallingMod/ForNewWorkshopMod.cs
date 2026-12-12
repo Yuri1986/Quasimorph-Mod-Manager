@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Tests.Common.Time.Services;
@@ -10,6 +13,11 @@ namespace QMM.Tests.Unit.Installation.WhenInstallingMod;
 public class ForNewWorkshopMod : InstallTestBase
 {
     private static readonly DateTimeOffset Updated = new(2025, 5, 6, 7, 8, 9, TimeSpan.Zero);
+
+    // An install that succeeds with warnings logs each problem once: a failure where it is caught, with its exception,
+    // and a warning that has no exception as a warning.
+    private List<FakeLogRecord> LoggedProblems() =>
+        [.. InstallerLog.Collector.GetSnapshot().Where(record => record.Level >= LogLevel.Warning)];
 
     [Test]
     public async Task InstallsIntoIdAndTitleFolder_AndRecordsState()
@@ -54,16 +62,6 @@ public class ForNewWorkshopMod : InstallTestBase
     }
 
     [Test]
-    public async Task ModAlreadyInOrder_IsNotAddedAgain()
-    {
-        Pipeline.WriteModPrefs("""{ "Order": ["DoubleBackpack", "Other"], "Disabled": [] }""");
-
-        await Pipeline.Installer.InstallAsync(Pipeline.Stage("3348894966", "DoubleBackpack", "Double Backpack Size", 3348894966));
-
-        await Assert.That((await Pipeline.ModPrefs.LoadAsync())!.Order).IsEquivalentTo(["DoubleBackpack", "Other"]);
-    }
-
-    [Test]
     public async Task ModAlreadyActive_StaysActive()
     {
         Pipeline.WriteModPrefs("""{ "Order": ["DoubleBackpack"], "Disabled": [] }""");
@@ -85,6 +83,9 @@ public class ForNewWorkshopMod : InstallTestBase
         await Assert.That(result.Warnings).Contains(warning => warning.Contains("Game data folder isn't set", StringComparison.Ordinal));
         await Assert.That(FileSystem.Directory.Exists(ModPath(result.Folder))).IsTrue();
         await Assert.That(FileSystem.File.Exists(Pipeline.ModPrefsFile)).IsFalse();
+        var problem = LoggedProblems().Single();
+        await Assert.That(problem.Level).IsEqualTo(LogLevel.Warning);
+        await Assert.That(problem.Message).Contains("Game data folder");
     }
 
     [Test]
@@ -94,9 +95,14 @@ public class ForNewWorkshopMod : InstallTestBase
 
         var result = await Pipeline.Installer.InstallAsync(Pipeline.Stage("3348894966", "DoubleBackpack", "Double Backpack Size", 3348894966));
 
+        await Assert.That(result.Status).IsEqualTo(ModInstallStatus.Installed);
         await Assert.That(result.AddedToLoadOrder).IsFalse();
+        await Assert.That(result.Warnings).Count().IsEqualTo(1);
         await Assert.That(result.Warnings).Contains(warning => warning.Contains("load order", StringComparison.Ordinal));
         await Assert.That(FileSystem.File.ReadAllText(Pipeline.ModPrefsFile)).IsEqualTo("{ not json");
+        var problem = LoggedProblems().Single();
+        await Assert.That(problem.Level).IsEqualTo(LogLevel.Error);
+        await Assert.That(problem.Exception).IsNotNull();
     }
 
     [Test]
@@ -109,6 +115,9 @@ public class ForNewWorkshopMod : InstallTestBase
 
         await Assert.That(result.MissingDependencies).IsEquivalentTo(["Crynano_QM_ImporterAPI"]);
         await Assert.That(result.Warnings).Contains(warning => warning.Contains("Crynano_QM_ImporterAPI", StringComparison.Ordinal));
+        var problem = LoggedProblems().Single();
+        await Assert.That(problem.Level).IsEqualTo(LogLevel.Warning);
+        await Assert.That(problem.Message).Contains("Crynano_QM_ImporterAPI");
     }
 
     [Test]

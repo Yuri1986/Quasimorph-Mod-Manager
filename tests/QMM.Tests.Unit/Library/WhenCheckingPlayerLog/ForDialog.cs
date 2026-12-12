@@ -38,6 +38,8 @@ public class ForDialog : LibraryViewModelTestBase
         return Create(new PlayerLogReport(LoggedAt, failures, LogPath), library.Mods);
     }
 
+    // The game's log may spell the folder in another case than the folder on disk, also on Linux (Wine or Proton):
+    // "mcm" is the installed MCM.
     [Test]
     public async Task ListsEachFailureWithTheModsTitleAndReason()
     {
@@ -47,22 +49,11 @@ public class ForDialog : LibraryViewModelTestBase
         await Assert.That(dialog.Failures.Select(failure => (failure.Folder, failure.Reason)))
             .IsEquivalentTo([("MCM", "Could not load MCM"), ("Gone", "missing")]);
         await Assert.That(dialog.Failures[1].Title).IsEqualTo("Gone");
+        await Assert.That(dialog.Failures[0].Hint).IsNotEqualTo(PlayerLogCheckViewModel.NotInstalledHint);
         await Assert.That(dialog.Failures[1].Hint).IsEqualTo(PlayerLogCheckViewModel.NotInstalledHint);
         await Assert.That(dialog.Failures[0].ShowCommand.CanExecute(null)).IsTrue();
         await Assert.That(dialog.Failures[1].ShowCommand.CanExecute(null)).IsFalse();
         await Assert.That(dialog.HasNoFailures).IsFalse();
-    }
-
-    // The game's log may spell the folder in another case than the folder on disk, also on Linux (Wine or Proton).
-    [Test]
-    public async Task AFolderInAnotherCase_IsTheMod_OnEveryOs()
-    {
-        var dialog = await Dialog(new ModLoadFailure("mcm", "Could not load MCM"));
-
-        var failure = dialog.Failures.Single();
-        await Assert.That(failure.Folder).IsEqualTo("MCM");
-        await Assert.That(failure.Hint).IsNotEqualTo(PlayerLogCheckViewModel.NotInstalledHint);
-        await Assert.That(failure.ShowCommand.CanExecute(null)).IsTrue();
     }
 
     [Test]
@@ -96,35 +87,37 @@ public class ForDialog : LibraryViewModelTestBase
         await Assert.That(dialog.HasOpenError).IsFalse();
     }
 
+    // Every failure the opener catches: no program to open it, the file gone, a path the OS rejects.
+    public static IEnumerable<Func<Exception>> OpenFailures() =>
+    [
+        () => new ShellLaunchException("No editor."),
+        () => new FileNotFoundException("The file is gone."),
+        () => new ArgumentException("The path isn't valid."),
+    ];
+
     [Test]
-    public async Task OpenPlayerLogThatFailsSaysWhy()
+    [MethodDataSource(nameof(OpenFailures))]
+    public async Task OpenPlayerLogThatFailsSaysWhy(Exception failure)
     {
-        _shell.Failure = new ShellLaunchException("No editor.");
+        _shell.Failure = failure;
         var dialog = await Dialog();
 
         await dialog.OpenPlayerLogCommand.ExecuteAsync(null);
 
-        await Assert.That(dialog.OpenError).IsEqualTo("No editor.");
-    }
-
-    [Test]
-    public async Task OpenPlayerLogThatIsGoneSaysWhy()
-    {
-        _shell.Failure = new FileNotFoundException("The file is gone.");
-        var dialog = await Dialog();
-
-        await dialog.OpenPlayerLogCommand.ExecuteAsync(null);
-
-        await Assert.That(dialog.OpenError).IsEqualTo("The file is gone.");
+        await Assert.That(dialog.HasOpenError).IsTrue();
+        await Assert.That(dialog.OpenError).IsEqualTo(failure.Message);
     }
 
     [Test]
     public async Task CloseGivesNoMod()
     {
         var dialog = await Dialog(new ModLoadFailure("MCM", "x"));
+        var closed = false;
+        dialog.CloseRequested += (_, _) => closed = true;
 
         dialog.CloseCommand.Execute(null);
 
+        await Assert.That(closed).IsTrue();
         await Assert.That(dialog.Result).IsNull();
     }
 }

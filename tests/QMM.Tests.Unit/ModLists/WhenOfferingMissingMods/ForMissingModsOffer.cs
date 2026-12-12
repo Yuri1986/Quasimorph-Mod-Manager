@@ -1,3 +1,4 @@
+using QMM.App.Dialogs.Models;
 using QMM.App.Dialogs.Services;
 using QMM.App.ModLists.Services;
 using QMM.Core.GitHub.Services;
@@ -39,6 +40,7 @@ public class ForMissingModsOffer
         await Offer().OfferAsync(new ModList("Hand", [new ModListEntry("Manual", "By hand")]), []);
 
         var shown = _dialogs.Shown.Single();
+        await Assert.That(shown.Kind).IsEqualTo(DialogKind.Information);
         await Assert.That(shown.Title).IsEqualTo("Mods missing");
         await Assert.That(shown.Message).Contains("By hand (installed by hand, QMM can't download it)");
         await Assert.That(_queue.Inputs).IsEmpty();

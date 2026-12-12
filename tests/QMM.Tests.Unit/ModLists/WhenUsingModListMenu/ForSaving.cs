@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+
 using NSubstitute;
 
 using QMM.App.Dialogs.Models;
@@ -69,7 +72,9 @@ public class ForSaving : ModListMenuTestBase
         await menu.SaveAsCommand.ExecuteAsync(null);
 
         await Assert.That(menu.CurrentName).IsEqualTo("With hunger");
-        await Assert.That(StoredNames("With hunger")).Contains("ShowHunger");
+        await Assert.That(Builder.ModLists.SaveCount).IsEqualTo(1);
+        await Assert.That(Builder.ModLists.Document.Current).IsEqualTo("With hunger");
+        await Assert.That(StoredNames("With hunger")).IsEquivalentTo([.. SavedActive, "ShowHunger"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(StoredNames("Default")).DoesNotContain("ShowHunger");
         await Assert.That(Library.HasChanges).IsFalse();
         await Assert.That(Builder.ModPrefs.Current!.Disabled).IsEmpty();
@@ -102,20 +107,6 @@ public class ForSaving : ModListMenuTestBase
     }
 
     [Test]
-    public async Task SaveAs_WritesTheListsFileOnce()
-    {
-        var menu = await Menu(List("Default", SavedActive));
-        await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
-        Builder.Dialogs.Answer("With hunger");
-
-        await menu.SaveAsCommand.ExecuteAsync(null);
-
-        await Assert.That(Builder.ModLists.SaveCount).IsEqualTo(1);
-        await Assert.That(Builder.ModLists.Document.Current).IsEqualTo("With hunger");
-        await Assert.That(StoredNames("With hunger")).IsEquivalentTo([.. SavedActive, "ShowHunger"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
-    }
-
-    [Test]
     public async Task Save_WhenWritingTheListThrowsAtOnce_ShowsAnErrorInsteadOfCrashing()
     {
         var session = Substitute.For<IModListSession>();
@@ -143,13 +134,17 @@ public class ForSaving : ModListMenuTestBase
         session.Current.Returns((string?)null);
         session.PutAsync(Arg.Any<ModList>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new InvalidOperationException("unexpected"));
+        var logger = new FakeLogger<ModListMenuViewModel>();
         Library = await RefreshedLibrary(Fixture.ExistingInstall());
-        Builder.BuildModLists(Library, session);
+        Builder.BuildModLists(Library, session, logger: logger);
 
         await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
         await Library.SaveCommand.ExecuteAsync(null);
 
-        // Before the fix the exception left the async event handler and ended the process.
+        // Before the fix the exception left the async event handler and ended the process. It is logged, not shown.
         await Assert.That(Library.HasChanges).IsFalse();
+        await Assert.That(logger.LatestRecord.Level).IsEqualTo(LogLevel.Error);
+        await Assert.That(logger.LatestRecord.Exception).IsTypeOf<InvalidOperationException>();
+        await Assert.That(Builder.Dialogs.Shown).IsEmpty();
     }
 }

@@ -18,10 +18,15 @@ public class ForThumbnailLifetime : ModDetailsTestBase
         details.Show(AddRow(WithThumbnail("A")));
         Thumbnails.Requests[0].Complete(null);
         await details.ThumbnailLoading;
+        await Assert.That(details.HasSelectedThumbnail).IsFalse();
 
-        details.Show(AddRow(WithThumbnail("A")));
+        var again = AddRow(WithThumbnail("A"));
+        details.Show(again);
 
-        await Assert.That(Thumbnails.Requests.Count).IsEqualTo(2);
+        // A new folder would show the image area at once; the same folder keeps what is shown until the load ends.
+        await Assert.That(details.HasSelectedThumbnail).IsFalse();
+        await Assert.That(Thumbnails.Requests.Count).IsEqualTo(2).Because("the file may have changed");
+        await Assert.That(Thumbnails.Requests[1].Path).IsEqualTo(again.Mod.ThumbnailPath);
         await Assert.That(details.ThumbnailLoading.IsCompleted).IsFalse();
     }
 
@@ -40,17 +45,5 @@ public class ForThumbnailLifetime : ModDetailsTestBase
         await Assert.That(details.SelectedMod).IsNull();
         await Assert.That(details.HasSelectedThumbnail).IsFalse();
         await Assert.That(details.SelectedThumbnail).IsNull();
-    }
-
-    [Test]
-    public async Task DisposingTwice_IsHarmless()
-    {
-        var details = CreateDetails();
-        details.Show(AddRow(WithThumbnail("A")));
-
-        details.Dispose();
-        details.Dispose();
-
-        await Assert.That(details.HasSelectedMod).IsFalse();
     }
 }

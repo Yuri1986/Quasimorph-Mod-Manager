@@ -101,18 +101,4 @@ public class ForThumbnails : LibraryViewModelTestBase
         await Assert.That(library.Details.HasSelectedThumbnail).IsTrue();
         await Assert.That(library.Details.ThumbnailLoading.IsCompleted).IsFalse();
     }
-
-    [Test]
-    public async Task ARescan_ReloadsTheSelectedModsThumbnail()
-    {
-        var library = await Library();
-        library.Inactive.Select([Row(library, "A")]);
-        _thumbnails.Requests.Single().Complete(null);
-        await library.Details.ThumbnailLoading;
-
-        await library.RefreshCommand.ExecuteAsync(null);
-
-        await Assert.That(_thumbnails.Requests.Count).IsEqualTo(2).Because("the file may have changed");
-        await Assert.That(_thumbnails.Requests[1].Path).IsEqualTo(Row(library, "A").Mod.ThumbnailPath);
-    }
 }

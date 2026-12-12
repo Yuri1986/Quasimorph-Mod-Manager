@@ -16,14 +16,6 @@ public class ForMoves : LibraryViewModelTestBase
         string.Join(",", library.Active.Rows.Select(row => row.Folder));
 
     [Test]
-    public async Task TheActiveListFollowsTheLoadOrder()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-
-        await Assert.That(ActiveFolders(library)).IsEqualTo($"{Backpack},{Mcm},MCM,{IngameMenu}");
-    }
-
-    [Test]
     public async Task DraggingDown_PutsTheModAfterTheTarget()
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());

@@ -280,9 +280,14 @@ public sealed class MainWindowViewModelBuilder
 
     /// <summary>
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
-    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted).
+    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted) and its log to
+    /// <paramref name="logger" /> (nowhere when omitted).
     /// </summary>
-    public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null, IStatusNotes? notes = null) => new(
+    public ModListMenuViewModel BuildModLists(
+        LibraryViewModel library,
+        IModListSession? session = null,
+        IStatusNotes? notes = null,
+        ILogger<ModListMenuViewModel>? logger = null) => new(
         session ?? new ModListSession(ModLists, NullLogger<ModListSession>.Instance),
         new ModListComposer(),
         new ModListFileTransfer(
@@ -301,7 +306,7 @@ public sealed class MainWindowViewModelBuilder
         library,
         Dialogs,
         notes ?? new StatusNotes(Dispatcher),
-        NullLogger<ModListMenuViewModel>.Instance);
+        logger ?? NullLogger<ModListMenuViewModel>.Instance);
 
     /// <summary>
     /// What the running download works on: shared by the queue panel's status resolver and any runner a test builds.

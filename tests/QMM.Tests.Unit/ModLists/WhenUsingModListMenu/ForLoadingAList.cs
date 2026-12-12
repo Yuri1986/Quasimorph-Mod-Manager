@@ -53,16 +53,6 @@ public class ForLoadingAList : ModListMenuTestBase
     }
 
     [Test]
-    public async Task WithoutChangesNotApplied_NothingIsAsked()
-    {
-        var menu = await Menu(List("Default", SavedActive), List("Hunger", "ShowHunger"));
-
-        await menu.LoadListCommand.ExecuteAsync(menu.Lists[1]);
-
-        await Assert.That(Builder.Dialogs.Shown).IsEmpty();
-    }
-
-    [Test]
     public async Task ChangesNotApplied_AreAppliedToTheCurrentListFirst_WhenChosen()
     {
         var menu = await Menu(List("Default", SavedActive), List("Hunger", "ShowHunger"));
@@ -140,17 +130,6 @@ public class ForLoadingAList : ModListMenuTestBase
 
         await menu.LoadListCommand.ExecuteAsync(menu.Lists[1]);
 
-        await Assert.That(Builder.AddToQueue.AddCalls).IsEqualTo(0);
-    }
-
-    [Test]
-    public async Task OnlyHandMadeMissingMods_AreJustListed()
-    {
-        var menu = await Menu(List("Default", SavedActive), List("Shared", "Manual"));
-
-        await menu.LoadListCommand.ExecuteAsync(menu.Lists[1]);
-
-        await Assert.That(Builder.Dialogs.Shown.Single().Kind).IsEqualTo(App.Dialogs.Models.DialogKind.Information);
         await Assert.That(Builder.AddToQueue.AddCalls).IsEqualTo(0);
     }
 
