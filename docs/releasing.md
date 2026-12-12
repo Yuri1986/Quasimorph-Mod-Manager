@@ -15,17 +15,23 @@ Everything before the tag can be repeated as often as needed.
 | --- | --- | --- | --- |
 | Stable | `vX.Y.Z` | by hand (Actions → Release) | X: major changes, possibly incompatible with cooperating apps; Y: new or changed features, backward compatible; Z: fixes only, backward compatible |
 | Release candidate | `vX.Y.Z-rc.N` | by hand (Actions → Release) | a candidate for `X.Y.Z`: stable enough to run, may still have bugs |
-| Developer build | `vX.Y.Z-dev.N` | automatically, by the nightly run when the app in `main` changed and passed every test (`nightly.yml`) | the newest code towards `X.Y.Z`; may still have bugs |
+| Developer build | `vX.Y.Z-dev.N` | automatically, by the nightly run when the app in `main` changed and passed every test (`nightly.yml`); also by hand (Actions → Release, kind `dev`) | the newest code towards `X.Y.Z`; may still have bugs |
 
 - The first public release is `1.0.0`, QMM's first major release (Jerzy, 2026-11-30); there is no `0.x` series.
 - SemVer orders `1.0.0-dev.N < 1.0.0-rc.N < 1.0.0`, and identifiers compare numerically, so `rc.10` comes after `rc.9`.
 - The stable release is built again from `main`; nothing is "promoted" from the RC.
 - Release candidates and developer builds are GitHub **pre-releases** with the same files as a stable release. The
   Release workflow refuses any other suffix.
+- **Nobody types `rc.N` or `dev.N`** (Jerzy, 2026-12-12). The Release workflow takes the version as `X.Y.Z` and the
+  kind as a choice (`stable`, `rc` or `dev`), and works out the number from the existing tags and releases
+  (`scripts/ci/versions.sh next-release`): `rc` gives `X.Y.Z-rc.N` with `N` one above the highest RC of `X.Y.Z` (or
+  `1`), `dev` likewise, `stable` gives `X.Y.Z`. It fails before any test runs when the stable release `X.Y.Z`
+  already exists (its RCs and developer builds are closed then) or when `X.Y.Z` is below the newest stable release.
+  The run's "Version" job prints the computed version; the release title and tag show it too.
 - **A developer build's version** is the version the next release is meant to have: the open RC's (an RC, or an
   earlier developer build, above the newest stable release; developer builds never go down), otherwise the newest stable release with the patch number + 1; `N` counts up. Nobody has to set anything after a
   release. A person picks the version only where it is a real choice, and then as a workflow input: a minor or major
-  release starts with its first RC (Release workflow, version `1.1.0-rc.1`), and the developer builds follow it. To
+  release starts with its first RC (Release workflow, version `1.1.0`, kind `rc`), and the developer builds follow it. To
   get developer builds of `1.1.0` before that RC, run Actions → Nightly → Run workflow with `next_version` `1.1.0`
   (and `force_release` if the app hasn't changed since the newest release); the build it publishes carries `1.1.0`
   and later ones keep it. There is no repository variable to remember.
@@ -100,19 +106,22 @@ of any kind):
 
 1. **Freeze:** everything for the release is merged to `main`, CI is green on `main`, and the nightly run (Live, E2E,
    Docker, packages) is green or its failures are understood (no open "Nightly run failed" issue).
-2. **Readiness:** run `/release-check 1.0.0-rc.1` (`.claude/commands/release-check.md`): clean `main`, unused tag,
+2. **Readiness:** run `/release-check 1.0.0-rc.<N>` (the next RC; the newest one is on the Releases page) (`.claude/commands/release-check.md`): clean `main`, unused tag,
    Definition of done, `--version` prints the version, asset names match the spec.
 3. **Dry run (optional):** run the full suite by hand (Actions → Full suite → Run workflow, on `main`); last night's
    run did the same on `main` as it was then (and published it as a developer build). It builds, packs, smoke-tests and verifies every asset with
    version `0.0.1-dryrun.<n>` and creates no release. Its package tests (`packages.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
    now", and uninstall it (keeping `%LOCALAPPDATA%\QuasimorphModManager`, then once more deleting it); on Linux they start the AppImage with and without FUSE,
    self-update it the same way, and start the tar.gz. Download the artifacts if you want to try the installers.
-4. **Release (Jerzy):** Actions → Release → Run workflow, branch `main`, version `1.0.0-rc.1` (without the `v`), and optionally a Release description (see "Release notes"). No
-   git commands are needed. The run checks that the version is `X.Y.Z` or `X.Y.Z-rc.N` and its tag is unused, runs the full suite on
-   the `main` commit (Live, E2E on both systems, Docker), then builds the assets with that version and runs their
+4. **Release (Jerzy):** Actions → Release → Run workflow, branch `main`, version `1.0.0` (without the `v` or a
+   suffix), kind `rc`, and optionally a Release description (see "Release notes"). No git commands are needed, and
+   the RC number isn't typed: the run takes the next one (`1.0.0-rc.1`, then `rc.2`, ...; see "Versions"). It checks
+   that `X.Y.Z` can still get an RC, runs the full suite on
+   the `main` commit (Live, E2E on both systems, Docker), then builds the assets with the computed version and runs their
    package tests (install, start, self-update to a local higher build, uninstall, distros), and only then creates the
-   release with its release notes (see "Release notes"), creating the tag `v1.0.0-rc.1` on the tested commit. Nothing is tagged if a check
-   fails, so a failed run can simply be run again. An `-rc.N` version becomes a pre-release, one without a suffix a
+   release with its release notes (see "Release notes"), creating the tag (for example `v1.0.0-rc.1`) on the tested commit. Nothing is tagged if a check
+   fails, so a failed run can simply be run again and gets the same number. If a nightly developer build took the
+   same tag meanwhile (kind `dev` only), the release step stops before publishing; run it again. An `-rc.N` version becomes a pre-release, one without a suffix a
    stable release. Expect 20 to 40 minutes, mostly the E2E jobs. Pushing the tag from a clone
    (`git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`) starts the same workflow.
 5. **Post-release verification** runs by itself after that (`post-release.yml`): it downloads the published files,
@@ -132,7 +141,7 @@ of any kind):
    step proves the whole user experience on a real desktop:
    1. Install `rc.1` with the Velopack installer (Windows) and the AppImage (Linux); change a setting so you can see
       it survive.
-   2. Release `1.0.0-rc.2` from `main` (Jerzy, Actions → Release → Run workflow), after a real fix or a harmless change merged since `rc.1`.
+   2. Release `1.0.0-rc.2` from `main` (Jerzy, Actions → Release → Run workflow, version `1.0.0`, kind `rc`), after a real fix or a harmless change merged since `rc.1`.
    3. Start the `rc.1` install: the prompt offers `1.0.0-rc.2`; "Update now" shows progress, QMM closes and comes back
       as `rc.2`, shows "Updated to 1.0.0-rc.2", and the setting is unchanged.
    4. Start the Linux tar.gz `rc.1`: the prompt appears with the manual-copy note, and "Update now" opens the `rc.2`
@@ -144,7 +153,7 @@ of any kind):
 ## Stable release
 
 1. The last RC passed the checklist and nothing but release notes changed since (otherwise make another RC).
-2. `/release-check 1.0.0`, then Jerzy runs Actions → Release → Run workflow with version `1.0.0`.
+2. `/release-check 1.0.0`, then Jerzy runs Actions → Release → Run workflow with version `1.0.0` and kind `stable`.
 3. RC and developer build installs are offered `1.0.0` automatically (it is newer than any `1.0.0-rc.N` or
    `1.0.0-dev.N`). From then on the Stable channel offers only stable releases.
 4. After its post-release verification the run deletes every `1.0.0-rc.N` and `1.0.0-dev.N` release and tag (History

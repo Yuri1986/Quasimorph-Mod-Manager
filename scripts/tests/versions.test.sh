@@ -46,6 +46,29 @@ check "next-dev: numeric version order" "1.10.1-dev.1" "$(next "v1.9.0
 v1.10.0")"
 check "next-dev: bad next version fails" "failed" "$(next "v1.0.0" 1.1 2>/dev/null || echo failed)"
 
+release() { printf '%s\n' "$1" | "$script" next-release "$2" "$3" 2>/dev/null || echo failed; }
+rtags="v1.0.0
+v1.0.1-dev.1
+v1.1.0-rc.1
+v1.1.0-rc.2
+v1.1.0-rc.10
+v1.1.0-dev.3"
+check "next-release: stable is X.Y.Z" "1.1.0" "$(release "$rtags" 1.1.0 stable)"
+check "next-release: next rc counts up (numeric)" "1.1.0-rc.11" "$(release "$rtags" 1.1.0 rc)"
+check "next-release: next dev counts up" "1.1.0-dev.4" "$(release "$rtags" 1.1.0 dev)"
+check "next-release: first rc of a version" "1.0.1-rc.1" "$(release "$rtags" 1.0.1 rc)"
+check "next-release: other versions' numbers don't count" "1.2.0-rc.1" "$(release "$rtags" 1.2.0 rc)"
+check "next-release: nothing released yet" "1.0.0-rc.1" "$(release "" 1.0.0 rc)"
+check "next-release: leading v allowed" "1.1.0-rc.11" "$(release "$rtags" v1.1.0 rc)"
+check "next-release: stable already exists" "failed" "$(release "$rtags" 1.0.0 stable)"
+check "next-release: rc after its stable" "failed" "$(release "$rtags" 1.0.0 rc)"
+check "next-release: dev after its stable" "failed" "$(release "$rtags" 1.0.0 dev)"
+check "next-release: below the newest stable" "failed" "$(release "$rtags" 0.9.0 rc)"
+check "next-release: stable below the newest stable" "failed" "$(release "$rtags" 0.9.5 stable)"
+check "next-release: suffix typed" "failed" "$(release "$rtags" 1.1.0-rc.3 rc)"
+check "next-release: not X.Y.Z" "failed" "$(release "$rtags" 1.1 rc)"
+check "next-release: unknown kind" "failed" "$(release "$rtags" 1.1.0 beta)"
+
 prune() { printf '%s\n' "$2" | "$script" prune "$1" | tr '\n' ' ' | sed 's/ $//'; }
 tags="v1.0.0
 v1.0.1-rc.1

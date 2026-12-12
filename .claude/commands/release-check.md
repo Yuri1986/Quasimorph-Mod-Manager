@@ -14,4 +14,6 @@ are automatic), without tagging or pushing.
    (`QMM-<version>-linux-x64.tar.gz`, `SHA256SUMS.txt`, and the Velopack assets: `Setup.exe`, the portable zip, the
    AppImage, and per RID the full `.nupkg` and `releases.<rid>.json`).
 6. Run `scripts/tests/verify-release-assets.test.sh` (the release job checks the real assets with `scripts/verify-release-assets.sh`).
-7. Report go / no-go. Releasing is Jerzy's step: Actions → Release → Run workflow on `main` with `$ARGUMENTS`.
+7. Report go / no-go. Releasing is Jerzy's step: Actions → Release → Run workflow on `main` with the version's `X.Y.Z`
+   and its kind (`stable` or `rc`); the run numbers the RC itself (`scripts/ci/versions.sh next-release`), so confirm
+   that `$ARGUMENTS` is the number it will take (one above the highest existing `X.Y.Z-rc.N`).

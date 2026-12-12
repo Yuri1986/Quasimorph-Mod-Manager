@@ -2,7 +2,8 @@
 # QMM's release versions (ADR 0013, docs/releasing.md). Three kinds of release, each a tag v<version>:
 #   stable             vX.Y.Z           manual (Actions -> Release)
 #   release candidate  vX.Y.Z-rc.N      manual (Actions -> Release)
-#   developer build    vX.Y.Z-dev.N     automatic, by the nightly run when main changed and passed (nightly.yml)
+#   developer build    vX.Y.Z-dev.N     automatic, by the nightly run when main changed and passed (nightly.yml), or
+#                                       manual (Actions -> Release)
 #
 #   scripts/ci/versions.sh kind <version>
 #       Prints stable, rc or dev; exits 1 for anything else (another suffix, not a version). A leading v is allowed.
@@ -13,6 +14,13 @@
 #       Nightly run's next_version input, X.Y.Z, used when it is above the newest stable release), so developer
 #       builds carry the version the next release is meant to have. N is 1 + the highest N of the existing
 #       vX.Y.Z-dev.N tags (the newest one is never pruned), else 1.
+#   <tags> | scripts/ci/versions.sh next-release <X.Y.Z> <stable|rc|dev>
+#       Prints the version a manual release (Actions -> Release) publishes: X.Y.Z itself for a stable release, else
+#       X.Y.Z-rc.N or X.Y.Z-dev.N with N = 1 + the highest N of that kind for X.Y.Z, else 1 (Jerzy, 2026-12-12: only
+#       X.Y.Z is typed, so nobody has to remember the next number). Exits 1 with a message when X.Y.Z isn't X.Y.Z, when
+#       the stable release X.Y.Z already exists (it closes its release candidates and developer builds too), or when
+#       X.Y.Z is below the newest stable release (whose release pruned the pre-releases below it, and which Velopack
+#       would never update down from).
 #   <tags> | scripts/ci/versions.sh prune <tag>
 #       Prints the tags whose releases (and tags) go once <tag> is published: for a stable release every release
 #       candidate and developer build below it; for a release candidate or developer build nothing, because the history
@@ -64,6 +72,28 @@ next_dev() {
   echo "$core-dev.$(( ${n:-0} + 1 ))"
 }
 
+next_release() {
+  local core="${1#v}" want="$2" tags stable_max n
+  if ! [[ "$core" =~ ^${core_re}$ ]]; then
+    echo "'$1' isn't X.Y.Z (three numbers, no suffix: the kind adds -rc.N or -dev.N)" >&2
+    return 1
+  fi
+  case "$want" in stable|rc|dev) ;; *) echo "kind '$want' isn't stable, rc or dev" >&2; return 1 ;; esac
+  tags="$(cat)"
+  if printf '%s\n' "$tags" | grep -qxF "v$core"; then
+    echo "$core is already released as stable; its release candidates and developer builds are closed, so pick a higher X.Y.Z" >&2
+    return 1
+  fi
+  stable_max="$(max_core $(printf '%s\n' "$tags" | grep -E "^v${core_re}$" | sed 's/^v//' || true))"
+  if [ -n "$stable_max" ] && core_gt "$stable_max" "$core"; then
+    echo "$core is below the newest stable release $stable_max; pick a higher X.Y.Z" >&2
+    return 1
+  fi
+  if [ "$want" = stable ]; then echo "$core"; return 0; fi
+  n="$(printf '%s\n' "$tags" | grep -E "^v${core//./\\.}-$want\.[0-9]+$" | sed -E 's/.*\.//' | sort -n | tail -n 1 || true)"
+  echo "$core-$want.$(( ${n:-0} + 1 ))"
+}
+
 prune() {
   local tag="$1" new_kind new_core t k
   new_kind="$(kind "$tag")" || { echo "'$tag' isn't a stable, rc or dev tag" >&2; return 1; }
@@ -103,7 +133,8 @@ notes_base() {
 case "${1:-}" in
   kind) kind "${2:?version}" ;;
   next-dev) shift; next_dev "${1:-}" ;;
+  next-release) next_release "${2:?X.Y.Z}" "${3:?kind}" ;;
   prune) prune "${2:?tag}" ;;
   notes-base) notes_base "${2:?tag}" ;;
-  *) echo "usage: versions.sh kind <version> | next-dev [<next>] | prune <tag> | notes-base <tag>" >&2; exit 2 ;;
+  *) echo "usage: versions.sh kind <version> | next-dev [<next>] | next-release <X.Y.Z> <kind> | prune <tag> | notes-base <tag>" >&2; exit 2 ;;
 esac
