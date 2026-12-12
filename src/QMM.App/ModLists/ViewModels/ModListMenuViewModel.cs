@@ -43,6 +43,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     private readonly IModListComposer _composer;
     private readonly IModListFileTransfer _transfer;
     private readonly IMissingModsOffer _missingOffer;
+    private readonly ICurrentListTracker _tracker;
     private readonly ILibraryState _library;
     private readonly ILibraryCommands _libraryCommands;
     private readonly IDialogService _dialogs;
@@ -64,6 +65,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         IModListComposer composer,
         IModListFileTransfer transfer,
         IMissingModsOffer missingOffer,
+        ICurrentListTracker tracker,
         ILibraryState library,
         ILibraryCommands libraryCommands,
         IDialogService dialogs,
@@ -74,6 +76,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         ArgumentNullException.ThrowIfNull(composer);
         ArgumentNullException.ThrowIfNull(transfer);
         ArgumentNullException.ThrowIfNull(missingOffer);
+        ArgumentNullException.ThrowIfNull(tracker);
         ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(libraryCommands);
         ArgumentNullException.ThrowIfNull(dialogs);
@@ -83,6 +86,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         _composer = composer;
         _transfer = transfer;
         _missingOffer = missingOffer;
+        _tracker = tracker;
         _library = library;
         _libraryCommands = libraryCommands;
         _dialogs = dialogs;
@@ -205,7 +209,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 
     // Save wrote modprefs.json: the current list follows what was written, not edits staged while it was written (they
     // stay unsaved, and the next Save brings them to the list too). During "Save as" the list was just written with the
-    // same content, so it isn't written twice.
+    // same content, so it isn't written twice. The list keeps its missing mods at their places, so they still join the
+    // Active list once installed.
     // An event handler can't pass an exception on, so one that PersistAsync doesn't handle is logged here.
     private async void OnLoadOrderSaved(object? sender, EventArgs e)
     {
@@ -219,6 +224,11 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
             await PersistAsync(() =>
             {
                 var list = _composer.Compose(CurrentName, _library.SavedActiveNames, _library.InstalledMods);
+                if (CurrentList is { } stored)
+                {
+                    list = _composer.KeepMissing(list, stored, _tracker.MissingNames);
+                }
+
                 return _savingAs is { } saved && IsSameList(saved, list)
                     ? Task.CompletedTask
                     : _session.PutAsync(list, makeCurrent: true);
@@ -273,6 +283,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     // Writes the staged load order of the list just loaded, which stays stored as it is.
     private async Task ApplyAsync(ModList list)
     {
+        _tracker.ListLoaded();
         _applying = list;
         try
         {

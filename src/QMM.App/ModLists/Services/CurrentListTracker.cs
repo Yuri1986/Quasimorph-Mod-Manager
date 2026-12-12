@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.Threading.Abstractions;
+using QMM.Core.ModLists.Models;
 
 namespace QMM.App.ModLists.Services;
 
@@ -17,8 +18,8 @@ public sealed class CurrentListTracker : ICurrentListTracker, IDisposable
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<CurrentListTracker> _logger;
 
-    // Every UniqueModName installed at some scan of this run: a list entry that was never installed is a missing mod,
-    // not a removed one, and doesn't make the list out of date.
+    // Every UniqueModName installed at some scan since the current list was loaded (or since QMM started): a list entry
+    // that wasn't installed since then is a missing mod, not a removed one, and doesn't make the list out of date.
     private readonly HashSet<string> _seenInstalled = new(StringComparer.Ordinal);
 
     // The installed mods when this tracker last looked, or null before the first scan it saw.
@@ -43,6 +44,27 @@ public sealed class CurrentListTracker : ICurrentListTracker, IDisposable
         _editor = editor;
         _dispatcher = dispatcher;
         _logger = logger;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> MissingNames
+    {
+        get
+        {
+            var installed = new HashSet<string>(_stagedOrder.Installed, StringComparer.Ordinal);
+            return [.. CurrentNames().Where(name => !installed.Contains(name) && !_seenInstalled.Contains(name))];
+        }
+    }
+
+    /// <inheritdoc />
+    public void ListLoaded()
+    {
+        _seenInstalled.Clear();
+        _seenInstalled.UnionWith(_stagedOrder.Installed);
+        if (_started && !_disposed)
+        {
+            Update();
+        }
     }
 
     /// <inheritdoc />
@@ -83,8 +105,8 @@ public sealed class CurrentListTracker : ICurrentListTracker, IDisposable
         var added = TakeAddedSinceLastScan(installed);
         _seenInstalled.UnionWith(installed);
 
-        var list = _session.Current is { } current ? _session.Find(current) : null;
-        var names = list?.Mods.Select(mod => mod.UniqueModName).ToList() ?? [];
+        var list = CurrentList();
+        var names = CurrentNames();
         _stagedOrder.SetListChanges(names.Count(name => _seenInstalled.Contains(name) && !installed.Contains(name)));
 
         // Mods of the current list installed since the last scan (a loaded list's missing mods, queued for download)
@@ -105,6 +127,10 @@ public sealed class CurrentListTracker : ICurrentListTracker, IDisposable
             _dispatcher.Post(() => _editor.Activate(joining));
         }
     }
+
+    private ModList? CurrentList() => _session.Current is { } current ? _session.Find(current) : null;
+
+    private List<string> CurrentNames() => CurrentList()?.Mods.Select(mod => mod.UniqueModName).ToList() ?? [];
 
     // The mods installed now that weren't at the last update; none at the first scan this tracker sees. Before any
     // scan nothing is known (no load order, no mods), so that state is no baseline.

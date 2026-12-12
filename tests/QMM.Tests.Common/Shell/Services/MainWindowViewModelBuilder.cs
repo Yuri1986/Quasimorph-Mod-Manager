@@ -288,9 +288,12 @@ public sealed class MainWindowViewModelBuilder
         LibraryViewModel library,
         IModListSession? session = null,
         IStatusNotes? notes = null,
-        ILogger<ModListMenuViewModel>? logger = null) => new(
-        session ?? new ModListSession(ModLists, NullLogger<ModListSession>.Instance),
-        new ModListComposer(),
+        ILogger<ModListMenuViewModel>? logger = null)
+    {
+        session ??= new ModListSession(ModLists, NullLogger<ModListSession>.Instance);
+        return new(
+            session,
+            new ModListComposer(),
         new ModListFileTransfer(
             new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem)),
             FilePicker,
@@ -303,11 +306,29 @@ public sealed class MainWindowViewModelBuilder
             new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
             AddToQueue,
             new ModPageLinks(new WorkshopAddresses())),
-        library,
-        library,
-        Dialogs,
-        notes ?? new StatusNotes(Dispatcher),
-        logger ?? NullLogger<ModListMenuViewModel>.Instance);
+            BuildCurrentListTracker(session),
+            library,
+            library,
+            Dialogs,
+            notes ?? new StatusNotes(Dispatcher),
+            logger ?? NullLogger<ModListMenuViewModel>.Instance);
+    }
+
+    /// <summary>
+    /// Builds and starts the tracker that keeps the current list of <paramref name="session" /> in step with the library
+    /// built last (<see cref="StagedOrder" />).
+    /// </summary>
+    public CurrentListTracker BuildCurrentListTracker(IModListSession session)
+    {
+        var tracker = new CurrentListTracker(
+            StagedOrder ?? throw new InvalidOperationException("Build the library first."),
+            session,
+            StagedOrderEditor!,
+            Dispatcher,
+            NullLogger<CurrentListTracker>.Instance);
+        tracker.Start();
+        return tracker;
+    }
 
     /// <summary>
     /// What the running download works on: shared by the queue panel's status resolver and any runner a test builds.
@@ -365,6 +386,16 @@ public sealed class MainWindowViewModelBuilder
     }
 
     /// <summary>
+    /// The staged load order of the library built last.
+    /// </summary>
+    public IStagedLoadOrder? StagedOrder { get; private set; }
+
+    /// <summary>
+    /// The staged-order editor of the library built last.
+    /// </summary>
+    public IStagedOrderEditor? StagedOrderEditor { get; private set; }
+
+    /// <summary>
     /// Builds the library view model alone, over the same fakes as <see cref="Build" />.
     /// </summary>
     public LibraryViewModel BuildLibrary() => BuildLibrary(BuildModUpdates());
@@ -385,17 +416,20 @@ public sealed class MainWindowViewModelBuilder
         var loadOrderService = new LoadOrderService(ModPrefs, new LoadOrderEditor(), NullLogger<LoadOrderService>.Instance);
         var tracker = new OperationTracker();
         var stagedOrder = new StagedLoadOrder(new LoadOrderStaging());
+        var editor = new StagedOrderEditor(
+            stagedOrder,
+            new LoadOrderStaging(),
+            new LoadOrderSorter(),
+            loadOrderService,
+            Guard,
+            tracker,
+            Dialogs,
+            NullLogger<StagedOrderEditor>.Instance);
+        StagedOrder = stagedOrder;
+        StagedOrderEditor = editor;
         return new(
             stagedOrder,
-            new StagedOrderEditor(
-                stagedOrder,
-                new LoadOrderStaging(),
-                new LoadOrderSorter(),
-                loadOrderService,
-                Guard,
-                tracker,
-                Dialogs,
-                NullLogger<StagedOrderEditor>.Instance),
+            editor,
             RowDecorator ?? BuildRowDecorator(),
             formatter,
             BuildDetailsFactory(),
