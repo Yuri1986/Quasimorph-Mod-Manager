@@ -54,7 +54,7 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         // phase runs on the thread pool, off the caller's (UI) thread. The phases and their order are unchanged.
         if (await Task.Run(() => RecoverLeftovers(copyPath, oldPath, targetPath), CancellationToken.None).ConfigureAwait(false))
         {
-            await TrashOldVersionAsync(oldPath).ConfigureAwait(false);
+            await TrashLeftoverOldVersionAsync(oldPath).ConfigureAwait(false);
         }
 
         await CopyNextToTargetAsync(modRoot, copyPath, cancellationToken).ConfigureAwait(false);
@@ -215,6 +215,27 @@ public sealed class ModFolderSwapper : IModFolderSwapper
         }
 
         DeleteFolder(copyPath);
+    }
+
+    // The swap needs the .qmm-old name, so a leftover that stays stops it before anything is touched.
+    private async Task TrashLeftoverOldVersionAsync(string oldPath)
+    {
+        try
+        {
+            await _trash.MoveToTrashAsync(oldPath, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is TrashFailedException or IOException or UnauthorizedAccessException)
+        {
+            throw new IOException(
+                $"{oldPath} is left over from an earlier install and couldn't be moved to the trash: {exception.Message}",
+                exception);
+        }
+
+        if (_fileSystem.Directory.Exists(oldPath))
+        {
+            throw new IOException(
+                $"{oldPath} is left over from an earlier install and couldn't be removed completely. Delete it, then try again.");
+        }
     }
 
     private async Task TrashOldVersionAsync(string oldPath)
