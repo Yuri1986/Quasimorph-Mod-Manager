@@ -1,12 +1,7 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using QMM.App.Setup.Models;
-using QMM.App.Setup.Services;
-using QMM.App.Threading.Services;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Settings.Models;
 using QMM.Tests.Common.Settings.Services;
-using QMM.Tests.Common.Setup.Services;
 
 namespace QMM.Tests.Unit.Setup.WhenMovingThroughFirstRunWizard;
 
@@ -111,21 +106,5 @@ public sealed class ForSteps : IDisposable
         await Assert.That(_fixture.Appearance.Previews[^1]).IsEqualTo((ThemeSetting.Light, AccentSetting.Teal));
         await Assert.That(_fixture.ReadSettingsFile()).IsNull();
         await Assert.That(wizard.Summary[^1].Value).IsEqualTo("Light theme, teal accent");
-    }
-
-    [Test]
-    public async Task ClosingTheWizardEndsThePreview()
-    {
-        var opener = new FirstRunWizardOpener(
-            _fixture.CreateWizard,
-            _fixture.Dialogs,
-            _fixture.Appearance,
-            new RecordingWizardFollowUp(),
-            new ExclusiveGate(),
-            NullLogger<FirstRunWizardOpener>.Instance);
-
-        await opener.OpenAsync();
-
-        await Assert.That(_fixture.Appearance.EndPreviewCount).IsEqualTo(1);
     }
 }

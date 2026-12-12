@@ -65,10 +65,12 @@ public class ForFilteredEntries : LogPaneTestBase
     [Test]
     public async Task CancelledExportWritesNothing()
     {
+        var filesBefore = Builder.FileSystem.AllFiles.ToList();
         using var pane = Pane();
 
         await pane.ExportCommand.ExecuteAsync(null);
 
         await Assert.That(Builder.Dialogs.Shown).IsEmpty();
+        await Assert.That(Builder.FileSystem.AllFiles).IsEquivalentTo(filesBefore);
     }
 }
