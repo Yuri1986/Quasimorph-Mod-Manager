@@ -28,7 +28,6 @@ public static class SettingsServiceCollectionExtensions
     {
         services.AddSingleton(new SettingArguments(settingArguments));
         services.AddTransient<ISettingsDefaults, SettingsDefaults>();
-        services.AddTransient<ISettingsCatalog, SettingsCatalog>();
         services.AddTransient<ISettingsConfigurationFactory, SettingsConfigurationFactory>();
         // Singletons: the hand-off carries the store's saved content to the reader; the rejected overrides are kept for the
         // startup log and the status bar; the reader keeps the last result; the configuration root is disposable and shared; the store
@@ -36,6 +35,8 @@ public static class SettingsServiceCollectionExtensions
         // The logging pipeline is built from the settings, so the reader's store must not need a logger, or building
         // the configuration would wait for itself. The reader only loads, and loading logs nothing.
         services.AddSingleton<ISavedSettingsHandoff, SavedSettingsHandoff>();
+        // A value computed once and immutable; every validator takes it (see SettingsCatalog).
+        services.AddSingleton<ISettingsCatalog, SettingsCatalog>();
         services.AddSingleton<IRejectedSettingOverrides, RejectedSettingOverrides>();
         services.AddSingleton<ISettingsFileReader>(provider => ActivatorUtilities.CreateInstance<SettingsFileReader>(
             provider,

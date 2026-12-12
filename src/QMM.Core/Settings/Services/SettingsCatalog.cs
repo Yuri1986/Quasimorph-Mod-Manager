@@ -6,7 +6,9 @@ using QMM.Core.Settings.Models;
 namespace QMM.Core.Settings.Services;
 
 /// <summary>
-/// <see cref="ISettingsCatalog" /> holding the table of settings. Transient: the table is small and holds no state.
+/// <see cref="ISettingsCatalog" /> holding the table of settings. Singleton: the table is a value computed once (19
+/// definitions with their delegates and a lookup), immutable, so sharing it is safe; every setting validator takes
+/// one, so as a transient each resolve of the validation service would build it about 16 times.
 /// </summary>
 public sealed class SettingsCatalog : ISettingsCatalog
 {
