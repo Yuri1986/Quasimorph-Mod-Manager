@@ -16,7 +16,7 @@ using QMM.Tests.Common.Time.Services;
 namespace QMM.Tests.Unit.ModUpdates.WhenCheckingForUpdates;
 
 /// <summary>
-/// The real checker over a scripted Steam API and GitHub release client.
+/// The real checker with the real Workshop and GitHub checkers, over a scripted Steam API and GitHub release client.
 /// </summary>
 public abstract class CheckerTestBase
 {
@@ -24,7 +24,14 @@ public abstract class CheckerTestBase
 
     protected CheckerTestBase()
     {
-        Checker = new ModUpdateChecker(Workshop, GitHub, new ModVersionComparer(), RateLimitPrompt, new WorkshopAddresses(), Location, NullLogger<ModUpdateChecker>.Instance);
+        Checker = new ModUpdateChecker(
+            [
+                new WorkshopUpdateChecker(Workshop, new WorkshopAddresses(), NullLogger<WorkshopUpdateChecker>.Instance),
+                new GitHubUpdateChecker(GitHub, RateLimitPrompt, NullLogger<GitHubUpdateChecker>.Instance),
+            ],
+            new ModVersionComparer(),
+            Location,
+            NullLogger<ModUpdateChecker>.Instance);
         Workshop.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>()).Returns(call =>
             ApiError is { } error
                 ? new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(error)

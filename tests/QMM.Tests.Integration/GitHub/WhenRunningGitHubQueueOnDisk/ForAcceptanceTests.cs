@@ -166,11 +166,11 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         var mods = await Pipeline.Scanner.ScanAsync(Pipeline.ModsFolder);
 
         var check = await new ModUpdateChecker(
-            Substitute.For<IWorkshopApiClient>(),
-            Client,
+            [
+                new WorkshopUpdateChecker(Substitute.For<IWorkshopApiClient>(), new WorkshopAddresses(), NullLogger<WorkshopUpdateChecker>.Instance),
+                new GitHubUpdateChecker(Client, Substitute.For<IGitHubRateLimitPrompt>(), NullLogger<GitHubUpdateChecker>.Instance),
+            ],
             new ModVersionComparer(),
-            Substitute.For<IGitHubRateLimitPrompt>(),
-            new WorkshopAddresses(),
             Pipeline.Location,
             NullLogger<ModUpdateChecker>.Instance).CheckAsync(mods);
 

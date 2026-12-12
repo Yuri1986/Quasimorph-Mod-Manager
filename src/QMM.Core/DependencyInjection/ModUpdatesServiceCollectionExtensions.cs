@@ -13,12 +13,16 @@ namespace QMM.Core.DependencyInjection;
 public static class ModUpdatesServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IModVersionComparer" />, <see cref="IModUpdateChecker" />, <see cref="IModUpdateStatusCache" />
-    /// and <see cref="IModUpdater" />.
+    /// Adds <see cref="IModVersionComparer" />, <see cref="IModUpdateChecker" /> with one
+    /// <see cref="IModSourceUpdateChecker" /> per updatable source kind, <see cref="IModUpdateStatusCache" /> and
+    /// <see cref="IModUpdater" />.
     /// </summary>
     public static IServiceCollection AddQmmModUpdates(this IServiceCollection services)
     {
         services.AddTransient<IModVersionComparer, ModVersionComparer>();
+        // One checker per updatable source kind, asked in this order.
+        services.AddTransient<IModSourceUpdateChecker, WorkshopUpdateChecker>();
+        services.AddTransient<IModSourceUpdateChecker, GitHubUpdateChecker>();
         services.AddTransient<IModUpdateChecker, ModUpdateChecker>();
         services.AddTransient<IModUpdater, ModUpdater>();
         // Singleton: shared state (the newest versions the last check found).
