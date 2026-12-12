@@ -168,7 +168,7 @@ public class ForCommands
         _builder.AddToQueue.Notice = "Already queued: Double Backpack Size.";
         var main = _builder.Build();
 
-        main.ModsMenu.AddByIdCommand.Execute(null);
+        main.TopBar.ModsMenu.AddByIdCommand.Execute(null);
 
         await Assert.That(_builder.AddToQueue.AddCalls).IsEqualTo(1);
         await Assert.That(main.Queue.Notice).IsEqualTo("Already queued: Double Backpack Size.");
@@ -279,9 +279,9 @@ public class ForCommands
     {
         var main = _builder.Build();
 
-        await Assert.That(main.ModsMenu.AddByIdCommand).IsSameReferenceAs(main.Queue.AddByIdCommand);
+        await Assert.That(main.TopBar.ModsMenu.AddByIdCommand).IsSameReferenceAs(main.Queue.AddByIdCommand);
 
-        main.ModsMenu.OpenWorkshopBrowserCommand.Execute(null);
+        main.TopBar.ModsMenu.OpenWorkshopBrowserCommand.Execute(null);
         await Assert.That(_builder.Browser.Shows).IsEqualTo(1);
     }
 }

@@ -1,53 +1,40 @@
 using QMM.App.Import.ViewModels;
 using QMM.App.Library.ViewModels;
-using QMM.App.ModLists.ViewModels;
 using QMM.App.Queue.ViewModels;
 
 namespace QMM.App.Shell.ViewModels;
 
 /// <summary>
-/// View model for the main window: the top bar's menus, the setup banner, the status bar, the log drawer, the
+/// View model for the main window: the top bar with its menus, the setup banner, the status bar, the log drawer, the
 /// library with the details panel and its pane sizes, the download strip and the drop target for archives.
 /// </summary>
 public sealed class MainWindowViewModel
 {
     public MainWindowViewModel(
-        FileMenuViewModel fileMenu,
-        ModsMenuViewModel modsMenu,
-        GameMenuViewModel gameMenu,
-        HelpMenuViewModel helpMenu,
+        TopBarViewModel topBar,
         SetupBannerViewModel setupBanner,
         StatusBarViewModel statusBar,
         LogPaneViewModel logPane,
         LibraryViewModel library,
         ModImportViewModel import,
         DownloadQueueViewModel queue,
-        ModListMenuViewModel modLists,
         PaneLayoutViewModel panes)
     {
-        ArgumentNullException.ThrowIfNull(fileMenu);
-        ArgumentNullException.ThrowIfNull(modsMenu);
-        ArgumentNullException.ThrowIfNull(gameMenu);
-        ArgumentNullException.ThrowIfNull(helpMenu);
+        ArgumentNullException.ThrowIfNull(topBar);
         ArgumentNullException.ThrowIfNull(setupBanner);
         ArgumentNullException.ThrowIfNull(statusBar);
         ArgumentNullException.ThrowIfNull(logPane);
         ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(import);
         ArgumentNullException.ThrowIfNull(queue);
-        ArgumentNullException.ThrowIfNull(modLists);
         ArgumentNullException.ThrowIfNull(panes);
-        FileMenu = fileMenu;
-        ModsMenu = modsMenu;
-        GameMenu = gameMenu;
-        HelpMenu = helpMenu;
+        TopBar = topBar;
         SetupBanner = setupBanner;
         StatusBar = statusBar;
         LogPane = logPane;
         Library = library;
         Import = import;
         Queue = queue;
-        ModLists = modLists;
         Panes = panes;
     }
 
@@ -57,24 +44,9 @@ public sealed class MainWindowViewModel
     public string Title { get; } = Core.ProductInfo.DisplayName;
 
     /// <summary>
-    /// Settings and Exit.
+    /// The top bar: the Mod list ▾ and the menus.
     /// </summary>
-    public FileMenuViewModel FileMenu { get; }
-
-    /// <summary>
-    /// The Add mod menu, Workshop, Updates and the mod commands of the More menu.
-    /// </summary>
-    public ModsMenuViewModel ModsMenu { get; }
-
-    /// <summary>
-    /// Launch game and the folder commands of the More menu.
-    /// </summary>
-    public GameMenuViewModel GameMenu { get; }
-
-    /// <summary>
-    /// The help commands of the More menu.
-    /// </summary>
-    public HelpMenuViewModel HelpMenu { get; }
+    public TopBarViewModel TopBar { get; }
 
     /// <summary>
     /// The "Setup incomplete" banner.
@@ -105,11 +77,6 @@ public sealed class MainWindowViewModel
     /// The download queue panel.
     /// </summary>
     public DownloadQueueViewModel Queue { get; }
-
-    /// <summary>
-    /// The top bar's Mod list ▾.
-    /// </summary>
-    public ModListMenuViewModel ModLists { get; }
 
     /// <summary>
     /// The proportions of the details panel and the two lists, which the splitters change.

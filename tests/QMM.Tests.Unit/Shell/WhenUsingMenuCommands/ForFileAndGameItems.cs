@@ -9,7 +9,7 @@ public class ForFileAndGameItems
     {
         var builder = new MainWindowViewModelBuilder();
 
-        builder.Build().FileMenu.OpenSettingsCommand.Execute(null);
+        builder.Build().TopBar.FileMenu.OpenSettingsCommand.Execute(null);
 
         await Assert.That(builder.SettingsWindow.OpenCount).IsEqualTo(1);
     }
@@ -18,7 +18,7 @@ public class ForFileAndGameItems
     public async Task GameItems_RunTheGameActions()
     {
         var builder = new MainWindowViewModelBuilder();
-        var game = builder.Build().GameMenu;
+        var game = builder.Build().TopBar.GameMenu;
 
         game.OpenModsFolderCommand.Execute(null);
         game.OpenGameDataFolderCommand.Execute(null);

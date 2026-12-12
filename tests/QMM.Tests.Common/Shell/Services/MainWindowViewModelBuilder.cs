@@ -570,17 +570,18 @@ public sealed class MainWindowViewModelBuilder
         var queue = BuildQueue(library, notes);
         var logPane = BuildLogPane();
         return new MainWindowViewModel(
-            new FileMenuViewModel(Lifetime, SettingsWindow, QmmRemoval),
-            new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser, Backup),
-            new GameMenuViewModel(Markers, Game),
-            new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), SelfUpdate),
+            new TopBarViewModel(
+                new FileMenuViewModel(Lifetime, SettingsWindow, QmmRemoval),
+                new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser, Backup),
+                new GameMenuViewModel(Markers, Game),
+                new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), SelfUpdate),
+                BuildModLists(library, notes: notes)),
             new SetupBannerViewModel(SettingsWindow),
             new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, logPane, queue, Markers),
             logPane,
             library,
             import,
             queue,
-            BuildModLists(library, notes: notes),
             BuildPanes());
     }
 }

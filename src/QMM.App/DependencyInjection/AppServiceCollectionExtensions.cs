@@ -45,6 +45,7 @@ public static class AppServiceCollectionExtensions
         services.AddTransient<ModsMenuViewModel>();
         services.AddTransient<GameMenuViewModel>();
         services.AddTransient<HelpMenuViewModel>();
+        services.AddTransient<TopBarViewModel>();
         services.AddTransient<StatusBarViewModel>();
         services.AddSingleton<PaneLayoutViewModel>();
         services.AddTransient<MainWindowViewModel>();

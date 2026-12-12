@@ -59,7 +59,7 @@ public class ForLibraryCommands : LibraryViewModelTestBase
         var viewModel = Builder.UseLibrary(Fixture.ExistingInstall()).Build();
         await viewModel.Library.RefreshCommand.ExecuteAsync(null);
 
-        await viewModel.ModsMenu.BackUpAllCommand.ExecuteAsync(null);
+        await viewModel.TopBar.ModsMenu.BackUpAllCommand.ExecuteAsync(null);
 
         await Assert.That(Builder.Backup.Requests.Single().Select(mod => mod.Folder))
             .IsEquivalentTo(viewModel.Library.Mods.Select(row => row.Folder));

@@ -70,6 +70,6 @@ public class ForMenuCommand : LibraryViewModelTestBase
     {
         var viewModel = Builder.Build();
 
-        await Assert.That(viewModel.ModsMenu.CleanUpModListCommand).IsSameReferenceAs(viewModel.Library.CleanUpCommand);
+        await Assert.That(viewModel.TopBar.ModsMenu.CleanUpModListCommand).IsSameReferenceAs(viewModel.Library.CleanUpCommand);
     }
 }

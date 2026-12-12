@@ -10,7 +10,7 @@ public class ForExit
         var builder = new MainWindowViewModelBuilder();
         var viewModel = builder.Build();
 
-        viewModel.FileMenu.ExitCommand.Execute(null);
+        viewModel.TopBar.FileMenu.ExitCommand.Execute(null);
 
         await Assert.That(builder.Lifetime.ShutdownCalls).IsEquivalentTo([0]);
     }
