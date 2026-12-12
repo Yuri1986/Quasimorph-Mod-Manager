@@ -36,15 +36,15 @@ public static class SettingsUiServiceCollectionExtensions
         services.AddTransient<ISettingsDraftValidator, SettingsDraftValidator>();
         services.AddTransient<ISettingsFormSaver, SettingsFormSaver>();
         services.AddTransient<IFormFolderCreator, FormFolderCreator>();
-        services.AddTransient<SettingsWindowViewModel>();
-        services.AddTransient<FirstRunWizardViewModel>();
         // Transient: one per form; it holds only that form's download state.
         services.AddTransient<SteamCmdDownloadViewModel>();
-        // A new view model per opening; the factory also breaks the cycle guard → settings window → game actions.
+        // A new view model per opening, which its opener disposes once the window has closed, so the forms themselves are
+        // not registered (a disposable is never transient). The factory also breaks the cycle guard → settings window →
+        // game actions.
         services.AddTransient<Func<SettingsWindowViewModel>>(provider =>
-            provider.GetRequiredService<SettingsWindowViewModel>);
+            () => ActivatorUtilities.CreateInstance<SettingsWindowViewModel>(provider));
         services.AddTransient<Func<FirstRunWizardViewModel>>(provider =>
-            provider.GetRequiredService<FirstRunWizardViewModel>);
+            () => ActivatorUtilities.CreateInstance<FirstRunWizardViewModel>(provider));
 
         // Singletons: each remembers whether its window is open.
         services.AddSingleton<ISettingsWindowOpener, SettingsWindowOpener>();

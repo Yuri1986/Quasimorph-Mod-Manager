@@ -62,7 +62,15 @@ public sealed class SettingsWindowOpener : ISettingsWindowOpener
                 // before anything else happens (the wizard opening next, for example).
                 if (viewModel is not null)
                 {
-                    await viewModel.OnWindowClosedAsync();
+                    try
+                    {
+                        await viewModel.OnWindowClosedAsync();
+                    }
+                    finally
+                    {
+                        // Removes the form's event handlers; it is not used again.
+                        viewModel.Dispose();
+                    }
                 }
             }
         }

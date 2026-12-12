@@ -77,7 +77,15 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
                 // A SteamCMD download or check stopped by the close is reported before anything else happens.
                 if (wizard is not null)
                 {
-                    await wizard.OnWindowClosedAsync();
+                    try
+                    {
+                        await wizard.OnWindowClosedAsync();
+                    }
+                    finally
+                    {
+                        // Removes the form's event handlers; it is not used again.
+                        wizard.Dispose();
+                    }
                 }
             }
         }

@@ -70,8 +70,8 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
             new WizardStepViewModel(WizardStep.Look, "Pick a look"),
             new WizardStepViewModel(WizardStep.Ready, "Ready"),
         ];
-        Accent.ValueChanged += (_, _) => PreviewLook();
-        Theme.ValueChanged += (_, _) => PreviewLook();
+        Accent.ValueChanged += OnLookChanged;
+        Theme.ValueChanged += OnLookChanged;
         Revalidate();
     }
 
@@ -299,6 +299,20 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
             : folder.Text;
         return new WizardSummaryRowViewModel(id, label, value, folder.IsValid, isOptional: false, () => GoTo(WizardStep.Game));
     }
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Accent.ValueChanged -= OnLookChanged;
+            Theme.ValueChanged -= OnLookChanged;
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void OnLookChanged(object? sender, EventArgs e) => PreviewLook();
 
     private void PreviewLook()
     {
