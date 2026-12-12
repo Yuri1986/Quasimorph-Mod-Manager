@@ -76,6 +76,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 ├─ QMM.slnx  QMM.slnx.DotSettings
 ├─ Directory.Build.props  Directory.Packages.props  global.json
 ├─ .editorconfig                    `dotnet new editorconfig`, with one approved change (see Code style)
+├─ .globalconfig                    unused usings fail the build in every project (ADR 0021)
 ├─ .gitignore  .gitattributes       gitattributes: `* text=auto eol=lf`, `*.ps1 eol=crlf`
 └─ README.md  LICENSE
 ```
@@ -130,6 +131,7 @@ The `.editorconfig` stays as `dotnet new editorconfig` creates it, with one appr
 - The defaults set most style rules to `suggestion` or `silent`, which on their own would never fail a build. "Strictly enforced" therefore means:
   - `Directory.Build.props`: `EnforceCodeStyleInBuild=true`, `TreatWarningsAsErrors=true`, `AnalysisLevel=latest`, `Nullable=enable`, `GenerateDocumentationFile=true` (IDE0005, unused usings, needs it). Suppress CS1591 (missing XML docs) unless Jerzy wants docs everywhere.
   - CI runs **`dotnet format --verify-no-changes --severity info`**, which fails the build on every `.editorconfig` rule down to `suggestion` level, without changing the file.
+  - An unused using is a build error in every project (Jerzy, 2026-12-12): the repository-root `.globalconfig` sets `dotnet_diagnostic.IDE0005.severity = warning`, which `TreatWarningsAsErrors` makes an error, because the default `.editorconfig` leaves IDE0005 hidden (`docs/decisions/0021-unused-usings-fail-the-build.md`).
 - Every change must pass both locally before it's pushed.
 
 ## Code cleanup with dotnet format, mandatory for every C# file
