@@ -12,10 +12,16 @@ public sealed class RecordingWizardFollowUp : IFirstRunWizardFollowUp
     /// </summary>
     public int RunCount { get; private set; }
 
+    /// <summary>
+    /// The token of the last <see cref="RunAsync" /> call.
+    /// </summary>
+    public CancellationToken LastToken { get; private set; }
+
     /// <inheritdoc />
     public Task RunAsync(CancellationToken cancellationToken = default)
     {
         RunCount++;
+        LastToken = cancellationToken;
         return Task.CompletedTask;
     }
 }

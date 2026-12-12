@@ -16,7 +16,7 @@ public class ForLocalAndGitHubMods : AuthorResolverTestBase
     {
         var source = new GitHubModSource("NBKRedSpy", "QM_SortToTabs", "*.zip", "v1.0.0", null, IncludePrerelease: false);
 
-        var author = await CreateResolver().ResolveAsync(Fixture.Mod("QM_SortToTabs", "QM_SortToTabs", source));
+        var author = (await CreateResolver().ResolveAsync(Fixture.Mod("QM_SortToTabs", "QM_SortToTabs", source))).Author;
 
         await Assert.That(author).IsEqualTo(new ModAuthor("NBKRedSpy", new Uri("https://github.com/NBKRedSpy")));
         await Workshop.DidNotReceiveWithAnyArgs().GetDetailsAsync(default!, default);
@@ -30,7 +30,7 @@ public class ForLocalAndGitHubMods : AuthorResolverTestBase
             "Someone",
             new Uri("https://example.com/someone"));
 
-        var author = await CreateResolver().ResolveAsync(mod);
+        var author = (await CreateResolver().ResolveAsync(mod)).Author;
 
         await Assert.That(author).IsEqualTo(new ModAuthor("Someone", new Uri("https://example.com/someone")));
     }
@@ -38,7 +38,7 @@ public class ForLocalAndGitHubMods : AuthorResolverTestBase
     [Test]
     public async Task AFolderMod_WithOnlyAnAuthorName_HasNoLink()
     {
-        var author = await CreateResolver().ResolveAsync(WithAuthor(Fixture.Mod("ShowHunger", "ShowHunger"), "Someone", null));
+        var author = (await CreateResolver().ResolveAsync(WithAuthor(Fixture.Mod("ShowHunger", "ShowHunger"), "Someone", null))).Author;
 
         await Assert.That(author).IsEqualTo(new ModAuthor("Someone", null));
     }
@@ -48,8 +48,8 @@ public class ForLocalAndGitHubMods : AuthorResolverTestBase
     {
         var resolver = CreateResolver();
 
-        await Assert.That(await resolver.ResolveAsync(Fixture.Mod("ShowHunger", "ShowHunger"))).IsNull();
-        await Assert.That(await resolver.ResolveAsync(Fixture.WithoutManifest("Broken"))).IsNull();
+        await Assert.That((await resolver.ResolveAsync(Fixture.Mod("ShowHunger", "ShowHunger"))).Author).IsNull();
+        await Assert.That((await resolver.ResolveAsync(Fixture.WithoutManifest("Broken"))).Author).IsNull();
         await Workshop.DidNotReceiveWithAnyArgs().GetDetailsAsync(default!, default);
     }
 

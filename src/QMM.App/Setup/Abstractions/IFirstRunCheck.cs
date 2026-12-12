@@ -9,5 +9,8 @@ public interface IFirstRunCheck
     /// Opens the wizard when <c>settings.json</c> doesn't exist or a required setting is invalid. Call it once the main
     /// window is open.
     /// </summary>
-    Task RunAsync();
+    /// <param name="cancellationToken">
+    /// Cancelled when QMM exits; passed on to the wizard's follow-up (<see cref="IFirstRunWizardFollowUp" />).
+    /// </param>
+    Task RunAsync(CancellationToken cancellationToken = default);
 }

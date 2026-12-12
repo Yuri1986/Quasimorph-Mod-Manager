@@ -131,6 +131,103 @@ public class ForFixturePage : IAsyncDisposable
         await Assertions.Expect(Badges).ToHaveCountAsync(4);
     }
 
+    [Test]
+    public async Task ATileThePageReusesForAnotherItem_ShowsOnlyThatItemsBadge()
+    {
+        await _page.LoadAsync(Url, "browse.html");
+
+        // A recycling list (React) points the first tile's links at another item in place.
+        await _page.Page.EvaluateAsync("""
+            () => {
+              const tile = document.querySelectorAll('.JnRpQcV2qgY-')[0];
+              for (const link of tile.querySelectorAll('a[href*="filedetails"]')) {
+                link.setAttribute('href', 'https://steamcommunity.com/sharedfiles/filedetails/?id=3900000002');
+              }
+            }
+            """);
+        await _page.SetStateAsync([], [3900000002]);
+
+        var firstTileBadges = _page.Page.Locator(".JnRpQcV2qgY-").First.Locator(".qmm-badge");
+        await Assertions.Expect(firstTileBadges).ToHaveCountAsync(1);
+        await Assertions.Expect(firstTileBadges).ToHaveAttributeAsync("data-qmm-id", "3900000002");
+        await Assertions.Expect(firstTileBadges).ToHaveTextAsync("– Queued");
+    }
+
+    [Test]
+    public async Task ATileWhoseLinkThePageRewritesInPlace_IsDrawnAgain_WithoutAStateChange()
+    {
+        await _page.LoadAsync(Url, "browse.html");
+        await Assertions.Expect(Badges).ToHaveCountAsync(3);
+
+        // A recycling list points the first tile's links at another item, changing only their href attributes.
+        await _page.Page.EvaluateAsync("""
+            () => {
+              const tile = document.querySelectorAll('.JnRpQcV2qgY-')[0];
+              for (const link of tile.querySelectorAll('a[href*="filedetails"]')) {
+                link.setAttribute('href', 'https://steamcommunity.com/sharedfiles/filedetails/?id=3900000002');
+              }
+            }
+            """);
+
+        var firstTileBadges = _page.Page.Locator(".JnRpQcV2qgY-").First.Locator(".qmm-badge");
+        await Assertions.Expect(firstTileBadges).ToHaveAttributeAsync("data-qmm-id", "3900000002");
+        await Assertions.Expect(firstTileBadges).ToHaveCountAsync(1);
+        await firstTileBadges.ClickAsync();
+        var message = (await _page.MessagesAsync()).Single();
+        await Assert.That(message.Type).IsEqualTo(WorkshopPageMessageType.Add);
+        await Assert.That(message.Id).IsEqualTo(3900000002UL);
+    }
+
+    [Test]
+    public async Task ABadgeThePageRemoves_IsDrawnAgain()
+    {
+        await _page.LoadAsync(Url, "browse.html");
+        await Assertions.Expect(Badges).ToHaveCountAsync(3);
+
+        // A re-render that drops a node it didn't create, and changes nothing else.
+        await _page.Page.EvaluateAsync("() => document.querySelector('.qmm-badge').remove()");
+
+        await Assertions.Expect(Badges).ToHaveCountAsync(3);
+        await Assertions.Expect(_page.Page.Locator(".JnRpQcV2qgY-").First.Locator(".qmm-badge")).ToHaveCountAsync(1);
+    }
+
+    [Test]
+    public async Task ABadgeThePageKeepsRemoving_IsDrawnAgainOnlyThreeTimesInARow_UntilThePageChanges()
+    {
+        // A paused clock, so the count of redraws doesn't depend on how fast the machine is.
+        await _page.LoadAsync(Url, "browse.html", pausedClock: true);
+        await Assertions.Expect(Badges).ToHaveCountAsync(3);
+
+        // The page removes the first tile's badge now and each time it comes back.
+        await _page.Page.EvaluateAsync("""
+            () => {
+              window.__removals = 0;
+              const tile = document.querySelectorAll('.JnRpQcV2qgY-')[0];
+              const removeBadge = () => {
+                const badge = tile.querySelector('.qmm-badge');
+                if (badge) {
+                  badge.remove();
+                  window.__removals++;
+                }
+              };
+              new MutationObserver(removeBadge).observe(tile, { childList: true });
+              removeBadge();
+            }
+            """);
+        await _page.Page.Clock.RunForAsync(10000);
+        var removalsBeforePageChange = await _page.Page.EvaluateAsync<int>("window.__removals");
+
+        // A change to the page's own nodes starts the count anew.
+        await _page.Page.EvaluateAsync("() => document.querySelector('#root > .Panel').appendChild(document.createElement('div'))");
+        await _page.Page.Clock.RunForAsync(10000);
+        var removalsAfterPageChange = await _page.Page.EvaluateAsync<int>("window.__removals");
+
+        // The first removal, then three redraws whose badge is removed again.
+        await Assert.That(removalsBeforePageChange).IsEqualTo(4);
+        // The redraw after the page's change, then three more.
+        await Assert.That(removalsAfterPageChange).IsEqualTo(8);
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {

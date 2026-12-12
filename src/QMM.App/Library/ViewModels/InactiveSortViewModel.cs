@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Collections.Specialized;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -9,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using QMM.App.Library.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Authors.Abstractions;
+using QMM.Core.Authors.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
@@ -20,15 +20,12 @@ namespace QMM.App.Library.ViewModels;
 /// The sort menu above the Inactive list (issue #177; spec "Library view"): by name, author, installed date or Workshop
 /// update date, each either way. The choice is kept as <c>inactiveSort</c> in <c>settings.json</c> and applies at the
 /// next start; a file that can't be read or written keeps the default or the chosen order for this run. Sorting by
-/// author looks up the authors of the inactive mods (Workshop authors through Steam, a few at a time, kept for the run)
+/// author looks up the authors of the inactive mods (Workshop authors through Steam, together, kept for the run)
 /// and sorts again once they are known. A singleton that lives as long as the main window's library, so its event
 /// subscriptions need no unsubscribing.
 /// </summary>
 public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveListSort
 {
-    // How many authors are looked up at the same time.
-    private const int AuthorLookups = 4;
-
     private readonly LibraryViewModel _library;
     private readonly ISettingsStore _settings;
     private readonly IModRowOrdering _ordering;
@@ -36,9 +33,12 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<InactiveSortViewModel> _logger;
 
-    // Known authors' names by mod folder, and the folders already asked about this run (known or not).
+    // Known authors' names by mod folder, and the folders whose author was answered this run (known or not). A folder
+    // whose lookup failed keeps its fallback name meanwhile and is asked again with the next lookup (when mods come into
+    // the list, or the order is chosen again), not at once.
     private readonly Dictionary<string, string> _authors = new(StringComparer.Ordinal);
     private readonly HashSet<string> _askedAuthors = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _failedAuthors = new(StringComparer.Ordinal);
     private bool _authorLookupQueued;
     private bool _started;
 
@@ -120,6 +120,12 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
         {
             _logger.LogWarning(exception, "Couldn't read the saved order of the Inactive list; sorting by name");
         }
+        catch
+        {
+            // Cancelled, or a fault passed on to the caller: nothing is attached yet, so a later start may try again.
+            _started = false;
+            throw;
+        }
 
         ShowOrder();
         _library.Inactive.Sort = this;
@@ -142,6 +148,7 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
         Order = order;
         ShowOrder();
         _library.Inactive.SetOrdering(Sort);
+        _failedAuthors.Clear();
         QueueAuthorLookup();
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -208,37 +215,31 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
             return;
         }
 
+        // Mods not asked about yet; when there are any, the failed ones are asked again with them.
         var mods = _library.Inactive.Rows
             .Select(row => row.Mod)
-            .Where(mod => _askedAuthors.Add(mod.Folder))
+            .Where(mod => !_askedAuthors.Contains(mod.Folder))
             .ToList();
-        if (mods.Count == 0)
+        if (mods.All(mod => _failedAuthors.Contains(mod.Folder)))
         {
             return;
         }
 
+        _failedAuthors.Clear();
+
         IsLookingUpAuthors = true;
-        var found = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         try
         {
-            await Parallel.ForEachAsync(
-                mods,
-                new ParallelOptions { MaxDegreeOfParallelism = AuthorLookups },
-                async (mod, cancellationToken) =>
-                {
-                    if (await _authorResolver.ResolveAsync(mod, cancellationToken) is { Name: { } name } && !string.IsNullOrWhiteSpace(name))
-                    {
-                        found[mod.Folder] = name.Trim();
-                    }
-                });
+            var lookups = await _authorResolver.ResolveAllAsync(mods);
+            foreach (var (mod, lookup) in mods.Zip(lookups))
+            {
+                Keep(mod.Folder, lookup);
+            }
         }
         finally
         {
-            foreach (var (folder, name) in found)
-            {
-                _authors[folder] = name;
-            }
-
+            // A folder that wasn't answered (the lookup failed as a whole) waits for the next lookup like a failed one.
+            _failedAuthors.UnionWith(mods.Select(mod => mod.Folder).Where(folder => !_askedAuthors.Contains(folder)));
             IsLookingUpAuthors = false;
         }
 
@@ -249,5 +250,24 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
 
         // Rows that arrived while the lookup ran.
         QueueAuthorLookup();
+    }
+
+    // The name the details panel shows (an answer, or the fallback of a failed lookup) is the one sorted by; only an
+    // answer marks the folder as asked.
+    private void Keep(string folder, ModAuthorLookup lookup)
+    {
+        if (lookup.Author is { Name: { } name } && !string.IsNullOrWhiteSpace(name))
+        {
+            _authors[folder] = name.Trim();
+        }
+        else
+        {
+            _authors.Remove(folder);
+        }
+
+        if (lookup.Status == ModAuthorLookupStatus.Answered)
+        {
+            _askedAuthors.Add(folder);
+        }
     }
 }

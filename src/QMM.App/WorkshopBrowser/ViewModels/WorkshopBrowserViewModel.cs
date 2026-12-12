@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using QMM.App.Queue.Models;
 using QMM.App.Shell.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.App.WorkshopBrowser.Models;
@@ -234,7 +235,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
             EngineMissingMessage =
                 $"The Workshop browser needs a web view engine, and none is installed ({engine.Reason}). "
                 + $"{_enginePlatform.MissingEngineHint}{Environment.NewLine}{Environment.NewLine}"
-                + "Adding mods by ID or URL keeps working (Mods → Add by ID/URL).";
+                + $"Adding mods by link or ID keeps working ({AddByLinkMenuText.Path}).";
             return;
         }
 

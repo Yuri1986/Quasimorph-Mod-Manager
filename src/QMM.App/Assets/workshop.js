@@ -1,4 +1,4 @@
-// qmm-workshop-script: 3
+// qmm-workshop-script: 4
 // QMM Workshop page script (spec "In-page badges", "Required items").
 //
 // QMM runs this file in the Workshop browser after each completed navigation and after each History API address
@@ -57,6 +57,9 @@
   var ID = /[?&]id=(\d{6,12})(?:[&#]|$)/;
   var DEBOUNCE_MS = 500;
   var NO_TILES_AFTER_MS = 5000;
+  // Redraws in a row caused only by the page removing QMM's nodes, per address: a page that keeps removing them
+  // doesn't get a redraw every DEBOUNCE_MS without end.
+  var MAX_OWN_REMOVAL_REDRAWS = 3;
 
   var state = { installed: {}, queued: {} };
   var drawing = false;
@@ -64,7 +67,13 @@
   var observer = null;
   // The address the 'notiles' message was posted for: once per page, also across History API page changes.
   var noTilesReportedFor = null;
+  // The address of the last draw of tiles, if it found any (null if it found none). Only the last draw counts: the draw
+  // right after a History API change can still find the previous page's tiles, and marks on elements could be left
+  // from that page too.
+  var tilesFoundFor = null;
   var lastRequired = null;
+  var ownRemovalRedraws = 0;
+  var ownRemovalRedrawsFor = null;
 
   function post(message) {
     try {
@@ -218,8 +227,19 @@
     return best || link.getAttribute('title') || (image ? image.getAttribute('alt') : '') || '';
   }
 
+  // The badges of other items in the tile: left over when the page reused the tile for this item (list recycling).
+  function removeOtherBadges(tile, id) {
+    var badges = tile.querySelectorAll('.qmm-badge');
+    for (var i = 0; i < badges.length; i++) {
+      if (badges[i].getAttribute('data-qmm-id') !== id) {
+        badges[i].parentNode.removeChild(badges[i]);
+      }
+    }
+  }
+
   function drawBadge(tile, link, id) {
     var status = itemStatus(id);
+    removeOtherBadges(tile, id);
     var badge = tile.querySelector('.qmm-badge[data-qmm-id="' + id + '"]');
     if (!badge) {
       badge = document.createElement('button');
@@ -247,6 +267,7 @@
   }
 
   function drawTiles() {
+    tilesFoundFor = null;
     var links = document.querySelectorAll(SELECTORS.itemLinks);
     for (var i = 0; i < links.length; i++) {
       var link = links[i];
@@ -258,6 +279,7 @@
       var tile = tileFor(link, id);
       tile.setAttribute('data-qmm-tile', id);
       drawBadge(tile, link, id);
+      tilesFoundFor = location.href;
     }
   }
 
@@ -401,11 +423,15 @@
       // A broken selector must never break the page.
     } finally {
       // The mutations queued during the draw: its own are skipped, so it doesn't trigger itself, but Steam's (tiles
-      // added meanwhile) still schedule the next draw.
+      // added meanwhile) still schedule the next draw. Its own nodes removed meanwhile were removed by the draw itself.
       var pending = observer ? observer.takeRecords() : [];
       drawing = false;
-      if (pending.length) {
-        onMutations(pending);
+      for (var i = 0; i < pending.length; i++) {
+        if (changesPage(pending[i])) {
+          ownRemovalRedraws = 0;
+          schedule();
+          break;
+        }
       }
     }
   }
@@ -421,24 +447,74 @@
     }, DEBOUNCE_MS);
   }
 
+  // Whether a mutation added or removed nodes of the page, not only QMM's own, or pointed one of the page's links
+  // elsewhere (a recycling list reuses a tile for another item in place).
+  function changesPage(record) {
+    if (isOwn(record.target)) {
+      return false;
+    }
+
+    if (record.type === 'attributes') {
+      return true;
+    }
+
+    var nodes = Array.prototype.slice.call(record.addedNodes).concat(Array.prototype.slice.call(record.removedNodes));
+    for (var j = 0; j < nodes.length; j++) {
+      if (!isOwn(nodes[j])) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // Whether a mutation removed one of QMM's own nodes (a badge or the banner) from the page.
+  function removesOwn(record) {
+    if (isOwn(record.target)) {
+      return false;
+    }
+
+    for (var j = 0; j < record.removedNodes.length; j++) {
+      if (isOwn(record.removedNodes[j])) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // Outside a draw, a node QMM added that is now gone was removed by the page (a re-render), so it is drawn again, at
+  // most MAX_OWN_REMOVAL_REDRAWS times in a row per address; any change to the page's own nodes starts the count anew.
   function onMutations(records) {
     if (drawing) {
       return;
     }
 
+    var removed = false;
     for (var i = 0; i < records.length; i++) {
-      var record = records[i];
-      if (isOwn(record.target)) {
-        continue;
+      if (changesPage(records[i])) {
+        ownRemovalRedraws = 0;
+        schedule();
+        return;
       }
 
-      var nodes = Array.prototype.slice.call(record.addedNodes).concat(Array.prototype.slice.call(record.removedNodes));
-      for (var j = 0; j < nodes.length; j++) {
-        if (!isOwn(nodes[j])) {
-          schedule();
-          return;
-        }
-      }
+      removed = removed || removesOwn(records[i]);
+    }
+
+    if (removed) {
+      scheduleAfterOwnRemoval();
+    }
+  }
+
+  function scheduleAfterOwnRemoval() {
+    if (ownRemovalRedrawsFor !== location.href) {
+      ownRemovalRedrawsFor = location.href;
+      ownRemovalRedraws = 0;
+    }
+
+    if (ownRemovalRedraws < MAX_OWN_REMOVAL_REDRAWS) {
+      ownRemovalRedraws++;
+      schedule();
     }
   }
 
@@ -455,7 +531,14 @@
       return;
     }
 
-    if (!document.querySelector('[data-qmm-tile]')) {
+    // A draw still waiting for its debounce runs now, so the last draw shows the page as it is.
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+      draw();
+    }
+
+    if (tilesFoundFor !== location.href) {
       noTilesReportedFor = location.href;
       post({ type: 'notiles', url: location.href });
     }
@@ -475,6 +558,7 @@
   window.__qmmWorkshop = {
     refresh: function () {
       lastRequired = null;
+      ownRemovalRedraws = 0;
       draw();
       scheduleTileCheck();
     }
@@ -483,7 +567,7 @@
   function start() {
     draw();
     observer = new MutationObserver(onMutations);
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
     scheduleTileCheck();
   }
 

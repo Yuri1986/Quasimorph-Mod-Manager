@@ -65,7 +65,7 @@ public sealed class StartupSequence : IStartupSequence
         _installerEntry.Sync();
         await _desktopIntegration.RefreshAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await _firstRun.RunAsync();
+        await _firstRun.RunAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         await _updatedTo.ShowAsync();
         cancellationToken.ThrowIfCancellationRequested();

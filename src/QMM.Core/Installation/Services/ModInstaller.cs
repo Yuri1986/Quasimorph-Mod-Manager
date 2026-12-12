@@ -241,6 +241,7 @@ public sealed class ModInstaller : IModInstaller
         var conflict = new DuplicateConflict(
             manifest.UniqueModName,
             title,
+            source.Source,
             target.Folder,
             otherFolders,
             source.Source.IsUpdatable

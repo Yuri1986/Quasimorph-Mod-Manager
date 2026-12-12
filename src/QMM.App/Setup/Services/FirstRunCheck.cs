@@ -35,7 +35,7 @@ public sealed class FirstRunCheck : IFirstRunCheck
     }
 
     /// <inheritdoc />
-    public async Task RunAsync()
+    public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         // Validating first makes sure the settings file has been read.
         var invalid = _preflight.CheckRequiredSettings();
@@ -52,6 +52,6 @@ public sealed class FirstRunCheck : IFirstRunCheck
                 missingFile ? "no settings file" : $"invalid settings {string.Join(", ", invalid.Select(r => r.Key))}");
         }
 
-        await _wizard.OpenAsync();
+        await _wizard.OpenAsync(cancellationToken);
     }
 }

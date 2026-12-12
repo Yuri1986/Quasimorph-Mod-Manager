@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.SteamCmd.Models;
 using QMM.App.Threading.Abstractions;
 using QMM.App.Threading.Services;
 using QMM.Core.AppData.Abstractions;
@@ -35,6 +36,8 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
     private Task? _running;
     // The run that closing the window stopped, until StopForClosedWindowAsync has said so.
     private SteamCmdRun? _stoppedByClose;
+    // Who asked the running download or check to stop first, read when it ends (review PA-A4).
+    private SteamCmdCancelCause? _cancelCause;
     private int _run;
     private bool _windowClosed;
 
@@ -64,7 +67,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
         _logger = logger;
         _downloadCommand = new AsyncRelayCommand(DownloadAsync, () => !IsRunning);
         _checkCommand = new AsyncRelayCommand(CheckAsync, () => !IsRunning);
-        _cancelCommand = new RelayCommand(() => _cancellation?.Cancel(), () => IsRunning);
+        _cancelCommand = new RelayCommand(() => RequestCancel(SteamCmdCancelCause.User), () => IsRunning);
     }
 
     /// <summary>
@@ -166,7 +169,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
             return;
         }
 
-        _cancellation?.Cancel();
+        RequestCancel(SteamCmdCancelCause.WindowClosed);
 
         // The run's own failures are its command's business (and already shown in the form); only its end counts here.
         await running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
@@ -256,6 +259,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
         var run = ++_run;
         using var cancellation = new CancellationTokenSource();
         _cancellation = cancellation;
+        _cancelCause = null;
         IsRunning = true;
         HasFailed = false;
         steamCmdRun.ShowStart();
@@ -279,7 +283,7 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
             }
 
             Status = steamCmdRun.CancelledText;
-            if (_windowClosed)
+            if (_cancelCause == SteamCmdCancelCause.WindowClosed)
             {
                 _stoppedByClose = steamCmdRun;
             }
@@ -292,6 +296,17 @@ public sealed partial class SteamCmdDownloadViewModel : ObservableObject
             IsProgressIndeterminate = false;
             ProgressPercent = 0;
         }
+    }
+
+    private void RequestCancel(SteamCmdCancelCause cause)
+    {
+        if (_cancellation is not { } cancellation)
+        {
+            return;
+        }
+
+        _cancelCause ??= cause;
+        cancellation.Cancel();
     }
 
     private string CurrentFolder()

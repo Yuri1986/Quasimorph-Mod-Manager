@@ -18,19 +18,19 @@ public class ForModListsStep
     public async Task TheExitTokenReachesTheModListsRead_AndTheTrackerStarts()
     {
         var session = Substitute.For<IModListSession>();
+        var tracker = Substitute.For<ICurrentListTracker>();
         using var exiting = new CancellationTokenSource();
         using var modLists = new ModListMenuViewModel(
             session,
             Substitute.For<IModListComposer>(),
             Substitute.For<IModListFileTransfer>(),
             Substitute.For<IMissingModsOffer>(),
+            tracker,
             Substitute.For<ILibraryState>(),
             Substitute.For<ILibraryCommands>(),
             Substitute.For<IDialogService>(),
             Substitute.For<IStatusNotes>(),
             NullLogger<ModListMenuViewModel>.Instance);
-
-        var tracker = Substitute.For<ICurrentListTracker>();
 
         await new ModListsStartupStep(modLists, tracker).RunAsync(exiting.Token);
 

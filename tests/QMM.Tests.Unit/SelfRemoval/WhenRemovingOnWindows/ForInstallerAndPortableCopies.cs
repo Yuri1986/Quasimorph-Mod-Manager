@@ -69,6 +69,27 @@ public class ForInstallerAndPortableCopies
     }
 
     [Test]
+    public async Task AnUninstallEntryGoneBeforeRemoveIsAnIOException()
+    {
+        // Review PA-A2: returning quietly read as "started", and QMM closed although nothing was removed.
+        _installed.Find().Returns((InstalledCopyInfo?)null);
+
+        await Assert.That(() => Create(_fileSystem.Path.Combine(InstallFolder, "current")).RemoveAsync(QmmRemovalRequest.KeepData))
+            .Throws<IOException>();
+        await Assert.That(_processes.Requests).IsEmpty();
+    }
+
+    [Test]
+    public async Task AnUninstallerFileGoneBeforeRemoveIsAnIOException()
+    {
+        _installed.Find().Returns(new InstalledCopyInfo(InstallFolder, Uninstaller));
+
+        await Assert.That(() => Create(_fileSystem.Path.Combine(InstallFolder, "current")).RemoveAsync(QmmRemovalRequest.KeepData))
+            .Throws<IOException>();
+        await Assert.That(_processes.Requests).IsEmpty();
+    }
+
+    [Test]
     public async Task AMissingUninstallerMeansNotInstalled()
     {
         _installed.Find().Returns(new InstalledCopyInfo(InstallFolder, Uninstaller));

@@ -39,7 +39,7 @@ public class ForSteps
             _steps.Add("desktop-entries");
             return Task.CompletedTask;
         });
-        _firstRun.RunAsync().Returns(_ =>
+        _firstRun.RunAsync(Arg.Any<CancellationToken>()).Returns(_ =>
         {
             _steps.Add("settings");
             return Task.CompletedTask;
@@ -110,10 +110,21 @@ public class ForSteps
     }
 
     [Test]
+    public async Task TheFirstRunCheck_GetsTheStartupToken()
+    {
+        // Review PA-A1: the scan and sync offer after a startup wizard stop when QMM exits.
+        using var exiting = new CancellationTokenSource();
+
+        await _sequence.RunAsync(exiting.Token);
+
+        await _firstRun.Received(1).RunAsync(exiting.Token);
+    }
+
+    [Test]
     public async Task AnExitDuringTheFirstRunCheck_StopsTheStagesAfterIt()
     {
         using var exiting = new CancellationTokenSource();
-        _firstRun.RunAsync().Returns(async _ =>
+        _firstRun.RunAsync(Arg.Any<CancellationToken>()).Returns(async _ =>
         {
             _steps.Add("settings");
             await exiting.CancelAsync();

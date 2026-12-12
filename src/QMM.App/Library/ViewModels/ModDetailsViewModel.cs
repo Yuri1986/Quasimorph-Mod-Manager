@@ -279,7 +279,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     {
         try
         {
-            var author = await _authors.ResolveAsync(row.Mod, load.Token);
+            var author = (await _authors.ResolveAsync(row.Mod, load.Token)).Author;
             if (load == _authorLoad)
             {
                 AuthorText = TextOf(author);

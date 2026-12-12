@@ -38,7 +38,9 @@ public interface ILibraryScanCoordinator : IDisposable
 
     /// <summary>
     /// Runs <paramref name="work" /> (Clean up mod list) like a scan: with <see cref="IsScanning" /> set, and followed by
-    /// the scans requested meanwhile.
+    /// the scans requested meanwhile. A scan or run in progress is waited for first, so they never overlap. Neither this
+    /// nor <see cref="ScanAsync" /> may be called from inside <paramref name="work" />: that call would wait for the run
+    /// it is part of, which never ends.
     /// </summary>
     Task RunExclusiveAsync(Func<Task> work);
 }

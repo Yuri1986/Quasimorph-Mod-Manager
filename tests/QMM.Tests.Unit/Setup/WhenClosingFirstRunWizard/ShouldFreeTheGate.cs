@@ -28,7 +28,7 @@ public sealed class ShouldFreeTheGate : IDisposable
         dialogs.ShowDialogAsync(Arg.Any<DialogViewModel<bool>>()).ThrowsAsync(new InvalidOperationException("no window"));
         var opener = CreateOpener(dialogs, _fixture.Appearance);
 
-        await Assert.That(opener.OpenAsync).Throws<InvalidOperationException>();
+        await Assert.That(() => opener.OpenAsync()).Throws<InvalidOperationException>();
 
         using var again = _gate.TryEnter();
         await Assert.That(again).IsNotNull();
@@ -41,7 +41,7 @@ public sealed class ShouldFreeTheGate : IDisposable
         appearance.When(a => a.EndPreview()).Do(_ => throw new InvalidOperationException("clean-up failed"));
         var opener = CreateOpener(_fixture.Dialogs, appearance);
 
-        await Assert.That(opener.OpenAsync).Throws<InvalidOperationException>();
+        await Assert.That(() => opener.OpenAsync()).Throws<InvalidOperationException>();
 
         using var again = _gate.TryEnter();
         await Assert.That(again).IsNotNull();

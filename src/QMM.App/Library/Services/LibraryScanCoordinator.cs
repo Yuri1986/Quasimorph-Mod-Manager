@@ -32,6 +32,9 @@ public sealed class LibraryScanCoordinator : ILibraryScanCoordinator
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<LibraryScanCoordinator> _logger;
     private TaskCompletionSource? _pendingScan;
+
+    // Ends when the run in progress (work and the scans requested meanwhile) is done; null while none runs.
+    private TaskCompletionSource? _running;
     private bool _disposed;
 
     public LibraryScanCoordinator(
@@ -125,12 +128,20 @@ public sealed class LibraryScanCoordinator : ILibraryScanCoordinator
         await RunExclusiveAsync(() => ScanOnceAsync(cancellationToken));
     }
 
-    // Runs work (a scan or Clean up) with IsScanning set, then the scans requested meanwhile, until none is pending.
+    // Runs work (a scan or Clean up) with IsScanning set, then the scans requested meanwhile, until none is pending. A
+    // run in progress is waited for first, so two never overlap.
     /// <inheritdoc />
     public async Task RunExclusiveAsync(Func<Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
 
+        while (_running is { } running)
+        {
+            await running.Task;
+        }
+
+        var run = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _running = run;
         IsScanning = true;
         try
         {
@@ -160,6 +171,8 @@ public sealed class LibraryScanCoordinator : ILibraryScanCoordinator
                 // Only when a follow-up scan threw: its newer requesters don't wait forever.
                 _pendingScan?.TrySetResult();
                 _pendingScan = null;
+                _running = null;
+                run.TrySetResult();
             }
         }
     }

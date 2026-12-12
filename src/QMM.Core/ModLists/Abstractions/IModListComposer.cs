@@ -15,6 +15,13 @@ public interface IModListComposer
     ModList Compose(string name, IReadOnlyList<string> activeNames, IReadOnlyList<InstalledMod> mods);
 
     /// <summary>
+    /// <paramref name="list" /> with the entries of <paramref name="previous" /> named in <paramref name="missing" />
+    /// (mods that aren't installed) put back at their places in <paramref name="previous" />: each after the entry it
+    /// followed there, the entries of <paramref name="list" /> keeping their order.
+    /// </summary>
+    ModList KeepMissing(ModList list, ModList previous, IReadOnlyCollection<string> missing);
+
+    /// <summary>
     /// The entries of <paramref name="list" /> whose UniqueModName none of <paramref name="mods" /> has.
     /// </summary>
     IReadOnlyList<ModListEntry> Missing(ModList list, IReadOnlyList<InstalledMod> mods);

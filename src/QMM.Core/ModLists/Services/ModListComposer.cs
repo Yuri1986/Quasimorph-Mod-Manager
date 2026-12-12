@@ -26,6 +26,44 @@ public sealed class ModListComposer : IModListComposer
     }
 
     /// <inheritdoc />
+    public ModList KeepMissing(ModList list, ModList previous, IReadOnlyCollection<string> missing)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(previous);
+        ArgumentNullException.ThrowIfNull(missing);
+
+        var listed = new HashSet<string>(list.Mods.Select(entry => entry.UniqueModName), StringComparer.Ordinal);
+        var kept = new HashSet<string>(missing.Where(name => !listed.Contains(name)), StringComparer.Ordinal);
+        var done = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Queue<ModListEntry>(list.Mods);
+        var merged = new List<ModListEntry>(list.Mods.Count + kept.Count);
+        foreach (var entry in previous.Mods)
+        {
+            var name = entry.UniqueModName;
+            if (kept.Contains(name) && done.Add(name))
+            {
+                merged.Add(entry);
+            }
+            else if (listed.Contains(name) && !done.Contains(name))
+            {
+                // The entries of the list up to this one, in the list's order.
+                while (pending.TryDequeue(out var next))
+                {
+                    merged.Add(next);
+                    done.Add(next.UniqueModName);
+                    if (next.UniqueModName == name)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        merged.AddRange(pending);
+        return list with { Mods = merged };
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<ModListEntry> Missing(ModList list, IReadOnlyList<InstalledMod> mods)
     {
         ArgumentNullException.ThrowIfNull(list);

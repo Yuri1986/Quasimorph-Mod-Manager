@@ -33,14 +33,24 @@ public sealed class FormFolderCreator : IFormFolderCreator
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(folder);
 
-        var result = _creator.CreateFolder(draft, folder.Key);
-        if (!result.IsValid)
+        try
         {
-            await _dialogs.ShowErrorAsync("Can't create the folder", result.Reason ?? folder.DisplayName);
+            var result = _creator.CreateFolder(draft, folder.Key);
+            if (!result.IsValid)
+            {
+                await _dialogs.ShowErrorAsync("Can't create the folder", result.Reason ?? folder.DisplayName);
+            }
+            else if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Created the {Setting} folder", folder.DisplayName);
+            }
         }
-        else if (_logger.IsEnabled(LogLevel.Information))
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            _logger.LogInformation("Created the {Setting} folder", folder.DisplayName);
+            // The form calls this from the button's event, where an exception would go unhandled (review PA-A3).
+            // Logged only: the failure may be the dialog itself, so no second dialog is tried. A cancellation is passed on,
+            // never turned into a logged failure.
+            _logger.LogError(exception, "Creating the {Setting} folder failed", folder.DisplayName);
         }
     }
 }

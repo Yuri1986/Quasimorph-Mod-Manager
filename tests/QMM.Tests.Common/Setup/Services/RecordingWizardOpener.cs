@@ -17,10 +17,16 @@ public sealed class RecordingWizardOpener : IFirstRunWizardOpener
     /// </summary>
     public Action? Opening { get; set; }
 
+    /// <summary>
+    /// The token of the last <see cref="OpenAsync" /> call.
+    /// </summary>
+    public CancellationToken LastToken { get; private set; }
+
     /// <inheritdoc />
-    public Task OpenAsync()
+    public Task OpenAsync(CancellationToken cancellationToken = default)
     {
         OpenCount++;
+        LastToken = cancellationToken;
         Opening?.Invoke();
         return Task.CompletedTask;
     }

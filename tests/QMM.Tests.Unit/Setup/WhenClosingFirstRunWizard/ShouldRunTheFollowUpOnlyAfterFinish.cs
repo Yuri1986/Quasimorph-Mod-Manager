@@ -28,6 +28,18 @@ public sealed class ShouldRunTheFollowUpOnlyAfterFinish : IDisposable
     }
 
     [Test]
+    public async Task WithTheCallersToken()
+    {
+        // Review PA-A1: the startup token reaches the scan and sync offer after the wizard, so an exit stops them.
+        _fixture.Dialogs.Answer(true);
+        using var exiting = new CancellationTokenSource();
+
+        await CreateOpener(_followUp).OpenAsync(exiting.Token);
+
+        await Assert.That(_followUp.LastToken).IsEqualTo(exiting.Token);
+    }
+
+    [Test]
     public async Task NotWhenTheWizardIsSkipped()
     {
         _fixture.Dialogs.Answer(false);

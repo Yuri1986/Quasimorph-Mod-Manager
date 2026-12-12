@@ -44,6 +44,22 @@ public class ForModManifestReader
     }
 
     [Test]
+    public async Task AManifestStartingWithAUtf8ByteOrderMark_IsParsed()
+    {
+        // Editors on Windows often save JSON with a byte order mark.
+        byte[] bom = [0xEF, 0xBB, 0xBF];
+        _fileSystem.File.WriteAllBytes(
+            _fileSystem.Path.Combine(_folder, "modmanifest.json"),
+            [.. bom, .. System.Text.Encoding.UTF8.GetBytes("""{ "UniqueModName": "BomMod" }""")]);
+
+        var result = await Reader.ReadAsync(_folder);
+
+        await Assert.That(result.ReadError).IsNull();
+        await Assert.That(result.Manifest!.Status).IsEqualTo(ManifestStatus.Valid);
+        await Assert.That(result.Manifest.Manifest!.UniqueModName).IsEqualTo("BomMod");
+    }
+
+    [Test]
     public async Task AnInvalidManifest_IsReturnedAsParsed()
     {
         _fileSystem.File.WriteAllText(_fileSystem.Path.Combine(_folder, "modmanifest.json"), "not json");

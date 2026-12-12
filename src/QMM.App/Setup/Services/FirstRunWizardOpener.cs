@@ -46,7 +46,7 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
     }
 
     /// <inheritdoc />
-    public async Task OpenAsync()
+    public async Task OpenAsync(CancellationToken cancellationToken = default)
     {
         if (_gate.TryEnter() is not { } open)
         {
@@ -61,7 +61,7 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
             try
             {
                 wizard = _createViewModel();
-                await wizard.DetectAsync();
+                await wizard.DetectAsync(cancellationToken);
                 finished = await _dialogs.ShowDialogAsync(wizard);
                 if (_logger.IsEnabled(LogLevel.Information))
                 {
@@ -85,7 +85,7 @@ public sealed class FirstRunWizardOpener : IFirstRunWizardOpener
         // Awaited, so the startup sequence goes on to the update checks only after the library has scanned.
         if (finished)
         {
-            await _followUp.RunAsync();
+            await _followUp.RunAsync(cancellationToken);
         }
     }
 }
