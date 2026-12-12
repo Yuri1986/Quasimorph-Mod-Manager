@@ -18,8 +18,10 @@ public interface IModUpdater
     /// </summary>
     /// <param name="mods">The mods to reinstall.</param>
     /// <param name="progress">Receives a short description of the current step.</param>
-    /// <param name="items">Receives each item's stage: every item starts <see cref="ModUpdateItemStage.Waiting" />,
-    /// then goes through downloading and installing to updated, failed or cancelled.</param>
+    /// <param name="items">Receives each item's stage: every item starts <see cref="ModUpdateItemStage.Waiting" />
+    /// and ends updated, failed or cancelled. Workshop items are downloading during the one SteamCMD call, and those still
+    /// open when the first outcome arrives are installing; a GitHub group stays downloading until its end state, and
+    /// its install steps show only in <paramref name="progress" />.</param>
     /// <param name="cancellationToken">Stops the download or install in progress.</param>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
     Task<ModUpdateResult> UpdateAsync(
