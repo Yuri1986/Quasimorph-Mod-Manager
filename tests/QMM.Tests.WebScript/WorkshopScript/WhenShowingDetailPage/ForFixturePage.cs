@@ -34,7 +34,6 @@ public class ForFixturePage : IAsyncDisposable
 
         var message = (await _page.MessagesAsync()).Single(message => message.Type == WorkshopPageMessageType.Add);
         await Assert.That(message.Id).IsEqualTo(3842888790UL);
-        await Assert.That(message.Title).IsEqualTo("Fixture Patch");
         await Assert.That(message.Url).IsEqualTo(new Uri(Url));
     }
 

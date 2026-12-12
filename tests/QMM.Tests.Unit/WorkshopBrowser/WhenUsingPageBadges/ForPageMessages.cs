@@ -29,7 +29,7 @@ public class ForPageMessages
         var browser = _builder.Build();
         browser.Open();
 
-        WebView.Post($$"""{"type":"add","id":"3842888790","title":"Flensed","url":"{{Item}}"}""");
+        WebView.Post($$"""{"type":"add","id":"3842888790","url":"{{Item}}"}""");
         await _builder.StartedAdds!.WhenAllEndedAsync();
 
         await Assert.That(_builder.Guard.Requests).IsEquivalentTo([Operation.AddFromWorkshop]);
@@ -135,7 +135,7 @@ public class ForPageMessages
         var browser = _builder.Build();
         browser.Open();
 
-        WebView.Post($$"""{"type":"add","id":"3842888790","title":"Flensed","url":"{{Item}}"}""");
+        WebView.Post($$"""{"type":"add","id":"3842888790","url":"{{Item}}"}""");
         await _builder.StartedAdds!.WhenAllEndedAsync();
 
         await Assert.That(_builder.Requirements.Requests.Single()).IsEquivalentTo([3842888790UL]);

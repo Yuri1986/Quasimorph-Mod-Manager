@@ -76,7 +76,6 @@ public sealed class WorkshopPageMessageParser : IWorkshopPageMessageParser
             : new WorkshopPageMessage(
             type,
             ReadId(root.TryGetProperty("id", out var id) ? id : default),
-            String(root, "title"),
             WebUri(String(root, "url")),
             ReadRequiredItems(root));
     }

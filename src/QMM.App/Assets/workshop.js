@@ -1,4 +1,4 @@
-// qmm-workshop-script: 4
+// qmm-workshop-script: 5
 // QMM Workshop page script (spec "In-page badges", "Required items").
 //
 // QMM runs this file in the Workshop browser after each completed navigation and after each History API address
@@ -11,8 +11,8 @@
 // read-only); an equal or lower version, or a copy without the line, is ignored and logged as a warning.
 //
 // Messages to QMM go through the web view's invokeCSharpAction as JSON:
-//   {type:"add", id, title, url}      the user clicked "Add" on a tile or "Add to queue" on the banner
-//   {type:"remove", id, title, url}   the user clicked "– Queued" (takes the item off the queue)
+//   {type:"add", id, url}             the user clicked "Add" on a tile or "Add to queue" on the banner
+//   {type:"remove", id, url}          the user clicked "– Queued" (takes the item off the queue)
 //   {type:"required", id, url, required:[{id, title}]}   the detail page's "Required items"
 //   {type:"notiles", url}             a browse or hub page shows no item tiles (selectors broken?)
 // QMM calls window.qmmSetState({installed:[ids], queued:[ids]}) after each navigation and each queue or library change.
@@ -30,7 +30,6 @@
     // Tile containers of Steam's older browse page. The React browse page and hub (2026-11-29) have hashed class
     // names, so there the tile is the largest ancestor that links to this item only.
     tiles: ['.workshopItem', '[data-publishedfileid]'],
-    detailTitle: '.workshopItemTitle',
     // Steam's purchase and subscribe buttons, and the global header's "Install Steam" button. Hidden, not removed,
     // so the hiding survives re-renders.
     hidden: [
@@ -144,12 +143,12 @@
     (document.head || document.documentElement).appendChild(style);
   }
 
-  function messageFor(status, id, title, url) {
+  function messageFor(status, id, url) {
     if (status === 'add') {
-      return { type: 'add', id: id, title: title, url: url };
+      return { type: 'add', id: id, url: url };
     }
 
-    return status === 'queued' ? { type: 'remove', id: id, title: title, url: url } : null;
+    return status === 'queued' ? { type: 'remove', id: id, url: url } : null;
   }
 
   function onBadgeClick(event) {
@@ -157,7 +156,7 @@
     event.stopPropagation();
     var badge = event.currentTarget;
     var message = messageFor(badge.getAttribute('data-qmm-status'), badge.getAttribute('data-qmm-id'),
-      badge.getAttribute('data-qmm-title'), badge.getAttribute('data-qmm-url'));
+      badge.getAttribute('data-qmm-url'));
     if (message) {
       post(message);
     }
@@ -213,20 +212,6 @@
     return count;
   }
 
-  function titleFor(tile, link) {
-    var links = tile.querySelectorAll(SELECTORS.itemLinks);
-    var best = '';
-    for (var i = 0; i < links.length; i++) {
-      var candidate = text(links[i]);
-      if (candidate.length > best.length) {
-        best = candidate;
-      }
-    }
-
-    var image = tile.querySelector('img[alt]');
-    return best || link.getAttribute('title') || (image ? image.getAttribute('alt') : '') || '';
-  }
-
   // The badges of other items in the tile: left over when the page reused the tile for this item (list recycling).
   function removeOtherBadges(tile, id) {
     var badges = tile.querySelectorAll('.qmm-badge');
@@ -262,7 +247,6 @@
       badge.title = status === 'add' ? 'Add to the QMM queue' : status === 'queued' ? 'Remove from the QMM queue' : 'Installed';
     }
 
-    badge.setAttribute('data-qmm-title', titleFor(tile, link));
     badge.setAttribute('data-qmm-url', link.href);
   }
 
@@ -272,7 +256,7 @@
     for (var i = 0; i < links.length; i++) {
       var link = links[i];
       var id = idFrom(link.getAttribute('href'));
-      if (!id || isOwn(link)) {
+      if (!id) {
         continue;
       }
 
@@ -281,17 +265,6 @@
       drawBadge(tile, link, id);
       tilesFoundFor = location.href;
     }
-  }
-
-  function detailTitle() {
-    var title = text(document.querySelector(SELECTORS.detailTitle));
-    if (title) {
-      return title;
-    }
-
-    var meta = document.querySelector('meta[property="og:title"]');
-    var fromMeta = meta ? (meta.getAttribute('content') || '') : document.title;
-    return fromMeta.replace(/^Steam (Workshop|Community)\s*::\s*/i, '').trim();
   }
 
   function drawBanner(id) {
@@ -310,7 +283,7 @@
       button.addEventListener('click', function (event) {
         event.preventDefault();
         var current = banner.getAttribute('data-qmm-status');
-        var message = messageFor(current, banner.getAttribute('data-qmm-id'), detailTitle(), location.href);
+        var message = messageFor(current, banner.getAttribute('data-qmm-id'), location.href);
         if (message) {
           post(message);
         }
@@ -545,7 +518,7 @@
   }
 
   function setState(next) {
-    var value = typeof next === 'string' ? JSON.parse(next) : (next || {});
+    var value = next || {};
     var installed = {};
     var queued = {};
     (value.installed || []).forEach(function (id) { installed[String(id)] = true; });

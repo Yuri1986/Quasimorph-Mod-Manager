@@ -54,7 +54,6 @@ public class ForFixturePage : IAsyncDisposable
         var message = (await _page.MessagesAsync()).Single();
         await Assert.That(message.Type).IsEqualTo(WorkshopPageMessageType.Add);
         await Assert.That(message.Id).IsEqualTo(3847706889UL);
-        await Assert.That(message.Title).IsEqualTo("Fixture Mod Three");
         await Assert.That(message.Url!.AbsoluteUri).Contains("id=3847706889");
         await Assert.That(_page.Page.Url).IsEqualTo(Url);
     }

@@ -25,9 +25,9 @@ public class ForBodies
     [Test]
     public async Task AStringifiedMessage_IsUnwrappedOnce()
     {
-        var message = _parser.Parse("\"{\\\"type\\\":\\\"add\\\",\\\"id\\\":\\\"3348894966\\\",\\\"title\\\":\\\"Bag\\\"}\"");
+        var message = _parser.Parse("\"{\\\"type\\\":\\\"add\\\",\\\"id\\\":\\\"3348894966\\\"}\"");
 
-        await Assert.That(message).IsEqualTo(new WorkshopPageMessage(WorkshopPageMessageType.Add, 3348894966, "Bag", null));
+        await Assert.That(message).IsEqualTo(new WorkshopPageMessage(WorkshopPageMessageType.Add, 3348894966, null));
     }
 
     [Test]
@@ -72,7 +72,7 @@ public class ForBodies
     [Test]
     public async Task AnOversizedBody_IsDropped()
     {
-        var body = $$"""{"type":"url","title":"{{new string('x', 70_000)}}"}""";
+        var body = $$"""{"type":"url","padding":"{{new string('x', 70_000)}}"}""";
 
         await Assert.That(_parser.Parse(body)).IsNull();
     }
