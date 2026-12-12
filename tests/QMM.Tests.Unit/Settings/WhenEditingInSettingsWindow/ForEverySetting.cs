@@ -27,8 +27,8 @@ public sealed class ForEverySetting : IDisposable
 
         await Assert.That(Text(window, SettingKey.GameProcessNames)).IsEqualTo("Quasimorph.exe, Quasimorph");
         await Assert.That(Text(window, SettingKey.LogRetentionDays)).IsEqualTo("14");
-        await Assert.That(((ChoiceSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.LogLevel))
-            .SelectedOption!.Value).IsEqualTo("Information");
+        await Assert.That(((EnumChoiceSettingViewModel<LogLevelSetting>)window.Editors.Single(e => e.Key == SettingKey.LogLevel))
+            .SelectedValue).IsEqualTo(LogLevelSetting.Information);
         await Assert.That(((ToggleSettingViewModel)window.Editors.Single(
             e => e.Key == SettingKey.CheckModUpdatesOnStartup)).IsChecked).IsTrue();
         await Assert.That(window.HasUnsavedChanges).IsFalse();

@@ -91,12 +91,12 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
             Choice(
                 SettingKey.ModFolderNaming,
                 [
-                    new ChoiceOption(nameof(ModFolderNaming.IdAndTitle), "<id> <Title>"),
-                    new ChoiceOption(nameof(ModFolderNaming.IdOnly), "<id>"),
+                    new EnumChoiceOption<ModFolderNaming>(ModFolderNaming.IdAndTitle, "<id> <Title>"),
+                    new EnumChoiceOption<ModFolderNaming>(ModFolderNaming.IdOnly, "<id>"),
                 ],
-                s => s.ModFolderNaming.ToString(),
-                (s, value) => s.ModFolderNaming = Enum.Parse<ModFolderNaming>(value),
-                (f, value) => f with { ModFolderNaming = Enum.Parse<ModFolderNaming>(value) }),
+                s => s.ModFolderNaming,
+                (s, value) => s.ModFolderNaming = value,
+                (f, value) => f with { ModFolderNaming = value }),
             Toggle(
                 SettingKey.CheckQmmUpdatesOnStartup,
                 s => s.CheckQmmUpdatesOnStartup,
@@ -110,13 +110,13 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
             Choice(
                 SettingKey.QmmUpdateChannel,
                 [
-                    new ChoiceOption(nameof(QmmUpdateChannel.Stable), QmmUpdateChannelLabels.Stable),
-                    new ChoiceOption(nameof(QmmUpdateChannel.ReleaseCandidate), QmmUpdateChannelLabels.ReleaseCandidate),
-                    new ChoiceOption(nameof(QmmUpdateChannel.Developer), QmmUpdateChannelLabels.Developer),
+                    new EnumChoiceOption<QmmUpdateChannel>(QmmUpdateChannel.Stable, QmmUpdateChannelLabels.Stable),
+                    new EnumChoiceOption<QmmUpdateChannel>(QmmUpdateChannel.ReleaseCandidate, QmmUpdateChannelLabels.ReleaseCandidate),
+                    new EnumChoiceOption<QmmUpdateChannel>(QmmUpdateChannel.Developer, QmmUpdateChannelLabels.Developer),
                 ],
-                s => s.QmmUpdateChannel.ToString(),
-                (s, value) => s.QmmUpdateChannel = Enum.Parse<QmmUpdateChannel>(value),
-                (f, value) => f with { QmmUpdateChannel = Enum.Parse<QmmUpdateChannel>(value) }),
+                s => s.QmmUpdateChannel,
+                (s, value) => s.QmmUpdateChannel = value,
+                (f, value) => f with { QmmUpdateChannel = value }),
             Text(
                 SettingKey.WorkshopStartPage,
                 s => s.WorkshopStartPage ?? string.Empty,
@@ -143,14 +143,14 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
             Choice(
                 SettingKey.LogLevel,
                 [
-                    new ChoiceOption(nameof(LogLevelSetting.Debug), "Full"),
-                    new ChoiceOption(nameof(LogLevelSetting.Information), "Basic"),
-                    new ChoiceOption(nameof(LogLevelSetting.Warning), "Warnings and errors"),
-                    new ChoiceOption(nameof(LogLevelSetting.Error), "Errors only"),
+                    new EnumChoiceOption<LogLevelSetting>(LogLevelSetting.Debug, "Full"),
+                    new EnumChoiceOption<LogLevelSetting>(LogLevelSetting.Information, "Basic"),
+                    new EnumChoiceOption<LogLevelSetting>(LogLevelSetting.Warning, "Warnings and errors"),
+                    new EnumChoiceOption<LogLevelSetting>(LogLevelSetting.Error, "Errors only"),
                 ],
-                s => s.LogLevel.ToString(),
-                (s, value) => s.LogLevel = Enum.Parse<LogLevelSetting>(value),
-                (f, value) => f with { LogLevel = Enum.Parse<LogLevelSetting>(value) }),
+                s => s.LogLevel,
+                (s, value) => s.LogLevel = value,
+                (f, value) => f with { LogLevel = value }),
         ];
         return new SettingEditorSet(
             all,
@@ -188,21 +188,21 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
     private static string[] SplitNames(string text) =>
         [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
-    private ChoiceSettingViewModel Accent() => Choice(
+    private EnumChoiceSettingViewModel<AccentSetting> Accent() => Choice(
         SettingKey.Accent,
         [.. Enum.GetValues<AccentSetting>().Select(accent =>
-            new ChoiceOption(accent.ToString(), accent.ToString(), _accents.Get(accent).Dark.Fill))],
-        s => s.Accent.ToString(),
-        (s, value) => s.Accent = Enum.Parse<AccentSetting>(value),
-        (f, value) => f with { Accent = Enum.Parse<AccentSetting>(value) },
+            new EnumChoiceOption<AccentSetting>(accent, accent.ToString(), _accents.Get(accent).Dark.Fill))],
+        s => s.Accent,
+        (s, value) => s.Accent = value,
+        (f, value) => f with { Accent = value },
         ChoicePresentation.Swatches);
 
-    private ChoiceSettingViewModel Theme() => Choice(
+    private EnumChoiceSettingViewModel<ThemeSetting> Theme() => Choice(
         SettingKey.Theme,
-        [.. Enum.GetNames<ThemeSetting>().Select(name => new ChoiceOption(name, name))],
-        s => s.Theme.ToString(),
-        (s, value) => s.Theme = Enum.Parse<ThemeSetting>(value),
-        (f, value) => f with { Theme = Enum.Parse<ThemeSetting>(value) },
+        [.. Enum.GetValues<ThemeSetting>().Select(theme => new EnumChoiceOption<ThemeSetting>(theme, theme.ToString()))],
+        s => s.Theme,
+        (s, value) => s.Theme = value,
+        (f, value) => f with { Theme = value },
         ChoicePresentation.Segmented);
 
     private FolderSettingViewModel GameFolder() => Folder(
@@ -306,25 +306,19 @@ public sealed class SettingEditorFactory : ISettingEditorFactory
                 (f, text) => TryParse(text, out var value) ? write(f, value * scale) : f));
     }
 
-    private ChoiceSettingViewModel Choice(
+    private EnumChoiceSettingViewModel<TEnum> Choice<TEnum>(
         SettingKey key,
-        IReadOnlyList<ChoiceOption> options,
-        Func<QmmSettings, string> read,
-        Action<QmmSettings, string> apply,
-        Func<SettingsFile, string, SettingsFile> write,
-        ChoicePresentation presentation = ChoicePresentation.List) =>
+        IReadOnlyList<EnumChoiceOption<TEnum>> choices,
+        Func<QmmSettings, TEnum> read,
+        Action<QmmSettings, TEnum> apply,
+        Func<SettingsFile, TEnum, SettingsFile> write,
+        ChoicePresentation presentation = ChoicePresentation.List)
+        where TEnum : struct, Enum =>
         new(
             key,
             _validation.GetDisplayName(key),
-            options,
-            new TextSettingAccessor(
-                read,
-                (s, value) =>
-                {
-                    apply(s, value);
-                    return null;
-                },
-                write),
+            choices,
+            new ChoiceSettingAccessor<TEnum>(read, apply, write),
             presentation);
 
     private ToggleSettingViewModel Toggle(

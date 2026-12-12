@@ -16,13 +16,13 @@ public sealed class ForLoggingSettings : IDisposable
     public async Task LogLevelOffersNamesForUsersAndStoresTheLevels()
     {
         var window = _fixture.CreateSettingsWindow();
-        var level = (ChoiceSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.LogLevel);
+        var level = (EnumChoiceSettingViewModel<LogLevelSetting>)window.Editors.Single(e => e.Key == SettingKey.LogLevel);
 
-        await Assert.That(level.Options.Select(option => (option.Value, option.Label))).IsEquivalentTo([
-            ("Debug", "Full"),
-            ("Information", "Basic"),
-            ("Warning", "Warnings and errors"),
-            ("Error", "Errors only"),
+        await Assert.That(level.Choices.Select(option => (option.Value, option.Label))).IsEquivalentTo([
+            (LogLevelSetting.Debug, "Full"),
+            (LogLevelSetting.Information, "Basic"),
+            (LogLevelSetting.Warning, "Warnings and errors"),
+            (LogLevelSetting.Error, "Errors only"),
         ]);
         await Assert.That(level.SelectedOption!.Label).IsEqualTo("Basic");
     }

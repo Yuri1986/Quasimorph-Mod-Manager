@@ -139,12 +139,12 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     /// <summary>
     /// The accent colour.
     /// </summary>
-    public ChoiceSettingViewModel Accent => EditorSet.Accent;
+    public EnumChoiceSettingViewModel<AccentSetting> Accent => EditorSet.Accent;
 
     /// <summary>
     /// The theme.
     /// </summary>
-    public ChoiceSettingViewModel Theme => EditorSet.Theme;
+    public EnumChoiceSettingViewModel<ThemeSetting> Theme => EditorSet.Theme;
 
     /// <summary>
     /// "Download SteamCMD" into the SteamCMD folder.
@@ -329,8 +329,7 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
 
     private void PreviewLook()
     {
-        if (Enum.TryParse<ThemeSetting>(Theme.SelectedOption?.Value, out var theme)
-            && Enum.TryParse<AccentSetting>(Accent.SelectedOption?.Value, out var accent))
+        if (Theme.SelectedValue is { } theme && Accent.SelectedValue is { } accent)
         {
             _appearance.Preview(theme, accent);
         }

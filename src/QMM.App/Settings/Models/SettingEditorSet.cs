@@ -1,4 +1,5 @@
 using QMM.App.Settings.ViewModels;
+using QMM.Core.Settings.Models;
 
 namespace QMM.App.Settings.Models;
 
@@ -20,5 +21,5 @@ public sealed record SettingEditorSet(
     FolderSettingViewModel ModsFolder,
     FolderSettingViewModel GameDataFolder,
     FolderSettingViewModel SteamCmdFolder,
-    ChoiceSettingViewModel Accent,
-    ChoiceSettingViewModel Theme);
+    EnumChoiceSettingViewModel<AccentSetting> Accent,
+    EnumChoiceSettingViewModel<ThemeSetting> Theme);

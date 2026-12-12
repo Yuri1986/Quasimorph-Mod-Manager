@@ -4,34 +4,26 @@ using QMM.Core.Settings.Models;
 namespace QMM.App.Settings.ViewModels;
 
 /// <summary>
-/// A setting with a fixed set of values, shown as a drop-down, joined buttons or colour swatches.
+/// A setting with a fixed set of values, shown as a drop-down, joined buttons or colour swatches. This is what the view
+/// binds to; <see cref="EnumChoiceSettingViewModel{TEnum}" /> holds the typed values.
 /// </summary>
-public sealed class ChoiceSettingViewModel : SettingEditorViewModel
+public abstract class ChoiceSettingViewModel : SettingEditorViewModel
 {
-    private ChoiceOption? _initial;
-    private ChoiceOption? _selected;
-
-    private readonly TextSettingAccessor _accessor;
-
-    public ChoiceSettingViewModel(
-        SettingKey key,
-        string displayName,
-        IReadOnlyList<ChoiceOption> options,
-        TextSettingAccessor accessor,
-        ChoicePresentation presentation = ChoicePresentation.List)
+    protected ChoiceSettingViewModel(SettingKey key, string displayName, ChoicePresentation presentation)
         : base(key, displayName)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(accessor);
-        _accessor = accessor;
-        Options = options;
         Presentation = presentation;
     }
 
     /// <summary>
     /// The values offered.
     /// </summary>
-    public IReadOnlyList<ChoiceOption> Options { get; }
+    public abstract IReadOnlyList<ChoiceOption> Options { get; }
+
+    /// <summary>
+    /// The value chosen.
+    /// </summary>
+    public abstract ChoiceOption? SelectedOption { get; set; }
 
     /// <summary>
     /// How the values are shown.
@@ -52,47 +44,4 @@ public sealed class ChoiceSettingViewModel : SettingEditorViewModel
     /// Whether the values are colour swatches.
     /// </summary>
     public bool IsSwatches => Presentation == ChoicePresentation.Swatches;
-
-    /// <summary>
-    /// The value chosen.
-    /// </summary>
-    public ChoiceOption? SelectedOption
-    {
-        get => _selected;
-        set
-        {
-            if (SetProperty(ref _selected, value))
-            {
-                OnValueChanged();
-            }
-        }
-    }
-
-    /// <inheritdoc />
-    public override bool IsChanged => _selected != _initial;
-
-    /// <inheritdoc />
-    public override void Load(QmmSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        var value = _accessor.Read(settings);
-        _initial = Options.FirstOrDefault(option => option.Value == value);
-        SetProperty(ref _selected, _initial, nameof(SelectedOption));
-    }
-
-    /// <inheritdoc />
-    public override string? ApplyTo(QmmSettings draft) =>
-        _selected is null ? $"{DisplayName}: choose a value" : _accessor.Apply(draft, _selected.Value);
-
-    /// <inheritdoc />
-    public override Func<SettingsFile, SettingsFile> CaptureWrite()
-    {
-        if (_selected is not { } selected)
-        {
-            return file => file;
-        }
-
-        var accessor = _accessor;
-        return file => accessor.Write(file, selected.Value);
-    }
 }

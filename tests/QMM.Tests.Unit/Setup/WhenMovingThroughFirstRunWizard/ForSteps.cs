@@ -100,8 +100,8 @@ public sealed class ForSteps : IDisposable
     {
         var wizard = _fixture.CreateWizard();
 
-        wizard.Theme.SelectedOption = wizard.Theme.Options.Single(o => o.Value == nameof(ThemeSetting.Light));
-        wizard.Accent.SelectedOption = wizard.Accent.Options.Single(o => o.Value == nameof(AccentSetting.Teal));
+        wizard.Theme.SelectedOption = wizard.Theme.Choices.Single(o => o.Value == ThemeSetting.Light);
+        wizard.Accent.SelectedOption = wizard.Accent.Choices.Single(o => o.Value == AccentSetting.Teal);
 
         await Assert.That(_fixture.Appearance.Previews[^1]).IsEqualTo((ThemeSetting.Light, AccentSetting.Teal));
         await Assert.That(_fixture.ReadSettingsFile()).IsNull();

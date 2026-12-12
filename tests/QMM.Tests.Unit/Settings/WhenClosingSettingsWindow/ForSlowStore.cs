@@ -31,16 +31,16 @@ public sealed class ForSlowStore : IDisposable
         var window = _fixture.CreateSettingsWindow();
         var retention = (TextSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.LogRetentionDays);
         var check = (ToggleSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.CheckModUpdatesOnStartup);
-        var level = (ChoiceSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.LogLevel);
+        var level = (EnumChoiceSettingViewModel<LogLevelSetting>)window.Editors.Single(e => e.Key == SettingKey.LogLevel);
         retention.Text = "30";
         check.IsChecked = false;
-        level.SelectedOption = level.Options.Single(o => o.Value == nameof(LogLevelSetting.Debug));
+        level.SelectedOption = level.Choices.Single(o => o.Value == LogLevelSetting.Debug);
 
         var saving = ((IAsyncRelayCommand)window.SaveCommand).ExecuteAsync(null);
         var pending = _store.PendingCount;
         retention.Text = "45";
         check.IsChecked = true;
-        level.SelectedOption = level.Options.Single(o => o.Value == nameof(LogLevelSetting.Error));
+        level.SelectedOption = level.Choices.Single(o => o.Value == LogLevelSetting.Error);
         _store.RunPending();
         await saving;
 

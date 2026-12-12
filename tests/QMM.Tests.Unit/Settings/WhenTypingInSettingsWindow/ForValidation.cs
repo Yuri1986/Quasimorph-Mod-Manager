@@ -155,9 +155,9 @@ public sealed class ForValidation : IDisposable
     public async Task AChoiceValidatesAtOnce()
     {
         var window = _fixture.CreateSettingsWindow();
-        var level = (ChoiceSettingViewModel)window.Editors.Single(editor => editor.Key == SettingKey.LogLevel);
+        var level = (EnumChoiceSettingViewModel<LogLevelSetting>)window.Editors.Single(editor => editor.Key == SettingKey.LogLevel);
 
-        level.SelectedOption = level.Options.Single(option => option.Value == "Debug");
+        level.SelectedOption = level.Choices.Single(option => option.Value == LogLevelSetting.Debug);
 
         await Assert.That(_fixture.Debouncer.IsPending).IsFalse();
         await Assert.That(window.ChangeCount).IsEqualTo(1);
