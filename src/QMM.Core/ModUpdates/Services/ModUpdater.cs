@@ -129,13 +129,14 @@ public sealed class ModUpdater : IModUpdater
         {
             var id = ((WorkshopModSource)mod.Source).WorkshopId;
             var plan = _planner.Plan(id, mod.DisplayTitle(), lookups.GetValueOrDefault(id), RemovedReason);
-            if (plan.Request is { } request)
+            switch (plan)
             {
-                requests.Add(request);
-            }
-            else
-            {
-                Fail(run, WorkshopItem(mod), plan.Reason ?? RemovedReason);
+                case WorkshopInstallAccepted accepted:
+                    requests.Add(accepted.Request);
+                    break;
+                case WorkshopInstallRejected rejected:
+                    Fail(run, WorkshopItem(mod), rejected.Reason);
+                    break;
             }
         }
 

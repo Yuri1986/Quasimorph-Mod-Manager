@@ -41,13 +41,12 @@ public sealed class ForMixedBatch : SteamCmdTestBase
 
         await Assert.That(result.Problem).IsNull();
         await Assert.That(result.Items.Select(item => item.Id)).IsEquivalentTo([Downloaded, Failed, Silent]);
-        await Assert.That(result.Items[0]).IsEqualTo(new SteamCmdItemResult(
+        await Assert.That(result.Items[0]).IsEqualTo(new SteamCmdItemDownloaded(
             Downloaded,
-            $"{Folder}/steamapps/workshop/content/2059170/3348894966",
-            null));
-        await Assert.That(result.Items[1].Error).IsEqualTo("SteamCMD: download failed (File Not Found)");
+            $"{Folder}/steamapps/workshop/content/2059170/3348894966"));
+        await Assert.That(((SteamCmdItemFailed)result.Items[1]).Error).IsEqualTo("SteamCMD: download failed (File Not Found)");
         await Assert.That(result.Items[2].IsSuccess).IsFalse();
-        await Assert.That(result.Items[2].Error).IsEqualTo("SteamCMD reported no result for this item.");
+        await Assert.That(((SteamCmdItemFailed)result.Items[2]).Error).IsEqualTo("SteamCMD reported no result for this item.");
     }
 
     [Test]
@@ -81,7 +80,7 @@ public sealed class ForMixedBatch : SteamCmdTestBase
                 "+workshop_download_item", "2059170", "1000000002",
                 "+quit",
             ]);
-        await Assert.That(result.Items[1].Path).IsEqualTo($"{Folder}/x/1000000001");
+        await Assert.That(((SteamCmdItemDownloaded)result.Items[1]).Path).IsEqualTo($"{Folder}/x/1000000001");
         await Assert.That(result.Items[2].IsSuccess).IsFalse();
     }
 

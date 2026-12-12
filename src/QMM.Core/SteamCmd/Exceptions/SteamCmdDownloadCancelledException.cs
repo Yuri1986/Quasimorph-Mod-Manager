@@ -27,7 +27,7 @@ public sealed class SteamCmdDownloadCancelledException : OperationCanceledExcept
     /// The cancellation <paramref name="innerException" />, with the items already downloaded.
     /// </summary>
     public SteamCmdDownloadCancelledException(
-        IReadOnlyList<SteamCmdItemResult> downloaded,
+        IReadOnlyList<SteamCmdItemDownloaded> downloaded,
         OperationCanceledException innerException)
         : base(
             DefaultMessage,
@@ -41,5 +41,5 @@ public sealed class SteamCmdDownloadCancelledException : OperationCanceledExcept
     /// <summary>
     /// The items SteamCMD reported as downloaded before the cancel, each with its folder, in the order requested.
     /// </summary>
-    public IReadOnlyList<SteamCmdItemResult> Downloaded { get; }
+    public IReadOnlyList<SteamCmdItemDownloaded> Downloaded { get; }
 }

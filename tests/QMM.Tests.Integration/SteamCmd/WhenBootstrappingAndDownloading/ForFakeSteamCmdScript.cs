@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using QMM.Core.DependencyInjection;
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Models;
 using QMM.Platform.Shared.DependencyInjection;
 using QMM.Tests.Common.Http.Services;
 using QMM.Tests.Common.Import.Services;
@@ -109,8 +110,9 @@ public sealed class ForFakeSteamCmdScript : IDisposable
 
         await Assert.That(result.Problem).IsNull();
         await Assert.That(result.Items.All(item => item.IsSuccess)).IsTrue();
-        await Assert.That(result.Items[1].Path).EndsWith("/steamapps/workshop/content/2059170/42");
-        await Assert.That(Directory.Exists(result.Items[1].Path)).IsTrue();
+        var downloaded = (SteamCmdItemDownloaded)result.Items[1];
+        await Assert.That(downloaded.Path).EndsWith("/steamapps/workshop/content/2059170/42");
+        await Assert.That(Directory.Exists(downloaded.Path)).IsTrue();
         await Assert.That(Directory.Exists(Path.Combine(SteamCmdFolder, "steamapps", "workshop", "content", "2059170", "42")))
             .IsTrue();
     }

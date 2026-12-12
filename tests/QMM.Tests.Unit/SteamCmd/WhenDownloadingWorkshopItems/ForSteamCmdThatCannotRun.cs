@@ -1,5 +1,6 @@
 using QMM.Core.Processes.Exceptions;
 using QMM.Core.Settings.Models;
+using QMM.Core.SteamCmd.Models;
 using QMM.Tests.Common.SteamCmd.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
@@ -16,7 +17,7 @@ public sealed class ForSteamCmdThatCannotRun : SteamCmdTestBase
         await Assert.That(result.Problem).IsNotNull();
         await Assert.That(result.Problem!.Message).IsEqualTo("SteamCMD can't start because system libraries are missing.");
         await Assert.That(result.Problem.Hint).IsEqualTo(Hint);
-        await Assert.That(result.Items.All(item => item.Error == result.Problem.FullText)).IsTrue();
+        await Assert.That(result.Items.All(item => item is SteamCmdItemFailed { Error: var error } && error == result.Problem.FullText)).IsTrue();
     }
 
     [Test]

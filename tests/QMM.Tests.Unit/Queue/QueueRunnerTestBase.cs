@@ -43,8 +43,8 @@ public abstract class QueueRunnerTestBase : InstallTestBase
         SteamCmd.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(call =>
             new SteamCmdDownloadResult(
                 [.. call.Arg<IEnumerable<ulong>>().Select(id => FileSystem.Directory.Exists(DownloadPath(id))
-                    ? new SteamCmdItemResult(id, DownloadPath(id), null)
-                    : new SteamCmdItemResult(id, null, $"ERROR! Download item {id} failed (Failure)."))],
+                    ? (SteamCmdItemResult)new SteamCmdItemDownloaded(id, DownloadPath(id))
+                    : new SteamCmdItemFailed(id, $"ERROR! Download item {id} failed (Failure)."))],
                 null));
         Runner = new DownloadQueueRunner(
             Queue,

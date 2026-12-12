@@ -59,9 +59,10 @@ public sealed class ForKnownMod : IDisposable
 
         await Assert.That(download.Problem).IsNull();
         var item = download.Items.Single();
-        await Assert.That(item.Error).IsNull().Because(ReadSteamCmdLogs(folder));
-        await Assert.That(Directory.Exists(item.Path)).IsTrue();
-        await Assert.That(Directory.EnumerateFiles(item.Path!, "modmanifest.json", SearchOption.AllDirectories)).IsNotEmpty();
+        await Assert.That(item).IsTypeOf<SteamCmdItemDownloaded>().Because(ReadSteamCmdLogs(folder));
+        var path = ((SteamCmdItemDownloaded)item).Path;
+        await Assert.That(Directory.Exists(path)).IsTrue();
+        await Assert.That(Directory.EnumerateFiles(path, "modmanifest.json", SearchOption.AllDirectories)).IsNotEmpty();
     }
 
     /// <summary>
