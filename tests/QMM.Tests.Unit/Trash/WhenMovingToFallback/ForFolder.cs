@@ -33,4 +33,17 @@ public class ForFolder : TrashTestBase
 
         await Assert.That(newPath).IsEqualTo(FallbackPath(DefaultStamp, "Mod"));
     }
+
+    [Test]
+    public async Task CopiesThenDeletes_AcrossVolumes()
+    {
+        var folder = CreateModFolder("Mod");
+        FileSystem.DirectoryMoveFault = (_, _) => new IOException("Not the same device.");
+
+        var newPath = await Fallback.MoveToFallbackAsync(folder, CancellationToken.None);
+
+        await Assert.That(newPath).IsEqualTo(FallbackPath(DefaultStamp, "Mod"));
+        await Assert.That(FileSystem.File.ReadAllText(FileSystem.Path.Combine(newPath, "data", "items.txt"))).IsEqualTo("items");
+        await Assert.That(FileSystem.Directory.Exists(folder)).IsFalse();
+    }
 }

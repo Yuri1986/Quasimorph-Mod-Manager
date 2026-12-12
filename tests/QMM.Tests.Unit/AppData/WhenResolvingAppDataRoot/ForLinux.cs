@@ -23,16 +23,10 @@ public class ForLinux
     }
 
     [Test]
-    [Arguments(null)]
-    [Arguments("")]
-    [Arguments("relative/data")]
-    public async Task FallsBackToLocalShare_WhenXdgDataHomeIsUnsetEmptyOrRelative(string? dataHome)
+    public async Task FallsBackToLocalShare_WhenXdgDataHomeIsUnset()
     {
+        // The empty and relative cases are XdgDirectories' rule (Host/WhenResolvingXdgDirectories).
         var environment = new FakeSystemEnvironment().WithFolder(Environment.SpecialFolder.UserProfile, Home);
-        if (dataHome is not null)
-        {
-            environment.WithVariable("XDG_DATA_HOME", dataHome);
-        }
 
         var root = new LinuxAppDataLocation(new XdgDirectories(environment)).GetDefaultRoot();
 
