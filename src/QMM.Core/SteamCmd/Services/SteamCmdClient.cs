@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Models;
 
 namespace QMM.Core.SteamCmd.Services;
@@ -104,30 +105,40 @@ public sealed class SteamCmdClient : ISteamCmdClient
         var batches = requested.Chunk(Math.Max(1, _options.MaxItemsPerRun)).ToList();
         SteamCmdProblem? problem = null;
         var done = 0;
-        foreach (var batch in batches)
+        try
         {
-            var scope = string.Empty;
-            if (batches.Count > 1)
+            foreach (var batch in batches)
             {
-                var items = string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Workshop items {done + 1}–{done + batch.Length} of {requested.Count}");
-                progress?.Report($"Downloading {items} with SteamCMD");
-                scope = $" ({items})";
+                var scope = string.Empty;
+                if (batches.Count > 1)
+                {
+                    var items = string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"Workshop items {done + 1}–{done + batch.Length} of {requested.Count}");
+                    progress?.Report($"Downloading {items} with SteamCMD");
+                    scope = $" ({items})";
+                }
+
+                var reporter = new RunReporter(progress, _parser, requested, scope);
+
+                problem = await DownloadBatchAsync(folder, batch, results, OnLine, reporter, cancellationToken).ConfigureAwait(false);
+                problem ??= await RetryBusyItemsAsync(folder, batch, results, OnLine, busyRetries, reporter, cancellationToken)
+                    .ConfigureAwait(false);
+
+                done += batch.Length;
+                if (problem is not null)
+                {
+                    // SteamCMD itself is broken (it couldn't start, libraries are missing): later runs would fail the same way.
+                    break;
+                }
             }
-
-            var reporter = new RunReporter(progress, _parser, requested, scope);
-
-            problem = await DownloadBatchAsync(folder, batch, results, OnLine, reporter, cancellationToken).ConfigureAwait(false);
-            problem ??= await RetryBusyItemsAsync(folder, batch, results, OnLine, busyRetries, reporter, cancellationToken)
-                .ConfigureAwait(false);
-
-            done += batch.Length;
-            if (problem is not null)
-            {
-                // SteamCMD itself is broken (it couldn't start, libraries are missing): later runs would fail the same way.
-                break;
-            }
+        }
+        catch (OperationCanceledException exception) when (exception is not SteamCmdDownloadCancelledException)
+        {
+            // The items downloaded before the cancel stay in SteamCMD's folder: the caller deletes their copies.
+            throw new SteamCmdDownloadCancelledException(
+                [.. requested.Select(results.GetValueOrDefault).OfType<SteamCmdItemResult>().Where(item => item.IsSuccess)],
+                exception);
         }
 
         return Collect(requested, results, problem);

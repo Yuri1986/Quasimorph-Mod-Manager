@@ -6,6 +6,7 @@ using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Exceptions;
 using QMM.Core.Installation.Models;
 using QMM.Core.SteamCmd.Abstractions;
+using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Models;
@@ -57,7 +58,19 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
         }
 
         progress?.Report($"Downloading {requests.Count} Workshop items with SteamCMD");
-        var download = await _steamCmd.DownloadAsync(requests.Select(request => request.Id), progress, cancellationToken).ConfigureAwait(false);
+        SteamCmdDownloadResult download;
+        try
+        {
+            download = await _steamCmd.DownloadAsync(requests.Select(request => request.Id), progress, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (SteamCmdDownloadCancelledException exception)
+        {
+            // Cancelled between SteamCMD runs, or during one: the items already downloaded were never installed.
+            await CleanUpNotInstalledAsync(requests, exception.Downloaded.ToDictionary(item => item.Id)).ConfigureAwait(false);
+            throw;
+        }
+
         var results = download.Items.ToDictionary(item => item.Id);
         var pending = new Queue<WorkshopInstallRequest>(requests);
         try

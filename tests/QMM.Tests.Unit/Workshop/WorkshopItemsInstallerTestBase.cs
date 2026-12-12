@@ -20,9 +20,8 @@ public abstract class WorkshopItemsInstallerTestBase
 {
     protected WorkshopItemsInstallerTestBase()
     {
-        var steamCmd = Substitute.For<ISteamCmdClient>();
         var factory = Substitute.For<IWorkshopModSourceFactory>();
-        steamCmd.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+        SteamCmd.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(call => new SteamCmdDownloadResult(
                 [.. call.Arg<IEnumerable<ulong>>().Select(id => new SteamCmdItemResult(id, $"content-{id}", null))],
                 null));
@@ -33,8 +32,10 @@ public abstract class WorkshopItemsInstallerTestBase
             Sources[call.ArgAt<ulong>(0)] = source;
             return source;
         });
-        Items = new WorkshopItemsInstaller(steamCmd, factory, Installer, NullLogger<WorkshopItemsInstaller>.Instance);
+        Items = new WorkshopItemsInstaller(SteamCmd, factory, Installer, NullLogger<WorkshopItemsInstaller>.Instance);
     }
+
+    protected ISteamCmdClient SteamCmd { get; } = Substitute.For<ISteamCmdClient>();
 
     protected IModInstaller Installer { get; } = Substitute.For<IModInstaller>();
 
