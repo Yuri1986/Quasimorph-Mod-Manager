@@ -23,18 +23,18 @@ public class ForAtomicFileWriter
     {
         _fileSystem.File.WriteAllText(_path, "old");
 
-        await Writer.WriteAsync(_path, ".tmp-", (stream, token) => stream.WriteAsync("new"u8.ToArray(), token).AsTask());
+        await Writer.WriteAsync(_path, (stream, token) => stream.WriteAsync("new"u8.ToArray(), token).AsTask());
 
         await Assert.That(_fileSystem.File.ReadAllText(_path)).IsEqualTo("new");
         await Assert.That(_fileSystem.Directory.GetFiles(_folder)).IsEquivalentTo([_path]);
     }
 
     [Test]
-    public async Task TheTemporaryFile_CarriesTheGivenSuffix()
+    public async Task TheTemporaryFile_CarriesQmmsSuffix()
     {
         string? temporaryName = null;
 
-        await Writer.WriteAsync(_path, ".qmm-tmp-", (stream, _) =>
+        await Writer.WriteAsync(_path, (stream, _) =>
         {
             temporaryName = _fileSystem.Directory.GetFiles(_folder).Select(_fileSystem.Path.GetFileName).Single();
             return Task.CompletedTask;
@@ -48,7 +48,7 @@ public class ForAtomicFileWriter
     {
         _fileSystem.File.WriteAllText(_path, "old");
 
-        await Assert.That(() => Writer.WriteAsync(_path, ".tmp-", (_, _) => throw new InvalidOperationException("Simulated.")))
+        await Assert.That(() => Writer.WriteAsync(_path, (_, _) => throw new InvalidOperationException("Simulated.")))
             .Throws<InvalidOperationException>();
 
         await Assert.That(_fileSystem.File.ReadAllText(_path)).IsEqualTo("old");
@@ -61,7 +61,7 @@ public class ForAtomicFileWriter
         _fileSystem.MoveFault = (_, destination) => destination == _path ? new IOException("Simulated crash.") : null;
         _fileSystem.DeleteFault = _ => new IOException("Simulated locked file.");
 
-        await Assert.That(() => Writer.WriteAsync(_path, ".tmp-", (stream, token) => stream.WriteAsync("new"u8.ToArray(), token).AsTask()))
+        await Assert.That(() => Writer.WriteAsync(_path, (stream, token) => stream.WriteAsync("new"u8.ToArray(), token).AsTask()))
             .Throws<IOException>()
             .WithMessage("Simulated crash.");
     }

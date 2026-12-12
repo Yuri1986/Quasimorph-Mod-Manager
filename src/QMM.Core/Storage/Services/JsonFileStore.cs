@@ -32,8 +32,6 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
         WriteIndented = true,
     };
 
-    private const string TemporarySuffix = ".tmp-";
-
     private readonly IFileSystem _fileSystem;
     private readonly IClock _clock;
     private readonly IAtomicFileWriter _writer;
@@ -139,7 +137,6 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
 
         await _writer.WriteAsync(
                 fullPath,
-                TemporarySuffix,
                 (stream, token) => stream.WriteAsync(bytes, token).AsTask(),
                 cancellationToken)
             .ConfigureAwait(false);
