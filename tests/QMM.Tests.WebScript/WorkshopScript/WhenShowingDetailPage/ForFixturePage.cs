@@ -47,8 +47,8 @@ public class ForFixturePage : IAsyncDisposable
         await Assertions.Expect(Banner).ToContainTextAsync("Queued");
         await Banner.Locator("button").ClickAsync();
 
-        await Assert.That((await _page.MessagesAsync()).Any(message => message.Type == WorkshopPageMessageType.Remove))
-            .IsTrue();
+        var message = (await _page.MessagesAsync()).Single(message => message.Type == WorkshopPageMessageType.Remove);
+        await Assert.That(message.Id).IsEqualTo(3842888790UL);
     }
 
     [Test]
