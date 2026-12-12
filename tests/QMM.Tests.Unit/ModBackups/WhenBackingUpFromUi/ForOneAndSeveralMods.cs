@@ -4,8 +4,10 @@ using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
 using QMM.App.Dialogs.Services;
+using QMM.App.Library.Services;
 using QMM.App.ModBackups.Services;
 using QMM.Core.Library.Models;
+using QMM.Core.Library.Services;
 using QMM.Core.ModBackups.Abstractions;
 using QMM.Core.ModBackups.Exceptions;
 using QMM.Core.Operations.Services;
@@ -36,7 +38,7 @@ public class ForOneAndSeveralMods
     }
 
     private ModBackupWorkflow Workflow() =>
-        new(_pickers, _writer, _namer, _tracker, _dialogs, new BatchResultReporter(_dialogs), new ShortListFormatter(), NullLogger<ModBackupWorkflow>.Instance);
+        new(_pickers, _writer, _namer, _tracker, _dialogs, new BatchResultReporter(_dialogs), new ShortListFormatter(), new ModLabelFormatter(new ModSourceDetector()), NullLogger<ModBackupWorkflow>.Instance);
 
     [Test]
     public async Task OneMod_IsSavedWhereTheUserChooses_UnderItsDefaultName()
@@ -52,6 +54,33 @@ public class ForOneAndSeveralMods
         await _writer.Received(1).WriteAsync(mod, path, Arg.Any<CancellationToken>());
         await Assert.That(_dialogs.Shown.Single().Title).IsEqualTo(ModBackupWorkflow.SummaryTitle);
         await Assert.That(_dialogs.Shown.Single().Message).Contains(path);
+    }
+
+    [Test]
+    public async Task OneMod_IsNamedAsInTheLibrary()
+    {
+        // Named like the library and the removal dialogs: without a recorded title, the folder name without its
+        // Workshop ID, not the UniqueModName.
+        var mod = _fixture.Mod("3348894966 Double Backpack Size", "DoubleBackpackSize");
+        var path = Path.Combine(_folder, "chosen.zip");
+        _pickers.Answer(path);
+
+        await Workflow().BackUpAsync([mod]);
+
+        await Assert.That(_dialogs.Shown.Single().Message).IsEqualTo($"Saved the backup of Double Backpack Size to {path}.");
+    }
+
+    [Test]
+    public async Task SeveralMods_AreNamedAsInTheLibrary_InTheFailures()
+    {
+        var a = _fixture.Mod("3348894966 Double Backpack Size", "DoubleBackpackSize");
+        var b = _fixture.Mod("B", "ModB");
+        _pickers.Answer(_folder);
+        _writer.WriteAsync(a, Arg.Any<string>(), Arg.Any<CancellationToken>()).ThrowsAsync(new ModBackupException("Locked."));
+
+        await Workflow().BackUpAsync([a, b]);
+
+        await Assert.That(_dialogs.Shown.Single().Message).Contains("Double Backpack Size: Locked.");
     }
 
     [Test]

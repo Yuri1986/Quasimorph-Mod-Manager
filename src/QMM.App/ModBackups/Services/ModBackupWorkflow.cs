@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
+using QMM.App.Library.Abstractions;
 using QMM.App.ModBackups.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.ModBackups.Abstractions;
@@ -14,7 +15,8 @@ namespace QMM.App.ModBackups.Services;
 
 /// <summary>
 /// <see cref="IModBackupWorkflow" /> on the file pickers, <see cref="IModBackupWriter" />,
-/// <see cref="IModBackupFileNamer" /> and the batch report. Each backup runs as a tracked step, so the status bar
+/// <see cref="IModBackupFileNamer" /> and the batch report. Mods are named with <see cref="IModLabelFormatter.FormatTitle" />,
+/// like in the library and the removal dialogs. Each backup runs as a tracked step, so the status bar
 /// shows it.
 /// </summary>
 public sealed class ModBackupWorkflow : IModBackupWorkflow
@@ -41,6 +43,7 @@ public sealed class ModBackupWorkflow : IModBackupWorkflow
     private readonly IDialogService _dialogs;
     private readonly IBatchResultReporter _reporter;
     private readonly IShortListFormatter _shortList;
+    private readonly IModLabelFormatter _labels;
     private readonly ILogger<ModBackupWorkflow> _logger;
 
     public ModBackupWorkflow(
@@ -51,6 +54,7 @@ public sealed class ModBackupWorkflow : IModBackupWorkflow
         IDialogService dialogs,
         IBatchResultReporter reporter,
         IShortListFormatter shortList,
+        IModLabelFormatter labels,
         ILogger<ModBackupWorkflow> logger)
     {
         ArgumentNullException.ThrowIfNull(pickers);
@@ -60,6 +64,7 @@ public sealed class ModBackupWorkflow : IModBackupWorkflow
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(shortList);
+        ArgumentNullException.ThrowIfNull(labels);
         ArgumentNullException.ThrowIfNull(logger);
         _pickers = pickers;
         _writer = writer;
@@ -68,6 +73,7 @@ public sealed class ModBackupWorkflow : IModBackupWorkflow
         _dialogs = dialogs;
         _reporter = reporter;
         _shortList = shortList;
+        _labels = labels;
         _logger = logger;
     }
 
@@ -99,7 +105,7 @@ public sealed class ModBackupWorkflow : IModBackupWorkflow
 
     private async Task<int> BackUpOneAsync(InstalledMod mod, CancellationToken cancellationToken)
     {
-        var title = mod.DisplayTitle();
+        var title = _labels.FormatTitle(mod);
         if (await _pickers.SaveFileAsync($"Back up {title}", _namer.DefaultName(mod), ZipFilters) is not { } path)
         {
             return 0;
@@ -139,7 +145,7 @@ public sealed class ModBackupWorkflow : IModBackupWorkflow
         for (var index = 0; index < mods.Count; index++)
         {
             var mod = mods[index];
-            var title = mod.DisplayTitle();
+            var title = _labels.FormatTitle(mod);
             using (_tracker.Begin(string.Create(
                 CultureInfo.CurrentCulture,
                 $"Backing up {title} ({index + 1} of {mods.Count})")))

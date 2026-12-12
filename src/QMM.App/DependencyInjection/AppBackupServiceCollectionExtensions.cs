@@ -12,8 +12,8 @@ namespace QMM.App.DependencyInjection;
 public static class AppBackupServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IModBackupWorkflow" />. Needs <c>AddQmmBackup</c> (through <c>AddQmmImport</c>) and
-    /// <c>AddQmmDialogs</c>.
+    /// Adds <see cref="IModBackupWorkflow" />. Needs <c>AddQmmBackup</c> (through <c>AddQmmImport</c>),
+    /// <c>AddQmmDialogs</c> and <c>AddQmmLibraryView</c> (for the mods' titles).
     /// </summary>
     public static IServiceCollection AddQmmAppBackup(this IServiceCollection services)
     {
