@@ -6,6 +6,7 @@ using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.ModUpdates.Services;
+using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Unit.Queue;
@@ -29,7 +30,7 @@ public abstract class WorkshopUpdaterTestBase : QueueRunnerTestBase
             new WorkshopInstallPlanner(),
             new WorkshopItemsInstaller(
                 SteamCmd,
-                new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
+                new WorkshopModSourceFactory(FileSystem, new PathContainment(FileSystem, Pipeline.Location), new FolderNameSanitizer(), Pipeline.Settings),
                 Pipeline.Installer,
                 NullLogger<WorkshopItemsInstaller>.Instance),
             GitHubInstaller,

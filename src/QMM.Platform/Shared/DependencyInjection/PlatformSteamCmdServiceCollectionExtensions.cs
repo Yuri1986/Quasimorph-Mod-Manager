@@ -32,6 +32,6 @@ public static class PlatformSteamCmdServiceCollectionExtensions
             linux: new SteamCmdPlatform(
                 "steamcmd.sh",
                 new Uri("https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz"),
-                "SteamCMD needs 32-bit libraries. Install lib32gcc-s1 on Debian or Ubuntu, or glibc.i686 and libstdc++.i686 on Fedora, then try again."));
+                "SteamCMD needs 32-bit libraries. Install lib32gcc-s1 on Debian or Ubuntu, or glibc.i686 and libstdc++.i686 on Fedora."));
     }
 }

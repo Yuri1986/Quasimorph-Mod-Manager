@@ -9,6 +9,7 @@ using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.SteamCmd.Services;
 using QMM.Core.Storage.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Http.Services;
 using QMM.Tests.Common.Processes.Services;
 using QMM.Tests.Common.Settings.Services;
@@ -108,7 +109,7 @@ public abstract class SteamCmdTestBase
             Platform,
             Options,
             NullLogger<SteamCmdArchiveDownloader>.Instance),
-        new SteamCmdArchiveExtractor(FileSystem, new SteamCmdArchiveReader(FileSystem)),
+        new SteamCmdArchiveExtractor(FileSystem, new SteamCmdArchiveReader(FileSystem), new PathContainment(FileSystem, new FixedAppDataLocation("unused"))),
         new SteamCmdArchiveVerifier(new SteamCmdArchiveReader(FileSystem)),
         Marker,
         CreateSelfUpdater(),

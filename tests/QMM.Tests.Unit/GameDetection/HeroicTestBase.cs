@@ -26,8 +26,8 @@ public abstract class HeroicTestBase : LocatorTestBase
 
     protected HeroicGogLibrary CreateHeroic() => new(FileSystem, Xdg, Logger<HeroicGogLibrary>());
 
-    protected LinuxGameLocator CreateGameLocator() => new(FileSystem, CreateHeroic(), Xdg, Logger<LinuxGameLocator>());
+    protected LinuxGameLocator CreateGameLocator() => new(FileSystem, Location, CreateHeroic(), Xdg, Logger<LinuxGameLocator>());
 
     protected LinuxGameDataLocator CreateGameDataLocator() =>
-        new(FileSystem, CreateHeroic(), Xdg, Logger<LinuxGameDataLocator>());
+        new(FileSystem, Location, CreateHeroic(), Xdg, Logger<LinuxGameDataLocator>());
 }

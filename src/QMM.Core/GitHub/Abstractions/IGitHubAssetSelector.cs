@@ -9,31 +9,17 @@ namespace QMM.Core.GitHub.Abstractions;
 public interface IGitHubAssetSelector
 {
     /// <summary>
-    /// Whether <paramref name="fileName" /> is an archive QMM can install (<c>.zip</c>, <c>.tar.gz</c>, <c>.tgz</c>).
-    /// </summary>
-    bool IsArchive(string fileName);
-
-    /// <summary>
-    /// The asset name with its version numbers turned into a wildcard: <c>MyMod-1.4.2.zip</c> →
-    /// <c>MyMod-*.zip</c>.
-    /// </summary>
-    string DerivePattern(string assetName);
-
-    /// <summary>
-    /// Whether <paramref name="assetName" /> matches <paramref name="pattern" /> (<c>*</c> stands for one or more
-    /// characters; letters match ignoring case).
-    /// </summary>
-    bool Matches(string pattern, string assetName);
-
-    /// <summary>
-    /// Chooses among <paramref name="release" />'s archives. With a remembered <paramref name="assetPattern" />: the
-    /// one archive it matches, or the source archive when the pattern says so and there is still no archive.
-    /// Otherwise (no pattern, or it matches zero or several): the only archive, or the archives to choose from.
+    /// Chooses among <paramref name="release" />'s archives (files QMM can install: <c>.zip</c>, <c>.tar.gz</c>,
+    /// <c>.tgz</c>). With a remembered <paramref name="assetPattern" />: the one archive it matches (<c>*</c> stands for
+    /// one or more characters; letters match ignoring case), or the source archive when the pattern says so and there
+    /// is still no archive. Otherwise (no pattern, or it matches zero or several): the only archive, or the archives to
+    /// choose from.
     /// </summary>
     GitHubAssetSelection Select(GitHubRelease release, string? assetPattern);
 
     /// <summary>
-    /// The download for <paramref name="asset" />, with its pattern.
+    /// The download for <paramref name="asset" />, with its pattern: the asset name with its version numbers turned
+    /// into a wildcard (<c>MyMod-1.4.2.zip</c> → <c>MyMod-*.zip</c>).
     /// </summary>
     GitHubDownloadTarget ForAsset(GitHubReleaseAsset asset);
 

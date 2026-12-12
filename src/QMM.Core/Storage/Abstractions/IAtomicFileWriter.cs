@@ -8,13 +8,12 @@ public interface IAtomicFileWriter
 {
     /// <summary>
     /// Writes <paramref name="path" /> through <paramref name="write" />, which gets the temporary file's stream. The
-    /// temporary file is named <c>&lt;path&gt;&lt;temporarySuffix&gt;&lt;random&gt;</c>. When anything fails, the
+    /// temporary file is named <c>&lt;path&gt;.qmm-tmp-&lt;random&gt;</c>. When anything fails, the
     /// temporary file is deleted if possible and the original exception is thrown; a failed delete never hides it.
     /// The folder must exist.
     /// </summary>
     Task WriteAsync(
         string path,
-        string temporarySuffix,
         Func<Stream, CancellationToken, Task> write,
         CancellationToken cancellationToken = default);
 }

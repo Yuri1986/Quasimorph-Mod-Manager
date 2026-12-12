@@ -93,8 +93,8 @@ public sealed class ModRemover : IModRemover
         }
 
         await ForgetStateAsync(mod, warnings).ConfigureAwait(false);
-        var loadOrderUpdated = await RemoveFromLoadOrderAsync(mod, mods, warnings).ConfigureAwait(false);
-        return new ModRemovalResult(mod.Folder, mod.UniqueModName, trash, loadOrderUpdated, warnings);
+        await RemoveFromLoadOrderAsync(mod, mods, warnings).ConfigureAwait(false);
+        return new ModRemovalResult(mod.Folder, mod.UniqueModName, trash, warnings);
     }
 
     // By its exact name first, else the way the OS compares paths.
@@ -118,19 +118,19 @@ public sealed class ModRemover : IModRemover
     }
 
     // The load order keeps a name another folder still provides. A failure here is a warning.
-    private async Task<bool> RemoveFromLoadOrderAsync(InstalledMod mod, IReadOnlyList<InstalledMod> mods, List<string> warnings)
+    private async Task RemoveFromLoadOrderAsync(InstalledMod mod, IReadOnlyList<InstalledMod> mods, List<string> warnings)
     {
         var name = mod.UniqueModName;
         var stillProvided = name is not null && mods.Any(other =>
             !ReferenceEquals(other, mod) && string.Equals(other.UniqueModName, name, StringComparison.Ordinal));
         if (name is null || stillProvided)
         {
-            return false;
+            return;
         }
 
         try
         {
-            return await _modPrefs.UpdateAsync(
+            await _modPrefs.UpdateAsync(
                 prefs => prefs with
                 {
                     Order = [.. prefs.Order.Where(entry => !string.Equals(entry, name, StringComparison.Ordinal))],
@@ -142,7 +142,6 @@ public sealed class ModRemover : IModRemover
         {
             _logger.LogError(exception, "Couldn't remove {UniqueModName} from the load order", name);
             warnings.Add($"{name} is still listed in the game's modprefs.json: {exception.Message}");
-            return false;
         }
     }
 }

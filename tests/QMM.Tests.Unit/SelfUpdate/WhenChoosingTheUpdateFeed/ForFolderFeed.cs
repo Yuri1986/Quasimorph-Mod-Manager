@@ -6,9 +6,12 @@ using NSubstitute;
 using QMM.App.SelfUpdate.Services;
 using QMM.App.Startup.Models;
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Services;
+using QMM.Core.Library.Services;
 using QMM.Core.SelfUpdate.Services;
 using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Services;
+using QMM.Core.Workshop.Services;
 
 using Velopack.Sources;
 
@@ -22,7 +25,7 @@ public class ForFolderFeed
     public async Task UsesTheFolder_AndLogsAWarningOnce()
     {
         var logger = new FakeLogger<VelopackUpdateSourceFactory>();
-        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default with { UpdateFeed = _folder }, Substitute.For<IGitHubTokenStore>(), new UpdateChannelPolicy(), new SemanticVersionComparer(), logger);
+        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default with { UpdateFeed = _folder }, Substitute.For<IGitHubTokenStore>(), new UpdateChannelPolicy(), new SemanticVersionComparer(), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), logger);
 
         var first = factory.Create(QmmUpdateChannel.Stable);
         var second = factory.Create(QmmUpdateChannel.ReleaseCandidate);
@@ -38,7 +41,7 @@ public class ForFolderFeed
     public async Task NeverReadsTheGitHubToken()
     {
         var token = Substitute.For<IGitHubTokenStore>();
-        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default with { UpdateFeed = _folder }, token, new UpdateChannelPolicy(), new SemanticVersionComparer(), new FakeLogger<VelopackUpdateSourceFactory>());
+        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default with { UpdateFeed = _folder }, token, new UpdateChannelPolicy(), new SemanticVersionComparer(), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), new FakeLogger<VelopackUpdateSourceFactory>());
 
         _ = factory.Create(QmmUpdateChannel.Stable);
 

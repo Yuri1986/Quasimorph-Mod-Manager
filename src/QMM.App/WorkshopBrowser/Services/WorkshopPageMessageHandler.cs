@@ -52,6 +52,12 @@ public sealed class WorkshopPageMessageHandler : IWorkshopPageMessageHandler
                     "The Workshop page script found no item tiles on {Url}; Steam may have changed its markup",
                     message.Url);
                 break;
+            case { Type: WorkshopPageMessageType.ScriptError } message:
+                _logger.LogWarning(
+                    "The Workshop page script failed on {Url}: {Error}; Steam may have changed its markup",
+                    message.Url,
+                    message.Error);
+                break;
             default:
                 break;
         }

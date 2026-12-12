@@ -33,6 +33,14 @@ public abstract class InstallTestBase : IDisposable
 
     protected string ModFile(string folder, string file) => FileSystem.Path.Combine(Pipeline.ModsFolder, folder, file);
 
+    /// <summary>
+    /// Why the installer chose the target folder of its last install, as its "Installed" log entry gives it.
+    /// </summary>
+    protected string? LoggedTargetReason() =>
+        InstallerLog.Collector.GetSnapshot()
+            .Last(record => record.Message.StartsWith("Installed ", StringComparison.Ordinal))
+            .GetStructuredStateValue("TargetReason");
+
     public void Dispose()
     {
         Pipeline.Dispose();

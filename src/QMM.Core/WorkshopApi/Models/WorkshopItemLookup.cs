@@ -7,13 +7,11 @@ namespace QMM.Core.WorkshopApi.Models;
 /// <param name="Status">Whether the item can be used.</param>
 /// <param name="Details">The details, when <paramref name="Status" /> is <see cref="WorkshopItemStatus.Ok" /> or
 /// <see cref="WorkshopItemStatus.Banned" />.</param>
-/// <param name="ConsumerAppId">The app Steam reported, also for <see cref="WorkshopItemStatus.WrongApp" />.</param>
 /// <param name="BanReason">For <see cref="WorkshopItemStatus.Banned" />: Steam's reason, if it sent one.</param>
 public sealed record WorkshopItemLookup(
     ulong Id,
     WorkshopItemStatus Status,
     WorkshopItemDetails? Details,
-    uint? ConsumerAppId,
     string? BanReason = null)
 {
     /// <summary>
@@ -39,6 +37,12 @@ public sealed record WorkshopItemLookup(
         : $"{BannedReason} (Steam: {BanReason.Trim()})";
 
     /// <summary>
+    /// The details when Steam has the item for Quasimorph (<see cref="WorkshopItemStatus.Ok" /> with details), so it can
+    /// be installed; else <see langword="null" />.
+    /// </summary>
+    public WorkshopItemDetails? InstallableDetails => Status == WorkshopItemStatus.Ok ? Details : null;
+
+    /// <summary>
     /// Why the item can't be installed, after "It", when its status says so: <see cref="WrongAppReason" /> or
     /// <see cref="BannedDescription" />. <see langword="null" /> for any other status, where each caller gives its own
     /// reason for an item it didn't get.
@@ -49,4 +53,10 @@ public sealed record WorkshopItemLookup(
         WorkshopItemStatus.Banned => BannedDescription,
         _ => null,
     };
+
+    /// <summary>
+    /// Why the item can't be installed, after "It": <see cref="RejectionReason" />, else
+    /// <see cref="UnavailableReason" />.
+    /// </summary>
+    public string RejectionOrUnavailableReason => RejectionReason ?? UnavailableReason;
 }

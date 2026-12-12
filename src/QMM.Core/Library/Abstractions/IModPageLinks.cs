@@ -29,6 +29,12 @@ public interface IModPageLinks
     Uri GitHubOwnerPage(string owner);
 
     /// <summary>
+    /// One release's page: <c>https://github.com/&lt;owner&gt;/&lt;repo&gt;/releases/tag/&lt;tag&gt;</c>, each part of
+    /// the tag between slashes escaped.
+    /// </summary>
+    Uri GitHubReleasePage(string owner, string repo, string tag);
+
+    /// <summary>
     /// The repository's releases page, or the installed release's page for a pinned mod
     /// (<c>.../releases/tag/&lt;tag&gt;</c>).
     /// </summary>

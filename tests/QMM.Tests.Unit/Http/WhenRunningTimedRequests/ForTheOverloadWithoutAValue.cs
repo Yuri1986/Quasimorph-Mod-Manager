@@ -40,7 +40,7 @@ public class ForTheOverloadWithoutAValue
             (_, _) => Task.FromException(new TaskCanceledException("The handler gave up.")),
             CancellationToken.None));
 
-        await Assert.That(exception!.Timeout).IsEqualTo(TimeSpan.FromSeconds(30));
+        await Assert.That(exception!.Message).IsEqualTo("The request didn't finish within 00:00:30.");
     }
 
     [Test]

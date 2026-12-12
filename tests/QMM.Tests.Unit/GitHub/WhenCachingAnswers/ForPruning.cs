@@ -23,10 +23,12 @@ public sealed class ForPruning : IDisposable
 
     public ForPruning()
     {
-        _paths.Root.Returns(_fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "qmm-app-data"));
+        var root = _fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "qmm-app-data");
+        _paths.Root.Returns(root);
+        _paths.GitHubCacheFile.Returns(_fileSystem.Path.Combine(root, "github-cache.json"));
     }
 
-    private string CacheFile => _fileSystem.Path.Combine(_paths.Root, GitHubResponseCache.FileName);
+    private string CacheFile => _paths.GitHubCacheFile;
 
     [Test]
     public async Task AnEntryUnusedForTooLong_IsDroppedAtTheNextSave()

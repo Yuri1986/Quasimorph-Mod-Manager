@@ -4,6 +4,7 @@ using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Startup.Models;
 using QMM.Core;
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Abstractions;
@@ -22,11 +23,10 @@ namespace QMM.App.SelfUpdate.Services;
 /// </summary>
 public sealed class VelopackUpdateSourceFactory : IVelopackUpdateSourceFactory
 {
-    private const string RepositoryUrl = "https://github.com/" + ProductInfo.UpdateRepository;
-
     private readonly IGitHubTokenStore _token;
     private readonly IUpdateChannelPolicy _channels;
     private readonly ISemanticVersionComparer _versions;
+    private readonly string _repositoryUrl;
     private readonly string? _feed;
     private readonly bool _feedIsUrl;
 
@@ -38,16 +38,19 @@ public sealed class VelopackUpdateSourceFactory : IVelopackUpdateSourceFactory
         IGitHubTokenStore token,
         IUpdateChannelPolicy channels,
         ISemanticVersionComparer versions,
+        IModPageLinks pageLinks,
         ILogger<VelopackUpdateSourceFactory> logger)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(channels);
         ArgumentNullException.ThrowIfNull(versions);
+        ArgumentNullException.ThrowIfNull(pageLinks);
         ArgumentNullException.ThrowIfNull(logger);
         _token = token;
         _channels = channels;
         _versions = versions;
+        _repositoryUrl = pageLinks.GitHubRepositoryPage(ProductInfo.UpdateRepositoryOwner, ProductInfo.UpdateRepositoryName).AbsoluteUri;
         if (string.IsNullOrWhiteSpace(options.UpdateFeed))
         {
             return;
@@ -66,6 +69,6 @@ public sealed class VelopackUpdateSourceFactory : IVelopackUpdateSourceFactory
     public IUpdateSource Create(QmmUpdateChannel channel) =>
         _feed is not null
             ? _feedIsUrl ? new SimpleWebSource(_feed, downloader: null) : new SimpleFileSource(new DirectoryInfo(_feed))
-            : new ChannelGithubSource(RepositoryUrl, _token.Get(), tags => _channels.Eligible(channel, tags), _versions);
+            : new ChannelGithubSource(_repositoryUrl, _token.Get(), tags => _channels.Eligible(channel, tags), _versions);
 #pragma warning restore RS0030
 }

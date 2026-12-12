@@ -89,7 +89,7 @@ public class ForGitHubModPacks
             var source = (GitHubReleaseModSource)call.Arg<IModSource>();
             _installed.Add(source);
             var name = Path.GetFileName(source.SourceFolder);
-            return new ModInstallResult(ModInstallStatus.Installed, name, name, TargetFolderReason.New, [], [], false, [], []);
+            return new ModInstallResult(ModInstallStatus.Installed, name, name, [], false, []);
         });
     }
 
@@ -216,7 +216,7 @@ public class ForGitHubModPacks
         await Assert.That(result.Failures).IsEmpty();
         await Assert.That(_choices.AssetQuestions.Count).IsEqualTo(1);
         await Assert.That(InstalledFrom("ModA-v2.zip", "ModA").Source.AssetPattern)
-            .IsEqualTo(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()).DerivePattern("ModA-v2.zip"));
+            .IsEqualTo("ModA-*.zip");
         await Assert.That(InstalledFrom("ModB.zip", "ModB").Source.AssetPattern).IsEqualTo("ModB.zip");
     }
 
@@ -270,7 +270,7 @@ public class ForGitHubModPacks
         _installer.InstallAsync(
                 Arg.Is<IModSource>(source => Path.GetFileName(source.SourceFolder) == "ModA"),
                 Arg.Any<CancellationToken>())
-            .Returns(ModInstallResult.Cancelled("ModA", "ModA", TargetFolderReason.Tracked));
+            .Returns(ModInstallResult.Cancelled("ModA", "ModA"));
 
         var result = await _updater.UpdateAsync([Mod("ModA", false), Mod("ModB", false)]);
 

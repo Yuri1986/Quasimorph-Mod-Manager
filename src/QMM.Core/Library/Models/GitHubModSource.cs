@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace QMM.Core.Library.Models;
@@ -34,15 +33,39 @@ public sealed record GitHubModSource(
 
     /// <summary>
     /// Identifies the repository in update progress: <c>github:&lt;owner&gt;/&lt;repo&gt;</c>, as recorded (the
-    /// download queue compares it without case).
+    /// download queue uses <see cref="RepositoryKey" />).
     /// </summary>
     [JsonIgnore]
     public string Key => $"github:{FullName}";
 
     /// <summary>
-    /// Mods whose keys are equal (compared without case) get the same release from an update check or an update:
-    /// the same repository and the same choice about pre-releases.
+    /// <see cref="Key" /> in one case, so that keys of the same repository (by <see cref="KeyComparer" />) are equal as
+    /// strings. The download queue identifies a GitHub item by it.
     /// </summary>
     [JsonIgnore]
-    public string ReleaseKey => string.Create(CultureInfo.InvariantCulture, $"{Owner}/{Repo}/{IncludePrerelease}");
+    public string RepositoryKey => Key.ToUpperInvariant();
+
+    /// <summary>
+    /// Compares <see cref="Key" />s and <see cref="ReleaseKey" />s: without case, because GitHub ignores case in owner
+    /// and repository names.
+    /// </summary>
+    public static readonly StringComparer KeyComparer = StringComparer.OrdinalIgnoreCase;
+
+    /// <summary>
+    /// Mods whose keys are equal (by <see cref="KeyComparer" />) get the same release from an update check or an
+    /// update: the same repository and the same choice about pre-releases. It is <see cref="Key" />, with
+    /// <c>/prerelease</c> appended when the mod takes pre-releases, and names the repository's tile in update progress.
+    /// </summary>
+    [JsonIgnore]
+    public string ReleaseKey => IncludePrerelease ? $"{Key}/prerelease" : Key;
+
+    /// <summary>
+    /// Whether <paramref name="other" /> names the same repository: equal <see cref="Key" />s by
+    /// <see cref="KeyComparer" />.
+    /// </summary>
+    public bool IsSameRepository(GitHubModSource other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return KeyComparer.Equals(Key, other.Key);
+    }
 }

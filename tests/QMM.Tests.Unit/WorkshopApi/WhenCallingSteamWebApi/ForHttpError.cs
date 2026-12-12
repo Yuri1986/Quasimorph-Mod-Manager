@@ -19,7 +19,7 @@ public class ForHttpError : WorkshopApiTestBase
         var result = await client.GetDetailsAsync([1]);
 
         await Assert.That(result.Error!.Kind).IsEqualTo(WorkshopApiErrorKind.HttpStatus);
-        await Assert.That(result.Error.StatusCode).IsEqualTo(status);
+        await Assert.That(result.Error.Message).IsEqualTo($"Steam answered HTTP {(int)status} ({status}).");
         await Assert.That(Handler.Requests.Count).IsEqualTo(2);
     }
 

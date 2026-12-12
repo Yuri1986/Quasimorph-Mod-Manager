@@ -92,7 +92,7 @@ public sealed class MainWindowViewModel
     public LogPaneViewModel LogPane { get; }
 
     /// <summary>
-    /// The library list and the Problems panel.
+    /// The library lists and the details panel.
     /// </summary>
     public LibraryViewModel Library { get; }
 

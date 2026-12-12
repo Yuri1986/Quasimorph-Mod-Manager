@@ -16,7 +16,22 @@ public static class ProductInfo
     public const string DisplayName = "Quasimorph Mod Manager";
 
     /// <summary>
+    /// The owner of the GitHub repository that QMM checks for its own updates.
+    /// </summary>
+    public const string UpdateRepositoryOwner = "Yuri1986";
+
+    /// <summary>
+    /// The name of the GitHub repository that QMM checks for its own updates.
+    /// </summary>
+    public const string UpdateRepositoryName = "Quasimorph-Mod-Manager";
+
+    /// <summary>
     /// The GitHub repository that QMM checks for its own updates (owner/repo).
     /// </summary>
-    public const string UpdateRepository = "Yuri1986/Quasimorph-Mod-Manager";
+    public const string UpdateRepository = UpdateRepositoryOwner + "/" + UpdateRepositoryName;
+
+    /// <summary>
+    /// What comes before the version in the tag of a QMM release: <c>v1.2.3</c>.
+    /// </summary>
+    public const string ReleaseTagPrefix = "v";
 }

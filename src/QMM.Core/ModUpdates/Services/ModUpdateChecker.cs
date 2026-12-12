@@ -157,7 +157,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         // A mod pack's mods share one repository, so each repository is asked once.
         var repositories = mods
             .Where(mod => mod.Source is GitHubModSource { Pinned: false })
-            .GroupBy(mod => ((GitHubModSource)mod.Source).ReleaseKey, StringComparer.OrdinalIgnoreCase);
+            .GroupBy(mod => ((GitHubModSource)mod.Source).ReleaseKey, GitHubModSource.KeyComparer);
         foreach (var repository in repositories)
         {
             var source = (GitHubModSource)repository.First().Source;

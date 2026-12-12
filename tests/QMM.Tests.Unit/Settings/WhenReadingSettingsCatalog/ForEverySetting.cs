@@ -44,7 +44,7 @@ public class ForEverySetting
             await Assert.That(property).IsNotNull().Because(definition.Key.ToString());
 
             var changed = baseline.Clone();
-            property!.SetValue(changed, SettingSampleValues.For(property));
+            property!.SetValue(changed, _samples.For(property));
 
             foreach (var other in _catalog.All.Where(other => other.FormatValue is not null))
             {

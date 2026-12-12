@@ -4,7 +4,8 @@ namespace QMM.App.Removal.Abstractions;
 
 /// <summary>
 /// What the UI runs to remove a mod: the operation guard, the confirmation, the removal and the dialogs that report
-/// its outcome. The library view's Remove (one row or the selected rows) and the Problems panel's "keep one" call it.
+/// its outcome. The library view's Remove (one row or the selected rows) and the details panel's Remove and "Keep this
+/// copy" call it.
 /// </summary>
 public interface IModRemovalWorkflow
 {

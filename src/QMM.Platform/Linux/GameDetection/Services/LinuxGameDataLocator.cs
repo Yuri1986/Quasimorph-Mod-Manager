@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Host.Abstractions;
@@ -23,10 +24,11 @@ public sealed class LinuxGameDataLocator : FolderLocatorBase, IGameDataLocator
 
     public LinuxGameDataLocator(
         IFileSystem fileSystem,
+        IAppDataLocation location,
         IHeroicGogLibrary heroic,
         IXdgDirectories xdg,
         ILogger<LinuxGameDataLocator> logger)
-        : base(fileSystem, logger)
+        : base(fileSystem, location, logger)
     {
         ArgumentNullException.ThrowIfNull(heroic);
         ArgumentNullException.ThrowIfNull(xdg);

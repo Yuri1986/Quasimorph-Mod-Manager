@@ -3,6 +3,7 @@ using System.IO.Abstractions;
 
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Library.Models;
+using QMM.Core.Storage.Abstractions;
 
 namespace QMM.Core.Workshop.Services;
 
@@ -15,6 +16,7 @@ namespace QMM.Core.Workshop.Services;
 public sealed class WorkshopItemSource : IModSource
 {
     private readonly IFileSystem _fileSystem;
+    private readonly IPathContainment _containment;
     private readonly WorkshopModSource _source;
     private readonly string _idText;
     private readonly string _newFolderName;
@@ -24,6 +26,7 @@ public sealed class WorkshopItemSource : IModSource
     /// Creates the source.
     /// </summary>
     /// <param name="fileSystem">Used to delete the download.</param>
+    /// <param name="containment">Tells whether the download lies inside the SteamCMD folder.</param>
     /// <param name="source">The Workshop item, recorded in <c>state.json</c> as it is: a fresh download is unpinned, a
     /// restored backup keeps the pin it had.</param>
     /// <param name="downloadFolder">The folder SteamCMD reported for the item.</param>
@@ -33,6 +36,7 @@ public sealed class WorkshopItemSource : IModSource
     /// <param name="steamCmdFolder">The SteamCMD folder; the download is only deleted inside it.</param>
     public WorkshopItemSource(
         IFileSystem fileSystem,
+        IPathContainment containment,
         WorkshopModSource source,
         string downloadFolder,
         string title,
@@ -41,12 +45,14 @@ public sealed class WorkshopItemSource : IModSource
         string? steamCmdFolder)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(containment);
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(downloadFolder);
         ArgumentNullException.ThrowIfNull(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(newFolderName);
 
         _fileSystem = fileSystem;
+        _containment = containment;
         _source = source;
         _idText = source.WorkshopId.ToString(CultureInfo.InvariantCulture);
         SourceFolder = downloadFolder;
@@ -114,19 +120,6 @@ public sealed class WorkshopItemSource : IModSource
             cancellationToken).ConfigureAwait(false);
     }
 
-    private bool IsInsideSteamCmdFolder()
-    {
-        if (string.IsNullOrWhiteSpace(_steamCmdFolder))
-        {
-            return false;
-        }
-
-        var path = _fileSystem.Path;
-        var relative = path.GetRelativePath(path.GetFullPath(_steamCmdFolder), path.GetFullPath(SourceFolder));
-        return relative != "."
-            && !path.IsPathRooted(relative)
-            && relative != ".."
-            && !relative.StartsWith(".." + path.DirectorySeparatorChar, StringComparison.Ordinal)
-            && !relative.StartsWith(".." + path.AltDirectorySeparatorChar, StringComparison.Ordinal);
-    }
+    private bool IsInsideSteamCmdFolder() =>
+        !string.IsNullOrWhiteSpace(_steamCmdFolder) && _containment.IsInside(_steamCmdFolder, SourceFolder);
 }

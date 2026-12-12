@@ -66,6 +66,7 @@ public sealed class WorkshopPageMessageParser : IWorkshopPageMessageParser
         "remove" => WorkshopPageMessageType.Remove,
         "required" => WorkshopPageMessageType.RequiredItems,
         "notiles" => WorkshopPageMessageType.NoTiles,
+        "error" => WorkshopPageMessageType.ScriptError,
         _ => null,
     };
 
@@ -76,10 +77,13 @@ public sealed class WorkshopPageMessageParser : IWorkshopPageMessageParser
             : new WorkshopPageMessage(
             type,
             ReadId(root.TryGetProperty("id", out var id) ? id : default),
-            String(root, "title"),
             WebUri(String(root, "url")),
-            ReadRequiredItems(root));
+            ReadRequiredItems(root),
+            ReadError(root));
     }
+
+    private static string? ReadError(JsonElement root) =>
+        String(root, "error") is { } error ? error[..Math.Min(error.Length, WorkshopPageMessage.MaxErrorLength)] : null;
 
     private ulong? ReadId(JsonElement value)
     {

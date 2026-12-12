@@ -1,8 +1,10 @@
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.Settings.Models;
+using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Models;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -17,7 +19,7 @@ public class ForFolderNames
 
     public ForFolderNames()
     {
-        _factory = new WorkshopModSourceFactory(_fileSystem, new FolderNameSanitizer(), _settings);
+        _factory = new WorkshopModSourceFactory(_fileSystem, new PathContainment(_fileSystem, new FixedAppDataLocation("unused")), new FolderNameSanitizer(), _settings);
         _download = _fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "steamcmd", "content", "3348894966");
     }
 

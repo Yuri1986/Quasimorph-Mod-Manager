@@ -163,7 +163,7 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
     {
         if (entry is null || entry.Result != SteamOk)
         {
-            return new(id, WorkshopItemStatus.Unavailable, null, entry?.ConsumerAppId);
+            return new(id, WorkshopItemStatus.Unavailable, null);
         }
 
         if (entry.ConsumerAppId != _options.AppId)
@@ -173,7 +173,7 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
                 id,
                 entry.ConsumerAppId,
                 _options.AppId);
-            return new(id, WorkshopItemStatus.WrongApp, null, entry.ConsumerAppId);
+            return new(id, WorkshopItemStatus.WrongApp, null);
         }
 
         var details = new WorkshopItemDetails(
@@ -185,10 +185,10 @@ public sealed class WorkshopApiClient : IWorkshopApiClient
         {
             _logger.LogWarning("Workshop item {WorkshopId} is banned on Steam: {BanReason}", id, entry.BanReason);
             var reason = string.IsNullOrWhiteSpace(entry.BanReason) ? null : entry.BanReason.Trim();
-            return new(id, WorkshopItemStatus.Banned, details, entry.ConsumerAppId, reason);
+            return new(id, WorkshopItemStatus.Banned, details, reason);
         }
 
-        return new(id, WorkshopItemStatus.Ok, details, entry.ConsumerAppId);
+        return new(id, WorkshopItemStatus.Ok, details);
     }
 
     // A time outside what DateTimeOffset can hold is clamped to its range, so one garbage entry never fails the lookup.

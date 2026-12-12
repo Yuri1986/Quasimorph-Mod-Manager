@@ -83,8 +83,7 @@ public sealed class GitHubReleaseBuilder
         new Uri($"https://api.github.com/repos/{_repository}/zipball/{_tag}"),
         [.. _assets.Select(name => new GitHubReleaseAsset(
             name,
-            new Uri($"https://github.com/{_repository}/releases/download/{_tag}/{name}"),
-            1234))]);
+            new Uri($"https://github.com/{_repository}/releases/download/{_tag}/{name}")))]);
 
     /// <summary>
     /// The release as the REST API's JSON.

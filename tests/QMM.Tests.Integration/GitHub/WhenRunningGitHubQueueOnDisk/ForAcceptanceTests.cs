@@ -1,3 +1,4 @@
+using System.IO.Abstractions;
 using System.Net;
 using System.Text;
 
@@ -66,6 +67,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         new GitHubReleasePackageFetcher(
             new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
             new GitHubDownloader(new HttpRequestTimeout(new StubHttpClientFactory(Handler), TimeProvider.System), FileSystem, new LimitedStreamCopier(FileSystem), _token, new GitHubApiOptions(), Import.Limits, NullLogger<GitHubDownloader>.Instance),
+            new GitHubDownloadProgressFactory(),
             Import.Staging,
             Import.Preparer,
             FileSystem,
@@ -78,7 +80,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
     private (GitHubQueueRunner Runner, DownloadQueue Queue) CreateRunner()
     {
         var root = Path.GetDirectoryName(Pipeline.GameFolder)!;
-        var paths = new AppDataPaths(new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
+        var paths = new AppDataPaths(new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root), new PathContainment(new FileSystem(), new FixedAppDataLocation(root)));
         var queue = new DownloadQueue(new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), [], NullLogger<JsonFileStore<QueueDocument>>.Instance), paths, NullLogger<DownloadQueue>.Instance);
         var runner = new GitHubQueueRunner(queue, CreateInstaller(), new QueueActivity(), NullLogger<GitHubQueueRunner>.Instance);
         return (runner, queue);

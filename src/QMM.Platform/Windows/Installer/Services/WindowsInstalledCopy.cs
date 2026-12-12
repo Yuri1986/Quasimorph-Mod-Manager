@@ -38,8 +38,7 @@ public sealed class WindowsInstalledCopy : IInstalledCopy
     // Windows paths compare case-insensitively; this entry only exists on Windows.
     private bool IsRunningFrom(string installLocation)
     {
-        var executableFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_applicationFolder.Path));
-        var installRoot = Path.GetDirectoryName(executableFolder);
+        var installRoot = _applicationFolder.InstallRoot;
         return installRoot is not null && string.Equals(
             installRoot,
             Path.TrimEndingDirectorySeparator(Path.GetFullPath(installLocation)),

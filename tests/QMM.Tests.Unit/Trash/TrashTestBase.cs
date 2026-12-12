@@ -1,3 +1,5 @@
+using System.IO.Abstractions;
+
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
@@ -27,7 +29,7 @@ public abstract class TrashTestBase
         ModsFolder = FileSystem.Path.Combine(Root, "mods");
         Paths = new AppDataPaths(
             new AppDataOptions(FileSystem.Path.Combine(Root, "appdata")),
-            new FixedAppDataLocation(Root));
+            new FixedAppDataLocation(Root), new PathContainment(new FileSystem(), new FixedAppDataLocation(Root)));
         FileSystem.Directory.CreateDirectory(ModsFolder);
     }
 

@@ -24,7 +24,7 @@ public class ForMissingModsOffer
         new ShortListFormatter(),
         new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
         _queue,
-        new ModPageLinks(new WorkshopAddresses()));
+        new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()));
 
     [Test]
     public async Task NothingMissing_AsksNothing()

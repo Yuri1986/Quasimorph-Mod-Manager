@@ -23,10 +23,11 @@ namespace QMM.App.Library.ViewModels;
 
 /// <summary>
 /// The main window's library: the installed mods split into the Inactive and the Active list, the selection (shown by
-/// the details panel, <see cref="Details" />), and the staged load order that Save writes to <c>modprefs.json</c> and
-/// Restore drops. Filled by a scan at startup and by Refresh. Register it as a singleton (shared state, and it owns the
-/// scan coordinator, which listens to refresh requests until disposed, the selection across the two lists, which
-/// listens to them until disposed, and the details panel, which owns the selected mod's thumbnail).
+/// the details panel, <see cref="Details" />), and the staged load order that Apply to game writes to
+/// <c>modprefs.json</c> and Restore drops. Filled by a scan at startup and by Refresh. Register it as a singleton
+/// (shared state, and it owns the scan coordinator, which listens to refresh requests until disposed, the selection
+/// across the two lists, which listens to them until disposed, and the details panel, which owns the selected mod's
+/// thumbnail).
 /// </summary>
 public sealed partial class LibraryViewModel
     : ObservableObject, IModRowActions, IModDetailsHost, ILibraryState, ILibraryCommands, IDisposable
@@ -158,7 +159,7 @@ public sealed partial class LibraryViewModel
     public bool IsScanning => _scans.IsScanning;
 
     /// <summary>
-    /// Whether Save has anything to write: the staged load order differs from <c>modprefs.json</c>, or the current mod
+    /// Whether Apply to game has anything to write: the staged load order differs from <c>modprefs.json</c>, or the current mod
     /// list names mods that were removed.
     /// </summary>
     public bool HasChanges => _stagedOrder.HasChanges;

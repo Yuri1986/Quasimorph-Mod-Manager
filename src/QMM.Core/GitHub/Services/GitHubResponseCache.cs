@@ -21,11 +21,6 @@ namespace QMM.Core.GitHub.Services;
 public sealed class GitHubResponseCache : IGitHubResponseCache, IDisposable
 {
     /// <summary>
-    /// The cache's file name in <c>&lt;AppData&gt;</c>.
-    /// </summary>
-    public const string FileName = "github-cache.json";
-
-    /// <summary>
     /// The most entries a save keeps.
     /// </summary>
     public const int MaxEntries = 200;
@@ -61,7 +56,7 @@ public sealed class GitHubResponseCache : IGitHubResponseCache, IDisposable
         _store = store;
         _clock = clock;
         _logger = logger;
-        _path = Path.Combine(paths.Root, FileName);
+        _path = paths.GitHubCacheFile;
     }
 
     /// <inheritdoc />

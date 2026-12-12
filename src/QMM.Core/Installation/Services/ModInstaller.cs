@@ -113,13 +113,11 @@ public sealed class ModInstaller : IModInstaller
         if (resolution == DuplicateResolution.Cancel)
         {
             LogCancelled(manifest.UniqueModName, others);
-            return ModInstallResult.Cancelled(target.Folder, manifest.UniqueModName, target.Reason);
+            return ModInstallResult.Cancelled(target.Folder, manifest.UniqueModName);
         }
 
         // Step 5: the safe swap, keeping user files.
         var swap = await SwapAsync(root.Path, modsFolder, target.Folder, title, cancellationToken).ConfigureAwait(false);
-        var restored = swap.RestoredUserFiles;
-
         var warnings = new List<string>();
         if (swap.UserFilesError is { } userFilesError)
         {
@@ -150,11 +148,8 @@ public sealed class ModInstaller : IModInstaller
             ModInstallStatus.Installed,
             target.Folder,
             manifest.UniqueModName,
-            target.Reason,
-            restored,
             bookkeeping.ReplacedFolders,
             bookkeeping.AddedToLoadOrder,
-            missing,
             warnings);
     }
 

@@ -12,11 +12,11 @@ public interface IAppDataPaths
     string Root { get; }
 
     /// <summary>
-    /// Whether <see cref="Root" /> is the platform's default <c>&lt;AppData&gt;</c> folder: always when no
-    /// <c>--app-data</c> folder is given, and when the given one is the default folder. <see langword="false" /> when
-    /// the default can't be determined.
+    /// <see cref="Root" /> when it is the platform's default <c>&lt;AppData&gt;</c> folder: always when no
+    /// <c>--app-data</c> folder is given, and when the given one is the default folder. <see langword="null" /> when
+    /// another folder is used or the default can't be determined.
     /// </summary>
-    bool IsDefaultRoot { get; }
+    string? DefaultRoot { get; }
 
     /// <summary>
     /// <c>&lt;AppData&gt;/settings.json</c>.
@@ -54,9 +54,14 @@ public interface IAppDataPaths
     string TrashFolder { get; }
 
     /// <summary>
-    /// <c>&lt;AppData&gt;/update</c>: QMM self-update downloads.
+    /// <c>&lt;AppData&gt;/secrets</c>: secrets kept as files (the GitHub token, where the OS has no keyring QMM uses).
     /// </summary>
-    string UpdateFolder { get; }
+    string SecretsFolder { get; }
+
+    /// <summary>
+    /// <c>&lt;AppData&gt;/github-cache.json</c>: GitHub API answers with their <c>ETag</c>.
+    /// </summary>
+    string GitHubCacheFile { get; }
 
     /// <summary>
     /// <c>&lt;AppData&gt;/webview</c>: the Workshop browser profile.

@@ -11,6 +11,7 @@ public class ForTypedAddresses
     [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966", 3348894966UL)]
     [Arguments("https://WWW.SteamCommunity.com/workshop/filedetails/?id=42", 42UL)]
     [Arguments("http://steamcommunity.com/sharedfiles/filedetails?searchtext=x&ID=1234567890123", 1234567890123UL)]
+    [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?%69d=%31%32%33", 123UL)]
     public async Task ADetailPage_GivesItsId_WithAnyNumberOfDigits(string address, ulong expected)
     {
         await Assert.That(_urls.TryGetItemId(new Uri(address), out var id)).IsTrue();

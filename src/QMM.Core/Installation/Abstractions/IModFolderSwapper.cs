@@ -19,8 +19,8 @@ public interface IModFolderSwapper
     /// <param name="targetPath">The full path of the target folder under the mods folder.</param>
     /// <param name="cancellationToken">Checked while copying, before the old folder is touched.</param>
     /// <returns>
-    /// The user files copied back, as paths relative to the target, and why the old folder couldn't be read when that
-    /// failed (the new version stays in place).
+    /// Why the old folder couldn't be read for user files to copy back, when that failed (the new version stays in
+    /// place).
     /// </returns>
     /// <exception cref="IOException">A step failed; the message names the folder. A <c>.qmm-old</c> left next to an
     /// existing target that can't be trashed fails the swap this way before anything else is touched.</exception>

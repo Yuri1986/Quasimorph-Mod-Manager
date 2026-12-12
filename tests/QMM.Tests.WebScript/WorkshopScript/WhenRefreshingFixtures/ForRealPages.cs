@@ -54,7 +54,7 @@ public class ForRealPages : IAsyncDisposable
         var url = page switch
         {
             "browse" => WorkshopBrowserAddresses.BrowseAll.AbsoluteUri,
-            "hub" => WorkshopBrowserAddresses.Hub.AbsoluteUri,
+            "hub" => SteamPages.Hub.AbsoluteUri,
             _ => ItemWithRequiredItems,
         };
 

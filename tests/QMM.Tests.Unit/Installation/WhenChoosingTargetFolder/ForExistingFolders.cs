@@ -19,7 +19,7 @@ public class ForExistingFolders : InstallTestBase
         var result = await Pipeline.Installer.InstallAsync(Pipeline.Stage("3348894966", "DoubleBackpack", "New Title", 3348894966));
 
         await Assert.That(result.Folder).IsEqualTo("3348894966 Old Title");
-        await Assert.That(result.TargetReason).IsEqualTo(TargetFolderReason.Tracked);
+        await Assert.That(LoggedTargetReason()).IsEqualTo(nameof(TargetFolderReason.Tracked));
         await Assert.That(FileSystem.Directory.Exists(ModPath("3348894966 New Title"))).IsFalse();
     }
 
@@ -31,7 +31,7 @@ public class ForExistingFolders : InstallTestBase
         var result = await Pipeline.Installer.InstallAsync(Pipeline.Stage("3348894966", "DoubleBackpack", "Double Backpack Size", 3348894966));
 
         await Assert.That(result.Folder).IsEqualTo("3348894966 Double Backpack");
-        await Assert.That(result.TargetReason).IsEqualTo(TargetFolderReason.AdoptedByFolderName);
+        await Assert.That(LoggedTargetReason()).IsEqualTo(nameof(TargetFolderReason.AdoptedByFolderName));
         await Assert.That((await Pipeline.StateStore.LoadAsync()).Keys).IsEquivalentTo(["3348894966 Double Backpack"]);
     }
 
@@ -53,7 +53,7 @@ public class ForExistingFolders : InstallTestBase
         var result = await Pipeline.Installer.InstallAsync(Pipeline.Stage("3300000000", "NBKRedSpy_ShowHunger", "Show Hunger", 3300000000));
 
         await Assert.That(result.Folder).IsEqualTo("ShowHunger");
-        await Assert.That(result.TargetReason).IsEqualTo(TargetFolderReason.AdoptedByUniqueModName);
+        await Assert.That(LoggedTargetReason()).IsEqualTo(nameof(TargetFolderReason.AdoptedByUniqueModName));
         await Assert.That(Pipeline.DuplicateResolver.Conflicts).IsEmpty();
     }
 

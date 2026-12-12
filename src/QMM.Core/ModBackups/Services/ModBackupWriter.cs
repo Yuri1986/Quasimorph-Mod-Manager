@@ -22,8 +22,6 @@ namespace QMM.Core.ModBackups.Services;
 /// </summary>
 public sealed class ModBackupWriter : IModBackupWriter
 {
-    private const string TemporarySuffix = ".qmm-tmp-";
-
     // The zip format stores dates from 1980 to 2107; a file time outside that keeps the entry's default.
     private static readonly DateTimeOffset EarliestZipTime = new(1980, 1, 2, 0, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset LatestZipTime = new(2107, 12, 30, 0, 0, 0, TimeSpan.Zero);
@@ -97,7 +95,6 @@ public sealed class ModBackupWriter : IModBackupWriter
             await Task.Run(
                     () => _writer.WriteAsync(
                         fullPath,
-                        TemporarySuffix,
                         (stream, token) =>
                         {
                             WriteZip(stream, mod, bytes, token);

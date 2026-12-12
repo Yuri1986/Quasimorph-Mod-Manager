@@ -111,6 +111,6 @@ public abstract class FileSecretStoreBase : ISecretStore
     private string FilePath(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return FileSystem.Path.Combine(_paths.Root, "secrets", name + FileExtension);
+        return FileSystem.Path.Combine(_paths.SecretsFolder, name + FileExtension);
     }
 }

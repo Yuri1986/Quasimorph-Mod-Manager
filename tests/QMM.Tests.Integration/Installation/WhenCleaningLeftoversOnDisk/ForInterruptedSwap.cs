@@ -13,12 +13,10 @@ public class ForInterruptedSwap : OnDiskInstallTestBase
         Pipeline.InstallManually("ModB", "ModB");
         Pipeline.InstallManually("ModB.qmm-old", "ModB");
 
-        var result = await Pipeline.Cleaner.CleanAsync(Pipeline.ModsFolder);
+        await Pipeline.Cleaner.CleanAsync(Pipeline.ModsFolder);
 
-        await Assert.That(result.RestoredFolders).IsEquivalentTo(["ModA"]);
-        await Assert.That(result.DeletedCopies).IsEquivalentTo(["ModA.qmm-tmp"]);
-        await Assert.That(result.TrashedOldVersions).IsEquivalentTo(["ModB.qmm-old"]);
         await Assert.That(ModsFolderEntries()).IsEquivalentTo(["ModA", "ModB"]);
+        await Assert.That(Pipeline.SystemTrash.Calls).IsEquivalentTo([ModPath("ModB.qmm-old")]);
         await Assert.That(await File.ReadAllTextAsync(ModFile("ModA", "config.txt"))).IsEqualTo("kept");
     }
 }

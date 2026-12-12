@@ -18,7 +18,6 @@ public class ForWorkingSystemTrash : TrashTestBase
 
         await Assert.That(result.Destination).IsEqualTo(TrashDestination.SystemTrash);
         await Assert.That(result.FallbackPath).IsNull();
-        await Assert.That(result.SystemTrashFailures).IsEmpty();
         await Assert.That(first.Calls).IsEquivalentTo([folder]);
         await Assert.That(second.Calls).IsEmpty();
         await Assert.That(FileSystem.Directory.Exists(Paths.TrashFolder)).IsFalse();
@@ -35,7 +34,7 @@ public class ForWorkingSystemTrash : TrashTestBase
             .MoveToTrashAsync(folder, CancellationToken.None);
 
         await Assert.That(result.Destination).IsEqualTo(TrashDestination.SystemTrash);
-        await Assert.That(result.SystemTrashFailures).IsEquivalentTo(["gio trash: gio isn't available"]);
+        await Assert.That(first.Calls).IsEquivalentTo([folder]);
         await Assert.That(second.Calls).IsEquivalentTo([folder]);
     }
 }

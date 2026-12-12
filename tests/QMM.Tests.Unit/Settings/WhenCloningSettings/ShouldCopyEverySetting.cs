@@ -17,7 +17,7 @@ public class ShouldCopyEverySetting
         var original = new QmmSettings();
         foreach (var property in Properties)
         {
-            property.SetValue(original, SettingSampleValues.For(property));
+            property.SetValue(original, _samples.For(property));
         }
 
         var clone = original.Clone();

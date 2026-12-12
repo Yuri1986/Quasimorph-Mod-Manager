@@ -9,6 +9,7 @@ using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.SteamCmd.Models;
+using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Core.WorkshopApi.Models;
@@ -38,7 +39,7 @@ public abstract class QueueRunnerTestBase : InstallTestBase
                 : new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
                     [.. call.Arg<IEnumerable<ulong>>().Distinct().Select(id => _details.TryGetValue(id, out var lookup)
                         ? lookup
-                        : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, null, null))]));
+                        : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, null))]));
         SteamCmd.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(call =>
             new SteamCmdDownloadResult(
                 [.. call.Arg<IEnumerable<ulong>>().Select(id => FileSystem.Directory.Exists(DownloadPath(id))
@@ -51,7 +52,7 @@ public abstract class QueueRunnerTestBase : InstallTestBase
             new WorkshopInstallPlanner(),
             new WorkshopItemsInstaller(
                 SteamCmd,
-                new WorkshopModSourceFactory(FileSystem, new FolderNameSanitizer(), Pipeline.Settings),
+                new WorkshopModSourceFactory(FileSystem, new PathContainment(FileSystem, Pipeline.Location), new FolderNameSanitizer(), Pipeline.Settings),
                 Pipeline.Installer,
                 NullLogger<WorkshopItemsInstaller>.Instance),
             Pipeline.StateStore,
@@ -96,8 +97,7 @@ public abstract class QueueRunnerTestBase : InstallTestBase
         _details[id] = new WorkshopItemLookup(
             id,
             WorkshopItemStatus.Ok,
-            new WorkshopItemDetails(id, title, Updated),
-            2059170);
+            new WorkshopItemDetails(id, title, Updated));
         Pipeline.WriteMod(DownloadPath(id), uniqueModName, files, dependencies);
     }
 

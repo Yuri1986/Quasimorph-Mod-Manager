@@ -2,6 +2,8 @@ using System.IO.Abstractions;
 
 using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Services;
+using QMM.Core.Storage.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Import.Services;
 
 using TUnit.Core.Enums;
@@ -85,7 +87,7 @@ public sealed class ForLinkChains : IDisposable
     }
 
     private Task<IReadOnlyList<string>> Extract(string archive) =>
-        new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem)).ExtractAsync(
+        new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem), new PathContainment(_fileSystem, new FixedAppDataLocation("unused"))).ExtractAsync(
             archive,
             Destination,
             CancellationToken.None);

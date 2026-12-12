@@ -37,6 +37,13 @@ public sealed class PathContainment : IPathContainment
             || full.StartsWith(WithSeparator(root), StringComparison.Ordinal);
     }
 
+    /// <inheritdoc />
+    public bool IsSame(string first, string second)
+    {
+        var (one, other) = Normalize(first, second);
+        return string.Equals(one, other, _osComparison);
+    }
+
     private (string Root, string Full) Normalize(string folder, string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);

@@ -3,6 +3,8 @@ using System.Text;
 
 using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Services;
+using QMM.Core.Storage.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -64,7 +66,7 @@ public sealed class ForUnsafeOrUnknownArchives
             new TestArchive().File("steamcmd.exe", "MZ").ExecutableFile("tool.sh", "#!").ToZip());
         var destination = _fileSystem.Path.Combine(_root, "out");
 
-        var executables = await new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem))
+        var executables = await new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem), new PathContainment(_fileSystem, new FixedAppDataLocation("unused")))
             .ExtractAsync(archive, destination, CancellationToken.None);
 
         await Assert.That(_fileSystem.File.ReadAllText(_fileSystem.Path.Combine(destination, "steamcmd.exe"))).IsEqualTo("MZ");
@@ -104,7 +106,7 @@ public sealed class ForUnsafeOrUnknownArchives
     }
 
     private Task<IReadOnlyList<string>> Extract(string archive) =>
-        new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem)).ExtractAsync(
+        new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem), new PathContainment(_fileSystem, new FixedAppDataLocation("unused"))).ExtractAsync(
             archive,
             _fileSystem.Path.Combine(_root, "out"),
             CancellationToken.None);

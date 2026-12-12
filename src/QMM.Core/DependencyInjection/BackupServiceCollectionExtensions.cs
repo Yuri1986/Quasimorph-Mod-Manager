@@ -8,8 +8,8 @@ namespace QMM.Core.DependencyInjection;
 
 /// <summary>
 /// Registers mod backups (issue #138): writing them, naming them, and reading a backup's metadata when it is imported.
-/// Needs <c>AddQmmCore()</c>, <c>AddQmmAppData()</c>, <c>AddQmmLibrary()</c>, <c>AddQmmGitHub()</c> (the
-/// <c>IGitHubUrls</c>) and an <c>IFileSystem</c>.
+/// Needs <c>AddQmmCore()</c> (also for the <c>IGitHubUrls</c>), <c>AddQmmAppData()</c>, <c>AddQmmLibrary()</c> and an
+/// <c>IFileSystem</c>.
 /// </summary>
 public static class BackupServiceCollectionExtensions
 {

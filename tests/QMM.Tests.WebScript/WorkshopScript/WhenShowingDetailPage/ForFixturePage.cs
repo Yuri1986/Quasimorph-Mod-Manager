@@ -34,8 +34,20 @@ public class ForFixturePage : IAsyncDisposable
 
         var message = (await _page.MessagesAsync()).Single(message => message.Type == WorkshopPageMessageType.Add);
         await Assert.That(message.Id).IsEqualTo(3842888790UL);
-        await Assert.That(message.Title).IsEqualTo("Fixture Patch");
         await Assert.That(message.Url).IsEqualTo(new Uri(Url));
+    }
+
+    [Test]
+    public async Task AnIdAfterAnotherParameter_InAnyCase_IsTheItem_AsQmmReadsIt()
+    {
+        // The rule of IWorkshopUrls.TryGetPageItemId, which the toolbar uses (review AF-C8).
+        const string url = "https://steamcommunity.com/sharedfiles/filedetails/?l=english&ID=3842888790";
+        await _page.LoadAsync(url, "detail.html");
+
+        await Banner.Locator("button").ClickAsync();
+
+        var message = (await _page.MessagesAsync()).Single(message => message.Type == WorkshopPageMessageType.Add);
+        await Assert.That(message.Id).IsEqualTo(3842888790UL);
     }
 
     [Test]

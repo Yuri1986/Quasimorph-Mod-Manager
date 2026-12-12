@@ -8,6 +8,5 @@ namespace QMM.Core.ModBackups.Models;
 /// recorded source (Workshop ID and update baseline, or repository and release), so QMM updates it as before.
 /// </summary>
 /// <param name="Root">The found mod the backup's metadata names.</param>
-/// <param name="Backup">The metadata.</param>
 /// <param name="Source">What the installer gets for <paramref name="Root" />.</param>
-public sealed record RestoredMod(FoundModRoot Root, ModBackupEntry Backup, IModSource Source);
+public sealed record RestoredMod(FoundModRoot Root, IModSource Source);

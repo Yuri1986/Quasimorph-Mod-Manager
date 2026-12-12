@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
+using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Abstractions;
 using QMM.Core.Http.Models;
 using QMM.Core.Http.Services;
@@ -23,7 +25,7 @@ namespace QMM.Core.DependencyInjection;
 public static class CoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the clock, the time provider, version, user agent, named HTTP client with the per-request timeout, the
+    /// Adds the clock, the time provider, version, user agent, the GitHub address rules, named HTTP client with the per-request timeout, the
     /// query-string reader, the JSON file store and the shared file helpers (atomic writer, free-name finder,
     /// case-insensitive file finder, limited stream copier, folder copier, path containment).
     /// </summary>
@@ -35,6 +37,8 @@ public static class CoreServiceCollectionExtensions
         // Singletons: both compute a value once (shared state).
         services.AddSingleton<IVersionProvider, AssemblyVersionProvider>();
         services.AddSingleton<IUserAgent, UserAgent>();
+        // The GitHub address rules: the user agent names QMM's repository page, so every container needs them.
+        services.AddTransient<IGitHubUrls, GitHubUrls>();
         services.AddTransient<IAtomicFileWriter, AtomicFileWriter>();
         services.AddTransient<IFreePathFinder, FreePathFinder>();
         services.AddTransient<ICaseInsensitiveFileFinder, CaseInsensitiveFileFinder>();

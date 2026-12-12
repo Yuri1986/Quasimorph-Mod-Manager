@@ -23,7 +23,9 @@ public sealed class ForUnreadableFile : IDisposable
 
     public ForUnreadableFile()
     {
-        _paths.Root.Returns(Path.Combine(Path.GetTempPath(), "qmm-app-data"));
+        var root = Path.Combine(Path.GetTempPath(), "qmm-app-data");
+        _paths.Root.Returns(root);
+        _paths.GitHubCacheFile.Returns(Path.Combine(root, "github-cache.json"));
         _cache = new GitHubResponseCache(_store, new FakeClock(), _paths, NullLogger<GitHubResponseCache>.Instance);
     }
 
