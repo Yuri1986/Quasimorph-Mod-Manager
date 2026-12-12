@@ -226,7 +226,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
             return result.Value.ToDictionary(lookup => lookup.Id);
         }
 
-        _logger.LogWarning("Couldn't read Workshop details before downloading: {Error}", result.Error.Message);
+        _logger.LogWarning("Couldn't read Workshop details before downloading ({Kind}): {Error}", result.Error.Kind, result.Error.Message);
         warnings.Add(
             $"Couldn't read the items' details from Steam ({result.Error.Message}). New mods are installed into folders named by their ID, and their update baseline is unknown.");
         return null;

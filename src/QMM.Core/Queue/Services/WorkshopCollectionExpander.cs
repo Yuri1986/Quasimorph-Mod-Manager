@@ -38,7 +38,7 @@ public sealed class WorkshopCollectionExpander : IWorkshopCollectionExpander
         var result = await _api.GetCollectionsAsync(distinct, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
-            _logger.LogWarning("Couldn't check whether {WorkshopIds} are collections: {Error}", distinct, result.Error.Message);
+            _logger.LogWarning("Couldn't check whether {WorkshopIds} are collections ({Kind}): {Error}", distinct, result.Error.Kind, result.Error.Message);
             return new WorkshopCollectionExpansion(
                 distinct,
                 [],

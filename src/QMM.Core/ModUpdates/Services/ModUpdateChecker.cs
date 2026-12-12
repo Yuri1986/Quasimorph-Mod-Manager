@@ -106,7 +106,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
             cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
-            _logger.LogWarning("Couldn't check Workshop mods for updates: {Error}", result.Error.Message);
+            _logger.LogWarning("Couldn't check Workshop mods for updates ({Kind}): {Error}", result.Error.Kind, result.Error.Message);
             errors.Add(result.Error.Message);
             return;
         }

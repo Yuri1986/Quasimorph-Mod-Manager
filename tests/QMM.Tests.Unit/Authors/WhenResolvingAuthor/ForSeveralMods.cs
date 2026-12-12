@@ -70,8 +70,9 @@ public class ForSeveralMods : AuthorResolverTestBase
         var lookups = await CreateResolver().ResolveAllAsync([withAuthor, Mod(2)]);
 
         // CS-D4: the resolver handles the failure, so it logs it (the transport logs it only at Debug).
-        await Assert.That(Log.Collector.GetSnapshot().Single(record => record.Level == LogLevel.Warning).Message)
-            .Contains("Couldn't reach Steam.");
+        var warning = Log.Collector.GetSnapshot().Single(record => record.Level == LogLevel.Warning);
+        await Assert.That(warning.Message).Contains("Couldn't reach Steam.");
+        await Assert.That(warning.GetStructuredStateValue("Kind")).IsEqualTo(nameof(WorkshopApiErrorKind.Network));
 
         await Assert.That(lookups).IsEquivalentTo(
             [
