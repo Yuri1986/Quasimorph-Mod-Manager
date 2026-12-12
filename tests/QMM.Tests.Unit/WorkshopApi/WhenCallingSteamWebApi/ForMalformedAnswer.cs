@@ -8,6 +8,9 @@ public class ForMalformedAnswer : WorkshopApiTestBase
     [Arguments("<html>Error</html>")]
     [Arguments("""{"response":{"result":"ok"}}""")]
     [Arguments("null")]
+    [Arguments("""{"response":{"result":2}}""")]
+    [Arguments("""{"response":null}""")]
+    [Arguments("{}")]
     public async Task IsAnInvalidResponseError_AndNotRetried(string body)
     {
         var client = Client(_ => Json(body));

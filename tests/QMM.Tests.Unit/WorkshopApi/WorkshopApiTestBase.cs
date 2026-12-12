@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Web;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using QMM.Core.Http.Services;
 using QMM.Core.WorkshopApi.Models;
@@ -15,8 +16,8 @@ using QMM.Tests.Common.Http.Services;
 namespace QMM.Tests.Unit.WorkshopApi;
 
 /// <summary>
-/// The real client and transport over a <see cref="StubHttpMessageHandler" />, with no retry delay. The request timeout
-/// is generous so a busy CI runner can't turn an answered request into a timeout; timeout tests shorten it through
+/// The real client and transport over a <see cref="StubHttpMessageHandler" />, with no retry delay. Time is a
+/// <see cref="FakeTimeProvider" />, so a request only times out when a test advances <see cref="Time" /> by
 /// <see cref="RequestTimeout" />.
 /// </summary>
 public abstract class WorkshopApiTestBase
@@ -26,12 +27,17 @@ public abstract class WorkshopApiTestBase
     /// <summary>
     /// The timeout of one request.
     /// </summary>
-    protected virtual TimeSpan RequestTimeout => TimeSpan.FromSeconds(30);
+    protected TimeSpan RequestTimeout { get; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// The options' most IDs per call.
     /// </summary>
     protected virtual int MaxBatchSize => 100;
+
+    /// <summary>
+    /// The clock of the request timeouts and the retry delay; it moves only when a test advances it.
+    /// </summary>
+    protected FakeTimeProvider Time { get; } = new();
 
     protected StubHttpMessageHandler Handler { get; private set; } = new();
 
@@ -54,7 +60,7 @@ public abstract class WorkshopApiTestBase
             RetryDelay = TimeSpan.Zero,
             MaxBatchSize = MaxBatchSize,
         };
-        var transport = new SteamWebApiTransport(new HttpRequestTimeout(Factory, TimeProvider.System), options, TimeProvider.System, NullLogger<SteamWebApiTransport>.Instance);
+        var transport = new SteamWebApiTransport(new HttpRequestTimeout(Factory, Time), options, Time, NullLogger<SteamWebApiTransport>.Instance);
         return new WorkshopApiClient(transport, options, NullLogger<WorkshopApiClient>.Instance);
     }
 
