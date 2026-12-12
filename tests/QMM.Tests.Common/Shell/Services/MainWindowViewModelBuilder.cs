@@ -363,7 +363,7 @@ public sealed class MainWindowViewModelBuilder
     /// <summary>
     /// Builds the import view model over <paramref name="library" /> and the same fakes as <see cref="Build" />.
     /// </summary>
-    public ModImportViewModel BuildImport(LibraryViewModel library) => new(ImportWorkflow, FilePicker, FileSystem, library);
+    public ModImportViewModel BuildImport(LibraryViewModel library) => new(ImportWorkflow, FilePicker, library);
 
     /// <summary>
     /// Makes every scan return <paramref name="snapshot" /> and puts its load order in <see cref="ModPrefs" />.

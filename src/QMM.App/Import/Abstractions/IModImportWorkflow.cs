@@ -18,4 +18,11 @@ public interface IModImportWorkflow
     /// </summary>
     /// <returns>Whether at least one mod was installed.</returns>
     Task<bool> ImportFolderAsync(string folderPath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Imports a dropped path: a folder like <see cref="ImportFolderAsync" />, anything else like
+    /// <see cref="ImportArchiveAsync" />. Which one it is is asked off the UI thread.
+    /// </summary>
+    /// <returns>Whether at least one mod was installed.</returns>
+    Task<bool> ImportDroppedAsync(string path, CancellationToken cancellationToken = default);
 }
