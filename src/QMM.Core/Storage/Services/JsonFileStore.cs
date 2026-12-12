@@ -15,7 +15,8 @@ namespace QMM.Core.Storage.Services;
 /// <summary>
 /// <see cref="IJsonFileStore{T}" /> on top of <see cref="IFileSystem" />. Saves write a temporary file in the same
 /// folder, flush it to disk and then move it over the target, so the target is either the old or the new file.
-/// A corrupt file found by a save is moved aside and logged as a warning with its new path.
+/// A corrupt file found by a save is moved aside and logged as a warning with its new path. <see cref="CopyAside" />
+/// uses the same backup name.
 /// </summary>
 /// <typeparam name="T">The file's content.</typeparam>
 public sealed class JsonFileStore<T> : IJsonFileStore<T>
@@ -144,6 +145,16 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
             .ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public string CopyAside(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        var backupPath = FindBackupPath(path);
+        _fileSystem.File.Copy(path, backupPath);
+        return backupPath;
+    }
+
     private static (JsonObject? Content, int Version, ParseProblem? Problem) Parse(string text)
     {
         JsonNode? node;
@@ -218,13 +229,17 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
 
     private JsonFileCorruptException MoveAsideAsCorrupt(string path, string reason, Exception? innerException)
     {
-        var stamp = _clock.UtcNow.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
-        var backupPath = _freePathFinder.Find(attempt => attempt == 0
-            ? $"{path}.corrupt-{stamp}"
-            : string.Create(CultureInfo.InvariantCulture, $"{path}.corrupt-{stamp}_{attempt}"));
-
+        var backupPath = FindBackupPath(path);
         _fileSystem.File.Move(path, backupPath);
         return new JsonFileCorruptException(path, backupPath, reason, innerException);
+    }
+
+    private string FindBackupPath(string path)
+    {
+        var stamp = _clock.UtcNow.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+        return _freePathFinder.Find(attempt => attempt == 0
+            ? $"{path}.corrupt-{stamp}"
+            : string.Create(CultureInfo.InvariantCulture, $"{path}.corrupt-{stamp}_{attempt}"));
     }
 
     private sealed record ParseProblem(string Reason, Exception? Exception);

@@ -47,4 +47,7 @@ public sealed class PoolThreadJsonFileStore<T> : IJsonFileStore<T>
         Interlocked.Increment(ref _saves);
         return Task.Run(() => _inner.SaveAsync(path, value, cancellationToken), CancellationToken.None);
     }
+
+    /// <inheritdoc />
+    public string CopyAside(string path) => _inner.CopyAside(path);
 }

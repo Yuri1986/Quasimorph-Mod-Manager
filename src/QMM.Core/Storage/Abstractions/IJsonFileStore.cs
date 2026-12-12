@@ -36,4 +36,14 @@ public interface IJsonFileStore<T>
     /// The existing file was written by a newer QMM; it is left untouched.
     /// </exception>
     Task SaveAsync(string path, T value, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Copies <paramref name="path" /> to the name a corrupt file is moved to (<c>&lt;file&gt;.corrupt-&lt;UTC
+    /// time&gt;</c>), for a caller that could use only part of the file and is about to save over it. The file itself
+    /// stays where it is.
+    /// </summary>
+    /// <returns>The path of the copy.</returns>
+    /// <exception cref="IOException">The copy couldn't be made.</exception>
+    /// <exception cref="UnauthorizedAccessException">The copy couldn't be made.</exception>
+    string CopyAside(string path);
 }
