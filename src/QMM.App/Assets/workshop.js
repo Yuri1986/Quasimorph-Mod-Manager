@@ -1,4 +1,4 @@
-// qmm-workshop-script: 3
+// qmm-workshop-script: 4
 // QMM Workshop page script (spec "In-page badges", "Required items").
 //
 // QMM runs this file in the Workshop browser after each completed navigation and after each History API address
@@ -218,8 +218,19 @@
     return best || link.getAttribute('title') || (image ? image.getAttribute('alt') : '') || '';
   }
 
+  // The badges of other items in the tile: left over when the page reused the tile for this item (list recycling).
+  function removeOtherBadges(tile, id) {
+    var badges = tile.querySelectorAll('.qmm-badge');
+    for (var i = 0; i < badges.length; i++) {
+      if (badges[i].getAttribute('data-qmm-id') !== id) {
+        badges[i].parentNode.removeChild(badges[i]);
+      }
+    }
+  }
+
   function drawBadge(tile, link, id) {
     var status = itemStatus(id);
+    removeOtherBadges(tile, id);
     var badge = tile.querySelector('.qmm-badge[data-qmm-id="' + id + '"]');
     if (!badge) {
       badge = document.createElement('button');

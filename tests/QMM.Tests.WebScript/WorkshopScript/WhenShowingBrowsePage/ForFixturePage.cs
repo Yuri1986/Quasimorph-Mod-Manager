@@ -131,6 +131,28 @@ public class ForFixturePage : IAsyncDisposable
         await Assertions.Expect(Badges).ToHaveCountAsync(4);
     }
 
+    [Test]
+    public async Task ATileThePageReusesForAnotherItem_ShowsOnlyThatItemsBadge()
+    {
+        await _page.LoadAsync(Url, "browse.html");
+
+        // A recycling list (React) points the first tile's links at another item in place.
+        await _page.Page.EvaluateAsync("""
+            () => {
+              const tile = document.querySelectorAll('.JnRpQcV2qgY-')[0];
+              for (const link of tile.querySelectorAll('a[href*="filedetails"]')) {
+                link.setAttribute('href', 'https://steamcommunity.com/sharedfiles/filedetails/?id=3900000002');
+              }
+            }
+            """);
+        await _page.SetStateAsync([], [3900000002]);
+
+        var firstTileBadges = _page.Page.Locator(".JnRpQcV2qgY-").First.Locator(".qmm-badge");
+        await Assertions.Expect(firstTileBadges).ToHaveCountAsync(1);
+        await Assertions.Expect(firstTileBadges).ToHaveAttributeAsync("data-qmm-id", "3900000002");
+        await Assertions.Expect(firstTileBadges).ToHaveTextAsync("– Queued");
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {

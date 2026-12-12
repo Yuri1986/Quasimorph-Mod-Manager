@@ -122,6 +122,18 @@ public class ForFixturePage : IAsyncDisposable
         await Assert.That(required).IsEqualTo(2);
     }
 
+    [Test]
+    public async Task ABannerThePageRemoves_IsDrawnAgain()
+    {
+        await _page.LoadAsync(Url, "detail.html");
+        await Assertions.Expect(Banner).ToHaveCountAsync(1);
+
+        // A re-render that drops a node it didn't create, and changes nothing else.
+        await _page.Page.EvaluateAsync("() => document.getElementById('qmm-banner').remove()");
+
+        await Assertions.Expect(Banner).ToHaveCountAsync(1);
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
