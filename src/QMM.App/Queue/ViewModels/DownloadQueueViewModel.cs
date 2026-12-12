@@ -148,7 +148,8 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     public partial bool IsBusy { get; private set; }
 
     /// <summary>
-    /// Whether a queue run ("Download and install") is in progress, so the panel shows Stop.
+    /// Whether a queue run ("Download and install") is downloading and installing, so the panel shows Stop. It ends
+    /// when the workflow returns, before the final library scan, which can't be stopped.
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
@@ -332,6 +333,9 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
             var result = await _downloadWorkflow.RunAsync(
                 new DispatchedProgress<string>(_dispatcher, value => Progress = value),
                 cancellation.Token);
+
+            // The run's work is over: nothing observes its token any more, so Stop goes while the panel finishes up.
+            EndStoppablePart();
             if (result is null)
             {
                 return;
@@ -362,6 +366,13 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
             IsRunning = false;
             IsBusy = false;
         }
+    }
+
+    // The part of a run that Stop can cancel has ended (the workflow returned); the final rescan can't be stopped.
+    private void EndStoppablePart()
+    {
+        _runCancellation = null;
+        IsRunning = false;
     }
 
     // Stop: cancels the running run once; the button stays disabled until the run has ended.

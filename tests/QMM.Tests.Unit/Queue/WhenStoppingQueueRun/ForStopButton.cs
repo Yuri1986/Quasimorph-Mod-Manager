@@ -66,6 +66,28 @@ public class ForStopButton
     }
 
     [Test]
+    public async Task Stop_IsUnavailable_DuringTheFinalRescan()
+    {
+        // Once the workflow has returned nothing observes the run's token, so a click could only show "stopping".
+        _builder.DownloadQueue.Result = new QueueRunResult(["One"], [], [], []);
+        var panel = await LoadedPanel();
+        var scansBefore = _builder.LibraryLoader.LoadCount;
+        var rescan = _builder.LibraryLoader.HoldNextLoad();
+
+        var run = panel.DownloadCommand.ExecuteAsync(null);
+
+        await Assert.That(_builder.LibraryLoader.LoadCount).IsEqualTo(scansBefore + 1);
+        await Assert.That(panel.IsBusy).IsTrue();
+        await Assert.That(panel.IsRunning).IsFalse();
+        await Assert.That(panel.StopCommand.CanExecute(null)).IsFalse();
+
+        rescan.SetResult();
+        await run;
+        await Assert.That(panel.Notice).IsEqualTo("Installed 1 mods.");
+        await Assert.That(panel.IsBusy).IsFalse();
+    }
+
+    [Test]
     public async Task Stop_CancelsTheTokenTheWorkflowReceived()
     {
         var (panel, run, _) = await RunningPanel();
