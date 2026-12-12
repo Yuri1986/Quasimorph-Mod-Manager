@@ -65,11 +65,14 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 ├─ docs/
 │  ├─ spec.md                       full product spec (features, verified facts, acceptance tests)
 │  ├─ solid-exceptions.md
+│  ├─ testing.md                    building, tests, E2E set-up, command-line switches
+│  ├─ wiki/                         the user wiki's source, published to the GitHub wiki by wiki.yml
 │  └─ decisions/                    short ADRs for notable choices
 ├─ scripts/                         cleanup.ps1/.sh, test-linux.ps1/.sh, install-git-hooks.ps1/.sh
 ├─ .github/workflows/               CI groups (ADR 0011, 0013): build.yml (PR, push to main), nightly.yml (also
 │                                   publishes the developer build), release.yml, health.yml (daily), post-release.yml, full-suite.yml
-│                                   (on demand), watchdog.yml (ADR 0017), moderation.yml (ADR 0020); reusable: e2e.yml,
+│                                   (on demand), watchdog.yml (ADR 0017), moderation.yml (ADR 0020),
+│                                   wiki.yml (docs/wiki to the GitHub wiki); reusable: e2e.yml,
 │                                   packages.yml, linux-docker.yml
 ├─ CLAUDE.md                        short: engineering rules + pointer to docs/spec.md
 ├─ .mcp.json                        project MCP servers: CodeGraph (ADR 0018)

@@ -82,6 +82,12 @@ jobs:
           scripts/tests/app-changed.test.sh
           scripts/tests/scheduled-watchdog.test.sh
           scripts/tests/moderation.test.sh
+          scripts/tests/check-wiki-links.test.sh
+
+      # The wiki's source (docs/wiki) is published by wiki.yml; a broken page or image link fails here first.
+      - name: Wiki link check
+        if: runner.os == 'Linux'
+        run: scripts/ci/check-wiki-links.sh
 
       # An <AppData>/workshop.js copy replaces the bundled script only when its version is higher (spec "In-page
       # badges"), so a pull request that changes the script must raise the version on its first line.

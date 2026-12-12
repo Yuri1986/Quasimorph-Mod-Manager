@@ -492,7 +492,7 @@ Windows has a wizard of QMM's own; Linux has no installer (ADR 0014, issues #71â
     second release.
   - Distro matrix, on dry runs and real tags: the tar.gz and the AppImage (extracted, containers have no FUSE) start under Xvfb
     and exit cleanly in bare `ubuntu:24.04`, `debian:12`, `fedora:latest` and `archlinux:latest` containers with only
-    the packages the README's "Linux requirements" lists, as a normal user. The README's list is checked this way.
+    the packages the wiki's Installation page lists ("Libraries QMM needs", `docs/wiki/Installation.md`), as a normal user. That list is checked this way.
   - The nightly run builds a dry-run release with these tests too, on nights that publish no developer build.
 - **Post-release verification** (`.github/workflows/post-release.yml`, plan 131) runs after the release exists, from
   the files users download: names and `SHA256SUMS.txt` as published; `Setup.exe` installs (into the default folder, or

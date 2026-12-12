@@ -1,0 +1,51 @@
+name: Wiki
+
+# Publishes the wiki's source in docs/wiki to the repository's GitHub wiki whenever it changes on main, so the wiki is
+# edited through pull requests like the rest of the repository. The wiki repository (<repo>.wiki.git) only exists
+# once its first page has been created in the GitHub UI; wiki editing is limited to collaborators in the repository
+# settings, so direct edits there are rare, and this workflow overwrites them.
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/wiki/**
+      - .github/workflows/wiki.yml
+      - scripts/ci/check-wiki-links.sh
+  workflow_dispatch:
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check wiki links
+        run: scripts/ci/check-wiki-links.sh docs/wiki "$GITHUB_REPOSITORY"
+
+      - name: Push to the wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          wiki="$RUNNER_TEMP/wiki"
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$wiki"
+          # The wiki gets exactly what docs/wiki holds: pages, the sidebar and images.
+          find "$wiki" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R docs/wiki/. "$wiki/"
+          cd "$wiki"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Publish docs/wiki from ${GITHUB_SHA::7}"
+          git push origin HEAD
