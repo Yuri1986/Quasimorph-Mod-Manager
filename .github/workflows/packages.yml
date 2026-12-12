@@ -433,7 +433,8 @@ jobs:
 
       # Velopack's AppImage runtime (the static type-2 runtime) mounts itself with FUSE through fusermount3 or
       # fusermount; it never loads libfuse2. Without FUSE it stops with "Cannot mount AppImage" and only runs when told
-      # to extract itself (APPIMAGE_EXTRACT_AND_RUN=1 or --appimage-extract-and-run), as the README says.
+      # to extract itself (APPIMAGE_EXTRACT_AND_RUN=1 or --appimage-extract-and-run), as the wiki's Installation page
+      # (docs/wiki/Installation.md) says.
       - name: AppImage with FUSE
         run: |
           ls -l /dev/fuse; command -v fusermount3 fusermount || true
@@ -520,8 +521,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The tar.gz and the AppImage in bare containers with only the packages the README's "Linux requirements" lists, so
-  # that list stays checked (plan 130). Containers have no FUSE, so the AppImage runs extracted.
+  # The tar.gz and the AppImage in bare containers with only the packages the wiki's Installation page lists ("Libraries
+  # QMM needs" in docs/wiki/Installation.md), so that list stays checked (plan 130). Containers have no FUSE, so the AppImage runs extracted.
   distros:
     name: Linux distro ${{ matrix.name }}
     needs: [version, publish]
@@ -557,7 +558,7 @@ jobs:
           name: asset-linux-x64
           path: dist
 
-      # xvfb, xauth and the tools the script uses stand in for a desktop session; the README lists only the rest.
+      # xvfb, xauth and the tools the script uses stand in for a desktop session; the wiki's Installation page lists only the rest.
       # QMM runs as a normal user, as on a desktop.
       - name: Start QMM in ${{ matrix.image }}
         env:
