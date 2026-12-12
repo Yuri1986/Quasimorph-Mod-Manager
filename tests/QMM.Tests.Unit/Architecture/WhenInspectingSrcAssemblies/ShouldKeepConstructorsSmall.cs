@@ -16,10 +16,8 @@ public class ShouldKeepConstructorsSmall : ArchitectureTestBase
     // Measured on 2026-12-08; none approved as permanent, each is a ceiling that may only come down.
     private static readonly Dictionary<string, int> Allowed = new(StringComparer.Ordinal)
     {
-        ["QMM.App.Library.ViewModels.LibraryViewModel"] = 15,
-        ["QMM.App.WorkshopBrowser.ViewModels.WorkshopBrowserViewModel"] = 13,
+        ["QMM.App.Library.ViewModels.LibraryViewModel"] = 13,
         ["QMM.App.Queue.ViewModels.DownloadQueueViewModel"] = 13,
-        ["QMM.App.Shell.ViewModels.MainWindowViewModel"] = 12,
     };
 
     [Test]
