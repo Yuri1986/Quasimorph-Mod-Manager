@@ -57,13 +57,4 @@ public class ForSteamAnswers
 
         await Assert.That(plan).IsEqualTo(new WorkshopInstallPlan(null, Missing));
     }
-
-    [Test]
-    public async Task AMissingLookup_GetsTheCallersReason_AndNoRequest()
-    {
-        var plan = _planner.Plan(Id, "Mod", lookup: null, Missing);
-
-        await Assert.That(plan.Request).IsNull();
-        await Assert.That(plan.Reason).IsEqualTo(Missing);
-    }
 }

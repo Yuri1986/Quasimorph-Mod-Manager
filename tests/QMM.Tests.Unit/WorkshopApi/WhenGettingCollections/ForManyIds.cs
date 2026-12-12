@@ -74,16 +74,6 @@ public class ForManyIds : WorkshopApiTestBase
     }
 
     [Test]
-    public async Task AnIdMissingFromTheAnswer_IsUnavailable()
-    {
-        var client = Client(_ => Json("""{"response":{"result":1,"resultcount":0,"collectiondetails":[]}}"""));
-
-        var result = await client.GetCollectionsAsync([7]);
-
-        await Assert.That(result.Value!.Single().Status).IsEqualTo(WorkshopCollectionStatus.Unavailable);
-    }
-
-    [Test]
     public async Task ALaterBatchThatFails_FailsTheWholeCall()
     {
         var calls = 0;

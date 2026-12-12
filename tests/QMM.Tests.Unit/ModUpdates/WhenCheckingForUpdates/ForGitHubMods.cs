@@ -66,6 +66,7 @@ public class ForGitHubMods : CheckerTestBase
         await Assert.That(result.Errors).IsEquivalentTo(["owner/First: GitHub rate limit reached, try again after 14:05."]);
         await Assert.That(result.Versions).IsEmpty();
         await GitHub.DidNotReceive().GetReleaseAsync("owner", "Second", null, false, Arg.Any<CancellationToken>());
+        await RateLimitPrompt.DidNotReceiveWithAnyArgs().WaitForResetAsync(default, default);
     }
 
     [Test]

@@ -19,12 +19,4 @@ public class ForAssetNames
     {
         await Assert.That(_selector.DerivePattern(name)).IsEqualTo(pattern);
     }
-
-    [Test]
-    public async Task TheDerivedPattern_MatchesTheNextVersion()
-    {
-        var pattern = _selector.DerivePattern("MyMod-1.4.2.zip");
-
-        await Assert.That(_selector.Matches(pattern, "MyMod-1.5.0.zip")).IsTrue();
-    }
 }

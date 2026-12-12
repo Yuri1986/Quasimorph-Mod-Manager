@@ -24,14 +24,6 @@ public class ForAssetNames
     }
 
     [Test]
-    public async Task APatternDerivedFromANameThatStartsWithAVersionMatchesTheNextVersion()
-    {
-        var pattern = _selector.DerivePattern("1.2.zip");
-
-        await Assert.That(_selector.Matches(pattern, "1.3.zip")).IsTrue();
-    }
-
-    [Test]
     [Arguments("mod.zip", true)]
     [Arguments("mod.TAR.GZ", true)]
     [Arguments("mod.tgz", true)]

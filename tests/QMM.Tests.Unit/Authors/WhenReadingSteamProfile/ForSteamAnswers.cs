@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 using QMM.Core.Authors.Models;
 using QMM.Core.Authors.Services;
@@ -17,6 +18,8 @@ namespace QMM.Tests.Unit.Authors.WhenReadingSteamProfile;
 public class ForSteamAnswers
 {
     private const ulong SteamId = 76561197960287930;
+
+    private readonly FakeTimeProvider _time = new();
 
     private StubHttpMessageHandler _handler = new();
 
@@ -55,15 +58,22 @@ public class ForSteamAnswers
     [Test]
     public async Task ATimeout_GivesNoName()
     {
+        using var requestStarted = new SemaphoreSlim(0);
+        var timeout = TimeSpan.FromSeconds(5);
         var client = Client(
             async (_, token) =>
             {
+                requestStarted.Release();
                 await Task.Delay(Timeout.InfiniteTimeSpan, token);
                 return new HttpResponseMessage(HttpStatusCode.OK);
             },
-            TimeSpan.FromMilliseconds(50));
+            timeout);
 
-        await Assert.That(await client.GetPersonaNameAsync(SteamId)).IsNull();
+        var name = client.GetPersonaNameAsync(SteamId);
+        await Assert.That(await requestStarted.WaitAsync(TimeSpan.FromSeconds(10))).IsTrue();
+        _time.Advance(timeout);
+
+        await Assert.That(await name).IsNull();
     }
 
     [Test]
@@ -86,7 +96,7 @@ public class ForSteamAnswers
     {
         _handler = new StubHttpMessageHandler(respond);
         return new SteamProfileClient(
-            new HttpRequestTimeout(new StubHttpClientFactory(_handler), TimeProvider.System),
+            new HttpRequestTimeout(new StubHttpClientFactory(_handler), _time),
             new SteamProfileParser(),
             new WorkshopAddresses(),
             new ModAuthorOptions { ProfileTimeout = timeout },

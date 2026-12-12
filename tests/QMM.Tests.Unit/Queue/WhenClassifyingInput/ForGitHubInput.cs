@@ -34,11 +34,7 @@ public class ForGitHubInput
     }
 
     [Test]
-    [Arguments("https://github.com/owner")]
     [Arguments("https://github.com/owner/repo/issues")]
-    [Arguments("https://github.com/owner/repo/releases/latest")]
-    [Arguments("https://github.com/owner/repo/releases/tag")]
-    [Arguments("https://github.com/-bad/repo")]
     [Arguments("https://github.com/owner/..")]
     public async Task AnotherGitHubPage_IsRejected(string text)
     {

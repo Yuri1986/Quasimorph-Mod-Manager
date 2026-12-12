@@ -1,6 +1,7 @@
-using System.Globalization;
-
 using QMM.Core.SteamCmd.Models;
+using QMM.Tests.Common.Threading.Services;
+
+using static QMM.Tests.Unit.SteamCmd.SteamCmdOutputSamples;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
 
@@ -12,20 +13,6 @@ public sealed class ForManyItems : SteamCmdTestBase
     private static readonly SteamCmdOptions SmallRuns = new() { MaxItemsPerRun = 3 };
 
     private static ulong[] Ids(int count) => [.. Enumerable.Range(1, count).Select(i => 1_000_000_000UL + (ulong)i)];
-
-    private static string Success(ulong id) =>
-        string.Create(
-            CultureInfo.InvariantCulture,
-            $"Downloading item {id} ...Success. Downloaded item {id} to \"{{folder}}/steamapps/workshop/content/2059170/{id}\" (10 bytes)");
-
-    private static string Failure(ulong id) =>
-        string.Create(CultureInfo.InvariantCulture, $"Downloading item {id} ...ERROR! Download item {id} failed (Failure).");
-
-    private List<ulong> ItemsOf(int request) =>
-        [.. Runner.Requests[request].Arguments
-            .Select((argument, index) => (argument, index))
-            .Where(pair => pair.index > 0 && Runner.Requests[request].Arguments[pair.index - 1] == "2059170")
-            .Select(pair => ulong.Parse(pair.argument, CultureInfo.InvariantCulture))];
 
     [Test]
     public async Task TheItemsAreSplitIntoRunsOfTheMaximumSize_InOrder()
@@ -71,7 +58,7 @@ public sealed class ForManyItems : SteamCmdTestBase
         EnqueueRun(0, Success(ids[3]));
         var reports = new List<string>();
 
-        _ = await CreateClient(SmallRuns).DownloadAsync(ids, new SynchronousProgress(reports.Add), CancellationToken.None);
+        _ = await CreateClient(SmallRuns).DownloadAsync(ids, new SynchronousProgress<string>(reports.Add), CancellationToken.None);
 
         await Assert.That(reports.Where(IsRunRange)).IsEquivalentTo(
             [
@@ -87,7 +74,7 @@ public sealed class ForManyItems : SteamCmdTestBase
         EnqueueRun(0, Success(1));
         var reports = new List<string>();
 
-        _ = await CreateClient(SmallRuns).DownloadAsync([1UL], new SynchronousProgress(reports.Add), CancellationToken.None);
+        _ = await CreateClient(SmallRuns).DownloadAsync([1UL], new SynchronousProgress<string>(reports.Add), CancellationToken.None);
 
         await Assert.That(reports.Where(IsRunRange)).IsEmpty();
     }
@@ -100,7 +87,7 @@ public sealed class ForManyItems : SteamCmdTestBase
         EnqueueRun(0, "Connecting anonymously to Steam Public...OK", Success(ids[3]));
         var reports = new List<string>();
 
-        _ = await CreateClient(SmallRuns).DownloadAsync(ids, new SynchronousProgress(reports.Add), CancellationToken.None);
+        _ = await CreateClient(SmallRuns).DownloadAsync(ids, new SynchronousProgress<string>(reports.Add), CancellationToken.None);
 
         await Assert.That(reports).Contains("Starting SteamCMD (Workshop items 4–4 of 4)");
         await Assert.That(reports).Contains("SteamCMD is connecting to Steam (Workshop items 4–4 of 4)");
@@ -129,7 +116,7 @@ public sealed class ForManyItems : SteamCmdTestBase
         EnqueueRun(0, [.. ids[..3].Select(Success)]);
         EnqueueRun(0, [.. ids[3..].Select(Success)]);
         using var cancellation = new CancellationTokenSource();
-        var progress = new SynchronousProgress(report =>
+        var progress = new SynchronousProgress<string>(report =>
         {
             if (report.StartsWith("Downloading Workshop items 4", StringComparison.Ordinal))
             {
@@ -156,17 +143,5 @@ public sealed class ForManyItems : SteamCmdTestBase
         await Assert.That(Runner.Requests.Count).IsEqualTo(25);
         await Assert.That(Runner.Requests.Max(request => string.Join(' ', request.Arguments).Length)).IsLessThan(2_000);
         await Assert.That(result.Items.All(item => item.IsSuccess)).IsTrue();
-    }
-
-    private sealed class SynchronousProgress : IProgress<string>
-    {
-        private readonly Action<string> _report;
-
-        public SynchronousProgress(Action<string> report)
-        {
-            _report = report;
-        }
-
-        public void Report(string value) => _report(value);
     }
 }

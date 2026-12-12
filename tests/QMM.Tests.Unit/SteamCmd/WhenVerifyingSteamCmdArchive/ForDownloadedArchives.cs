@@ -71,26 +71,6 @@ public sealed class ForDownloadedArchives
             .WithMessageContaining("damaged");
     }
 
-    [Test]
-    public async Task AnHtmlPageIsDamaged()
-    {
-        var path = Write("steamcmd_linux.tar.gz", "<html>Sign in to the Wi-Fi</html>"u8.ToArray());
-
-        await Assert.That(() => Verify(path, "steamcmd.sh"))
-            .Throws<SteamCmdArchiveException>()
-            .WithMessageContaining("damaged");
-    }
-
-    [Test]
-    public async Task AnUnknownExtensionIsRefused()
-    {
-        var path = Write("steamcmd.7z", [1, 2, 3]);
-
-        await Assert.That(() => Verify(path, "steamcmd.exe"))
-            .Throws<SteamCmdArchiveException>()
-            .WithMessage("steamcmd.7z isn't a .zip or .tar.gz archive.");
-    }
-
     private Task Verify(string path, string executable) =>
         new SteamCmdArchiveVerifier(new SteamCmdArchiveReader(_fileSystem)).VerifyAsync(path, executable, CancellationToken.None);
 

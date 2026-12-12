@@ -1,16 +1,11 @@
-using System.Globalization;
-
 using QMM.Core.SteamCmd.Models;
+
+using static QMM.Tests.Unit.SteamCmd.SteamCmdOutputSamples;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
 
 public sealed class ForMissingLibraryLineInASuccessfulRun : SteamCmdTestBase
 {
-    private static string Success(ulong id) =>
-        string.Create(
-            CultureInfo.InvariantCulture,
-            $"Downloading item {id} ...Success. Downloaded item {id} to \"{{folder}}/steamapps/workshop/content/2059170/{id}\" (10 bytes)");
-
     [Test]
     public async Task ARunThatExitsWithZeroIsNoProblem_AndLaterRunsStillRun()
     {
