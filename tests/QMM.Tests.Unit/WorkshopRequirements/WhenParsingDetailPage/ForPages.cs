@@ -32,7 +32,7 @@ public class ForPages
         </body></html>
         """;
 
-    private readonly WorkshopRequiredItemsPageParser _parser = new(new WorkshopUrls(new QueryStringReader()));
+    private readonly WorkshopRequiredItemsPageParser _parser = new(new WorkshopUrls(new QueryStringReader()), new WorkshopAddresses());
 
     [Test]
     public async Task TheContainersLinks_AreTheRequiredItems_OnceEach_WithoutItself_OrTheAuthorsOtherMods()
@@ -77,6 +77,28 @@ public class ForPages
 
         await Assert.That(lookup.Items.Select(item => item.Id)).IsEquivalentTo(
             [123456UL, 123456789012UL],
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task ALinkIsReadLikeThePageScriptReadsIt_FirstIdParameter_OnARealDetailPath()
+    {
+        // IWorkshopUrls.IsDetailPath and TryGetPageItemId, the rule of workshop.js's itemIdOf.
+        var html = """
+            <div id="RequiredItems">
+              <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=12345&amp;id=3900000003">Second id</a>
+              <a href="https://steamcommunity.com/foo/notfiledetails/?id=3900000004">Not a detail path</a>
+              <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3900000005">Plain</a>
+              <a href="https://steamcommunity.com/workshop/filedetails/?searchtext=x&amp;l=english&amp;id=3900000006">Escaped parameters</a>
+              <a href="https://steamcommunity.com/workshop/filedetails/?searchtext=x&l=english&id=3900000007">Bare parameters</a>
+              <a href="/sharedfiles/filedetails/?id=3900000008">Relative</a>
+            </div>
+            """;
+
+        var lookup = _parser.Parse(Own, html);
+
+        await Assert.That(lookup.Items.Select(item => item.Id)).IsEquivalentTo(
+            [3900000005UL, 3900000006UL, 3900000007UL, 3900000008UL],
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
