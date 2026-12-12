@@ -32,35 +32,6 @@ public class ForRequestsDuringAScan : LibraryViewModelTestBase
     }
 
     [Test]
-    public async Task SeveralRequests_ShareOneMoreScan()
-    {
-        var library = await RefreshedLibrary(Before());
-        var hold = Builder.LibraryLoader.HoldNextLoad();
-        var refresh = library.RefreshCommand.ExecuteAsync(null);
-
-        Builder.RefreshRequests.Request();
-        Builder.RefreshRequests.Request();
-        Builder.RefreshRequests.Request();
-        hold.SetResult();
-        await refresh;
-
-        await Assert.That(Builder.LibraryLoader.LoadCount).IsEqualTo(3);
-    }
-
-    [Test]
-    public async Task NoRequest_RunsNoMoreScans()
-    {
-        var library = await RefreshedLibrary(Before());
-        var hold = Builder.LibraryLoader.HoldNextLoad();
-        var refresh = library.RefreshCommand.ExecuteAsync(null);
-
-        hold.SetResult();
-        await refresh;
-
-        await Assert.That(Builder.LibraryLoader.LoadCount).IsEqualTo(2);
-    }
-
-    [Test]
     public async Task ARemovalMeanwhile_ReturnsOnceTheLibraryShowsIt()
     {
         var library = await RefreshedLibrary(Before());

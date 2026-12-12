@@ -49,7 +49,7 @@ public abstract class ModDetailsTestBase
 
     protected ModRowViewModel AddRow(InstalledMod mod)
     {
-        var row = new ModRowViewModel(mod, mod.Folder, "Source", Substitute.For<IModRowActions>());
+        var row = LibraryFixture.Row(mod);
         Host.Rows.Add(row);
         return row;
     }

@@ -62,6 +62,7 @@ public class ForRequestsDuringAScan : LibraryScanCoordinatorTestBase
 
         await Assert.That(Loader.Loads.Count).IsEqualTo(3);
         await Assert.That(ShownFolders()).IsEqualTo("A,B,C");
+        await Assert.That(Loader.MostRunningAtOnce).IsEqualTo(1);
     }
 
     [Test]
@@ -73,22 +74,5 @@ public class ForRequestsDuringAScan : LibraryScanCoordinatorTestBase
 
         await Assert.That(Loader.Loads.Count).IsEqualTo(1);
         await Assert.That(Coordinator.IsScanning).IsFalse();
-    }
-
-    [Test]
-    public async Task Results_AreHandedOverInOrder_FromOneScanAtATime()
-    {
-        var first = Coordinator.ScanAsync();
-        var scan = await Loader.StartedAsync(0);
-        var second = Coordinator.ScanAsync();
-        scan.Complete(Snapshot("A"));
-        var followUp = await Loader.StartedAsync(1);
-        var third = Coordinator.ScanAsync();
-        followUp.Complete(Snapshot("B"));
-        (await Loader.StartedAsync(2)).Complete(Snapshot("C"));
-        await Released(Task.WhenAll(first, second, third));
-
-        await Assert.That(ShownFolders()).IsEqualTo("A,B,C");
-        await Assert.That(Loader.MostRunningAtOnce).IsEqualTo(1);
     }
 }

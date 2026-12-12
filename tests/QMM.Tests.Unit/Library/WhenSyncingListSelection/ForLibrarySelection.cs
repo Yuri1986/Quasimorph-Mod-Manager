@@ -189,11 +189,10 @@ public class ForLibrarySelection
 
     private ModRowViewModel Row(string folder, bool active)
     {
-        var row = new ModRowViewModel(_fixture.Mod(folder, folder), folder, "Source", Substitute.For<IModRowActions>());
+        var row = LibraryFixture.Row(_fixture.Mod(folder, folder));
         row.SetLoadState(active, active ? 1 : null, ModStatus.UpToDate, string.Empty, string.Empty);
         return row;
     }
 
-    private ModRowViewModel WithoutManifest(string folder) =>
-        new(_fixture.WithoutManifest(folder), folder, "Source", Substitute.For<IModRowActions>());
+    private ModRowViewModel WithoutManifest(string folder) => LibraryFixture.Row(_fixture.WithoutManifest(folder));
 }

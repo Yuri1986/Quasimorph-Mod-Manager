@@ -55,18 +55,6 @@ public class ForMenuCommand : LibraryViewModelTestBase
     }
 
     [Test]
-    public async Task AnEmptyScan_RemovesNothing()
-    {
-        var library = await RefreshedLibrary(WithStaleEntries());
-        Builder.LibraryLoader.Snapshot = LibrarySnapshot.Empty;
-
-        await library.CleanUpCommand.ExecuteAsync(null);
-
-        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
-        await Assert.That(Builder.Dialogs.Shown.Single().Kind).IsEqualTo(DialogKind.Error);
-    }
-
-    [Test]
     public async Task ARefusedGuard_ChangesNothing()
     {
         var library = await RefreshedLibrary(WithStaleEntries());

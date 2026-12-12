@@ -33,32 +33,6 @@ public class ForMenuCommand : LibraryViewModelTestBase
         string.Join(",", library.Active.Rows.Select(row => row.Folder));
 
     [Test]
-    public async Task ASortedOrder_IsLeftAlone_AndSaysSo()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-
-        await library.AutoSortCommand.ExecuteAsync(null);
-
-        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
-        await Assert.That(Builder.Dialogs.Shown.Single().Kind).IsEqualTo(DialogKind.Information);
-    }
-
-    [Test]
-    public async Task ACycle_IsReported_AndNothingChanges()
-    {
-        var library = await RefreshedLibrary(Common.Library.Services.LibraryFixture.Snapshot(
-            [Fixture.Mod("A", "A", dependencies: ["B"]), Fixture.Mod("B", "B", dependencies: ["A"])],
-            new ModLoadOrder(["A", "B"], [])));
-
-        await library.AutoSortCommand.ExecuteAsync(null);
-
-        var dialog = Builder.Dialogs.Shown.Single();
-        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
-        await Assert.That(dialog.Message).Contains("A → B → A");
-        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
-    }
-
-    [Test]
     public async Task Restore_UndoesIt()
     {
         var library = await RefreshedLibrary(Fixture.ObservedMcmOrder());

@@ -1,6 +1,7 @@
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Models;
 using QMM.Core.Trash.Models;
+using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Time.Services;
 using QMM.Tests.Unit.Installation;
 
@@ -35,11 +36,10 @@ public class ForInstalledMod : InstallTestBase
     public async Task WhatTheLastUpdateCheckFound_IsForgotten()
     {
         Pipeline.InstallManually("3348894966 Double Backpack Size", "DoubleBackpack");
-        Pipeline.UpdateStatuses.Apply(new ModUpdateCheckResult(
-            [],
-            new Dictionary<string, RemoteModVersion> { ["3348894966 Double Backpack Size"] = new(RemoteModVersionKind.Banned) },
-            [],
-            new HashSet<string> { "3348894966 Double Backpack Size" }));
+        Pipeline.UpdateStatuses.Apply(
+            LibraryFixture.UpdateCheckFound("3348894966 Double Backpack Size", new RemoteModVersion(RemoteModVersionKind.Banned))
+                with
+            { Checked = new HashSet<string> { "3348894966 Double Backpack Size" } });
 
         await Pipeline.Remover.RemoveAsync("3348894966 Double Backpack Size");
 

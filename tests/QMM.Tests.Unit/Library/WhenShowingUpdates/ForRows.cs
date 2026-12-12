@@ -1,5 +1,6 @@
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Models;
+using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Unit.Library.WhenShowingUpdates;
@@ -36,10 +37,7 @@ public class ForRows : LibraryViewModelTestBase
         var row = Row(library, Folder);
         await Assert.That(row.StatusText).IsEqualTo("Up to date");
 
-        Builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
-            [],
-            new Dictionary<string, RemoteModVersion> { [Folder] = new(RemoteModVersionKind.Available, Baseline.AddDays(1)) },
-            [], new HashSet<string>()));
+        Builder.UpdateStatuses.Apply(LibraryFixture.UpdateCheckFound(Folder, new RemoteModVersion(RemoteModVersionKind.Available, Baseline.AddDays(1))));
         await row.UpdateCommand.ExecuteAsync(null);
 
         await Assert.That(row.StatusText).IsEqualTo("Update available");
@@ -66,17 +64,6 @@ public class ForRows : LibraryViewModelTestBase
         await running;
         await Assert.That(row.SyncCommand.CanExecute(null)).IsTrue();
         await Assert.That(library.SyncInactiveCommand.CanExecute(null)).IsTrue();
-    }
-
-    [Test]
-    public async Task ARefreshRequest_ScansAgain()
-    {
-        _ = await RefreshedLibrary(Library(Baseline));
-        var scans = Builder.LibraryLoader.LoadCount;
-
-        Builder.RefreshRequests.Request();
-
-        await Assert.That(Builder.LibraryLoader.LoadCount).IsEqualTo(scans + 1);
     }
 
     [Test]

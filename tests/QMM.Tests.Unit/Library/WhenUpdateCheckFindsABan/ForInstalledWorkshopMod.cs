@@ -7,27 +7,17 @@ namespace QMM.Tests.Unit.Library.WhenUpdateCheckFindsABan;
 /// <summary>
 /// Issue #36: a Workshop mod that Steam banned carries a warning in the library.
 /// </summary>
-public class ForInstalledWorkshopMod
+public class ForInstalledWorkshopMod : LibraryViewModelTestBase
 {
     private const string Folder = "3348894966 Double Backpack Size";
-
-    private readonly MainWindowViewModelBuilder _builder = new();
 
     [Test]
     public async Task TheRowShowsBannedOnWorkshop_AndAWarningWithSteamsReason()
     {
-        _builder.LibraryLoader.Snapshot = new LibraryFixture().ExistingInstall();
-        var library = _builder.BuildLibrary();
-        await library.RefreshCommand.ExecuteAsync(null);
+        var library = await RefreshedLibrary(Fixture.ExistingInstall());
         var before = library.WarningCount;
 
-        _builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
-            [],
-            new Dictionary<string, RemoteModVersion>
-            {
-                [Folder] = new(RemoteModVersionKind.Banned, BanReason: "Malware"),
-            },
-            [], new HashSet<string>()));
+        Builder.UpdateStatuses.Apply(LibraryFixture.UpdateCheckFound(Folder, new RemoteModVersion(RemoteModVersionKind.Banned, BanReason: "Malware")));
 
         var row = library.Mods.Single(mod => mod.Folder == Folder);
         await Assert.That(row.StatusText).IsEqualTo("Banned on Workshop");
@@ -39,14 +29,10 @@ public class ForInstalledWorkshopMod
     [Test]
     public async Task ALaterCheckWithoutTheBan_ClearsTheWarning()
     {
-        _builder.LibraryLoader.Snapshot = new LibraryFixture().ExistingInstall();
-        var library = _builder.BuildLibrary();
-        await library.RefreshCommand.ExecuteAsync(null);
-        _builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
-            [], new Dictionary<string, RemoteModVersion> { [Folder] = new(RemoteModVersionKind.Banned) }, [], new HashSet<string>()));
+        var library = await RefreshedLibrary(Fixture.ExistingInstall());
+        Builder.UpdateStatuses.Apply(LibraryFixture.UpdateCheckFound(Folder, new RemoteModVersion(RemoteModVersionKind.Banned)));
 
-        _builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
-            [], new Dictionary<string, RemoteModVersion> { [Folder] = new(RemoteModVersionKind.Available, DateTimeOffset.UnixEpoch) }, [], new HashSet<string>()));
+        Builder.UpdateStatuses.Apply(LibraryFixture.UpdateCheckFound(Folder, new RemoteModVersion(RemoteModVersionKind.Available, DateTimeOffset.UnixEpoch)));
 
         var row = library.Mods.Single(mod => mod.Folder == Folder);
         await Assert.That(row.HasWarning).IsFalse();

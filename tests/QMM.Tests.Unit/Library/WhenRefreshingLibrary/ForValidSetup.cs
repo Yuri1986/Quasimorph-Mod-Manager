@@ -7,17 +7,12 @@ namespace QMM.Tests.Unit.Library.WhenRefreshingLibrary;
 /// <summary>
 /// Spec acceptance tests 1 (listing, Inactive and Active lists) and 6 (the duplicate warning on both rows).
 /// </summary>
-public class ForValidSetup
+public class ForValidSetup : LibraryViewModelTestBase
 {
-    private readonly MainWindowViewModelBuilder _builder = new();
-
     [Test]
     public async Task EveryModIsListedWithItsSourceStatusAndLoadOrder()
     {
-        _builder.LibraryLoader.Snapshot = new LibraryFixture().ExistingInstall();
-        var library = _builder.BuildLibrary();
-
-        await library.RefreshCommand.ExecuteAsync(null);
+        var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
         var rows = library.Mods.ToDictionary(row => row.Folder);
         await Assert.That(rows.Count).IsEqualTo(5);
@@ -44,10 +39,7 @@ public class ForValidSetup
     [Test]
     public async Task TheDuplicateWarnsOnBothCopies()
     {
-        _builder.LibraryLoader.Snapshot = new LibraryFixture().ExistingInstall();
-        var library = _builder.BuildLibrary();
-
-        await library.RefreshCommand.ExecuteAsync(null);
+        var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
         var warned = library.Mods.Where(row => row.HasWarning).ToList();
         await Assert.That(warned.Select(row => row.Folder)).IsEquivalentTo(["3469678797 Mod Configuration Menu", "MCM"]);
@@ -60,22 +52,18 @@ public class ForValidSetup
     [Test]
     public async Task TheScanGoesThroughTheGuard()
     {
-        var library = _builder.BuildLibrary();
+        var library = Builder.BuildLibrary();
 
         await library.RefreshCommand.ExecuteAsync(null);
 
-        await Assert.That(_builder.Guard.Requests).IsEquivalentTo([Operation.Scan]);
-        await Assert.That(_builder.LibraryLoader.LoadCount).IsEqualTo(1);
+        await Assert.That(Builder.Guard.Requests).IsEquivalentTo([Operation.Scan]);
+        await Assert.That(Builder.LibraryLoader.LoadCount).IsEqualTo(1);
     }
 
     [Test]
     public async Task WithoutLoadOrder_TheModIsInactive()
     {
-        var fixture = new LibraryFixture();
-        _builder.LibraryLoader.Snapshot = LibraryFixture.Snapshot([fixture.Mod("MCM", "Crynano_ModConfigMenu")]);
-        var library = _builder.BuildLibrary();
-
-        await library.RefreshCommand.ExecuteAsync(null);
+        var library = await RefreshedLibrary(LibraryFixture.Snapshot([Fixture.Mod("MCM", "Crynano_ModConfigMenu")]));
 
         var row = library.Mods.Single();
         await Assert.That(row.IsActive).IsFalse();
@@ -86,12 +74,9 @@ public class ForValidSetup
     [Test]
     public async Task ARefreshReplacesTheRows()
     {
-        var fixture = new LibraryFixture();
-        _builder.LibraryLoader.Snapshot = fixture.ExistingInstall();
-        var library = _builder.BuildLibrary();
-        await library.RefreshCommand.ExecuteAsync(null);
+        var library = await RefreshedLibrary(Fixture.ExistingInstall());
 
-        _builder.LibraryLoader.Snapshot = LibraryFixture.Snapshot([fixture.WithoutManifest("Broken")]);
+        Builder.LibraryLoader.Snapshot = LibraryFixture.Snapshot([Fixture.WithoutManifest("Broken")]);
         await library.RefreshCommand.ExecuteAsync(null);
 
         await Assert.That(library.Mods.Single().UniqueModName).IsEqualTo("—");
