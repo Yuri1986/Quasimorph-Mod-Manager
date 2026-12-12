@@ -1,0 +1,6 @@
+is_global = true
+
+# An unnecessary using fails the build in every project (ADR 0021). The default .editorconfig leaves IDE0005 at its
+# built-in severity (hidden), which the build never reports; as a warning, TreatWarningsAsErrors makes it an error.
+# The compiler finds this file itself, because it sits in a folder above every project's sources.
+dotnet_diagnostic.IDE0005.severity = warning

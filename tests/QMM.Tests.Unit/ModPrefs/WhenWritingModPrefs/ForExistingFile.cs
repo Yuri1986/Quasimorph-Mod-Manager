@@ -1,6 +1,5 @@
 using QMM.Core.ModPrefs.Exceptions;
 using QMM.Core.ModPrefs.Models;
-using QMM.Core.ModPrefs.Services;
 using QMM.Tests.Unit.Installation;
 
 namespace QMM.Tests.Unit.ModPrefs.WhenWritingModPrefs;

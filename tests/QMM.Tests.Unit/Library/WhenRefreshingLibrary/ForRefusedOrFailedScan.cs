@@ -1,7 +1,5 @@
 using QMM.App.Dialogs.Models;
 using QMM.App.Operations.Models;
-using QMM.Tests.Common.Library.Services;
-using QMM.Tests.Common.Shell.Services;
 
 namespace QMM.Tests.Unit.Library.WhenRefreshingLibrary;
 

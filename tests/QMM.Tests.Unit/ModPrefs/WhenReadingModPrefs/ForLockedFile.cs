@@ -1,5 +1,3 @@
-using System.IO.Abstractions.TestingHelpers;
-
 using QMM.Core.ModPrefs.Exceptions;
 using QMM.Tests.Unit.Installation;
 

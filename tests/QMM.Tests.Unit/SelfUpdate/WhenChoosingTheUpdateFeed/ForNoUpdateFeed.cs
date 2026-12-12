@@ -13,8 +13,6 @@ using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Services;
 using QMM.Core.Workshop.Services;
 
-using Velopack.Sources;
-
 namespace QMM.Tests.Unit.SelfUpdate.WhenChoosingTheUpdateFeed;
 
 public class ForNoUpdateFeed

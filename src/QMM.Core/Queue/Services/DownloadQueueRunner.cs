@@ -77,9 +77,10 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
             // What was installed before the cancel (and its warnings) travels with the cancel; the rest stays queued.
-            if (_logger.IsEnabled(LogLevel.Information))
+            // The caller logs the stop of the whole run; this only records where it landed.
+            if (_logger.IsEnabled(LogLevel.Debug))
             {
-                _logger.LogInformation("The download queue was cancelled after installing {Count} item(s)", run.Installed.Count);
+                _logger.LogDebug("The Workshop entries of the download queue were cancelled after installing {Count} item(s)", run.Installed.Count);
             }
 
             throw new QueueRunCancelledException(run.ToResult(), exception);

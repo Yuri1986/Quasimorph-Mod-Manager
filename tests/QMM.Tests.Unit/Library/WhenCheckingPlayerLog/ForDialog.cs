@@ -4,7 +4,6 @@ using Microsoft.Extensions.Time.Testing;
 using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
 using QMM.App.Shell.Services;
-using QMM.Core.Library.Services;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.Shell.Exceptions;
 using QMM.Tests.Common.Shell.Services;

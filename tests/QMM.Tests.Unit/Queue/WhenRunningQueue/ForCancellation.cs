@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using NSubstitute;
 
 using QMM.Core.Queue.Exceptions;
@@ -35,6 +37,20 @@ public class ForCancellation : QueueRunnerTestBase
         await Assert.That(result.Warnings.Any(warning => warning.Contains("Crynano_ModConfigMenu", StringComparison.Ordinal))).IsTrue();
         await Assert.That(Queue.Entries.Select(entry => entry.WorkshopId)).IsEquivalentTo([(ulong?)1000002]);
         await Assert.That(Queue.Entries.Single().Error).IsNull();
+    }
+
+    [Test]
+    public async Task ACancel_IsntLoggedAsTheUsersStop_WhichTheWorkflowLogs()
+    {
+        // The download queue workflow logs the stop of the whole run once; the runner only notes where it landed.
+        Publish(1000001, "One", "One");
+        Queue.With(Entry(1000001));
+        using var cancellation = new CancellationTokenSource();
+        var progress = new SynchronousProgress<string>(_ => cancellation.Cancel());
+
+        await Assert.That(() => Runner.RunAsync(progress, cancellation.Token)).Throws<QueueRunCancelledException>();
+
+        await Assert.That(RunnerLog.Collector.GetSnapshot().Where(record => record.Level >= LogLevel.Information)).IsEmpty();
     }
 
     [Test]

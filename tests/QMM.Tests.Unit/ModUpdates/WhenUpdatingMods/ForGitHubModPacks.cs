@@ -15,7 +15,6 @@ using QMM.Core.ModUpdates.Services;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
-using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Time.Services;

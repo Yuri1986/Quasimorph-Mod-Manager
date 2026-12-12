@@ -28,6 +28,11 @@ public sealed class TestFileSecretStore : FileSecretStoreBase
     /// </summary>
     public bool FailWrites { get; set; }
 
+    /// <summary>
+    /// The paths <see cref="WriteNewFile" /> was given, in order.
+    /// </summary>
+    public List<string> WrittenFiles { get; } = [];
+
     /// <inheritdoc />
     protected override string ReadValue(string file)
     {
@@ -40,6 +45,8 @@ public sealed class TestFileSecretStore : FileSecretStoreBase
     /// <inheritdoc />
     protected override void WriteNewFile(string file, string value)
     {
+        WrittenFiles.Add(file);
+
         // CreateNew, like the OS stores: a file left at this path makes the write fail.
         using var stream = FileSystem.FileStream.New(file, FileMode.CreateNew, FileAccess.Write);
         using var writer = new StreamWriter(stream);

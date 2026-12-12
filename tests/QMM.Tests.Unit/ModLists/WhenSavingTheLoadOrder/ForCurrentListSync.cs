@@ -7,7 +7,6 @@ using NSubstitute;
 using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.ModLists.Services;
-using QMM.Core.Library.Models;
 using QMM.Core.ModLists.Models;
 using QMM.Core.ModLists.Services;
 using QMM.Tests.Common.Dialogs.Services;

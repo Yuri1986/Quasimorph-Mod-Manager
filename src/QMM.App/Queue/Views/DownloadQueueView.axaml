@@ -1,5 +1,5 @@
 <!-- The download strip: mods being updated (tiles that go away as each mod is updated), then the queue as tiles in
-     three columns with Clear and Download and install. The main window shows it only while anything is queued,
+     three columns with Clear and Download and install (and Stop while the queue runs). The main window shows it only while anything is queued,
      downloading or updating. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -71,6 +71,9 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                     <Button Classes="ghost strip" Content="Clear" Command="{Binding ClearCommand}"
                             ToolTip.Tip="Empty the queue" AutomationProperties.AutomationId="Queue.Clear" />
+                    <Button Classes="ghost strip" Content="Stop" Command="{Binding StopCommand}"
+                            IsVisible="{Binding IsRunning}" ToolTip.Tip="Stop the download; unfinished mods stay queued"
+                            AutomationProperties.AutomationId="Queue.Stop" />
                     <Button Classes="accent strip" Content="Download and install" Command="{Binding DownloadCommand}"
                             ToolTip.Tip="Download every queued mod and install it"
                             AutomationProperties.AutomationId="Queue.Download" />

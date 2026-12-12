@@ -1,5 +1,4 @@
 using QMM.Tests.E2E.Support.Models;
-using QMM.Tests.E2E.Support.Services;
 
 namespace QMM.Tests.E2E.Packaging.WhenRefusingTheUpdate;
 

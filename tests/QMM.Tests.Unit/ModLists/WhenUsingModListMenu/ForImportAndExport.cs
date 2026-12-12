@@ -1,6 +1,5 @@
 using QMM.App.Dialogs.Models;
 using QMM.Core.GitHub.Services;
-using QMM.Core.ModLists.Models;
 using QMM.Core.ModLists.Services;
 using QMM.Core.Storage.Services;
 

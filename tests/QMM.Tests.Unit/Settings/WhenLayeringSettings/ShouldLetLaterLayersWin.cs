@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using QMM.Core.Settings.Models;
-using QMM.Core.Settings.Services;
 
 namespace QMM.Tests.Unit.Settings.WhenLayeringSettings;
 

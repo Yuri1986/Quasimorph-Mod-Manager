@@ -1,5 +1,4 @@
 using QMM.Core.SteamCmd.Models;
-using QMM.Tests.Common.SteamCmd.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
 

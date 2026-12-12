@@ -1,5 +1,3 @@
-using QMM.Core.GameDetection.Models;
-
 namespace QMM.Tests.Unit.GameDetection.WhenLocatingGameOnLinux;
 
 public class ForUnreadableHeroicLibrary : HeroicTestBase

@@ -22,7 +22,8 @@ namespace QMM.App.Queue.ViewModels;
 
 /// <summary>
 /// The download queue panel in the main window (spec "Download queue"): each entry with its badge, Remove from the
-/// context menu or ×, double-click to open the item's page in the Workshop browser, "Clear", "Download and install", and Add by link or ID. The badges follow
+/// context menu or ×, double-click to open the item's page in the Workshop browser, "Clear", "Download and install",
+/// "Stop" while a run is in progress, and Add by link or ID. The badges follow
 /// the library, so a mod installed or refreshed elsewhere shows as Installed. Register it as a singleton (shared
 /// state, used by the Mods menu and the panel, and it subscribes to the queue and the library).
 /// </summary>
@@ -32,6 +33,11 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// The title of the error shown when an item's page can't be opened.
     /// </summary>
     public const string OpenPageErrorTitle = "Can't open " + IPageOpener.UnnamedPageDescription;
+
+    /// <summary>
+    /// The notice after the user stopped a queue run.
+    /// </summary>
+    public const string StoppedNotice = "Download queue stopped. The mods it didn't finish stay in the queue.";
 
     private readonly IDownloadQueue _queue;
     private readonly IAddToQueueWorkflow _addWorkflow;
@@ -49,6 +55,9 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     private int _rebuildPending;
     // The queue's problem shown as a status-bar note; changed on the UI thread only.
     private string? _shownProblem;
+    // The running queue run's cancellation, owned by DownloadAsync: created when the run starts, cancelled by Stop,
+    // disposed when the run ends.
+    private CancellationTokenSource? _runCancellation;
 
     public DownloadQueueViewModel(
         IDownloadQueue queue,
@@ -96,6 +105,7 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
         ToggleStripCommand = new RelayCommand(() => IsStripHidden = !IsStripHidden);
         AddByIdCommand = new AsyncRelayCommand(AddByIdAsync, () => !IsBusy);
         DownloadCommand = new AsyncRelayCommand(DownloadAsync, () => !IsBusy);
+        StopCommand = new RelayCommand(Stop, () => IsRunning && !IsStopping);
         ClearCommand = new AsyncRelayCommand(ClearAsync, () => !IsBusy && Entries.Count > 0);
         RemoveCommand = new AsyncRelayCommand<QueueEntryViewModel>(RemoveAsync, _ => !IsBusy);
         OpenPageCommand = new AsyncRelayCommand<QueueEntryViewModel>(OpenPageAsync);
@@ -136,6 +146,21 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     [NotifyCanExecuteChangedFor(nameof(AddByIdCommand), nameof(DownloadCommand), nameof(ClearCommand), nameof(RemoveCommand))]
     [NotifyPropertyChangedFor(nameof(IsShown), nameof(IsQueueShown), nameof(IsStripVisible), nameof(Summary))]
     public partial bool IsBusy { get; private set; }
+
+    /// <summary>
+    /// Whether a queue run ("Download and install") is downloading and installing, so the panel shows Stop. It ends
+    /// when the workflow returns, before the final library scan, which can't be stopped.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StopCommand))]
+    public partial bool IsRunning { get; private set; }
+
+    /// <summary>
+    /// Whether Stop was clicked and the run is still ending; Stop is disabled meanwhile.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StopCommand))]
+    public partial bool IsStopping { get; private set; }
 
     /// <summary>
     /// Whether <see cref="Notice" /> is shown.
@@ -207,6 +232,12 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
     /// queue, so the guard still explains a missing setting.
     /// </summary>
     public IAsyncRelayCommand DownloadCommand { get; }
+
+    /// <summary>
+    /// The panel's Stop button: cancels the running queue run once. The entries it didn't finish stay queued, and what
+    /// it did before the stop is summarized under "Download queue stopped" (spec "Download queue", Running).
+    /// </summary>
+    public IRelayCommand StopCommand { get; }
 
     /// <summary>
     /// Removes every entry.
@@ -293,10 +324,18 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
 
     private async Task DownloadAsync()
     {
+        using var cancellation = new CancellationTokenSource();
+        _runCancellation = cancellation;
         IsBusy = true;
+        IsRunning = true;
         try
         {
-            var result = await _downloadWorkflow.RunAsync(new DispatchedProgress<string>(_dispatcher, value => Progress = value));
+            var result = await _downloadWorkflow.RunAsync(
+                new DispatchedProgress<string>(_dispatcher, value => Progress = value),
+                cancellation.Token);
+
+            // The run's work is over: nothing observes its token any more, so Stop goes while the panel finishes up.
+            EndStoppablePart();
             if (result is null)
             {
                 return;
@@ -312,11 +351,40 @@ public sealed partial class DownloadQueueViewModel : ObservableObject, IDisposab
                 await _libraryCommands.RefreshAsync();
             }
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            // The user's Stop ends the command here: the workflow has already shown what the run did before it, and
+            // mods it installed before the stop are scanned in.
+            Notice = StoppedNotice;
+            await _libraryCommands.RefreshAsync();
+        }
         finally
         {
+            _runCancellation = null;
             Progress = null;
+            IsStopping = false;
+            IsRunning = false;
             IsBusy = false;
         }
+    }
+
+    // The part of a run that Stop can cancel has ended (the workflow returned); the final rescan can't be stopped.
+    private void EndStoppablePart()
+    {
+        _runCancellation = null;
+        IsRunning = false;
+    }
+
+    // Stop: cancels the running run once; the button stays disabled until the run has ended.
+    private void Stop()
+    {
+        if (_runCancellation is not { } cancellation)
+        {
+            return;
+        }
+
+        IsStopping = true;
+        cancellation.Cancel();
     }
 
     private async Task ClearAsync()

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 
 using QMM.Core.Logging.Models;
-using QMM.Core.Logging.Services;
 
 namespace QMM.Tests.Unit.Shell.WhenOpeningLogDrawer;
 

@@ -1,5 +1,7 @@
 using System.Runtime.ExceptionServices;
 
+using Microsoft.Extensions.Logging;
+
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.Import.Abstractions;
@@ -24,7 +26,8 @@ namespace QMM.App.Queue.Services;
 /// shown in an error dialog, warnings alone in a message. A cancelled run (<see cref="QueueRunCancelledException" /> from
 /// the Workshop runner, or a cancel during the GitHub entries) shows them too, under <see cref="StoppedTitle" />, for
 /// what it did before the cancel (the GitHub entries don't start after a cancelled Workshop run), then rethrows the
-/// cancellation. While it runs, every entry the run will download shows as
+/// cancellation. Every cancel of the caller's token, wherever it lands (loading the queue, the guard, the trust notice
+/// or either runner), is logged here once, as the user's stop of the run. While it runs, every entry the run will download shows as
 /// waiting (<see cref="IQueueActivity" />) and each step carries the time since the run started.
 /// </summary>
 public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
@@ -54,6 +57,7 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
     private readonly IBatchResultReporter _reporter;
     private readonly IQueueActivity _activity;
     private readonly IElapsedProgressFactory _elapsed;
+    private readonly ILogger<DownloadQueueWorkflow> _logger;
 
     public DownloadQueueWorkflow(
         IOperationGuard guard,
@@ -64,7 +68,8 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         ITrustNotice trustNotice,
         IBatchResultReporter reporter,
         IQueueActivity activity,
-        IElapsedProgressFactory elapsed)
+        IElapsedProgressFactory elapsed,
+        ILogger<DownloadQueueWorkflow> logger)
     {
         ArgumentNullException.ThrowIfNull(guard);
         ArgumentNullException.ThrowIfNull(tracker);
@@ -75,6 +80,7 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(activity);
         ArgumentNullException.ThrowIfNull(elapsed);
+        ArgumentNullException.ThrowIfNull(logger);
         _guard = guard;
         _tracker = tracker;
         _runner = runner;
@@ -84,10 +90,29 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
         _reporter = reporter;
         _activity = activity;
         _elapsed = elapsed;
+        _logger = logger;
     }
 
     /// <inheritdoc />
     public async Task<QueueRunResult?> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await RunStoppableAsync(progress, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The one place a stop of the whole run is logged; the caller still learns of it.
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Stopped the download queue; the entries it didn't finish stay queued");
+            }
+
+            throw;
+        }
+    }
+
+    private async Task<QueueRunResult?> RunStoppableAsync(IProgress<string>? progress, CancellationToken cancellationToken)
     {
         await _queue.LoadAsync(cancellationToken);
         var hasGitHub = _queue.Entries.Any(entry => entry.Source is GitHubModSource);

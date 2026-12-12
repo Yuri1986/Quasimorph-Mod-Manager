@@ -1,5 +1,4 @@
 using QMM.Core.Library.Models;
-using QMM.Core.ModPrefs.Exceptions;
 
 namespace QMM.Tests.Unit.LoadOrder.WhenWritingLoadOrder;
 

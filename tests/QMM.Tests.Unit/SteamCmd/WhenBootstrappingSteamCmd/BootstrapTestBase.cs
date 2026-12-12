@@ -3,7 +3,6 @@ using System.Net;
 using QMM.Core.SteamCmd.Models;
 using QMM.Tests.Common.Http.Services;
 using QMM.Tests.Common.Import.Services;
-using QMM.Tests.Common.SteamCmd.Services;
 using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenBootstrappingSteamCmd;

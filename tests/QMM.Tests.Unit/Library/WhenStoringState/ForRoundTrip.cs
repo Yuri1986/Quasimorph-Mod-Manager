@@ -1,5 +1,4 @@
 using QMM.Core.Library.Models;
-using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Unit.Library.WhenStoringState;

@@ -8,7 +8,6 @@ using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
 using QMM.App.Library.Views;
 using QMM.App.Shell.Services;
-using QMM.Core.Library.Services;
 using QMM.Core.LoadFailures.Models;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Shell.Services;

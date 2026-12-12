@@ -7,7 +7,6 @@ using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Services;
 using QMM.Core.SelfUpdate.Services;
-using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.GitHub.Services;

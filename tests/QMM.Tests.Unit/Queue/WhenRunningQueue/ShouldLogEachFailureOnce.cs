@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 
-using QMM.Core.Library.Models;
 using QMM.Core.WorkshopApi.Models;
 
 namespace QMM.Tests.Unit.Queue.WhenRunningQueue;

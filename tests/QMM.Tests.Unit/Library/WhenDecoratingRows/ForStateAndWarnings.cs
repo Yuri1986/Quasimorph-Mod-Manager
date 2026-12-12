@@ -1,8 +1,4 @@
-using NSubstitute;
-
-using QMM.App.Library.Abstractions;
 using QMM.App.Library.Models;
-using QMM.App.Library.ViewModels;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.ModUpdates.Models;

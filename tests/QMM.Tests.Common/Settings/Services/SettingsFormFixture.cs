@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using QMM.App.DependencyInjection;
 using QMM.App.DesktopIntegration.ViewModels;
 using QMM.App.Dialogs.Abstractions;
 using QMM.App.Game.Abstractions;

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
@@ -40,7 +41,7 @@ public class ForWorkflow
 
     public ForWorkflow()
     {
-        _workflow = new DownloadQueueWorkflow(_guard, _tracker, _runner, _gitHubRunner, _queue, _trustNotice, new BatchResultReporter(_dialogs), _activity, new ElapsedProgressFactory(_time));
+        _workflow = new DownloadQueueWorkflow(_guard, _tracker, _runner, _gitHubRunner, _queue, _trustNotice, new BatchResultReporter(_dialogs), _activity, new ElapsedProgressFactory(_time), NullLogger<DownloadQueueWorkflow>.Instance);
         _trustNotice.AcknowledgeAsync(Arg.Any<CancellationToken>()).Returns(true);
         _gitHubRunner.RunAsync(Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>()).Returns(QueueRunResult.Empty);
     }
