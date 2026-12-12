@@ -54,7 +54,6 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
         ArgumentNullException.ThrowIfNull(appearance);
         ArgumentNullException.ThrowIfNull(desktopIntegration);
         DesktopIntegration = desktopIntegration;
-        DesktopIntegration.ProposeDefaults();
         _appearance = appearance;
         SteamCmdDownload = steamCmdDownload;
         AttachSteamCmdDownload(steamCmdDownload);
@@ -211,12 +210,17 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     public ICommand SkipCommand { get; }
 
     /// <summary>
-    /// Runs the game and game data detectors and fills the empty boxes with what they find.
+    /// Reads which desktop entries exist and proposes the defaults for them, then runs the game and game data detectors
+    /// and fills the empty boxes with what they find.
     /// </summary>
-    public Task DetectAsync(CancellationToken cancellationToken = default) =>
-        Task.WhenAll(
+    public async Task DetectAsync(CancellationToken cancellationToken = default)
+    {
+        await DesktopIntegration.LoadAsync(cancellationToken);
+        DesktopIntegration.ProposeDefaults();
+        await Task.WhenAll(
             GameFolder.DetectAsync(DetectMode.FillEmpty, cancellationToken),
             GameDataFolder.DetectAsync(DetectMode.FillEmpty, cancellationToken));
+    }
 
     /// <summary>
     /// Shows <paramref name="step" />.

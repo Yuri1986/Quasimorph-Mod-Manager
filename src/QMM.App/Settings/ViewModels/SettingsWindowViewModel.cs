@@ -203,6 +203,12 @@ public sealed class SettingsWindowViewModel : SettingsFormViewModel<SettingsWind
         OnPropertyChanged(nameof(FootNote));
     }
 
+    /// <summary>
+    /// Reads what the window shows from slow sources (which desktop entries exist). The opener awaits it before showing
+    /// the window.
+    /// </summary>
+    public Task LoadAsync(CancellationToken cancellationToken = default) => DesktopIntegration.LoadAsync(cancellationToken);
+
     /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {

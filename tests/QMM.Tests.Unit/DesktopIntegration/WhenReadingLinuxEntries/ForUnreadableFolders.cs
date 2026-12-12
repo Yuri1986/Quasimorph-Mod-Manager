@@ -19,7 +19,7 @@ using TUnit.Core.Enums;
 
 namespace QMM.Tests.Unit.DesktopIntegration.WhenReadingLinuxEntries;
 
-// GetState runs in the constructors of the Settings window's and the wizard's view models, so it must never throw.
+// GetStateAsync runs before the Settings window and the wizard open, so it must never fail.
 [ExcludeOn(OS.Windows)]
 [UnsupportedOSPlatform("windows")]
 public class ForUnreadableFolders
@@ -43,7 +43,7 @@ public class ForUnreadableFolders
         _fileSystem.File.Exists(Home + "/.config/user-dirs.dirs").Returns(true);
         _fileSystem.File.ReadAllLines(Home + "/.config/user-dirs.dirs").Returns(_ => throw new UnauthorizedAccessException("denied"));
 
-        await Assert.That(Create().GetState()).IsEqualTo(DesktopIntegrationState.None);
+        await Assert.That(await Create().GetStateAsync()).IsEqualTo(DesktopIntegrationState.None);
     }
 
     [Test]
@@ -53,7 +53,7 @@ public class ForUnreadableFolders
         _xdg.DataHome.Returns(_ => throw new HomeFolderNotFoundException());
         _xdg.ConfigHome.Returns(_ => throw new HomeFolderNotFoundException());
 
-        await Assert.That(Create().GetState()).IsEqualTo(DesktopIntegrationState.None);
+        await Assert.That(await Create().GetStateAsync()).IsEqualTo(DesktopIntegrationState.None);
     }
 
     private LinuxDesktopIntegration Create() =>

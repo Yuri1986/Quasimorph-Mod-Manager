@@ -54,6 +54,7 @@ public sealed class SettingsWindowOpener : ISettingsWindowOpener
             try
             {
                 viewModel = _createViewModel();
+                await viewModel.LoadAsync();
                 result = await _dialogs.ShowDialogAsync(viewModel);
             }
             finally

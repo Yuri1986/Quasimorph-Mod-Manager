@@ -4,6 +4,7 @@ using QMM.App.Settings.Models;
 using QMM.App.Settings.Services;
 using QMM.App.Settings.ViewModels;
 using QMM.App.Threading.Services;
+using QMM.Core.DesktopIntegration.Models;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Setup.Services;
@@ -67,5 +68,22 @@ public sealed class ShouldShowItAsADialog : IDisposable
 
         await dialogs.Received(1)
             .ShowDialogAsync(Arg.Any<QMM.App.Dialogs.ViewModels.DialogViewModel<SettingsWindowResult>>());
+    }
+
+    [Test]
+    public async Task WithTheDesktopEntriesThatExist()
+    {
+        _fixture.Desktop.IsAvailable = true;
+        _fixture.Desktop.State = new DesktopIntegrationState(MenuEntry: true, DesktopShortcut: false);
+        DesktopIntegrationState? shown = null;
+        _dialogs.AnswerDialog<SettingsWindowViewModel>(window =>
+        {
+            shown = new DesktopIntegrationState(window.DesktopIntegration.MenuEntry, window.DesktopIntegration.DesktopShortcut);
+            return SettingsWindowResult.Closed;
+        });
+
+        await CreateOpener().OpenAsync();
+
+        await Assert.That(shown).IsEqualTo(new DesktopIntegrationState(true, false));
     }
 }

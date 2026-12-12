@@ -65,7 +65,7 @@ public class ShouldReadEachEntryOnce
 
         _fileSystem.File.Received(1).ReadAllText(MenuEntry);
         _fileSystem.File.DidNotReceive().ReadAllText(DesktopShortcut);
-        await Assert.That(Create().GetState()).IsEqualTo(new DesktopIntegrationState(true, false));
+        await Assert.That(await Create().GetStateAsync()).IsEqualTo(new DesktopIntegrationState(true, false));
     }
 
     private void AddEntry(string path, string target)
