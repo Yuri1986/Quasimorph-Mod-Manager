@@ -191,6 +191,43 @@ public class ForFixturePage : IAsyncDisposable
         await Assertions.Expect(_page.Page.Locator(".JnRpQcV2qgY-").First.Locator(".qmm-badge")).ToHaveCountAsync(1);
     }
 
+    [Test]
+    public async Task ABadgeThePageKeepsRemoving_IsDrawnAgainOnlyThreeTimesInARow_UntilThePageChanges()
+    {
+        // A paused clock, so the count of redraws doesn't depend on how fast the machine is.
+        await _page.LoadAsync(Url, "browse.html", pausedClock: true);
+        await Assertions.Expect(Badges).ToHaveCountAsync(3);
+
+        // The page removes the first tile's badge now and each time it comes back.
+        await _page.Page.EvaluateAsync("""
+            () => {
+              window.__removals = 0;
+              const tile = document.querySelectorAll('.JnRpQcV2qgY-')[0];
+              const removeBadge = () => {
+                const badge = tile.querySelector('.qmm-badge');
+                if (badge) {
+                  badge.remove();
+                  window.__removals++;
+                }
+              };
+              new MutationObserver(removeBadge).observe(tile, { childList: true });
+              removeBadge();
+            }
+            """);
+        await _page.Page.Clock.RunForAsync(10000);
+        var removalsBeforePageChange = await _page.Page.EvaluateAsync<int>("window.__removals");
+
+        // A change to the page's own nodes starts the count anew.
+        await _page.Page.EvaluateAsync("() => document.querySelector('#root > .Panel').appendChild(document.createElement('div'))");
+        await _page.Page.Clock.RunForAsync(10000);
+        var removalsAfterPageChange = await _page.Page.EvaluateAsync<int>("window.__removals");
+
+        // The first removal, then three redraws whose badge is removed again.
+        await Assert.That(removalsBeforePageChange).IsEqualTo(4);
+        // The redraw after the page's change, then three more.
+        await Assert.That(removalsAfterPageChange).IsEqualTo(8);
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {

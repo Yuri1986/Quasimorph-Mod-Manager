@@ -57,6 +57,9 @@
   var ID = /[?&]id=(\d{6,12})(?:[&#]|$)/;
   var DEBOUNCE_MS = 500;
   var NO_TILES_AFTER_MS = 5000;
+  // Redraws in a row caused only by the page removing QMM's nodes, per address: a page that keeps removing them
+  // doesn't get a redraw every DEBOUNCE_MS without end.
+  var MAX_OWN_REMOVAL_REDRAWS = 3;
 
   var state = { installed: {}, queued: {} };
   var drawing = false;
@@ -68,6 +71,8 @@
   // API change, so they don't count.
   var tilesFoundFor = null;
   var lastRequired = null;
+  var ownRemovalRedraws = 0;
+  var ownRemovalRedrawsFor = null;
 
   function post(message) {
     try {
@@ -421,6 +426,7 @@
       drawing = false;
       for (var i = 0; i < pending.length; i++) {
         if (changesPage(pending[i])) {
+          ownRemovalRedraws = 0;
           schedule();
           break;
         }
@@ -475,17 +481,38 @@
     return false;
   }
 
-  // Outside a draw, a node QMM added that is now gone was removed by the page (a re-render), so it is drawn again.
+  // Outside a draw, a node QMM added that is now gone was removed by the page (a re-render), so it is drawn again, at
+  // most MAX_OWN_REMOVAL_REDRAWS times in a row per address; any change to the page's own nodes starts the count anew.
   function onMutations(records) {
     if (drawing) {
       return;
     }
 
+    var removed = false;
     for (var i = 0; i < records.length; i++) {
-      if (changesPage(records[i]) || removesOwn(records[i])) {
+      if (changesPage(records[i])) {
+        ownRemovalRedraws = 0;
         schedule();
         return;
       }
+
+      removed = removed || removesOwn(records[i]);
+    }
+
+    if (removed) {
+      scheduleAfterOwnRemoval();
+    }
+  }
+
+  function scheduleAfterOwnRemoval() {
+    if (ownRemovalRedrawsFor !== location.href) {
+      ownRemovalRedrawsFor = location.href;
+      ownRemovalRedraws = 0;
+    }
+
+    if (ownRemovalRedraws < MAX_OWN_REMOVAL_REDRAWS) {
+      ownRemovalRedraws++;
+      schedule();
     }
   }
 
@@ -522,6 +549,7 @@
   window.__qmmWorkshop = {
     refresh: function () {
       lastRequired = null;
+      ownRemovalRedraws = 0;
       draw();
       scheduleTileCheck();
     }
