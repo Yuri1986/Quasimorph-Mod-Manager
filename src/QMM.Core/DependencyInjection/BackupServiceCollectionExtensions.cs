@@ -14,12 +14,16 @@ namespace QMM.Core.DependencyInjection;
 public static class BackupServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IModBackupWriter" />, <see cref="IModBackupFileNamer" /> and <see cref="IModBackupReader" />.
+    /// Adds <see cref="IModBackupWriter" />, <see cref="IModBackupFileNamer" /> and <see cref="IModBackupReader" /> with one
+    /// <see cref="IModSourceRestorer" /> per source kind it restores.
     /// </summary>
     public static IServiceCollection AddQmmBackup(this IServiceCollection services)
     {
         services.TryAddTransient<IModBackupWriter, ModBackupWriter>();
         services.TryAddTransient<IModBackupFileNamer, ModBackupFileNamer>();
+        // One restorer per source kind a backup can restore.
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IModSourceRestorer, WorkshopSourceRestorer>());
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IModSourceRestorer, GitHubSourceRestorer>());
         services.TryAddTransient<IModBackupReader, ModBackupReader>();
         return services;
     }
