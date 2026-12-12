@@ -14,8 +14,6 @@ public partial class WorkshopBrowserWindow : Window
     public WorkshopBrowserWindow()
     {
         InitializeComponent();
-        Opened += (_, _) => (DataContext as WorkshopBrowserViewModel)?.Open();
-        Closed += (_, _) => (DataContext as WorkshopBrowserViewModel)?.Close();
     }
 
     /// <summary>
@@ -25,5 +23,21 @@ public partial class WorkshopBrowserWindow : Window
     {
         get => QueuePanel.DataContext as DownloadQueueViewModel;
         set => QueuePanel.DataContext = value;
+    }
+
+    /// <inheritdoc />
+    protected override void OnOpened(EventArgs e)
+    {
+        // Before base raises Opened (and Closed below), so the view model still hears first, as when it subscribed in
+        // the constructor.
+        (DataContext as WorkshopBrowserViewModel)?.Open();
+        base.OnOpened(e);
+    }
+
+    /// <inheritdoc />
+    protected override void OnClosed(EventArgs e)
+    {
+        (DataContext as WorkshopBrowserViewModel)?.Close();
+        base.OnClosed(e);
     }
 }
