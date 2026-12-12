@@ -7,13 +7,11 @@ namespace QMM.Core.WorkshopApi.Models;
 /// <param name="Status">Whether the item can be used.</param>
 /// <param name="Details">The details, when <paramref name="Status" /> is <see cref="WorkshopItemStatus.Ok" /> or
 /// <see cref="WorkshopItemStatus.Banned" />.</param>
-/// <param name="ConsumerAppId">The app Steam reported, also for <see cref="WorkshopItemStatus.WrongApp" />.</param>
 /// <param name="BanReason">For <see cref="WorkshopItemStatus.Banned" />: Steam's reason, if it sent one.</param>
 public sealed record WorkshopItemLookup(
     ulong Id,
     WorkshopItemStatus Status,
     WorkshopItemDetails? Details,
-    uint? ConsumerAppId,
     string? BanReason = null)
 {
     /// <summary>

@@ -47,7 +47,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
         var api = Substitute.For<IWorkshopApiClient>();
         api.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>()).Returns(
             new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
-                [new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, new WorkshopItemDetails(Id, "Double Backpack Size", Updated), 2059170)]));
+                [new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, new WorkshopItemDetails(Id, "Double Backpack Size", Updated))]));
         var steamCmdClient = Substitute.For<ISteamCmdClient>();
         steamCmdClient.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(new SteamCmdDownloadResult([new SteamCmdItemResult(Id, download, null)], null));

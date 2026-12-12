@@ -34,9 +34,8 @@ public abstract class CheckerTestBase
                             id,
                             Banned.ContainsKey(id) ? WorkshopItemStatus.Banned : WorkshopItemStatus.Ok,
                             new WorkshopItemDetails(id, $"Item {id}", updated),
-                            2059170,
                             Banned.GetValueOrDefault(id))
-                        : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, null, null))]));
+                        : new WorkshopItemLookup(id, WorkshopItemStatus.Unavailable, null))]));
     }
 
     protected LibraryFixture Fixture { get; } = new();

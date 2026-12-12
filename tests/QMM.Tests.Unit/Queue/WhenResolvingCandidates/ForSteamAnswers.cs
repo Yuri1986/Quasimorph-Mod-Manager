@@ -24,7 +24,7 @@ public class ForSteamAnswers
     }
 
     private static WorkshopItemLookup Ok(ulong id, string title) =>
-        new(id, WorkshopItemStatus.Ok, new WorkshopItemDetails(id, title, Updated), 2059170);
+        new(id, WorkshopItemStatus.Ok, new WorkshopItemDetails(id, title, Updated));
 
     [Test]
     public async Task UsableItems_BecomeEntriesWithTitleAndTimeUpdated()
@@ -49,8 +49,8 @@ public class ForSteamAnswers
         _api.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>())
             .Returns(new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
             [
-                new WorkshopItemLookup(1, WorkshopItemStatus.Unavailable, null, null),
-                new WorkshopItemLookup(2, WorkshopItemStatus.WrongApp, null, 294100),
+                new WorkshopItemLookup(1, WorkshopItemStatus.Unavailable, null),
+                new WorkshopItemLookup(2, WorkshopItemStatus.WrongApp, null),
                 Ok(3, "Fine"),
             ]));
 
@@ -70,7 +70,7 @@ public class ForSteamAnswers
         var details = new WorkshopItemDetails(4, "Bad", Updated);
         _api.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>())
             .Returns(new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
-                [new WorkshopItemLookup(4, WorkshopItemStatus.Banned, details, 2059170, "Malware")]));
+                [new WorkshopItemLookup(4, WorkshopItemStatus.Banned, details, "Malware")]));
 
         var result = await _resolver.ResolveAsync([4]);
 

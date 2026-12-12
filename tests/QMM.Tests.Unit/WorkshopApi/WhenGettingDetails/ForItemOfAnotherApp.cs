@@ -15,7 +15,6 @@ public class ForItemOfAnotherApp : WorkshopApiTestBase
         var rejected = result.Value![0];
         await Assert.That(rejected.Status).IsEqualTo(WorkshopItemStatus.WrongApp);
         await Assert.That(rejected.Details).IsNull();
-        await Assert.That(rejected.ConsumerAppId).IsEqualTo(294100u);
         await Assert.That(result.Value[1].Status).IsEqualTo(WorkshopItemStatus.Ok);
     }
 

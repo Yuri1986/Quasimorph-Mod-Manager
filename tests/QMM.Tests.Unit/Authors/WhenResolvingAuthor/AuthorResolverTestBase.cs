@@ -51,6 +51,5 @@ public abstract class AuthorResolverTestBase
         new(
             WorkshopId,
             status,
-            new WorkshopItemDetails(WorkshopId, "Double Backpack Size", DateTimeOffset.UnixEpoch, creator),
-            WorkshopApiOptions.QuasimorphAppId);
+            new WorkshopItemDetails(WorkshopId, "Double Backpack Size", DateTimeOffset.UnixEpoch, creator));
 }

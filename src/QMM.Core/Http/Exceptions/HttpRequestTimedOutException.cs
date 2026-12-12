@@ -36,11 +36,5 @@ public sealed class HttpRequestTimedOutException : Exception
     public HttpRequestTimedOutException(TimeSpan timeout, Exception innerException)
         : base($"The request didn't finish within {timeout}.", innerException)
     {
-        Timeout = timeout;
     }
-
-    /// <summary>
-    /// The timeout that ran out.
-    /// </summary>
-    public TimeSpan Timeout { get; }
 }
