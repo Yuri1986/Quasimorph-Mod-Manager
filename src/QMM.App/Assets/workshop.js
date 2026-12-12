@@ -54,6 +54,13 @@
   };
 
   var ID = /[?&]id=(\d{6,12})(?:[&#]|$)/;
+  // What each status shows on a tile's badge and on a detail page's banner. An installed item has no banner action.
+  var LABELS = {
+    add: { badge: 'Add', badgeTip: 'Add to the QMM queue', banner: 'QMM: not installed', action: 'Add to queue' },
+    queued: { badge: '– Queued', badgeTip: 'Remove from the QMM queue', banner: 'QMM: Queued', action: 'Remove from queue' },
+    installed: { badge: '✓ Installed', badgeTip: 'Installed', banner: 'QMM: Installed', action: null }
+  };
+  var HIDE_RULE = ' { display: none !important; }\n';
   var DEBOUNCE_MS = 500;
   var NO_TILES_AFTER_MS = 5000;
   // Redraws in a row caused only by the page removing QMM's nodes, per address: a page that keeps removing them
@@ -129,8 +136,8 @@
     style.id = 'qmm-style';
     style.setAttribute('data-qmm', 'style');
     style.textContent =
-      SELECTORS.hidden.join(',\n') + ' { display: none !important; }\n' +
-      SELECTORS.cookieBanner.map(function (selector) { return selector + ' { display: none !important; }\n'; }).join('') +
+      SELECTORS.hidden.join(',\n') + HIDE_RULE +
+      SELECTORS.cookieBanner.map(function (selector) { return selector + HIDE_RULE; }).join('') +
       '.qmm-badge { position: absolute; top: 4px; right: 4px; z-index: 50; padding: 2px 8px; border-radius: 3px;' +
       ' font: bold 12px Arial, sans-serif; cursor: pointer; color: #fff; background: #5c7e10; border: 0; }\n' +
       '.qmm-badge[data-qmm-status="installed"] { background: #2a475e; cursor: default; }\n' +
@@ -240,11 +247,10 @@
       tile.appendChild(badge);
     }
 
-    var label = status === 'installed' ? '✓ Installed' : status === 'queued' ? '– Queued' : 'Add';
     if (badge.getAttribute('data-qmm-status') !== status) {
       badge.setAttribute('data-qmm-status', status);
-      badge.textContent = label;
-      badge.title = status === 'add' ? 'Add to the QMM queue' : status === 'queued' ? 'Remove from the QMM queue' : 'Installed';
+      badge.textContent = LABELS[status].badge;
+      badge.title = LABELS[status].badgeTip;
     }
 
     badge.setAttribute('data-qmm-url', link.href);
@@ -298,11 +304,10 @@
 
     banner.setAttribute('data-qmm-id', id);
     banner.setAttribute('data-qmm-status', status);
-    var labelText = status === 'installed' ? 'QMM: Installed' : status === 'queued' ? 'QMM: Queued' : 'QMM: not installed';
-    banner.querySelector('.qmm-banner-label').textContent = labelText;
+    banner.querySelector('.qmm-banner-label').textContent = LABELS[status].banner;
     var action = banner.querySelector('.qmm-banner-action');
-    action.textContent = status === 'queued' ? 'Remove from queue' : 'Add to queue';
-    action.style.display = status === 'installed' ? 'none' : '';
+    action.textContent = LABELS[status].action || '';
+    action.style.display = LABELS[status].action ? '' : 'none';
   }
 
   function removeBanner() {
