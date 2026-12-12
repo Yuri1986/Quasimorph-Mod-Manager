@@ -33,38 +33,43 @@
                 <TextBlock Text="{Binding Updates.Summary}" Classes="muted" VerticalAlignment="Center"
                            AutomationProperties.AutomationId="Queue.Updates.Summary" />
             </StackPanel>
-            <ItemsControl ItemsSource="{Binding Updates.Tiles}" MaxHeight="150">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Columns="3" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="updates:UpdateTileViewModel">
-                        <Border Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource Qmm.RaisedBrush}"
-                                ToolTip.Tip="{Binding Error}" AutomationProperties.AutomationId="{Binding AutomationId}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,6">
-                                <Panel Grid.Column="0" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center">
-                                    <theme:LucideIcon Data="{StaticResource Icon.Github}" Width="15" Height="15"
-                                                      Foreground="{DynamicResource Qmm.MutedBrush}"
-                                                      IsVisible="{Binding IsGitHub}" />
-                                    <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15"
-                                                      Foreground="{DynamicResource Qmm.MutedBrush}"
-                                                      IsVisible="{Binding !IsGitHub}" />
-                                </Panel>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Error}" FontSize="11" TextTrimming="CharacterEllipsis"
-                                               Foreground="{DynamicResource Qmm.ErrBrush}" IsVisible="{Binding IsFailed}" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" Classes="muted"
-                                           VerticalAlignment="Center" Margin="8,0,4,0"
-                                           AutomationProperties.AutomationId="Queue.Update.Status" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- The ScrollViewer holds the height limit: a MaxHeight on the ItemsControl itself made the UniformGrid
+                 squeeze every row into it, so long lists overlapped. Rows keep their own height and scroll instead. -->
+            <ScrollViewer MaxHeight="150" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.AutomationId="Queue.Updates.Scroll">
+                <ItemsControl ItemsSource="{Binding Updates.Tiles}" AutomationProperties.AutomationId="Queue.Updates.List">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="updates:UpdateTileViewModel">
+                            <Border Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource Qmm.RaisedBrush}"
+                                    ToolTip.Tip="{Binding Error}" AutomationProperties.AutomationId="{Binding AutomationId}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,6">
+                                    <Panel Grid.Column="0" Width="15" Height="15" Margin="0,0,10,0" VerticalAlignment="Center">
+                                        <theme:LucideIcon Data="{StaticResource Icon.Github}" Width="15" Height="15"
+                                                          Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                          IsVisible="{Binding IsGitHub}" />
+                                        <theme:LucideIcon Data="{StaticResource Icon.Cloud}" Width="15" Height="15"
+                                                          Foreground="{DynamicResource Qmm.MutedBrush}"
+                                                          IsVisible="{Binding !IsGitHub}" />
+                                    </Panel>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Error}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource Qmm.ErrBrush}" IsVisible="{Binding IsFailed}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="12" Classes="muted"
+                                               VerticalAlignment="Center" Margin="8,0,4,0"
+                                               AutomationProperties.AutomationId="Queue.Update.Status" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </DockPanel>
         <DockPanel Margin="16,10,8,4" IsVisible="{Binding IsQueueShown}">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,8,8">
