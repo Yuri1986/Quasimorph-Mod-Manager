@@ -54,6 +54,7 @@ public class ShouldLetLaterLayersWin : SettingsTestBase
         await Assert.That(settings.Theme).IsEqualTo(ThemeSetting.Light);
         await Assert.That(settings.Accent).IsEqualTo(AccentSetting.Teal);
         await Assert.That(settings.LogFileSizeLimitBytes).IsEqualTo(10485760);
+        await Assert.That(settings.SteamCmdBusyRetries).IsEqualTo(1);
     }
 
     [Test]

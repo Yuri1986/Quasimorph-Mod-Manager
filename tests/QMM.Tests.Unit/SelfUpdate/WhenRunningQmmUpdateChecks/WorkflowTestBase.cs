@@ -52,11 +52,6 @@ public abstract class WorkflowTestBase
 
     protected FakeSettingsMonitor Settings { get; } = new();
 
-    /// <summary>
-    /// The running version, read when <see cref="Workflow" /> is first used; a release unless a test changes it.
-    /// </summary>
-    protected string RunningVersion { get; set; } = "0.1.0";
-
     protected SelfUpdateWorkflow Workflow => field ??= new SelfUpdateWorkflow(
                 Service,
                 Tracker,

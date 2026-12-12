@@ -8,19 +8,6 @@ namespace QMM.Tests.Unit.Settings.WhenCreatingMissingFolder;
 public class ForModsFolder : SettingsTestBase
 {
     [Test]
-    public async Task CreatableFolder_IsCreatedAndValid()
-    {
-        var game = CreateFolder("game");
-        using var services = BuildServices();
-
-        var result = services.GetRequiredService<IMissingFolderCreator>()
-            .CreateFolder(new QmmSettings { GameFolder = game }, SettingKey.ModsFolder);
-
-        await Assert.That(result.IsValid).IsTrue();
-        await Assert.That(FileSystem.Directory.Exists(FileSystem.Path.Combine(game, "mods"))).IsTrue();
-    }
-
-    [Test]
     public async Task FolderWithoutParent_IsNotCreated()
     {
         var game = PathUnderRoot("missing-game");

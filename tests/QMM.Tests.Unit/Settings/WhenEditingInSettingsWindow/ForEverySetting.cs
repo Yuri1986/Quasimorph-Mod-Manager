@@ -60,6 +60,7 @@ public sealed class ForEverySetting : IDisposable
 
         await Assert.That(size.Reason).IsEqualTo("Log file size limit (kB): enter a whole number");
         await Assert.That(size.HasParseError).IsTrue();
+        await Assert.That(window.SaveText).IsEqualTo("Fix the marked value");
         await Assert.That(window.SaveCommand.CanExecute(null)).IsFalse();
     }
 

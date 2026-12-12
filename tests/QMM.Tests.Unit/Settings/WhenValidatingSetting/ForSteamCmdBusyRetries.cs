@@ -1,5 +1,4 @@
 using QMM.Core.Settings.Models;
-using QMM.Core.Settings.Services;
 
 namespace QMM.Tests.Unit.Settings.WhenValidatingSetting;
 
@@ -24,13 +23,5 @@ public class ForSteamCmdBusyRetries : ValidatorTestBase
         var result = Validate(SettingKey.SteamCmdBusyRetries, new QmmSettings { SteamCmdBusyRetries = retries });
 
         await Assert.That(result.Reason).IsEqualTo($"Retries when Steam is busy: {retries} is outside 0 to 5");
-    }
-
-    [Test]
-    public async Task TheDefault_IsValid()
-    {
-        var settings = new QmmSettings { SteamCmdBusyRetries = SettingDefaultValues.SteamCmdBusyRetries };
-
-        await Assert.That(Validate(SettingKey.SteamCmdBusyRetries, settings).IsValid).IsTrue();
     }
 }

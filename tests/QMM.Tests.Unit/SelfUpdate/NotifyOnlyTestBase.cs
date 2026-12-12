@@ -14,7 +14,8 @@ using QMM.Tests.Common.Versioning.Services;
 namespace QMM.Tests.Unit.SelfUpdate;
 
 /// <summary>
-/// The notify-only service for a running 0.1.0, over a substitute release client and a recording shell.
+/// The notify-only service for a running 0.1.0 (or another version, through <see cref="CreateService" />), over a
+/// substitute release client and a recording shell.
 /// </summary>
 public abstract class NotifyOnlyTestBase
 {
@@ -22,13 +23,7 @@ public abstract class NotifyOnlyTestBase
 
     protected NotifyOnlyTestBase()
     {
-        Service = new NotifyOnlySelfUpdateService(
-            Releases,
-            new FixedVersionProvider(Running),
-            new SemanticVersionComparer(),
-            new UpdateChannelPolicy(),
-            Shell,
-            NullLogger<NotifyOnlySelfUpdateService>.Instance);
+        Service = CreateService(Running);
     }
 
     protected IGitHubReleaseClient Releases { get; } = Substitute.For<IGitHubReleaseClient>();
@@ -36,6 +31,18 @@ public abstract class NotifyOnlyTestBase
     protected RecordingShellLauncher Shell { get; } = new();
 
     protected NotifyOnlySelfUpdateService Service { get; }
+
+    /// <summary>
+    /// A service over the same release client and shell for a copy that runs <paramref name="running" />.
+    /// </summary>
+    protected NotifyOnlySelfUpdateService CreateService(string running) =>
+        new(
+            Releases,
+            new FixedVersionProvider(running),
+            new SemanticVersionComparer(),
+            new UpdateChannelPolicy(),
+            Shell,
+            NullLogger<NotifyOnlySelfUpdateService>.Instance);
 
     protected void Newest(GitHubRelease release) => Listed(release);
 

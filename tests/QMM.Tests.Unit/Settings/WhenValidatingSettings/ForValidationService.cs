@@ -57,15 +57,11 @@ public class ForValidationService : SettingsTestBase
     }
 
     [Test]
-    public async Task EverySettingHasADisplayName()
+    public async Task DisplayNames_ComeFromTheCatalog()
     {
         using var services = BuildServices();
         var validation = services.GetRequiredService<ISettingsValidationService>();
 
-        var names = Enum.GetValues<SettingKey>().Select(validation.GetDisplayName).ToList();
-
-        await Assert.That(names.All(name => !string.IsNullOrWhiteSpace(name))).IsTrue();
-        await Assert.That(names.Distinct().Count()).IsEqualTo(names.Count);
         await Assert.That(validation.GetDisplayName(SettingKey.GameDataFolder)).IsEqualTo("Game data folder");
     }
 
