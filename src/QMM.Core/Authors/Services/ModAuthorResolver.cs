@@ -15,7 +15,7 @@ namespace QMM.Core.Authors.Services;
 /// <summary>
 /// <see cref="IModAuthorResolver" /> over the Steam Web API, Steam profiles, GitHub links and the manifest. Keeps the
 /// Workshop authors it read in full (name and profile) for the run, so selecting a mod again asks Steam nothing; an
-/// author it couldn't read in full is asked again next time. Several mods are asked with one details call.
+/// author it couldn't read in full is asked again next time. Several mods are asked together, one details call per batch.
 /// </summary>
 public sealed class ModAuthorResolver : IModAuthorResolver
 {
