@@ -18,6 +18,18 @@ public class ForSeveralButtons
     }
 
     [Test]
+    public async Task WithTheLastAsTheDefault_MakesItBothTheDefaultAndTheCancelButton_KeepingOrderAndIds()
+    {
+        var buttons = new MessageDialogViewModel(
+            DialogKind.Information, "Mods missing", "1 mod isn't installed", ["Remove from list", "OK"], DialogDefaultButton.Last).Buttons;
+
+        await Assert.That(buttons.Select(b => (b.Text, b.IsDefault, b.IsCancel, b.AutomationId)))
+            .IsEquivalentTo(
+                [("Remove from list", false, false, "Dialog.Button1"), ("OK", true, true, "Dialog.Button2")],
+                TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task GivesEachButtonAnAutomationId()
     {
         var ids = Dialog().Buttons.Select(b => b.AutomationId);

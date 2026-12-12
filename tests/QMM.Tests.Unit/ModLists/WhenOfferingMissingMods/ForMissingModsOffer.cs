@@ -1,5 +1,6 @@
 using QMM.App.Dialogs.Models;
 using QMM.App.Dialogs.Services;
+using QMM.App.Dialogs.ViewModels;
 using QMM.App.ModLists.Models;
 using QMM.App.ModLists.Services;
 using QMM.Core.GitHub.Services;
@@ -57,6 +58,25 @@ public class ForMissingModsOffer
         await Assert.That(shown.Buttons).IsEquivalentTo(["Remove from list", "OK"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(answer.Choice).IsEqualTo(MissingModsChoice.Keep);
         await Assert.That(_queue.Inputs).IsEmpty();
+    }
+
+    [Test]
+    public async Task OnlyHandInstalledMods_MakeOkTheDefault_NotRemoveFromList()
+    {
+        await Offer().OfferAsync(new ModList("Hand", [new ModListEntry("Manual", "By hand")]), []);
+
+        var dialog = (MessageDialogViewModel)_dialogs.Shown.Single().ViewModel!;
+        await Assert.That(dialog.Buttons.Select(button => (button.Text, button.IsDefault)))
+            .IsEquivalentTo([("Remove from list", false), ("OK", true)], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task TheOffer_KeepsQueueForDownloadAsTheDefault()
+    {
+        await Offer().OfferAsync(new ModList("Shared", [new ModListEntry("A", "A", WorkshopId: 7)]), []);
+
+        var dialog = (MessageDialogViewModel)_dialogs.Shown.Single().ViewModel!;
+        await Assert.That(dialog.Buttons.Single(button => button.IsDefault).Text).IsEqualTo("Queue for download");
     }
 
     [Test]

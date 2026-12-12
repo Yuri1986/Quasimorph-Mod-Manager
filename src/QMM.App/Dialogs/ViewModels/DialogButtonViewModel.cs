@@ -6,7 +6,7 @@ namespace QMM.App.Dialogs.ViewModels;
 /// One button of a <see cref="MessageDialogViewModel" />.
 /// </summary>
 /// <param name="Text">The button's text.</param>
-/// <param name="IsDefault">Whether Enter clicks it.</param>
+/// <param name="IsDefault">Whether Enter clicks it; it also has the focus when the dialog opens.</param>
 /// <param name="IsCancel">Whether Escape clicks it.</param>
 /// <param name="Command">Closes the dialog with the button's position as its result.</param>
 /// <param name="AutomationId">The button's automation id.</param>

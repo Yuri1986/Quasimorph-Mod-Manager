@@ -39,12 +39,13 @@ public sealed class AvaloniaDialogService : IDialogService
         DialogKind kind,
         string title,
         string message,
-        IReadOnlyList<DialogChoice<TChoice>> choices)
+        IReadOnlyList<DialogChoice<TChoice>> choices,
+        DialogDefaultButton defaultButton = DialogDefaultButton.First)
     {
         ArgumentNullException.ThrowIfNull(choices);
         return _dispatcher.InvokeAsync(async () =>
         {
-            var dialog = new MessageDialogViewModel(kind, title, message, [.. choices.Select(choice => choice.Text)]);
+            var dialog = new MessageDialogViewModel(kind, title, message, [.. choices.Select(choice => choice.Text)], defaultButton);
             var clicked = await ShowOnUiThreadAsync(dialog);
             return clicked is { } position ? choices[position].Value : choices[^1].Value;
         });

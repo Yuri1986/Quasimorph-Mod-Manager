@@ -76,6 +76,7 @@ public sealed class MissingModsOffer : IMissingModsOffer
 
         if (downloadable.Count == 0)
         {
+            // Only a notice: Enter and closing the window both mean OK, so neither removes entries by accident.
             var kept = await _dialogs.ChooseAsync(
                 DialogKind.Information,
                 Title,
@@ -83,7 +84,8 @@ public sealed class MissingModsOffer : IMissingModsOffer
                 [
                     new DialogChoice<MissingModsChoice>(RemoveButton, MissingModsChoice.RemoveFromList),
                     new DialogChoice<MissingModsChoice>(DialogTexts.OkButton, MissingModsChoice.Keep),
-                ]);
+                ],
+                DialogDefaultButton.Last);
             return new MissingModsAnswer(kept, missing);
         }
 
