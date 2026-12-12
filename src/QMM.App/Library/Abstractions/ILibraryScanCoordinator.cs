@@ -1,3 +1,5 @@
+using QMM.Core.Operations.Models;
+
 namespace QMM.App.Library.Abstractions;
 
 /// <summary>
@@ -29,6 +31,12 @@ public interface ILibraryScanCoordinator : IDisposable
     /// Refresh: scans through the operation guard (the Scan operation).
     /// </summary>
     Task RefreshAsync();
+
+    /// <summary>
+    /// Scans once the operation guard lets <paramref name="operation" /> start (staging an edit while the load order
+    /// isn't known: the Enable/disable operation); otherwise the guard has said what is missing and nothing is scanned.
+    /// </summary>
+    Task ScanThroughGuardAsync(Operation operation);
 
     /// <summary>
     /// Scans without asking the guard (the caller's own operation already passed it). An error is logged and shown;

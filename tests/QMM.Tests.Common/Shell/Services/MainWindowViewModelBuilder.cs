@@ -447,7 +447,6 @@ public sealed class MainWindowViewModelBuilder
             new ModRowFactory(formatter, modUpdates, Backup, Clock),
             BuildDetailsFactory(),
             new LibrarySelectionFactory(),
-            Guard,
             Removal,
             new ModListCleanUpWorkflow(
                 LibraryLoader,

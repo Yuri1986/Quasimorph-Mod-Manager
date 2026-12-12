@@ -9,8 +9,6 @@ using CommunityToolkit.Mvvm.Input;
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.Models;
 using QMM.App.ModUpdates.Abstractions;
-using QMM.App.Operations.Abstractions;
-using QMM.App.Operations.Models;
 using QMM.App.Removal.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Library.Models;
@@ -38,7 +36,6 @@ public sealed partial class LibraryViewModel
     private readonly IStagedOrderEditor _editor;
     private readonly IModRowDecorator _rowDecorator;
     private readonly IModRowFactory _rows;
-    private readonly IOperationGuard _guard;
     private readonly IModRemovalWorkflow _removal;
     private readonly IModListCleanUpWorkflow _cleanUp;
     private readonly IPlayerLogCheckWorkflow _playerLogCheck;
@@ -60,7 +57,6 @@ public sealed partial class LibraryViewModel
         IModRowFactory rows,
         IModDetailsViewModelFactory detailsFactory,
         ILibrarySelectionFactory selectionFactory,
-        IOperationGuard guard,
         IModRemovalWorkflow removal,
         IModListCleanUpWorkflow cleanUp,
         IPlayerLogCheckWorkflow playerLogCheck,
@@ -75,7 +71,6 @@ public sealed partial class LibraryViewModel
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(detailsFactory);
         ArgumentNullException.ThrowIfNull(selectionFactory);
-        ArgumentNullException.ThrowIfNull(guard);
         ArgumentNullException.ThrowIfNull(removal);
         ArgumentNullException.ThrowIfNull(cleanUp);
         ArgumentNullException.ThrowIfNull(playerLogCheck);
@@ -87,7 +82,6 @@ public sealed partial class LibraryViewModel
         _editor = editor;
         _rowDecorator = rowDecorator;
         _rows = rows;
-        _guard = guard;
         _removal = removal;
         _cleanUp = cleanUp;
         _playerLogCheck = playerLogCheck;
@@ -448,11 +442,7 @@ public sealed partial class LibraryViewModel
             return true;
         }
 
-        if (await _guard.EnsureAsync(Operation.EnableDisable) == GuardDecision.Proceed)
-        {
-            await _scans.ScanAsync(CancellationToken.None);
-        }
-
+        await _scans.ScanThroughGuardAsync(Operation.EnableDisable);
         return _stagedOrder.Staged is not null;
     }
 
