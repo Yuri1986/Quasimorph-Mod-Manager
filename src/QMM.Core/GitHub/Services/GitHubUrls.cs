@@ -79,6 +79,31 @@ public sealed partial class GitHubUrls : IGitHubUrls
         return true;
     }
 
+    /// <inheritdoc />
+    public Uri OwnerPage(string owner)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+        return new Uri($"https://{GitHubHost}/{Uri.EscapeDataString(owner)}");
+    }
+
+    /// <inheritdoc />
+    public Uri RepositoryPage(string owner, string repo)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+        ArgumentException.ThrowIfNullOrWhiteSpace(repo);
+        return new Uri($"{OwnerPage(owner).AbsoluteUri}/{Uri.EscapeDataString(repo)}");
+    }
+
+    /// <inheritdoc />
+    public Uri ReleasesPage(string owner, string repo) => new(RepositoryPage(owner, repo).AbsoluteUri + "/releases");
+
+    /// <inheritdoc />
+    public Uri ReleasePage(string owner, string repo, string tag)
+    {
+        ArgumentNullException.ThrowIfNull(tag);
+        return new Uri($"{ReleasesPage(owner, repo).AbsoluteUri}/tag/{string.Join('/', tag.Split('/').Select(Uri.EscapeDataString))}");
+    }
+
     private static bool IsOwnerAndName(string owner, string name) =>
         Owner().IsMatch(owner) && Repository().IsMatch(name) && name is not ("." or "..");
 

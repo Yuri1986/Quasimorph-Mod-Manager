@@ -4,6 +4,7 @@ using NSubstitute;
 
 using QMM.Core.Authors.Abstractions;
 using QMM.Core.Authors.Services;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
@@ -34,7 +35,7 @@ public abstract class AuthorResolverTestBase
             Workshop,
             Profiles,
             new WorkshopAddresses(),
-            new ModPageLinks(new WorkshopAddresses()),
+            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()),
             Log);
 
     /// <summary>

@@ -4,6 +4,7 @@ using NSubstitute;
 
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.ViewModels;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.Workshop.Services;
@@ -39,7 +40,7 @@ public abstract class ModDetailsTestBase
         new(
             Host,
             Thumbnails,
-            new ModPageLinks(new WorkshopAddresses()),
+            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()),
             Pages,
             Folders,
             Removal,

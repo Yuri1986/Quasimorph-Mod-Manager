@@ -5,6 +5,7 @@ using NSubstitute;
 using QMM.App.SelfUpdate.Services;
 using QMM.App.Startup.Models;
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Services;
 using QMM.Core.SelfUpdate.Services;
 using QMM.Core.Settings.Models;
@@ -22,7 +23,7 @@ public class ForUrlFeed
     [Arguments("https://example.org/qmm/feed")]
     public async Task UsesAWebSource(string url)
     {
-        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default with { UpdateFeed = url }, Substitute.For<IGitHubTokenStore>(), new UpdateChannelPolicy(), new SemanticVersionComparer(), new ModPageLinks(new WorkshopAddresses()), new FakeLogger<VelopackUpdateSourceFactory>());
+        var factory = new VelopackUpdateSourceFactory(StartupOptions.Default with { UpdateFeed = url }, Substitute.For<IGitHubTokenStore>(), new UpdateChannelPolicy(), new SemanticVersionComparer(), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), new FakeLogger<VelopackUpdateSourceFactory>());
 
         var source = factory.Create(QmmUpdateChannel.Stable);
 

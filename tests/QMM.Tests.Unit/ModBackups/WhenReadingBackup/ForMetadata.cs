@@ -36,7 +36,7 @@ public class ForMetadata : BackupTestBase
     private string Staging => FileSystem.Path.Combine(Root, "staging", "1");
 
     private ModBackupReader CreateReader() =>
-        new(FileSystem, new PathContainment(FileSystem, Location), new FolderNameSanitizer(), new GitHubUrls(), new ModPageLinks(new WorkshopAddresses()), Location, NullLogger<ModBackupReader>.Instance);
+        new(FileSystem, new PathContainment(FileSystem, Location), new FolderNameSanitizer(), new GitHubUrls(), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), Location, NullLogger<ModBackupReader>.Instance);
 
     private FoundModRoot Stage(string folder, string uniqueModName, string? metadata, string? parent = null)
     {

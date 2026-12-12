@@ -4,6 +4,7 @@ using NSubstitute;
 
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
+using QMM.Core.GitHub.Services;
 using QMM.Core.Library.Services;
 using QMM.Core.SelfUpdate.Services;
 using QMM.Core.Settings.Models;
@@ -44,7 +45,7 @@ public abstract class NotifyOnlyTestBase
             new SemanticVersionComparer(),
             new UpdateChannelPolicy(),
             Shell,
-            new ModPageLinks(new WorkshopAddresses()),
+            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()),
             NullLogger<NotifyOnlySelfUpdateService>.Instance);
 
     protected void Newest(GitHubRelease release) => Listed(release);

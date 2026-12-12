@@ -306,7 +306,7 @@ public sealed class MainWindowViewModelBuilder
             new ShortListFormatter(),
             new ModInputClassifier(new WorkshopUrls(new QueryStringReader()), new GitHubUrls()),
             AddToQueue,
-            new ModPageLinks(new WorkshopAddresses())),
+            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls())),
             BuildCurrentListTracker(session),
             library,
             library,
@@ -356,7 +356,7 @@ public sealed class MainWindowViewModelBuilder
             notes,
             Dispatcher,
             new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
-            new ModPageLinks(new WorkshopAddresses()),
+            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()),
             UpdateStrip,
             RequiredItems);
 
@@ -496,7 +496,7 @@ public sealed class MainWindowViewModelBuilder
     public ModDetailsViewModelFactory BuildDetailsFactory() =>
         new(
             Thumbnails,
-            new ModPageLinks(new WorkshopAddresses()),
+            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()),
             Pages,
             Folders,
             Removal,
@@ -561,7 +561,7 @@ public sealed class MainWindowViewModelBuilder
             new FileMenuViewModel(Lifetime, SettingsWindow, QmmRemoval),
             new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser, Backup),
             new GameMenuViewModel(Markers, Game),
-            new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), new ModPageLinks(new WorkshopAddresses()), SelfUpdate),
+            new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), SelfUpdate),
             new SetupBannerViewModel(SettingsWindow),
             new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, logPane, queue, Markers),
             logPane,

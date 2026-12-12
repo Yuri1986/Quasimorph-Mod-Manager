@@ -45,7 +45,7 @@ public class ForUsersWithoutGitHub
             new SemanticVersionComparer(),
             new UpdateChannelPolicy(),
             new RecordingShellLauncher(),
-            new ModPageLinks(new WorkshopAddresses()),
+            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()),
             NullLogger<NotifyOnlySelfUpdateService>.Instance);
     }
 

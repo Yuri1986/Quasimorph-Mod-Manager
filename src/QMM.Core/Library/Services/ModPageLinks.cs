@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using QMM.Core.GameDetection.Models;
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Workshop.Abstractions;
@@ -8,16 +9,19 @@ using QMM.Core.Workshop.Abstractions;
 namespace QMM.Core.Library.Services;
 
 /// <summary>
-/// <see cref="IModPageLinks" /> for Steam Community and GitHub.
+/// <see cref="IModPageLinks" /> for Steam Community and GitHub; GitHub addresses are built by <see cref="IGitHubUrls" />.
 /// </summary>
 public sealed class ModPageLinks : IModPageLinks
 {
     private readonly IWorkshopAddresses _addresses;
+    private readonly IGitHubUrls _gitHubUrls;
 
-    public ModPageLinks(IWorkshopAddresses addresses)
+    public ModPageLinks(IWorkshopAddresses addresses, IGitHubUrls gitHubUrls)
     {
         ArgumentNullException.ThrowIfNull(addresses);
+        ArgumentNullException.ThrowIfNull(gitHubUrls);
         _addresses = addresses;
+        _gitHubUrls = gitHubUrls;
     }
 
     /// <inheritdoc />
@@ -34,35 +38,20 @@ public sealed class ModPageLinks : IModPageLinks
         : null;
 
     /// <inheritdoc />
-    public Uri GitHubRepositoryPage(string owner, string repo)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
-        ArgumentException.ThrowIfNullOrWhiteSpace(repo);
-        return new Uri($"{GitHubOwnerPage(owner).AbsoluteUri}/{Uri.EscapeDataString(repo)}");
-    }
+    public Uri GitHubRepositoryPage(string owner, string repo) => _gitHubUrls.RepositoryPage(owner, repo);
 
     /// <inheritdoc />
-    public Uri GitHubOwnerPage(string owner)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
-        return new Uri($"https://github.com/{Uri.EscapeDataString(owner)}");
-    }
+    public Uri GitHubOwnerPage(string owner) => _gitHubUrls.OwnerPage(owner);
 
     /// <inheritdoc />
-    public Uri GitHubReleasePage(string owner, string repo, string tag)
-    {
-        ArgumentNullException.ThrowIfNull(tag);
-        return new Uri($"{ReleasesPage(owner, repo)}/tag/{string.Join('/', tag.Split('/').Select(Uri.EscapeDataString))}");
-    }
+    public Uri GitHubReleasePage(string owner, string repo, string tag) => _gitHubUrls.ReleasePage(owner, repo, tag);
 
     /// <inheritdoc />
     public Uri GitHubReleasesPage(GitHubModSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
         return source.Pinned
-            ? GitHubReleasePage(source.Owner, source.Repo, source.Tag)
-            : new Uri(ReleasesPage(source.Owner, source.Repo));
+            ? _gitHubUrls.ReleasePage(source.Owner, source.Repo, source.Tag)
+            : _gitHubUrls.ReleasesPage(source.Owner, source.Repo);
     }
-
-    private string ReleasesPage(string owner, string repo) => GitHubRepositoryPage(owner, repo).AbsoluteUri + "/releases";
 }
