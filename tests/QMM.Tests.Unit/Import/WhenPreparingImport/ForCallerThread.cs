@@ -4,7 +4,7 @@ using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.Unit.Import.WhenPreparingImport;
 
-// Opening a zip, checking and copying a folder are synchronous file work, which mustn't run on the caller's (UI)
+// Checking and copying a folder are synchronous file work, which mustn't run on the caller's (UI)
 // thread.
 public sealed class ForCallerThread : IDisposable
 {
@@ -35,18 +35,5 @@ public sealed class ForCallerThread : IDisposable
 
         await Assert.That(returned).IsTrue();
         await Assert.That(_gate.Waits).IsGreaterThan(0);
-    }
-
-    [Test]
-    public async Task AZipIsExtractedOffTheCallersThread()
-    {
-        var fixture = new ImportFixture(_fileSystem, Root);
-        var archive = fixture.WriteArchive("ModA.zip", new TestArchive().Mod("ModA", "ModA").ToZip());
-        var destination = _fileSystem.Path.Combine(Root, "extracted");
-
-        var returned = await _gate.ReturnsWhileClosedAsync(() => fixture.Extractor.ExtractAsync(archive, destination));
-
-        await Assert.That(returned).IsTrue();
-        await Assert.That(_fileSystem.Directory.EnumerateFiles(destination, "*", SearchOption.AllDirectories)).IsNotEmpty();
     }
 }

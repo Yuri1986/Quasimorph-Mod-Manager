@@ -1,6 +1,7 @@
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
 using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Unit.Support.AppData.Services;
 
 namespace QMM.Tests.Unit.AppData.WhenResolvingAppDataRoot;
 

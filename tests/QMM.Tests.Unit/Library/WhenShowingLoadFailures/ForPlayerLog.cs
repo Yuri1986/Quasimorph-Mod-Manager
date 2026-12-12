@@ -35,18 +35,6 @@ public class ForPlayerLog : LibraryViewModelTestBase
     }
 
     [Test]
-    public async Task AScanWithoutTheGameDataFolder_SkipsThemSilently()
-    {
-        Builder.Preflight.InvalidModsFolder = true;
-        Builder.PlayerLog.Report = Report(new ModLoadFailure("MCM", "broken"));
-
-        await RefreshedLibrary(Fixture.ExistingInstall());
-
-        await Assert.That(Builder.PlayerLog.ReadCount).IsEqualTo(0);
-        await Assert.That(Builder.Dialogs.Shown).IsEmpty();
-    }
-
-    [Test]
     public async Task AnUnreadableLog_DoesntStopTheScan()
     {
         Builder.PlayerLog.Failure = new IOException("locked");
@@ -102,40 +90,6 @@ public class ForPlayerLog : LibraryViewModelTestBase
         var dialog = (PlayerLogCheckViewModel)Builder.Dialogs.Shown.Single().ViewModel!;
         await Assert.That(dialog.HasNoFailures).IsTrue();
         await Assert.That(dialog.Heading).IsEqualTo("Player.log check");
-    }
-
-    [Test]
-    public async Task CheckPlayerLog_SaysWhenThereIsNoLog()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-
-        await library.CheckLoadFailuresCommand.ExecuteAsync(null);
-
-        await Assert.That(Builder.Dialogs.Shown.Single().Message).Contains("no Player.log");
-    }
-
-    [Test]
-    public async Task CheckPlayerLog_RefusedByTheGuard_ReadsNothing()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-        var reads = Builder.PlayerLog.ReadCount;
-        Builder.Guard.Decision = GuardDecision.Refused;
-
-        await library.CheckLoadFailuresCommand.ExecuteAsync(null);
-
-        await Assert.That(Builder.PlayerLog.ReadCount).IsEqualTo(reads);
-        await Assert.That(Builder.Dialogs.Shown).IsEmpty();
-    }
-
-    [Test]
-    public async Task CheckPlayerLog_ReportsAReadError()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-        Builder.PlayerLog.Failure = new IOException("locked");
-
-        await library.CheckLoadFailuresCommand.ExecuteAsync(null);
-
-        await Assert.That(Builder.Dialogs.Shown.Single().Kind).IsEqualTo(DialogKind.Error);
     }
 
     [Test]

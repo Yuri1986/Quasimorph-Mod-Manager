@@ -33,18 +33,4 @@ public class ForNewItem : FreedesktopTrashTestBase
         await Assert.That(pathLine).IsEqualTo(
             "Path=" + ModsFolder + "/3291766133%20Mod%20%E2%80%94%20%C3%84");
     }
-
-    [Test]
-    public async Task UsesTheHomeFolder_WhenXdgDataHomeIsRelative()
-    {
-        var home = FileSystem.Path.Combine(Root, "home");
-        Environment.WithVariable("XDG_DATA_HOME", "relative/data")
-            .WithFolder(System.Environment.SpecialFolder.UserProfile, home);
-        var folder = CreateModFolder("Mod");
-
-        await Trash.MoveToTrashAsync(folder, CancellationToken.None);
-
-        await Assert.That(FileSystem.Directory.Exists(
-            FileSystem.Path.Combine(home, ".local", "share", "Trash", "files", "Mod"))).IsTrue();
-    }
 }

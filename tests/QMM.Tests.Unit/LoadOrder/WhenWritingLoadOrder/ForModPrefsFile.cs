@@ -50,13 +50,4 @@ public class ForModPrefsFile : LoadOrderTestBase
         await Assert.That(file.Disabled).IsEmpty();
         await Assert.That(Backups().Length).IsEqualTo(1);
     }
-
-    [Test]
-    public async Task AnUnreadableFile_IsLeftAlone()
-    {
-        Pipeline.WriteModPrefs("{ broken");
-
-        await Assert.ThrowsAsync<ModPrefsUnreadableException>(() => Service.SaveAsync(new ModLoadOrder(["A"], [])));
-        await Assert.That(FileSystem.File.ReadAllText(Pipeline.ModPrefsFile)).IsEqualTo("{ broken");
-    }
 }

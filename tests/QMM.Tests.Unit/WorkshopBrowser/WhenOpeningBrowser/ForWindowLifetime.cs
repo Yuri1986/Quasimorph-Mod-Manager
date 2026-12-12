@@ -15,15 +15,16 @@ public class ForWindowLifetime
     [Test]
     public async Task Opening_LoadsTheStartPageFromTheSettings()
     {
-        _builder.Settings.CurrentValue.WorkshopStartPage = "https://steamcommunity.com/workshop/browse/?appid=2059170";
+        // Not the browse list, which is also the fallback, so a start page that is ignored fails here.
+        _builder.Settings.CurrentValue.WorkshopStartPage = "https://steamcommunity.com/app/2059170/workshop/";
         var browser = _builder.Build();
 
         browser.Open();
 
         await Assert.That(browser.IsOpen).IsTrue();
         await Assert.That(browser.WebView).IsSameReferenceAs(_builder.WebViews.Last);
-        await Assert.That(_builder.WebViews.Last.Current).IsEqualTo(WorkshopBrowserAddresses.BrowseAll);
-        await Assert.That(browser.Page.Mode).IsEqualTo(WorkshopPageMode.Browse);
+        await Assert.That(_builder.WebViews.Last.Current).IsEqualTo(new Uri("https://steamcommunity.com/app/2059170/workshop/"));
+        await Assert.That(browser.Page.Mode).IsEqualTo(WorkshopPageMode.Hub);
     }
 
     [Test]

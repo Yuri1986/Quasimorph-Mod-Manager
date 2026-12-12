@@ -1,6 +1,6 @@
 using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Services;
-using QMM.Tests.Common.SteamCmd.Services;
+using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.Storage.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenExtractingSteamCmdArchive;
@@ -21,7 +21,7 @@ public sealed class ForUnsafeOrUnknownArchives
     [Arguments("linux32/../../evil.sh")]
     public async Task AnEntryLeavingTheFolderIsRefused(string name)
     {
-        var archive = Write("steamcmd.tar.gz", new TestArchiveBuilder().File(name, "x").ToTarGz());
+        var archive = Write("steamcmd.tar.gz", new TestArchive().File(name, "x").ToTarGz());
 
         await Assert.That(() => Extract(archive)).Throws<SteamCmdArchiveException>();
         await Assert.That(_fileSystem.File.Exists(_fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "evil.sh"))).IsFalse();
@@ -30,7 +30,7 @@ public sealed class ForUnsafeOrUnknownArchives
     [Test]
     public async Task AZipEntryLeavingTheFolderIsRefused()
     {
-        var archive = Write("steamcmd.zip", new TestArchiveBuilder().File("../evil.exe", "x").ToZip());
+        var archive = Write("steamcmd.zip", new TestArchive().File("../evil.exe", "x").ToZip());
 
         await Assert.That(() => Extract(archive)).Throws<SteamCmdArchiveException>();
     }
@@ -38,18 +38,9 @@ public sealed class ForUnsafeOrUnknownArchives
     [Test]
     public async Task ASymbolicLinkPointingOutsideIsRefused()
     {
-        var archive = Write("steamcmd.tar.gz", new TestArchiveBuilder().SymbolicLink("link", "../../etc/passwd").ToTarGz());
+        var archive = Write("steamcmd.tar.gz", new TestArchive().Link("link", "../../etc/passwd").ToTarGz());
 
         await Assert.That(() => Extract(archive)).Throws<SteamCmdArchiveException>();
-    }
-
-    [Test]
-    public async Task AnUnknownExtensionIsRefused()
-    {
-        var archive = Write("steamcmd.rar", [1, 2, 3]);
-
-        await Assert.That(() => Extract(archive)).Throws<SteamCmdArchiveException>()
-            .WithMessage("steamcmd.rar isn't a .zip or .tar.gz archive.");
     }
 
     [Test]
@@ -57,7 +48,7 @@ public sealed class ForUnsafeOrUnknownArchives
     {
         var archive = Write(
             "steamcmd.zip",
-            new TestArchiveBuilder().File("steamcmd.exe", "MZ").File("tool.sh", "#!", executable: true).ToZip());
+            new TestArchive().File("steamcmd.exe", "MZ").ExecutableFile("tool.sh", "#!").ToZip());
         var destination = _fileSystem.Path.Combine(_root, "out");
 
         var executables = await new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem))

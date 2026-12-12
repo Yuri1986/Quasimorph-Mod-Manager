@@ -22,9 +22,6 @@ public class ForStateAndWarnings
     private readonly MainWindowViewModelBuilder _builder = new();
     private readonly LibraryFixture _fixture = new();
 
-    private static ModRowViewModel Row(InstalledMod mod) =>
-        new(mod, mod.Folder, "Source", Substitute.For<IModRowActions>());
-
     private static ModRowDecoration Decoration(
         IReadOnlyList<InstalledMod> mods,
         ModLoadOrder? staged,
@@ -36,7 +33,7 @@ public class ForStateAndWarnings
     public async Task ActiveRows_GetTheirPlaceInTheStagedActiveList()
     {
         var mods = new[] { _fixture.Mod("A", "A"), _fixture.Mod("B", "B"), _fixture.Mod("C", "C") };
-        var rows = mods.Select(Row).ToList();
+        var rows = mods.Select(LibraryFixture.Row).ToList();
 
         _builder.BuildRowDecorator().Decorate(rows, Decoration(mods, new ModLoadOrder(["C", "A"], []), ["C", "A"]));
 
@@ -49,7 +46,7 @@ public class ForStateAndWarnings
     public async Task ALoadFailure_IsMatchedToItsFolder_IgnoringCase_OnEveryOs()
     {
         var mods = new[] { _fixture.Mod("MCM", "MCM"), _fixture.Mod("B", "B") };
-        var rows = mods.Select(Row).ToList();
+        var rows = mods.Select(LibraryFixture.Row).ToList();
         var report = new PlayerLogReport(LoggedAt, [new ModLoadFailure("mcm", "Could not load MCM")]);
 
         _builder.BuildRowDecorator().Decorate(rows, Decoration(mods, null, [], report));
@@ -63,11 +60,8 @@ public class ForStateAndWarnings
     {
         const string folder = "3348894966 Double Backpack Size";
         var mods = new[] { _fixture.Mod(folder, "DoubleBackpackSize", new WorkshopModSource(3348894966)), _fixture.Mod("B", "B") };
-        var rows = mods.Select(Row).ToList();
-        _builder.UpdateStatuses.Apply(new ModUpdateCheckResult(
-            [],
-            new Dictionary<string, RemoteModVersion> { [folder] = new(RemoteModVersionKind.Banned, BanReason: "Malware") },
-            [], new HashSet<string>()));
+        var rows = mods.Select(LibraryFixture.Row).ToList();
+        _builder.UpdateStatuses.Apply(LibraryFixture.UpdateCheckFound(folder, new RemoteModVersion(RemoteModVersionKind.Banned, BanReason: "Malware")));
 
         _builder.BuildRowDecorator().Decorate(rows, Decoration(mods, null, []));
 

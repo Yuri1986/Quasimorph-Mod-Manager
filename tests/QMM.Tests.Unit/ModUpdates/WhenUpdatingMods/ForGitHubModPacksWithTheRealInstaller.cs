@@ -8,12 +8,10 @@ using QMM.Core.GitHub.Services;
 using QMM.Core.Import.Abstractions;
 using QMM.Core.Import.Models;
 using QMM.Core.Library.Models;
-using QMM.Core.ModUpdates.Models;
 using QMM.Core.ModUpdates.Services;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
-using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Time.Services;
 using QMM.Tests.Unit.Installation;
@@ -42,20 +40,17 @@ public class ForGitHubModPacksWithTheRealInstaller : InstallTestBase
 
     public ForGitHubModPacksWithTheRealInstaller()
     {
-        var installer = new GitHubReleaseInstaller(
-            _client,
-            _choices,
-            new GitHubReleasePackageFetcher(
-                new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
-                Substitute.For<IGitHubDownloader>(),
-                _staging,
-                _preparer,
-                FileSystem,
-                NullLogger<GitHubReleasePackageFetcher>.Instance),
-            new GitHubInstallPlanner(Pipeline.Location),
-            Pipeline.Installer,
-            Pipeline.Location,
-            NullLogger<GitHubReleaseInstaller>.Instance);
+        var installer = new GitHubReleaseInstallerBuilder
+        {
+            Client = _client,
+            Choices = _choices,
+            Downloader = Substitute.For<IGitHubDownloader>(),
+            Staging = _staging,
+            Preparer = _preparer,
+            Installer = Pipeline.Installer,
+            FileSystem = FileSystem,
+            Location = Pipeline.Location,
+        }.Build();
         _updater = new ModUpdater(
             Substitute.For<IWorkshopApiClient>(),
             new WorkshopInstallPlanner(),

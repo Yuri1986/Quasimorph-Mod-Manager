@@ -8,6 +8,7 @@ namespace QMM.Tests.Unit.Settings.WhenReadingSettingsCatalog;
 public class ForEverySetting
 {
     private readonly SettingsCatalog _catalog = new();
+    private readonly SettingSampleValues _samples = new();
 
     [Test]
     public async Task EachSettingKeyHasOneEntry_InEnumOrder()
@@ -43,7 +44,7 @@ public class ForEverySetting
             await Assert.That(property).IsNotNull().Because(definition.Key.ToString());
 
             var changed = baseline.Clone();
-            property!.SetValue(changed, SampleValue(property));
+            property!.SetValue(changed, SettingSampleValues.For(property));
 
             foreach (var other in _catalog.All.Where(other => other.FormatValue is not null))
             {
@@ -61,24 +62,5 @@ public class ForEverySetting
 
         await Assert.That(_catalog.Get(SettingKey.LogFileSizeLimitBytes).FormatValue!(settings)).IsEqualTo("4200000000");
         await Assert.That(_catalog.Get(SettingKey.CheckModUpdatesOnStartup).FormatValue!(settings)).IsEqualTo("true");
-    }
-
-    // A value that differs from the default for every property type QmmSettings uses.
-    private static object SampleValue(PropertyInfo property)
-    {
-        var type = property.PropertyType;
-        return type == typeof(string)
-            ? $"value of {property.Name}"
-            : type == typeof(IReadOnlyList<string>)
-            ? new[] { "first", "second" }
-            : type == typeof(bool)
-            ? true
-            : type == typeof(int)
-            ? 42
-            : type == typeof(long)
-            ? 4_200_000_000L
-            : type.IsEnum
-            ? Enum.GetValues(type).GetValue(Enum.GetValues(type).Length - 1)!
-            : throw new NotSupportedException($"No sample value for {property.Name} ({type.Name}).");
     }
 }

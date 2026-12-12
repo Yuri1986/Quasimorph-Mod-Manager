@@ -18,14 +18,11 @@ public class ForProblems
     private readonly MainWindowViewModelBuilder _builder = new();
     private readonly LibraryFixture _fixture = new();
 
-    private static ModRowViewModel Row(InstalledMod mod) =>
-        new(mod, mod.Folder, "Source", Substitute.For<IModRowActions>());
-
     [Test]
     public async Task AMissingDependency_DependsOnTheStagedActiveList()
     {
         var mods = new[] { _fixture.Mod("Dep", "Dep"), _fixture.Mod("User", "User", dependencies: ["Dep"]) };
-        var rows = mods.Select(Row).ToList();
+        var rows = mods.Select(LibraryFixture.Row).ToList();
         var staged = new ModLoadOrder(["Dep", "User"], ["Dep"]);
         var scanProblems = LibraryFixture.Snapshot(mods, new ModLoadOrder(["Dep", "User"], [])).Problems;
 
@@ -39,7 +36,7 @@ public class ForProblems
     public async Task WithoutAKnownLoadOrder_TheScansProblemsAreShown()
     {
         var mods = new[] { _fixture.Mod("A", "Same"), _fixture.Mod("B", "Same"), _fixture.Mod("C", "C") };
-        var rows = mods.Select(Row).ToList();
+        var rows = mods.Select(LibraryFixture.Row).ToList();
         var scanProblems = LibraryFixture.Snapshot(mods).Problems;
 
         _builder.BuildRowDecorator().Decorate(rows, new ModRowDecoration(null, [], mods, scanProblems, null));

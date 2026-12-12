@@ -1,22 +1,14 @@
-using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
 
-using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
-using QMM.App.Dialogs.Services;
-using QMM.App.Dialogs.Views;
 using QMM.App.Library.Services;
 using QMM.App.ModUpdates.ViewModels;
 using QMM.App.ModUpdates.Views;
-using QMM.App.Threading.Services;
 using QMM.Core.Library.Models;
-using QMM.Core.Library.Services;
 using QMM.Core.ModUpdates.Models;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Library.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.ModUpdates.WhenChoosingUpdates;
 
@@ -34,10 +26,6 @@ public class ShouldUpdateTheTickedMods
         _session = session;
     }
 
-    private static T Find<T>(Visual root, string automationId)
-        where T : Control =>
-        root.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == automationId);
-
     private static ModUpdateItemViewModel Item(ulong id, int index) => new(
         new ModUpdateCandidate(
             new LibraryFixture().Mod($"{id} Mod", $"Mod{id}", new WorkshopModSource(id)),
@@ -53,42 +41,26 @@ public class ShouldUpdateTheTickedMods
     {
         var (title, ticked, result) = await _session.Dispatch(async () =>
         {
-            var owner = new Window();
-            owner.Show();
-            var views = new ViewFactory([new ViewRegistration(typeof(ModUpdatesDialogViewModel), () => new ModUpdatesDialogView())]);
-            var service = new AvaloniaDialogService(views, new FixedOwner(owner), new AvaloniaUiDispatcher());
+            var host = DialogHost.Show(new ViewRegistration(typeof(ModUpdatesDialogViewModel), () => new ModUpdatesDialogView()));
 
-            var choosing = service.ShowDialogAsync(new ModUpdatesDialogViewModel([Item(1000001, 0), Item(1000002, 1)]));
-            Dispatcher.UIThread.RunJobs();
-            var dialog = owner.OwnedWindows.OfType<DialogWindow>().Single();
-            var first = Find<CheckBox>(dialog, "ModUpdates.Item1");
-            var second = Find<CheckBox>(dialog, "ModUpdates.Item2");
+            var choosing = host.Dialogs.ShowDialogAsync(new ModUpdatesDialogViewModel([Item(1000001, 0), Item(1000002, 1)]));
+            var dialog = host.ShownDialog();
+            var first = host.Find<CheckBox>("ModUpdates.Item1");
+            var second = host.Find<CheckBox>("ModUpdates.Item2");
             var wasTicked = first.IsChecked == true && second.IsChecked == true;
-            _ = Find<Button>(dialog, "ModUpdates.Item1.ChangeNotes");
+            _ = host.Find<Button>("ModUpdates.Item1.ChangeNotes");
             second.IsChecked = false;
-            var update = Find<Button>(dialog, "ModUpdates.UpdateSelected");
+            var update = host.Find<Button>("ModUpdates.UpdateSelected");
             update.Command!.Execute(update.CommandParameter);
 
             var chosen = await choosing;
             var dialogTitle = dialog.Title;
-            owner.Close();
+            host.Close();
             return (dialogTitle, wasTicked, chosen);
         });
 
         await Assert.That(title).IsEqualTo("Mod updates");
         await Assert.That(ticked).IsTrue();
         await Assert.That(result!.Select(update => update.Title)).IsEquivalentTo(["Mod 1000001"]);
-    }
-
-    private sealed class FixedOwner : IWindowOwnerProvider
-    {
-        private readonly Window _owner;
-
-        public FixedOwner(Window owner)
-        {
-            _owner = owner;
-        }
-
-        public Window? GetOwner() => _owner;
     }
 }

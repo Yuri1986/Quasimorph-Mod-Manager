@@ -1,5 +1,7 @@
+using QMM.App.Library.ViewModels;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
+using QMM.Core.ModUpdates.Models;
 
 namespace QMM.Tests.Common.Library.Services;
 
@@ -42,6 +44,18 @@ public sealed class LibraryFixture
     /// </summary>
     public static LibrarySnapshot Snapshot(IReadOnlyList<InstalledMod> mods, ModLoadOrder? loadOrder = null) =>
         new(mods, loadOrder, new ModProblemDetector().Detect(mods, loadOrder));
+
+    /// <summary>
+    /// A row for <paramref name="mod" />, titled by its folder, whose actions do nothing.
+    /// </summary>
+    public static ModRowViewModel Row(InstalledMod mod) => new(mod, mod.Folder, "Source", new IdleModRowActions());
+
+    /// <summary>
+    /// An update check that found <paramref name="version" /> for the mod in <paramref name="folder" /> and nothing
+    /// else.
+    /// </summary>
+    public static ModUpdateCheckResult UpdateCheckFound(string folder, RemoteModVersion version) =>
+        new([], new Dictionary<string, RemoteModVersion> { [folder] = version }, [], new HashSet<string>());
 
     /// <summary>
     /// The install from spec acceptance tests 1 and 6: a Workshop mod with an ID in its folder name, the manual

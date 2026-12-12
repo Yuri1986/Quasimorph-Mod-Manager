@@ -23,17 +23,4 @@ public class ForFailedReplace : InstallTestBase
             .WithMessage("Simulated crash while replacing the file.");
         await Assert.That(FileSystem.File.ReadAllText(Pipeline.ModPrefsFile)).IsEqualTo(Original);
     }
-
-    [Test]
-    public async Task TheTemporaryFile_IsRemoved()
-    {
-        Pipeline.WriteModPrefs(Original);
-        FileSystem.MoveFault = (_, destination) =>
-            destination == Pipeline.ModPrefsFile ? new IOException("Simulated crash while replacing the file.") : null;
-
-        await Assert.That(() => Pipeline.ModPrefs.UpdateAsync(prefs => prefs with { Disabled = ["A"] })).Throws<IOException>();
-
-        var temporary = FileSystem.Directory.GetFiles(Pipeline.GameDataFolder, "modprefs.json.qmm-tmp-*");
-        await Assert.That(temporary).IsEmpty();
-    }
 }

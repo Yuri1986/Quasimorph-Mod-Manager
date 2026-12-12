@@ -1,5 +1,7 @@
 using System.Text;
 
+using QMM.Tests.Common.Threading.Services;
+
 namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
 
 /// <summary>
@@ -11,13 +13,13 @@ public sealed class ForStageLines : SteamCmdTestBase
     private const ulong Item = 3836086814;
     private const ulong Other = 1000000002;
 
-    private static string Success(ulong id) =>
-        $"Downloading item {id} ...Success. Downloaded item {id} to \"{{folder}}/steamapps/workshop/content/2059170/{id}\" (108569 bytes) Unloading Steam API...OK";
+    // SteamCMD buffers its output, so the next line can follow the result on the same line.
+    private static string Success(ulong id) => SteamCmdOutputSamples.Success(id) + " Unloading Steam API...OK";
 
     private async Task<List<string>> ReportsOf(params ulong[] ids)
     {
         var reports = new List<string>();
-        _ = await CreateClient().DownloadAsync(ids, new SynchronousProgress(reports.Add), CancellationToken.None);
+        _ = await CreateClient().DownloadAsync(ids, new SynchronousProgress<string>(reports.Add), CancellationToken.None);
         return reports;
     }
 
@@ -103,14 +105,5 @@ public sealed class ForStageLines : SteamCmdTestBase
         _ = await ReportsOf(Item);
 
         await Assert.That(Runner.Requests.Single().OutputEncoding).IsEqualTo(Encoding.UTF8);
-    }
-
-    private sealed class SynchronousProgress : IProgress<string>
-    {
-        private readonly Action<string> _report;
-
-        public SynchronousProgress(Action<string> report) => _report = report;
-
-        public void Report(string value) => _report(value);
     }
 }

@@ -5,7 +5,7 @@ namespace QMM.Tests.Unit.GameDetection;
 /// <summary>
 /// Loads the Heroic fixtures (embedded resources, checked against ludusavi's Heroic reader in F25) and fills in their path tokens.
 /// </summary>
-public sealed class HeroicFixture
+public static class HeroicFixture
 {
     public static string Installed(string installPath, string otherPath) =>
         Load("installed.json").Replace("{{INSTALL_PATH}}", Escape(installPath), StringComparison.Ordinal)

@@ -1,6 +1,6 @@
 using QMM.Core.AppData.Abstractions;
 
-namespace QMM.Tests.Unit.AppData;
+namespace QMM.Tests.Unit.Support.AppData.Services;
 
 /// <summary>
 /// Lists every named path of <see cref="IAppDataPaths" />, so tests can check them all at once.

@@ -100,6 +100,7 @@ public class ForSave : StagedOrderEditorTestBase
         await Assert.That(dialog.Message).Contains("it isn't valid JSON");
         await Assert.That(Logger.LatestRecord.Exception).IsTypeOf<ModPrefsUnreadableException>();
         await Assert.That(Staged.HasChanges).IsTrue();
+        await Assert.That(ActiveNames()).IsEqualTo("B,C");
         await Assert.That(Tracker.IsBusy).IsFalse();
     }
 

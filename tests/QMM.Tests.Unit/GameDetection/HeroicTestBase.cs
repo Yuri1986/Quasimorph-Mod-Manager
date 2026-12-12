@@ -19,12 +19,15 @@ public abstract class HeroicTestBase : LocatorTestBase
     protected static string GamesConfigJson(string configRoot) =>
         Path.Combine(configRoot, "GamesConfig", "1429058266.json");
 
-    protected HeroicFixture Fixture { get; } = new();
-
     /// <summary>
     /// The XDG folders read from <see cref="LocatorTestBase.Environment" />.
     /// </summary>
     protected XdgDirectories Xdg => new(Environment);
 
     protected HeroicGogLibrary CreateHeroic() => new(FileSystem, Xdg, Logger<HeroicGogLibrary>());
+
+    protected LinuxGameLocator CreateGameLocator() => new(FileSystem, CreateHeroic(), Xdg, Logger<LinuxGameLocator>());
+
+    protected LinuxGameDataLocator CreateGameDataLocator() =>
+        new(FileSystem, CreateHeroic(), Xdg, Logger<LinuxGameDataLocator>());
 }

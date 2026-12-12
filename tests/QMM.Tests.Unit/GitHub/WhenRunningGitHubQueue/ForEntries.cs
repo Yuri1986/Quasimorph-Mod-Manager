@@ -1,7 +1,4 @@
-using System.IO.Abstractions.TestingHelpers;
-
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
@@ -20,10 +17,9 @@ using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
-using QMM.Tests.Common.AppData.Services;
-using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Queue.Services;
+using QMM.Tests.Common.Threading.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Unit.GitHub.WhenRunningGitHubQueue;
@@ -51,20 +47,16 @@ public class ForEntries
     {
         _runner = new GitHubQueueRunner(
             _queue,
-            new GitHubReleaseInstaller(
-                _client,
-                _choices,
-                new GitHubReleasePackageFetcher(
-                    new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), _choices),
-                    _downloader,
-                    _staging,
-                    _preparer,
-                    new MockFileSystem(),
-                    NullLogger<GitHubReleasePackageFetcher>.Instance),
-                new GitHubInstallPlanner(new FixedAppDataLocation(Path.GetTempPath())),
-                _installer,
-                new FixedAppDataLocation(Path.GetTempPath()),
-                _installerLog),
+            new GitHubReleaseInstallerBuilder
+            {
+                Client = _client,
+                Choices = _choices,
+                Downloader = _downloader,
+                Staging = _staging,
+                Preparer = _preparer,
+                Installer = _installer,
+                Logger = _installerLog,
+            }.Build(),
             _activity,
             _runnerLog);
         _staging.CreateFolder().Returns(_ => Path.Combine(Root, $"download{++_stagingCount}"));
@@ -212,7 +204,7 @@ public class ForEntries
         _queue.With(Entry());
         Release(new GitHubReleaseBuilder().Assets("Mod-1.0.zip"));
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new ModImportException("No modmanifest.json found in Mod-1.0.zip."));
+            .ThrowsAsync(new ModImportException("No modmanifest.json found in Mod-1.0.zip.", ModImportFailure.NoManifest));
 
         var result = await _runner.RunAsync();
 
@@ -335,7 +327,7 @@ public class ForEntries
             });
         var steps = new List<string>();
 
-        _ = await _runner.RunAsync(new SynchronousProgress(steps.Add));
+        _ = await _runner.RunAsync(new SynchronousProgress<string>(steps.Add));
 
         await Assert.That(steps).Contains("Downloading o/r v1.0: 0 % (0 of 1 KB)");
         await Assert.That(steps).Contains("Downloading o/r v1.0: 50 % (1 of 1 KB)");
@@ -355,7 +347,7 @@ public class ForEntries
             });
         var steps = new List<string>();
 
-        _ = await _runner.RunAsync(new SynchronousProgress(steps.Add));
+        _ = await _runner.RunAsync(new SynchronousProgress<string>(steps.Add));
 
         await Assert.That(steps).Contains("Downloading o/r v1.0: 40 % (1.2 of 3.0 MB)");
     }
@@ -376,21 +368,9 @@ public class ForEntries
             });
         var steps = new List<string>();
 
-        _ = await _runner.RunAsync(new SynchronousProgress(steps.Add));
+        _ = await _runner.RunAsync(new SynchronousProgress<string>(steps.Add));
 
         await Assert.That(steps).Contains("Downloading o/r v1.0");
         await Assert.That(steps.Count(step => step == "Downloading o/r v1.0: 2.5 MB")).IsEqualTo(1);
-    }
-
-    private sealed class SynchronousProgress : IProgress<string>
-    {
-        private readonly Action<string> _report;
-
-        public SynchronousProgress(Action<string> report)
-        {
-            _report = report;
-        }
-
-        public void Report(string value) => _report(value);
     }
 }

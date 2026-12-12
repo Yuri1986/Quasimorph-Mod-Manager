@@ -2,6 +2,7 @@ using NSubstitute;
 
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
+using QMM.Tests.Common.Threading.Services;
 
 using Velopack;
 
@@ -31,7 +32,7 @@ public class ForVelopackCopies : VelopackTestBase
             });
         var progress = new List<int>();
 
-        var outcome = await Service.UpdateAsync(Offer, QmmUpdateChannel.ReleaseCandidate, new SynchronousProgress(progress.Add));
+        var outcome = await Service.UpdateAsync(Offer, QmmUpdateChannel.ReleaseCandidate, new SynchronousProgress<int>(progress.Add));
 
         await Assert.That(outcome).IsEqualTo(SelfUpdateOutcome.Restarting);
         await Assert.That(progress).IsEquivalentTo([50, 100]);
@@ -80,20 +81,5 @@ public class ForVelopackCopies : VelopackTestBase
             .Throws<InvalidOperationException>();
 
         await Manager.DidNotReceiveWithAnyArgs().DownloadUpdatesAsync(default!, default, default!, default);
-    }
-
-    /// <summary>
-    /// Reports at once, unlike <see cref="Progress{T}" />, which posts to the thread pool.
-    /// </summary>
-    private sealed class SynchronousProgress : IProgress<int>
-    {
-        private readonly Action<int> _report;
-
-        public SynchronousProgress(Action<int> report)
-        {
-            _report = report;
-        }
-
-        public void Report(int value) => _report(value);
     }
 }

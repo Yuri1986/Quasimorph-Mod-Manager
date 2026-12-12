@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 
 using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.Library.WhenShowingLibrary;
 

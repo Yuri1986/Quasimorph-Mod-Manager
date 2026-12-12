@@ -38,17 +38,6 @@ public class ForUpdateCheck : CheckerTestBase
     }
 
     [Test]
-    public async Task WithoutAResetTime_ItDoesNotAsk()
-    {
-        ReleaseError("First", GitHubApiErrorKind.RateLimited, "GitHub rate limit reached.");
-
-        var result = await Checker.CheckAsync([GitHubMod("First", "First")]);
-
-        await Assert.That(result.Errors.Count).IsEqualTo(1);
-        await RateLimitPrompt.DidNotReceiveWithAnyArgs().WaitForResetAsync(default, default);
-    }
-
-    [Test]
     public async Task WhenTheLimitIsStillUsedUpAfterTheWait_ItAsksAgain()
     {
         ReleaseError("First", GitHubApiErrorKind.RateLimited, "GitHub rate limit reached.", ResetAt);

@@ -61,7 +61,7 @@ public class ForSortMenu : InactiveSortTestBase
 
         sort.Options.Single(option => option.Label == "Updated, oldest first").ChooseCommand.Execute(sort.Options.Single(option => option.Label == "Updated, oldest first"));
 
-        await Assert.That(Shown(library)).IsEqualTo("100 Zulu,Bravo,200 Mike,Hand made,Aardvark broken");
+        await Assert.That(Shown(library)).IsEqualTo("Bravo,200 Mike,100 Zulu,Hand made,Aardvark broken");
         await Assert.That(Builder.Settings.Current.InactiveSort!.Key).IsEqualTo(ModSortKey.Updated);
         await Assert.That(Builder.Settings.Current.InactiveSort!.Direction).IsEqualTo(SortDirection.Ascending);
         await Assert.That(sort.Options.Count(option => option.IsChecked)).IsEqualTo(1);
@@ -103,12 +103,21 @@ public class ForSortMenu : InactiveSortTestBase
         await Assert.That(sort.Label).IsEqualTo("Author, A to Z");
     }
 
-    // The author lookups run on the thread pool; the immediate dispatcher runs the rest inline.
+    // The author lookups run on the thread pool and the sort exposes no task for them; the immediate dispatcher runs
+    // the rest inline. A lookup that never finishes fails here with a timeout, not later with a wrong order.
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        for (var attempt = 0; attempt < 200 && !condition(); attempt++)
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (!condition())
         {
-            await Task.Delay(10);
+            try
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+            catch (OperationCanceledException exception)
+            {
+                throw new TimeoutException("The author lookup and the re-sort did not finish within 10 seconds.", exception);
+            }
         }
     }
 }

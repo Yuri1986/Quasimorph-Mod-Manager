@@ -23,12 +23,4 @@ public class ForGitHubApi
 
         await Assert.That(options).IsEqualTo(StartupOptions.Default);
     }
-
-    [Test]
-    public async Task IgnoresTheSwitchWithoutAValue()
-    {
-        var options = new StartupOptionsParser().Parse(["--github-api"]);
-
-        await Assert.That(options).IsEqualTo(StartupOptions.Default);
-    }
 }

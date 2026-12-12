@@ -1,10 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-
 using QMM.App.Setup.Abstractions;
 using QMM.App.Setup.Services;
-using QMM.App.Setup.ViewModels;
-using QMM.App.Threading.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Setup.Services;
 
@@ -57,13 +52,7 @@ public sealed class ShouldRunTheFollowUpOnlyAfterFinish : IDisposable
         await Assert.That(opening.IsCompletedSuccessfully).IsTrue();
     }
 
-    private FirstRunWizardOpener CreateOpener(IFirstRunWizardFollowUp followUp) => new(
-        () => _fixture.Services.GetRequiredService<FirstRunWizardViewModel>(),
-        _fixture.Dialogs,
-        _fixture.Appearance,
-        followUp,
-        new ExclusiveGate(),
-        NullLogger<FirstRunWizardOpener>.Instance);
+    private FirstRunWizardOpener CreateOpener(IFirstRunWizardFollowUp followUp) => _fixture.CreateWizardOpener(followUp);
 
     private sealed class GatedFollowUp : IFirstRunWizardFollowUp
     {

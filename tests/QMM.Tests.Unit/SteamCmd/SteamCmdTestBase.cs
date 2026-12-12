@@ -1,10 +1,11 @@
+using System.Globalization;
+
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 using QMM.Core.Http.Services;
 using QMM.Core.Processes.Models;
 using QMM.Core.Settings.Models;
-using QMM.Core.Settings.Services;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.SteamCmd.Services;
 using QMM.Core.Storage.Services;
@@ -66,6 +67,15 @@ public abstract class SteamCmdTestBase
         Runner.Enqueue(
             exitCode,
             [.. lines.Select(line => new ProcessOutputLine(ProcessOutputStream.StandardOutput, line.Replace("{folder}", Folder, StringComparison.Ordinal)))]);
+
+    /// <summary>
+    /// The item IDs of the run request at <paramref name="request" />, in order.
+    /// </summary>
+    protected List<ulong> ItemsOf(int request) =>
+        [.. Runner.Requests[request].Arguments
+            .Select((argument, index) => (argument, index))
+            .Where(pair => pair.index > 0 && Runner.Requests[request].Arguments[pair.index - 1] == "2059170")
+            .Select(pair => ulong.Parse(pair.argument, CultureInfo.InvariantCulture))];
 
     protected SteamCmdProcess CreateProcess() => new(
         Runner,

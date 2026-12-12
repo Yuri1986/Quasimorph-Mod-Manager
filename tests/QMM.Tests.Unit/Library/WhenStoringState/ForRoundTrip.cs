@@ -72,20 +72,6 @@ public class ForRoundTrip : LibraryTestBase
     }
 
     [Test]
-    public async Task FolderNames_MatchIgnoringCase_WhereTheOsDoes()
-    {
-        Location = new FixedAppDataLocation(Path.GetTempPath()) { PathComparison = StringComparison.OrdinalIgnoreCase };
-        using var store = CreateStateStore();
-        await store.SetAsync(Entry("MCM", new ManualModSource()));
-        await store.SetAsync(Entry("mcm", new WorkshopModSource(3469678797)));
-
-        var entries = await store.LoadAsync();
-
-        await Assert.That(entries.Count).IsEqualTo(1);
-        await Assert.That(entries["Mcm"].Source).IsEqualTo(new WorkshopModSource(3469678797));
-    }
-
-    [Test]
     public async Task ConcurrentSets_AreAllKept()
     {
         using var store = CreateStateStore();

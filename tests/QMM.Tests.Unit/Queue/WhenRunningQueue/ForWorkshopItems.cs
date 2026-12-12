@@ -3,8 +3,7 @@ using NSubstitute;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
-using QMM.Core.Queue.Services;
-using QMM.Core.WorkshopApi.Models;
+using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.Unit.Queue.WhenRunningQueue;
 
@@ -134,21 +133,9 @@ public class ForWorkshopItems : QueueRunnerTestBase
         Queue.With(Entry(3348894966));
         var steps = new List<string>();
 
-        _ = await Runner.RunAsync(new SynchronousProgress(steps));
+        _ = await Runner.RunAsync(new SynchronousProgress<string>(steps.Add));
 
         await Assert.That(steps.Last()).IsEqualTo("Installing Double Backpack Size");
         await Assert.That(steps.Count).IsEqualTo(3);
-    }
-
-    private sealed class SynchronousProgress : IProgress<string>
-    {
-        private readonly List<string> _steps;
-
-        public SynchronousProgress(List<string> steps)
-        {
-            _steps = steps;
-        }
-
-        public void Report(string value) => _steps.Add(value);
     }
 }

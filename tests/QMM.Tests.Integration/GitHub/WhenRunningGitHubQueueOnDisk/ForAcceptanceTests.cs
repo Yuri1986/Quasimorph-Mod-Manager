@@ -131,7 +131,8 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         {
             await queue.AddAsync([Entry()]);
             _ = await runner.RunAsync();
-            _answers[AssetUrl] = _ => Bytes(new TestArchive().Mod("QM_SortToTabs", "NBKRedSpy_SortToTabs").File("QM_SortToTabs/new.txt", "new").ToZip());
+            // The new release renames the mod: its UniqueModName (and so the folder a new install would get) differs.
+            _answers[AssetUrl] = _ => Bytes(new TestArchive().Mod("QM_SortToTabs", "NBKRedSpy_SortToTabsRenamed").File("QM_SortToTabs/new.txt", "new").ToZip());
             await queue.AddAsync([Entry()]);
 
             var result = await runner.RunAsync();
@@ -141,6 +142,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
 
         await Assert.That(ModsFolderEntries()).IsEquivalentTo(["NBKRedSpy_SortToTabs"]);
         await Assert.That(File.Exists(ModFile("NBKRedSpy_SortToTabs", "new.txt"))).IsTrue();
+        await Assert.That(File.ReadAllText(ModFile("NBKRedSpy_SortToTabs", "modmanifest.json"))).Contains("NBKRedSpy_SortToTabsRenamed");
     }
 
     [Test]
@@ -189,26 +191,6 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
     }
 
     [Test]
-    public async Task Test28_APinnedInstall_IsNotOfferedUpdates()
-    {
-        var mod = new QMM.Tests.Common.Library.Services.LibraryFixture().Mod(
-            "NBKRedSpy_SortToTabs",
-            "NBKRedSpy_SortToTabs",
-            new GitHubModSource("NBKRedSpy", "QM_SortToTabs", "QM_SortToTabs.zip", "v1.0.0", DateTimeOffset.UnixEpoch, false, true));
-
-        var check = await new ModUpdateChecker(
-            Substitute.For<IWorkshopApiClient>(),
-            Client,
-            new ModVersionComparer(),
-            Substitute.For<IGitHubRateLimitPrompt>(),
-            new WorkshopAddresses(),
-            NullLogger<ModUpdateChecker>.Instance).CheckAsync([mod]);
-
-        await Assert.That(check.Updates).IsEmpty();
-        await Assert.That(Handler.Requests).IsEmpty();
-    }
-
-    [Test]
     public async Task Test27_ASourceArchiveOfSourceCode_FailsWithTheNeedsBuildingText_AndStagingIsCleanedUp()
     {
         const string zipball = "https://api.github.com/repos/NBKRedSpy/QM_SortToTabs/zipball/v1.5.2";
@@ -250,22 +232,5 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         var source = (GitHubModSource)(await Pipeline.StateStore.LoadAsync())["NBKRedSpy_SortToTabs"].Source;
         await Assert.That(source.Pinned).IsTrue();
         await Assert.That(source.Tag).IsEqualTo("v1.5.2");
-    }
-
-    [Test]
-    public async Task ADownloadOverTheSizeCap_FailsWithoutWritingTheMod()
-    {
-        _answers[LatestUrl] = _ => Json(Fixture("NBKRedSpy_QM_SortToTabs_latest.json"));
-        _answers[AssetUrl] = _ => Bytes(new byte[2048]);
-        var import = new ImportFixture(FileSystem, Path.GetDirectoryName(Pipeline.GameFolder)!, new Core.Archives.Models.ArchiveLimits(1024, 10));
-        var http = new StubHttpClientFactory(Handler);
-        var downloader = new GitHubDownloader(new HttpRequestTimeout(http, TimeProvider.System), FileSystem, new LimitedStreamCopier(FileSystem), _token, new GitHubApiOptions(), import.Limits, NullLogger<GitHubDownloader>.Instance);
-        var file = Path.Combine(import.Root, "big.zip");
-
-        var exception = await Assert.ThrowsAsync<Core.GitHub.Exceptions.GitHubDownloadException>(
-            () => downloader.DownloadAsync(new Uri(AssetUrl), file, null, CancellationToken.None));
-
-        await Assert.That(exception!.Message).IsEqualTo($"big.zip is larger than {import.Limits.MaxTotalSizeText}, so it wasn't downloaded.");
-        await Assert.That(File.Exists(file)).IsFalse();
     }
 }

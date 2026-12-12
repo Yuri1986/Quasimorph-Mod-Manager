@@ -1,10 +1,11 @@
-using System.Globalization;
-
 using Microsoft.Extensions.Logging;
 
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Models;
+using QMM.Tests.Common.Threading.Services;
 using QMM.Tests.Unit.Support.Time.Services;
+
+using static QMM.Tests.Unit.SteamCmd.SteamCmdOutputSamples;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
 
@@ -18,21 +19,7 @@ public sealed class ForBusyItem : SteamCmdTestBase
     private const ulong Other = 1_000_000_002;
     private const ulong Third = 1_000_000_003;
 
-    private static string Success(ulong id) =>
-        string.Create(
-            CultureInfo.InvariantCulture,
-            $"Downloading item {id} ...Success. Downloaded item {id} to \"{{folder}}/steamapps/workshop/content/2059170/{id}\" (10 bytes)");
-
-    private static string Failure(ulong id, string reason) =>
-        string.Create(CultureInfo.InvariantCulture, $"Downloading item {id} ...ERROR! Download item {id} failed ({reason}).");
-
     private static string Busy(ulong id) => Failure(id, "Busy");
-
-    private List<ulong> ItemsOf(int request) =>
-        [.. Runner.Requests[request].Arguments
-            .Select((argument, index) => (argument, index))
-            .Where(pair => pair.index > 0 && Runner.Requests[request].Arguments[pair.index - 1] == "2059170")
-            .Select(pair => ulong.Parse(pair.argument, CultureInfo.InvariantCulture))];
 
     private void SetRetries(int retries) =>
         Settings.CurrentValue = new QmmSettings { SteamCmdFolder = Folder, SteamCmdBusyRetries = retries };
@@ -41,21 +28,6 @@ public sealed class ForBusyItem : SteamCmdTestBase
         IEnumerable<ulong> ids,
         IProgress<string>? progress = null) =>
         Time.AdvanceTimersUntilDoneAsync(CreateClient().DownloadAsync(ids, progress, CancellationToken.None));
-
-    [Test]
-    public async Task BusyThenSuccess_WithTheDefault_DownloadsItAfterThePause()
-    {
-        EnqueueRun(0, Busy(Item));
-        EnqueueRun(0, Busy(Item));
-        EnqueueRun(0, Success(Item));
-
-        var result = await DownloadAsync([Item]);
-
-        await Assert.That(Runner.Requests.Count).IsEqualTo(3);
-        await Assert.That(ItemsOf(2)).IsEquivalentTo([Item]);
-        await Assert.That(result.Items.Single().IsSuccess).IsTrue();
-        await Assert.That(Time.DueTimes).IsEquivalentTo([Options.BusyRetryDelay]);
-    }
 
     [Test]
     public async Task BusyAnsweredByTheUsualSecondRun_NeedsNoPause()
@@ -175,6 +147,8 @@ public sealed class ForBusyItem : SteamCmdTestBase
         Time.Advance(Options.BusyRetryDelay);
         var result = await download.WaitAsync(RecordingTimeProvider.FailAfter);
         await Assert.That(result.Items.Single().IsSuccess).IsTrue();
+        await Assert.That(Runner.Requests.Count).IsEqualTo(3);
+        await Assert.That(ItemsOf(2)).IsEquivalentTo([Item]);
     }
 
     [Test]
@@ -242,7 +216,7 @@ public sealed class ForBusyItem : SteamCmdTestBase
         EnqueueRun(0, Success(Item));
         var reports = new List<string>();
 
-        _ = await DownloadAsync([Item, Other], new SynchronousProgress(reports.Add));
+        _ = await DownloadAsync([Item, Other], new SynchronousProgress<string>(reports.Add));
 
         var retries = ClientLogger.Collector.GetSnapshot()
             .Where(entry => entry.Message.StartsWith("Steam was busy", StringComparison.Ordinal))
@@ -263,17 +237,5 @@ public sealed class ForBusyItem : SteamCmdTestBase
                 "Downloading 1 Workshop item(s) again with SteamCMD (attempt 2 of 2)",
             ],
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
-    }
-
-    private sealed class SynchronousProgress : IProgress<string>
-    {
-        private readonly Action<string> _report;
-
-        public SynchronousProgress(Action<string> report)
-        {
-            _report = report;
-        }
-
-        public void Report(string value) => _report(value);
     }
 }

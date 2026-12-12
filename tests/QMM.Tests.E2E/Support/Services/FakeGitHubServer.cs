@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
-using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 
 using QMM.Core.GitHub.Models;
+using QMM.Tests.Common.Import.Services;
 
 namespace QMM.Tests.E2E.Support.Services;
 
@@ -92,17 +92,13 @@ public sealed class FakeGitHubServer : IDisposable
     public static byte[] Zip(IReadOnlyDictionary<string, string> files)
     {
         ArgumentNullException.ThrowIfNull(files);
-        using var memory = new MemoryStream();
-        using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
+        var archive = new TestArchive();
+        foreach (var (path, content) in files)
         {
-            foreach (var (path, content) in files)
-            {
-                using var writer = new StreamWriter(zip.CreateEntry(path).Open());
-                writer.Write(content);
-            }
+            archive.File(path, content);
         }
 
-        return memory.ToArray();
+        return archive.ToZip();
     }
 
     /// <summary>

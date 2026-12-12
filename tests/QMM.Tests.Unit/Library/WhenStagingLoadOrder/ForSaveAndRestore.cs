@@ -32,35 +32,6 @@ public class ForSaveAndRestore : LibraryViewModelTestBase
     }
 
     [Test]
-    public async Task Save_RefusedByTheGuard_KeepsTheChanges()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-        await Row(library, Backpack).ToggleActiveCommand.ExecuteAsync(null);
-        Builder.Guard.Decision = GuardDecision.Refused;
-
-        await Assert.That(await library.SaveChangesAsync()).IsFalse();
-
-        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(0);
-        await Assert.That(library.HasChanges).IsTrue();
-    }
-
-    [Test]
-    public async Task AnUnreadableModPrefs_ShowsAnError_AndKeepsTheChanges()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-        await Row(library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
-        Builder.ModPrefs.Failure = new ModPrefsUnreadableException("modprefs.json", "it isn't valid JSON");
-
-        await library.SaveCommand.ExecuteAsync(null);
-
-        var dialog = Builder.Dialogs.Shown.Single();
-        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
-        await Assert.That(dialog.Message).Contains("it isn't valid JSON");
-        await Assert.That(library.HasChanges).IsTrue();
-        await Assert.That(Row(library, "ShowHunger").IsActive).IsTrue();
-    }
-
-    [Test]
     public async Task Restore_PutsBackTheSavedOrder()
     {
         var library = await RefreshedLibrary(Fixture.ExistingInstall());

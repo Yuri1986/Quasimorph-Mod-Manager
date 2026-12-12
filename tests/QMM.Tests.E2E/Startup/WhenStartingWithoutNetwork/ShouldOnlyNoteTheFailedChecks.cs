@@ -38,7 +38,9 @@ public class ShouldOnlyNoteTheFailedChecks
         await Assert.That(await qmm.ExistsAsync("SelfUpdate.Heading")).IsFalse();
 
         await qmm.ClickAsync("TopBar.Updates");
-        await screens.WaitForDialogAsync(string.Empty, TimeSpan.FromSeconds(90));
+        // The error dialog names Steam ("Couldn't reach Steam: ..." or "Steam didn't answer within ..."); "All mods are up
+        // to date." doesn't.
+        await screens.WaitForDialogAsync("Steam", TimeSpan.FromSeconds(90));
         await screens.AnswerDialogAsync("Close");
     }
 }

@@ -44,19 +44,6 @@ public class ForTimeoutsAndCancellation
     }
 
     [Test]
-    public async Task ARequestPastItsTimeout_ThrowsTheTimeoutException()
-    {
-        var runner = new HttpRequestTimeout(new StubHttpClientFactory(Hanging()), TimeProvider.System);
-
-        var exception = await Assert.ThrowsAsync<HttpRequestTimedOutException>(() => runner.RunAsync(
-            TimeSpan.FromMilliseconds(50),
-            (client, token) => client.GetAsync(Address, token),
-            CancellationToken.None));
-
-        await Assert.That(exception!.Timeout).IsEqualTo(TimeSpan.FromMilliseconds(50));
-    }
-
-    [Test]
     public async Task TheTimeout_IsTimedByTheTimeProvider()
     {
         var time = new FakeTimeProvider();
@@ -69,8 +56,9 @@ public class ForTimeoutsAndCancellation
         var stillRunning = !request.IsCompleted;
         time.Advance(TimeSpan.FromSeconds(30));
 
-        await Assert.ThrowsAsync<HttpRequestTimedOutException>(() => request);
+        var exception = await Assert.ThrowsAsync<HttpRequestTimedOutException>(() => request);
         await Assert.That(stillRunning).IsTrue();
+        await Assert.That(exception!.Timeout).IsEqualTo(TimeSpan.FromSeconds(30));
     }
 
     [Test]
@@ -94,7 +82,7 @@ public class ForTimeoutsAndCancellation
 
         await Assert.ThrowsAsync<HttpRequestException>(() => runner.RunAsync(
             TimeSpan.FromSeconds(30),
-            (_, _) => Task.FromException(new HttpRequestException("offline")),
+            (_, _) => Task.FromException<int>(new HttpRequestException("offline")),
             CancellationToken.None));
     }
 }

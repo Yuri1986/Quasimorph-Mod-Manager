@@ -2,7 +2,9 @@ using System.Net;
 
 using QMM.Core.SteamCmd.Models;
 using QMM.Tests.Common.Http.Services;
+using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.SteamCmd.Services;
+using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenBootstrappingSteamCmd;
 
@@ -19,28 +21,13 @@ public abstract class BootstrapTestBase : SteamCmdTestBase
             Content = new ByteArrayContent(archive) { Headers = { ContentLength = archive.Length } },
         });
 
-    protected static byte[] SteamCmdLikeArchive() => new TestArchiveBuilder()
-        .File("steamcmd.sh", "#!/bin/bash", executable: true)
-        .File("linux32/")
-        .File("linux32/steamcmd", "ELF", executable: true)
+    protected static byte[] SteamCmdLikeArchive() => new TestArchive()
+        .ExecutableFile("steamcmd.sh", "#!/bin/bash")
+        .Folder("linux32/")
+        .ExecutableFile("linux32/steamcmd", "ELF")
         .File("linux32/libstdc++.so.6", "lib")
         .ToTarGz();
 
     protected Task<SteamCmdBootstrapResult> BootstrapAsync(string? folder = null) =>
-        CreateBootstrapper().BootstrapAsync(folder ?? Folder, new SyncProgress(Reported), CancellationToken.None);
-
-    /// <summary>
-    /// Records reports synchronously (unlike <see cref="Progress{T}" />, which posts them).
-    /// </summary>
-    private sealed class SyncProgress : IProgress<SteamCmdBootstrapProgress>
-    {
-        private readonly List<SteamCmdBootstrapProgress> _target;
-
-        public SyncProgress(List<SteamCmdBootstrapProgress> target)
-        {
-            _target = target;
-        }
-
-        public void Report(SteamCmdBootstrapProgress value) => _target.Add(value);
-    }
+        CreateBootstrapper().BootstrapAsync(folder ?? Folder, new SynchronousProgress<SteamCmdBootstrapProgress>(Reported.Add), CancellationToken.None);
 }

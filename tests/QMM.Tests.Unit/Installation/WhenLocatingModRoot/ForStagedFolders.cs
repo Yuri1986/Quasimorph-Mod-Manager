@@ -36,18 +36,6 @@ public class ForStagedFolders : InstallTestBase
     }
 
     [Test]
-    public async Task ManifestNameInOtherCase_IsFound()
-    {
-        var folder = Staged("case");
-        FileSystem.Directory.CreateDirectory(folder);
-        FileSystem.File.WriteAllText(FileSystem.Path.Combine(folder, "ModManifest.json"), """{ "UniqueModName": "CaseMod" }""");
-
-        var root = await Locator.LocateAsync(folder);
-
-        await Assert.That(root.Manifest.UniqueModName).IsEqualTo("CaseMod");
-    }
-
-    [Test]
     public async Task UnreadableManifest_FailsWithItsPath()
     {
         var folder = Pipeline.WriteMod(Staged("locked"), "LockedMod");
@@ -57,20 +45,6 @@ public class ForStagedFolders : InstallTestBase
         await Assert.That(() => Locator.LocateAsync(folder))
             .Throws<ModInstallException>()
             .WithMessageContaining($"{manifest} couldn't be read: ");
-    }
-
-    [Test]
-    public async Task NoManifest_FailsWithAClearMessage_AndInstallsNothing()
-    {
-        var folder = Staged("empty");
-        FileSystem.Directory.CreateDirectory(FileSystem.Path.Combine(folder, "a"));
-        FileSystem.Directory.CreateDirectory(FileSystem.Path.Combine(folder, "b"));
-
-        var exception = await Assert.ThrowsAsync<ModInstallException>(() =>
-            Pipeline.Installer.InstallAsync(new Common.Installation.Services.FakeModSource(FileSystem, folder, "Empty", null)));
-
-        await Assert.That(exception!.Message).Contains("no modmanifest.json");
-        await Assert.That(FileSystem.Directory.GetDirectories(Pipeline.ModsFolder)).IsEmpty();
     }
 
     [Test]

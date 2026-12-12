@@ -280,9 +280,14 @@ public sealed class MainWindowViewModelBuilder
 
     /// <summary>
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
-    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted).
+    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted) and its log to
+    /// <paramref name="logger" /> (nowhere when omitted).
     /// </summary>
-    public ModListMenuViewModel BuildModLists(LibraryViewModel library, IModListSession? session = null, IStatusNotes? notes = null) => new(
+    public ModListMenuViewModel BuildModLists(
+        LibraryViewModel library,
+        IModListSession? session = null,
+        IStatusNotes? notes = null,
+        ILogger<ModListMenuViewModel>? logger = null) => new(
         session ?? new ModListSession(ModLists, NullLogger<ModListSession>.Instance),
         new ModListComposer(),
         new ModListFileTransfer(
@@ -301,7 +306,7 @@ public sealed class MainWindowViewModelBuilder
         library,
         Dialogs,
         notes ?? new StatusNotes(Dispatcher),
-        NullLogger<ModListMenuViewModel>.Instance);
+        logger ?? NullLogger<ModListMenuViewModel>.Instance);
 
     /// <summary>
     /// What the running download works on: shared by the queue panel's status resolver and any runner a test builds.
@@ -476,6 +481,17 @@ public sealed class MainWindowViewModelBuilder
             new LogFileOpener(Shell, NullLogger<LogFileOpener>.Instance),
             BuildLocalTimeFormatter(),
             NullLogger<PlayerLogCheckWorkflow>.Instance);
+
+    /// <summary>
+    /// Builds the status bar alone, over the same fakes as <see cref="Build" />, with its own library, mod update
+    /// commands, log drawer and queue; status notes go to <paramref name="notes" />.
+    /// </summary>
+    public StatusBarViewModel BuildStatusBar(IStatusNotes notes)
+    {
+        var modUpdates = BuildModUpdates();
+        var library = BuildLibrary(modUpdates);
+        return new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, BuildLogPane(), BuildQueue(library, notes), Markers);
+    }
 
     /// <summary>
     /// Builds the log drawer over <see cref="LogFeed" />.

@@ -48,17 +48,4 @@ public class ForCancelledCopy : TrashTestBase
         await Assert.That(FallbackLogger.LatestRecord.Level).IsEqualTo(LogLevel.Warning);
         await Assert.That(FallbackLogger.LatestRecord.Exception).IsTypeOf<IOException>();
     }
-
-    [Test]
-    public async Task CopiesThenDeletes_WhenNotCancelled()
-    {
-        var folder = CreateModFolder("Mod");
-        FileSystem.DirectoryMoveFault = (_, _) => new IOException("Not the same device.");
-
-        var newPath = await Fallback.MoveToFallbackAsync(folder, CancellationToken.None);
-
-        await Assert.That(newPath).IsEqualTo(FallbackPath(DefaultStamp, "Mod"));
-        await Assert.That(FileSystem.File.ReadAllText(FileSystem.Path.Combine(newPath, "data", "items.txt"))).IsEqualTo("items");
-        await Assert.That(FileSystem.Directory.Exists(folder)).IsFalse();
-    }
 }

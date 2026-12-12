@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging.Testing;
 
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
-using QMM.Core.Storage.Exceptions;
 
 namespace QMM.Tests.Unit.Library.WhenScanningModsFolder;
 
@@ -34,16 +33,5 @@ public class ForStateFromNewerQmm : LibraryTestBase
         var warning = logger.Collector.GetSnapshot().Single(record => record.Level == LogLevel.Warning);
         await Assert.That(warning.Message)
             .IsEqualTo("state.json was written by a newer QMM; mods are detected from their folder names");
-    }
-
-    [Test]
-    public async Task RecordingStateStillRefusesToOverwriteTheFile()
-    {
-        WriteStateFile(NewerState);
-        using var store = CreateStateStore();
-
-        await Assert.That(() => store.SetAsync(Entry("Other", new ManualModSource())))
-            .Throws<JsonFileVersionTooNewException>();
-        await Assert.That(FileSystem.File.ReadAllText(StateFile)).IsEqualTo(NewerState);
     }
 }

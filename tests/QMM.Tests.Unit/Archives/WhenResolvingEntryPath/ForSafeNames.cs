@@ -11,35 +11,19 @@ public class ForSafeNames
 
     private string Destination => _fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "staging", "abc");
 
+    // The expected path is given relative to the destination, with "/" between its folders ("" is the destination).
     [Test]
-    public async Task NestedFile_ResolvesUnderTheDestination()
+    [Arguments("MyMod/data/items.txt", "MyMod/data/items.txt")]
+    [Arguments("MyMod\\MyMod.dll", "MyMod/MyMod.dll")]
+    [Arguments("./MyMod/../Other/file.txt", "Other/file.txt")]
+    [Arguments("./", "")]
+    public async Task ResolvesUnderTheDestination(string entryName, string expected)
     {
-        var path = new ArchiveEntryPathResolver(_fileSystem, new PathContainment(_fileSystem, new FixedAppDataLocation("unused"))).Resolve(Destination, "MyMod/data/items.txt");
+        var resolver = new ArchiveEntryPathResolver(_fileSystem, new PathContainment(_fileSystem, new FixedAppDataLocation("unused")));
 
-        await Assert.That(path).IsEqualTo(_fileSystem.Path.Combine(Destination, "MyMod", "data", "items.txt"));
-    }
+        var path = resolver.Resolve(Destination, entryName);
 
-    [Test]
-    public async Task BackslashSeparators_AreFolders()
-    {
-        var path = new ArchiveEntryPathResolver(_fileSystem, new PathContainment(_fileSystem, new FixedAppDataLocation("unused"))).Resolve(Destination, "MyMod\\MyMod.dll");
-
-        await Assert.That(path).IsEqualTo(_fileSystem.Path.Combine(Destination, "MyMod", "MyMod.dll"));
-    }
-
-    [Test]
-    public async Task DotSegmentsThatStayInside_AreAllowed()
-    {
-        var path = new ArchiveEntryPathResolver(_fileSystem, new PathContainment(_fileSystem, new FixedAppDataLocation("unused"))).Resolve(Destination, "./MyMod/../Other/file.txt");
-
-        await Assert.That(path).IsEqualTo(_fileSystem.Path.Combine(Destination, "Other", "file.txt"));
-    }
-
-    [Test]
-    public async Task CurrentFolderEntry_IsTheDestination()
-    {
-        var path = new ArchiveEntryPathResolver(_fileSystem, new PathContainment(_fileSystem, new FixedAppDataLocation("unused"))).Resolve(Destination, "./");
-
-        await Assert.That(path).IsEqualTo(Destination);
+        await Assert.That(path).IsEqualTo(
+            _fileSystem.Path.Combine([Destination, .. expected.Split('/', StringSplitOptions.RemoveEmptyEntries)]));
     }
 }

@@ -38,7 +38,7 @@ public class ForFailures
         _builder.Guard.PendingAnswer = null;
         var failure = new InvalidOperationException("guard broke");
         answer.SetException(failure);
-        await WaitUntilIdle(browser);
+        await _builder.StartedAdds!.WhenAllEndedAsync();
 
         var error = _logger.Collector.GetSnapshot().Single(record => record.Level == LogLevel.Error);
         await Assert.That(error.Exception).IsSameReferenceAs(failure);
@@ -46,13 +46,5 @@ public class ForFailures
         await Assert.That(_builder.AddToQueue.Inputs.Select(inputs => inputs.Single().WorkshopId))
             .IsEquivalentTo([(ulong?)3732022272], CollectionOrdering.Matching);
         await Assert.That(browser.IsBusy).IsFalse();
-    }
-
-    private static async Task WaitUntilIdle(WorkshopBrowserViewModel browser)
-    {
-        for (var i = 0; i < 100 && browser.IsBusy; i++)
-        {
-            await Task.Delay(10);
-        }
     }
 }

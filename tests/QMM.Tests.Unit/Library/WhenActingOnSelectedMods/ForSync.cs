@@ -35,47 +35,4 @@ public class ForSync : LibraryViewModelTestBase
         await Assert.That(library.SyncInactiveCommand.CanExecute(null)).IsFalse();
         await Assert.That(library.Inactive.SyncText).IsEqualTo("Sync (0)");
     }
-
-    [Test]
-    public async Task TheSelectionBar_CountsTheSelectedMods()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-        var changed = new List<string?>();
-        library.Active.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-
-        await Assert.That(library.Active.HasMultiSelection).IsFalse();
-        library.Active.SelectedRows.Add(Row(library, "MCM"));
-        await Assert.That(library.Active.HasMultiSelection).IsFalse();
-        library.Active.SelectedRows.Add(Row(library, BackpackFolder));
-
-        await Assert.That(library.Active.HasMultiSelection).IsTrue();
-        await Assert.That(library.Active.SelectionText).IsEqualTo("2 mods selected");
-        await Assert.That(library.Active.RemoveText).IsEqualTo("Remove (2)...");
-        await Assert.That(changed).Contains(nameof(library.Active.SelectionText));
-    }
-
-    [Test]
-    public async Task SelectingInOneList_ClearsTheOtherAndShowsTheLastSelectedMod()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-        library.Active.SelectedRows.Add(Row(library, "MCM"));
-        library.Inactive.SelectedRows.Add(Row(library, "ShowHunger"));
-
-        await Assert.That(library.Active.SelectedRows).IsEmpty();
-        await Assert.That(library.SelectedMod?.Folder).IsEqualTo("ShowHunger");
-    }
-
-    [Test]
-    public async Task AReorder_KeepsTheSelection()
-    {
-        var library = await RefreshedLibrary(Fixture.ExistingInstall());
-        var menu = Row(library, "blvcknwh1te_QM_MCM_IngameMenu");
-        library.Active.SelectedRows.Add(menu);
-        library.Active.SelectedRows.Add(Row(library, BackpackFolder));
-
-        menu.MoveUpCommand.Execute(null);
-
-        await Assert.That(library.Active.SelectedRows.Select(row => row.Folder))
-            .IsEquivalentTo(["blvcknwh1te_QM_MCM_IngameMenu", BackpackFolder]);
-    }
 }

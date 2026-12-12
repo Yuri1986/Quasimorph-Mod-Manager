@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 
 using QMM.App.Threading.Services;
+using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.Unit.Threading.WhenAddingElapsedTime;
 
@@ -9,7 +10,7 @@ public class ShouldShowHowLongTheWorkRuns
     private readonly FakeTimeProvider _time = new();
     private readonly List<string> _shown = [];
 
-    private ElapsedProgress Start() => new ElapsedProgressFactory(_time).Start(new SynchronousProgress(_shown.Add));
+    private ElapsedProgress Start() => new ElapsedProgressFactory(_time).Start(new SynchronousProgress<string>(_shown.Add));
 
     [Test]
     public async Task EachStep_CarriesTheTimeSinceTheStart()
@@ -76,14 +77,5 @@ public class ShouldShowHowLongTheWorkRuns
         _time.Advance(TimeSpan.FromSeconds(5));
 
         await Assert.That(_shown).IsEquivalentTo(["Starting SteamCMD · 0:00"]);
-    }
-
-    private sealed class SynchronousProgress : IProgress<string>
-    {
-        private readonly Action<string> _report;
-
-        public SynchronousProgress(Action<string> report) => _report = report;
-
-        public void Report(string value) => _report(value);
     }
 }

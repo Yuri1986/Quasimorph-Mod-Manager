@@ -47,6 +47,10 @@ public class ForSemanticVersion
     [Arguments("1.0.0", "1.0.1")]
     [Arguments("1.9.0", "1.10.0")]
     [Arguments("1.10.0", "2.0.0")]
+    [Arguments("1.0.0-beta.11", "1.0.0-rc.1")]
+    [Arguments("0.1.0", "v0.1.1")]
+    [Arguments("0.0.0-dev", "0.1.0")]
+    [Arguments("0.0.1-dryrun.12", "0.0.1")]
     public async Task Versions_OrderByPrecedence(string lower, string higher)
     {
         _ = SemanticVersion.TryParse(lower, out var low);

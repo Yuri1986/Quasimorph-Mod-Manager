@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using QMM.App.Startup.Models;
 using QMM.Core.AppData.Abstractions;
-using QMM.Tests.Unit.AppData;
+using QMM.Tests.Unit.Support.AppData.Services;
 
 namespace QMM.Tests.Unit.Composition.WhenBuildingContainer;
 

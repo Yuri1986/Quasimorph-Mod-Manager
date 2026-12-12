@@ -1,6 +1,7 @@
 using System.Diagnostics;
 
 using QMM.Platform.Shared.Host.Services;
+using QMM.Tests.E2E.Support.Abstractions;
 using QMM.Tests.E2E.Support.Models;
 using QMM.Tests.E2E.Support.Services;
 
@@ -11,7 +12,7 @@ namespace QMM.Tests.E2E.Packaging.WhenUpdatingTheInstalledCopy;
 /// <summary>
 /// Plan 130, package life cycle: the installed copy (Windows <c>Setup.exe</c>, Linux AppImage) starts with
 /// <c>--update-feed</c> on a local feed holding a higher build, offers it at startup, and "Update now" downloads it and
-/// restarts QMM as that version with its settings kept. Runs in <c>packages.yml</c> only, which checks the
+/// restarts QMM as that version with its settings kept and the "Updated to" notice shown. Runs in <c>packages.yml</c> only, which checks the
 /// installed version afterwards. Category E2E keeps them out of the default test runs; the nightly E2E job leaves out
 /// Category Package.
 /// </summary>
@@ -33,6 +34,10 @@ public class ShouldRestartAsTheNewVersion : PackageUpdateTestBase
         }
 
         await AssertRestartedAsync();
+
+        // The Appium session ended with the old process; a new one attaches to the restarted copy's window.
+        using var restarted = await AttachToRestartedCopyAsync();
+        await Assert.That(await restarted.ReadTextAsync("Dialog.Message", TimeSpan.FromSeconds(60))).IsEqualTo($"Updated to {Settings.NewVersion}.");
     }
 
     [Test]
@@ -49,6 +54,38 @@ public class ShouldRestartAsTheNewVersion : PackageUpdateTestBase
 
         await AssertRestartedAsync();
         await Assert.That(await desktop.ReadTextAsync("Dialog.Message", TimeSpan.FromSeconds(60))).IsEqualTo($"Updated to {Settings.NewVersion}.");
+    }
+
+    // Velopack starts the new version itself, so the test finds it by name once its main window is open.
+    private async Task<IQmmDriver> AttachToRestartedCopyAsync()
+    {
+        var name = Path.GetFileNameWithoutExtension(Settings.AppPath);
+        var stopwatch = Stopwatch.StartNew();
+        while (true)
+        {
+            var running = Process.GetProcessesByName(name);
+            var restarted = Array.Find(running, process => process.MainWindowHandle != IntPtr.Zero);
+            foreach (var process in running.Where(process => process != restarted))
+            {
+                process.Dispose();
+            }
+
+            if (restarted is not null)
+            {
+                using (restarted)
+                {
+                    var session = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), restarted, Settings.AppDataFolder);
+                    return new AppiumQmmDriver(session, Settings.AppDataFolder);
+                }
+            }
+
+            if (stopwatch.Elapsed > UpdateTimeout)
+            {
+                throw new TimeoutException($"The restarted {name}'s window didn't open.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+        }
     }
 
     private async Task AssertRestartedAsync()

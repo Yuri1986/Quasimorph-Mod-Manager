@@ -1,10 +1,5 @@
-using System.Diagnostics;
-
-using QMM.Platform.Shared.Host.Services;
 using QMM.Tests.E2E.Support.Models;
 using QMM.Tests.E2E.Support.Services;
-
-using TUnit.Core.Enums;
 
 namespace QMM.Tests.E2E.Packaging.WhenRefusingTheUpdate;
 
@@ -24,46 +19,21 @@ public class ShouldOfferItAgainFromTheMenu : PackageUpdateTestBase
     [Explicit]
     [Category("E2E")]
     [Category("Package")]
-    [RunOn(OS.Windows)]
-    public async Task AfterLater_OnWindows()
+    public async Task AfterLater()
     {
         TurnOnModUpdateCheck();
-        using var qmm = new QmmSession(new E2ESettingsReader(new SystemEnvironment()).Read(), ["--update-feed", Settings.FeedFolder]);
+        using var qmm = await StartInstalledCopyAsync();
 
-        await qmm.FindAsync("SelfUpdate.UpdateNow", PromptTimeout);
-        await Assert.That(qmm.TryReadText("SelfUpdate.Heading") ?? string.Empty).Contains(Settings.NewVersion);
+        await qmm.WaitForAsync("SelfUpdate.UpdateNow", PromptTimeout);
+        await Assert.That(await qmm.ReadTextAsync("SelfUpdate.Heading")).Contains(Settings.NewVersion);
         await Assert.That(LogContains(ModCheckLine)).IsFalse().Because("the mod update check waits for the QMM update prompt");
         await qmm.ClickAsync("SelfUpdate.Later");
-        await qmm.WaitUntilAsync(() => LogContains(ModCheckLine), "startup to go on to the mod update check", PromptTimeout);
+        await qmm.WaitUntilAsync(() => Task.FromResult(LogContains(ModCheckLine)), "startup to go on to the mod update check", PromptTimeout);
 
         await qmm.ClickAsync("TopBar.More");
         await qmm.ClickAsync("More.CheckForQmmUpdates");
-        await qmm.FindAsync("SelfUpdate.UpdateNow", PromptTimeout);
-        await Assert.That(qmm.TryReadText("SelfUpdate.Heading") ?? string.Empty).Contains(Settings.NewVersion);
+        await qmm.WaitForAsync("SelfUpdate.UpdateNow", PromptTimeout);
+        await Assert.That(await qmm.ReadTextAsync("SelfUpdate.Heading")).Contains(Settings.NewVersion);
         await qmm.ClickAsync("SelfUpdate.Later");
-    }
-
-    [Test]
-    [Explicit]
-    [Category("E2E")]
-    [Category("Package")]
-    [RunOn(OS.Linux)]
-    public async Task AfterLater_OnLinux()
-    {
-        TurnOnModUpdateCheck();
-        using var desktop = await new AtSpiConnector(new SystemEnvironment()).ConnectAsync();
-        using var appImage = Process.Start(new ProcessStartInfo(Settings.AppPath) { ArgumentList = { "--update-feed", Settings.FeedFolder } })!;
-
-        await desktop.FindAsync("SelfUpdate.UpdateNow", PromptTimeout);
-        await Assert.That(await desktop.ReadTextAsync("SelfUpdate.Heading")).Contains(Settings.NewVersion);
-        await Assert.That(LogContains(ModCheckLine)).IsFalse().Because("the mod update check waits for the QMM update prompt");
-        await desktop.ClickAsync("SelfUpdate.Later");
-        await AtSpiDesktop.WaitUntilAsync(() => Task.FromResult(LogContains(ModCheckLine)), "startup to go on to the mod update check", PromptTimeout);
-
-        await desktop.ClickAsync("TopBar.More");
-        await desktop.ClickAsync("More.CheckForQmmUpdates");
-        await desktop.FindAsync("SelfUpdate.UpdateNow", PromptTimeout);
-        await Assert.That(await desktop.ReadTextAsync("SelfUpdate.Heading")).Contains(Settings.NewVersion);
-        await desktop.ClickAsync("SelfUpdate.Later");
     }
 }

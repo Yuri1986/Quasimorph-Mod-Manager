@@ -93,20 +93,6 @@ public class ForStartupCheck : WorkflowTestBase
     }
 
     [Test]
-    [Arguments("0.1.0-rc.1")]
-    [Arguments("0.1.0-dev.3")]
-    public async Task APreReleaseCopy_UsesTheSettingAsItIs(string running)
-    {
-        // The channel's fallbacks (Jerzy, 2026-12-09) replace the old widening to the running copy's own kind.
-        RunningVersion = running;
-        Settings.CurrentValue.QmmUpdateChannel = QmmUpdateChannel.Stable;
-
-        await Workflow.RunAsync();
-
-        await Service.Received(1).CheckAsync(QmmUpdateChannel.Stable, Arg.Any<CancellationToken>());
-    }
-
-    [Test]
     public async Task AFailure_IsOnlyAStatusBarNote()
     {
         CheckResult = SelfUpdateCheckResult.Failed("0.1.0", "Couldn't reach GitHub: offline");

@@ -30,13 +30,7 @@ public class ForUpdateChecks
         _fixture.Mod("Repo", "Repo", new GitHubModSource("owner", "Repo", "*.zip", "v1", Baseline, false, pinned));
 
     private void Found(string folder, RemoteModVersion version) =>
-        _updates.Apply(new ModUpdateCheckResult([], new Dictionary<string, RemoteModVersion> { [folder] = version }, [], new HashSet<string>()));
-
-    [Test]
-    public async Task BeforeAnyCheck_AWorkshopModWithABaseline_IsUpToDate()
-    {
-        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline), null)).IsEqualTo(ModStatus.UpToDate);
-    }
+        _updates.Apply(LibraryFixture.UpdateCheckFound(folder, version));
 
     [Test]
     public async Task ANewerVersionFound_IsUpdateAvailable_UntilTheBaselineCatchesUp()

@@ -9,7 +9,7 @@ using QMM.App.Shell.Views;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Shell.Services;
 
-namespace QMM.Tests.UI.Library;
+namespace QMM.Tests.UI.Support.Services;
 
 /// <summary>
 /// The main window showing a refreshed library over the builder's fakes. Create, use and close it inside one

@@ -1,52 +1,55 @@
+using Microsoft.Extensions.DependencyInjection;
+
 using NSubstitute;
 
-using QMM.Core.Http.Services;
 using QMM.Core.Settings.Abstractions;
 using QMM.Core.Settings.Models;
-using QMM.Core.Settings.Services;
 using QMM.Core.SteamCmd.Models;
-using QMM.Core.Workshop.Services;
 
 namespace QMM.Tests.Unit.Settings;
 
 /// <summary>
-/// Validators over the fake file system. <see cref="Probe" /> reports every folder writable unless a test says no.
+/// Validators from the real container over the fake file system. <see cref="Probe" /> reports every folder writable
+/// unless a test says no.
 /// </summary>
-public abstract class ValidatorTestBase : SettingsTestBase
+public abstract class ValidatorTestBase : SettingsTestBase, IDisposable
 {
+    private readonly List<ServiceProvider> _containers = [];
+
     protected ValidatorTestBase()
     {
         Probe.CanWrite(Arg.Any<string>()).Returns(true);
+        ConfigureServices = services =>
+        {
+            services.AddSingleton(Probe);
+            services.AddSingleton(SteamCmd);
+        };
     }
 
     protected IWriteAccessProbe Probe { get; } = Substitute.For<IWriteAccessProbe>();
 
-    protected ISettingsCatalog Catalog { get; } = new SettingsCatalog();
-
     protected SteamCmdPlatform SteamCmd { get; set; } = new("steamcmd.sh", new Uri("https://steamcmd.invalid/steamcmd.tar.gz"), null);
 
-    /// <summary>
-    /// Returns the validator for <paramref name="key" />, built like the container builds it.
-    /// </summary>
-    protected ISettingValidator Validator(SettingKey key) => key switch
+    public void Dispose()
     {
-        SettingKey.GameFolder => new GameFolderValidator(FileSystem, Catalog),
-        SettingKey.ModsFolder => new ModsFolderValidator(FileSystem, new ModsFolderResolver(FileSystem), Probe, Catalog),
-        SettingKey.GameDataFolder => new GameDataFolderValidator(FileSystem, Catalog),
-        SettingKey.SteamCmdFolder => new SteamCmdFolderValidator(FileSystem, SteamCmd, Catalog),
-        SettingKey.SteamCmdBusyRetries => new SteamCmdBusyRetriesValidator(Catalog),
-        SettingKey.GameProcessNames => new GameProcessNamesValidator(Catalog),
-        SettingKey.ModFolderNaming => new EnumSettingValidator<ModFolderNaming>(key, settings => settings.ModFolderNaming, Catalog),
-        SettingKey.WorkshopStartPage => new WorkshopStartPageValidator(new WorkshopUrls(new QueryStringReader()), Catalog),
-        SettingKey.LogFolder => new LogFolderValidator(FileSystem, Probe, Catalog),
-        SettingKey.LogFileSizeLimitBytes => new LogFileSizeLimitValidator(Catalog),
-        SettingKey.LogRetentionDays => new LogRetentionDaysValidator(Catalog),
-        SettingKey.LogLevel => new EnumSettingValidator<LogLevelSetting>(key, settings => settings.LogLevel, Catalog),
-        SettingKey.Theme => new EnumSettingValidator<ThemeSetting>(key, settings => settings.Theme, Catalog),
-        SettingKey.Accent => new EnumSettingValidator<AccentSetting>(key, settings => settings.Accent, Catalog),
-        SettingKey.QmmUpdateChannel => new EnumSettingValidator<QmmUpdateChannel>(key, settings => settings.QmmUpdateChannel, Catalog),
-        _ => new NoRuleSettingValidator(key),
-    };
+        foreach (var container in _containers)
+        {
+            container.Dispose();
+        }
+
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Returns the validator the container registers for <paramref name="key" />, over <see cref="Probe" /> and
+    /// <see cref="SteamCmd" /> as they are now.
+    /// </summary>
+    protected ISettingValidator Validator(SettingKey key)
+    {
+        var services = BuildServices();
+        _containers.Add(services);
+        return services.GetServices<ISettingValidator>().Single(validator => validator.Key == key);
+    }
 
     protected SettingValidationResult Validate(SettingKey key, QmmSettings settings) => Validator(key).Validate(settings);
 }

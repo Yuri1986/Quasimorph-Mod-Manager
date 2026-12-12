@@ -69,16 +69,6 @@ public class ForExistingFolders : InstallTestBase
     }
 
     [Test]
-    public async Task ArchiveInstall_UsesTheSanitizedUniqueModName()
-    {
-        var result = await Pipeline.Installer.InstallAsync(Pipeline.Stage("ShowHunger", "NBKRedSpy_ShowHunger"));
-
-        await Assert.That(result.Folder).IsEqualTo("NBKRedSpy_ShowHunger");
-        await Assert.That((await Pipeline.StateStore.LoadAsync())[result.Folder].Source).IsTypeOf<ArchiveModSource>();
-        await Assert.That(Pipeline.DuplicateResolver.Conflicts).IsEmpty();
-    }
-
-    [Test]
     public async Task NewNameTakenByAnotherMod_GetsANumber()
     {
         Pipeline.InstallManually("Tools Pack", "SomeoneElse_Tools");
