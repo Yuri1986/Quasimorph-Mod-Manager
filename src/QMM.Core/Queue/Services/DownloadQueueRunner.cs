@@ -26,8 +26,6 @@ namespace QMM.Core.Queue.Services;
 /// </summary>
 public sealed class DownloadQueueRunner : IDownloadQueueRunner
 {
-    private const string UnavailableSentence = $"It {WorkshopItemLookup.UnavailableReason}.";
-
     private readonly IDownloadQueue _queue;
     private readonly IWorkshopApiClient _api;
     private readonly IWorkshopInstallPlanner _planner;
@@ -169,7 +167,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
                 continue;
             }
 
-            var plan = _planner.Plan(id, entry.DisplayTitle, details.GetValueOrDefault(id), UnavailableSentence);
+            var plan = _planner.Plan(id, entry.DisplayTitle, details.GetValueOrDefault(id), WorkshopInstallPlanner.UnavailableSentence);
             if (plan.Request is { } request)
             {
                 run.Downloading.Add(id, entry);
@@ -177,7 +175,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
             }
             else
             {
-                var reason = plan.Reason ?? UnavailableSentence;
+                var reason = plan.Reason ?? WorkshopInstallPlanner.UnavailableSentence;
                 _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, reason);
                 await FailAsync(entry, entry.DisplayTitle, reason, run.Failures).ConfigureAwait(false);
             }

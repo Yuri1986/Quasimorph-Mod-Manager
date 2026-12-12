@@ -37,6 +37,12 @@ public sealed record WorkshopItemLookup(
         : $"{BannedReason} (Steam: {BanReason.Trim()})";
 
     /// <summary>
+    /// The details when Steam has the item for Quasimorph (<see cref="WorkshopItemStatus.Ok" /> with details), so it can
+    /// be installed; else <see langword="null" />.
+    /// </summary>
+    public WorkshopItemDetails? InstallableDetails => Status == WorkshopItemStatus.Ok ? Details : null;
+
+    /// <summary>
     /// Why the item can't be installed, after "It", when its status says so: <see cref="WrongAppReason" /> or
     /// <see cref="BannedDescription" />. <see langword="null" /> for any other status, where each caller gives its own
     /// reason for an item it didn't get.
@@ -47,4 +53,10 @@ public sealed record WorkshopItemLookup(
         WorkshopItemStatus.Banned => BannedDescription,
         _ => null,
     };
+
+    /// <summary>
+    /// Why the item can't be installed, after "It": <see cref="RejectionReason" />, else
+    /// <see cref="UnavailableReason" />.
+    /// </summary>
+    public string RejectionOrUnavailableReason => RejectionReason ?? UnavailableReason;
 }

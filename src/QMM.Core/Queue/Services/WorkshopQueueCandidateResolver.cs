@@ -59,13 +59,13 @@ public sealed class WorkshopQueueCandidateResolver : IWorkshopQueueCandidateReso
         foreach (var lookup in result.Value)
         {
             var text = lookup.Id.ToString(CultureInfo.InvariantCulture);
-            if (lookup is { Status: WorkshopItemStatus.Ok, Details: { } details })
+            if (lookup.InstallableDetails is { } details)
             {
                 entries.Add(new QueueEntry(new WorkshopModSource(lookup.Id), details.Title, details.TimeUpdated, now));
             }
             else
             {
-                rejected.Add(new RejectedInput(text, lookup.RejectionReason ?? WorkshopItemLookup.UnavailableReason));
+                rejected.Add(new RejectedInput(text, lookup.RejectionOrUnavailableReason));
             }
         }
 
