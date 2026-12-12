@@ -178,6 +178,20 @@ public class ForMenuCommands : WorkflowTestBase
     }
 
     [Test]
+    public async Task SyncAllUnknown_WithAFailedScan_ShowsTheErrorInADialog_AndSyncsNothing()
+    {
+        Loader.Failure = new IOException("The mods folder can't be read");
+
+        await Workflow.SyncAllUnknownAsync();
+
+        var dialog = Dialogs.Shown.Single();
+        await Assert.That(dialog.Kind).IsEqualTo(DialogKind.Error);
+        await Assert.That(dialog.Title).IsEqualTo(ModUpdateWorkflow.SyncTitle);
+        await Assert.That(dialog.Message).IsEqualTo("The mods folder can't be read");
+        await Updater.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default, default, default);
+    }
+
+    [Test]
     public async Task ARowsSync_UsesTheSyncUnknownGuard()
     {
         await Workflow.SyncAsync([WorkshopMod(1000001, null)]);

@@ -177,19 +177,18 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
             return;
         }
 
-        LibrarySnapshot snapshot;
-        try
+        var unknown = await ScanUnknownBaselinesAsync(
+            async exception =>
+            {
+                _logger.LogError(exception, "Couldn't scan the mods folder before syncing");
+                await _dialogs.ShowErrorAsync(SyncTitle, exception.Message);
+            },
+            cancellationToken);
+        if (unknown is null)
         {
-            snapshot = await _loader.LoadAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            _logger.LogError(exception, "Couldn't scan the mods folder before syncing");
-            await _dialogs.ShowErrorAsync(SyncTitle, exception.Message);
             return;
         }
 
-        var unknown = UnknownBaselines(snapshot);
         if (unknown.Count == 0)
         {
             await _dialogs.ShowMessageAsync(SyncTitle, "No mod has an unknown baseline.");
@@ -216,20 +215,15 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
             return;
         }
 
-        LibrarySnapshot snapshot;
-        try
-        {
-            snapshot = await _loader.LoadAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            // Quiet, like the other startup work: the library's own scan shows what went wrong.
-            _logger.LogWarning(exception, "Couldn't scan the mods folder to offer syncing the existing mods");
-            return;
-        }
-
-        var unknown = UnknownBaselines(snapshot);
-        if (unknown.Count == 0)
+        var unknown = await ScanUnknownBaselinesAsync(
+            exception =>
+            {
+                // Quiet, like the other startup work: the library's own scan shows what went wrong.
+                _logger.LogWarning(exception, "Couldn't scan the mods folder to offer syncing the existing mods");
+                return Task.CompletedTask;
+            },
+            cancellationToken);
+        if (unknown is not { Count: > 0 })
         {
             return;
         }
@@ -252,8 +246,23 @@ public sealed class ModUpdateWorkflow : IModUpdateWorkflow
         }
     }
 
-    private static List<InstalledMod> UnknownBaselines(LibrarySnapshot snapshot) =>
-        [.. snapshot.Mods.Where(mod => mod.Source is WorkshopModSource { Pinned: false } && mod.State?.TimeUpdated is null)];
+    // Scans the mods folder and returns the Workshop mods with an unknown baseline, or null when the scan failed and
+    // scanFailed has reported it. Cancellation isn't a failure: it propagates.
+    private async Task<List<InstalledMod>?> ScanUnknownBaselinesAsync(Func<Exception, Task> scanFailed, CancellationToken cancellationToken)
+    {
+        LibrarySnapshot snapshot;
+        try
+        {
+            snapshot = await _loader.LoadAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            await scanFailed(exception);
+            return null;
+        }
+
+        return [.. snapshot.Mods.Where(mod => mod.Source is WorkshopModSource { Pinned: false } && mod.State?.TimeUpdated is null)];
+    }
 
     private async Task PromptAndUpdateAsync(
         IReadOnlyList<ModUpdateCandidate> updates,
