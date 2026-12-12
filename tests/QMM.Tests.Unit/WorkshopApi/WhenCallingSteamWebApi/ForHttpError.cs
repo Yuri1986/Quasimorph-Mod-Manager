@@ -1,5 +1,7 @@
 using System.Net;
 
+using Microsoft.Extensions.Logging;
+
 using QMM.Core.WorkshopApi.Models;
 
 namespace QMM.Tests.Unit.WorkshopApi.WhenCallingSteamWebApi;
@@ -19,6 +21,20 @@ public class ForHttpError : WorkshopApiTestBase
         await Assert.That(result.Error!.Kind).IsEqualTo(WorkshopApiErrorKind.HttpStatus);
         await Assert.That(result.Error.StatusCode).IsEqualTo(status);
         await Assert.That(Handler.Requests.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task TheRetry_IsAWarning_ButTheFinalFailureOnlyDebug()
+    {
+        // CS-D4: each caller of the API logs a failed call where it handles it, so the transport doesn't repeat it.
+        var client = Client(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+
+        _ = await client.GetDetailsAsync([1]);
+
+        var records = TransportLog.Collector.GetSnapshot();
+        await Assert.That(records.Count(record => record.Level == LogLevel.Warning)).IsEqualTo(1);
+        await Assert.That(records.Single(record => record.Level == LogLevel.Warning).Message).Contains("retrying once");
+        await Assert.That(records.Count(record => record.Level == LogLevel.Debug && record.Message.Contains("failed (", StringComparison.Ordinal))).IsEqualTo(1);
     }
 
     [Test]

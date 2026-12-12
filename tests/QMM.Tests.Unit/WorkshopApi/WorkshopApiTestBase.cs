@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Web;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 
 using QMM.Core.Http.Services;
@@ -41,6 +42,11 @@ public abstract class WorkshopApiTestBase
 
     protected StubHttpMessageHandler Handler { get; private set; } = new();
 
+    /// <summary>
+    /// What the transport logged.
+    /// </summary>
+    protected FakeLogger<SteamWebApiTransport> TransportLog { get; } = new();
+
     protected StubHttpClientFactory Factory { get; private set; } = new(new StubHttpMessageHandler());
 
     /// <summary>
@@ -60,7 +66,7 @@ public abstract class WorkshopApiTestBase
             RetryDelay = TimeSpan.Zero,
             MaxBatchSize = MaxBatchSize,
         };
-        var transport = new SteamWebApiTransport(new HttpRequestTimeout(Factory, Time), options, Time, NullLogger<SteamWebApiTransport>.Instance);
+        var transport = new SteamWebApiTransport(new HttpRequestTimeout(Factory, Time), options, Time, TransportLog);
         return new WorkshopApiClient(transport, options, NullLogger<WorkshopApiClient>.Instance);
     }
 

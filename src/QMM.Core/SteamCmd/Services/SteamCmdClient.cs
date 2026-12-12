@@ -157,7 +157,8 @@ public sealed class SteamCmdClient : ISteamCmdClient
         SteamCmdOptions.MaximumBusyRetries);
 
     // One result per requested item, in the order asked; an item SteamCMD said nothing about gets SteamCMD's problem
-    // or the generic reason. Each failure is logged.
+    // or the generic reason. Each failure is logged at Debug only: the Workshop items installer, which turns it into the
+    // item's failed outcome, logs it as a warning.
     private SteamCmdDownloadResult Collect(
         List<ulong> requested,
         Dictionary<ulong, SteamCmdItemResult> results,
@@ -167,9 +168,12 @@ public sealed class SteamCmdClient : ISteamCmdClient
         var items = requested
             .Select(id => results.TryGetValue(id, out var result) ? result : new SteamCmdItemResult(id, null, missingReason))
             .ToList();
-        foreach (var item in items.Where(item => !item.IsSuccess))
+        if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogWarning("Workshop item {Id} wasn't downloaded: {Reason}", item.Id, item.Error);
+            foreach (var item in items.Where(item => !item.IsSuccess))
+            {
+                _logger.LogDebug("Workshop item {Id} wasn't downloaded: {Reason}", item.Id, item.Error);
+            }
         }
 
         return new SteamCmdDownloadResult(items, problem);

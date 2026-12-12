@@ -177,7 +177,9 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
             }
             else
             {
-                await FailAsync(entry, entry.DisplayTitle, plan.Reason ?? UnavailableSentence, run.Failures).ConfigureAwait(false);
+                var reason = plan.Reason ?? UnavailableSentence;
+                _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, reason);
+                await FailAsync(entry, entry.DisplayTitle, reason, run.Failures).ConfigureAwait(false);
             }
         }
 
@@ -199,7 +201,14 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
                 run.Cancelled.Add(outcome.Title);
                 break;
             default:
-                await FailAsync(entry, outcome.Title, outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason, run.Failures).ConfigureAwait(false);
+                var error = outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason;
+                // The Workshop items installer logged the failure where it happened.
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.LogDebug("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
+                }
+
+                await FailAsync(entry, outcome.Title, error, run.Failures).ConfigureAwait(false);
                 break;
         }
 
@@ -223,9 +232,9 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         return null;
     }
 
+    // The caller has logged the failure.
     private async Task FailAsync(QueueEntry entry, string title, string error, List<InstallFailure> failures)
     {
-        _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, error);
         failures.Add(new InstallFailure(title, error));
         await _queue.MarkFailedAsync(entry.Key, error, CancellationToken.None).ConfigureAwait(false);
         _activity.Clear(entry.Key);
