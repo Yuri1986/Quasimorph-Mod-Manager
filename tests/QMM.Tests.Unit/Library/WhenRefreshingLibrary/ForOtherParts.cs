@@ -1,6 +1,5 @@
 using QMM.App.Library.Abstractions;
 using QMM.App.Operations.Models;
-using QMM.Core.Operations.Models;
 
 namespace QMM.Tests.Unit.Library.WhenRefreshingLibrary;
 

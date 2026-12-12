@@ -1,6 +1,5 @@
 using QMM.Core.ModUpdates.Models;
 using QMM.Tests.Common.Library.Services;
-using QMM.Tests.Common.Shell.Services;
 
 namespace QMM.Tests.Unit.Library.WhenUpdateCheckFindsABan;
 

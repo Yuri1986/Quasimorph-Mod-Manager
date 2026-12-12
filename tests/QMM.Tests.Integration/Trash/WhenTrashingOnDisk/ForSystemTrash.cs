@@ -7,7 +7,6 @@ using QMM.Core.Trash.Models;
 using QMM.Platform.Linux.Trash.Services;
 using QMM.Platform.Shared.Processes.Services;
 using QMM.Platform.Windows.Trash.Services;
-using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Integration.Trash.WhenTrashingOnDisk;
 

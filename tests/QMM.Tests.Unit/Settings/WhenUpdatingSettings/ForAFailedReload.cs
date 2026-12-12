@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.Settings.Models;

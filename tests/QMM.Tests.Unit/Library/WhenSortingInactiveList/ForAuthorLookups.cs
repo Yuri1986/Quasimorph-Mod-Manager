@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
-using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;
 using QMM.Core.Authors.Models;
 using QMM.Core.Library.Models;

@@ -10,13 +10,11 @@ using QMM.App.Threading.Services;
 using QMM.Core.Operations.Services;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
-using QMM.Core.SelfUpdate.Services;
 using QMM.Core.Settings.Models;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Lifetime.Services;
 using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Threading.Services;
-using QMM.Tests.Common.Versioning.Services;
 
 namespace QMM.Tests.Unit.SelfUpdate.WhenRunningQmmUpdateChecks;
 

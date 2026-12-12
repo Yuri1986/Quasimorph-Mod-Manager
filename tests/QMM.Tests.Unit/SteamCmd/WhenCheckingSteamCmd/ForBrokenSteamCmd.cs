@@ -1,6 +1,5 @@
 using QMM.Core.Processes.Exceptions;
 using QMM.Core.SteamCmd.Services;
-using QMM.Tests.Common.SteamCmd.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenCheckingSteamCmd;
 

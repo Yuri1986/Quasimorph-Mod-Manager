@@ -1,22 +1,12 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using NSubstitute;
 
 using QMM.App.Dialogs.Models;
-using QMM.App.Dialogs.Services;
-using QMM.App.Library.Services;
-using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
-using QMM.App.Removal.Services;
 using QMM.Core.Library.Models;
-using QMM.Core.Library.Services;
 using QMM.Core.Operations.Models;
-using QMM.Core.Operations.Services;
-using QMM.Core.Removal.Abstractions;
 using QMM.Core.Removal.Models;
 using QMM.Core.Trash.Exceptions;
 using QMM.Core.Trash.Models;
-using QMM.Tests.Common.Dialogs.Services;
 
 namespace QMM.Tests.Unit.Removal.WhenRemovingModFromUi;
 

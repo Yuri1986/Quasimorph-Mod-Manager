@@ -1,4 +1,3 @@
-using QMM.App.Library.ViewModels;
 using QMM.Core.Authors.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Settings.Models;

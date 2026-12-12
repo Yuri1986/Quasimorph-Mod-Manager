@@ -1,6 +1,3 @@
-using QMM.Tests.Common.Library.Services;
-using QMM.Tests.Common.Shell.Services;
-
 namespace QMM.Tests.Unit.Library.WhenScanningAtStartup;
 
 public class ForSettings : LibraryViewModelTestBase

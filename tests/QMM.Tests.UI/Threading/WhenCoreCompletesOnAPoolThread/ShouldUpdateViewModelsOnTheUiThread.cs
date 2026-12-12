@@ -10,14 +10,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-using QMM.App.Library.ViewModels;
 using QMM.App.Queue.Abstractions;
-using QMM.App.Queue.Services;
 using QMM.App.Queue.ViewModels;
 using QMM.App.Settings.Models;
 using QMM.App.Settings.ViewModels;
 using QMM.App.Shell.Services;
-using QMM.App.Threading.Abstractions;
 using QMM.App.Threading.Services;
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;

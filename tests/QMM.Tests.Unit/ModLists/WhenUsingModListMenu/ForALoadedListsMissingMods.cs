@@ -1,8 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
-using QMM.App.ModLists.Services;
 using QMM.Core.Library.Models;
-using QMM.Core.ModLists.Models;
 using QMM.Tests.Common.Library.Services;
 
 namespace QMM.Tests.Unit.ModLists.WhenUsingModListMenu;

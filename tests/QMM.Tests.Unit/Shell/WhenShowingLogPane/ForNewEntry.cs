@@ -1,5 +1,4 @@
 using QMM.Core.Logging.Models;
-using QMM.Core.Logging.Services;
 
 namespace QMM.Tests.Unit.Shell.WhenShowingLogPane;
 

@@ -1,4 +1,3 @@
-using QMM.App.Dialogs.Models;
 using QMM.App.Queue.ViewModels;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;

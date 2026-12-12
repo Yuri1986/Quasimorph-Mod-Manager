@@ -1,7 +1,6 @@
 using QMM.Core.Processes.Exceptions;
 using QMM.Core.Settings.Models;
 using QMM.Core.SteamCmd.Models;
-using QMM.Tests.Common.SteamCmd.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenDownloadingWorkshopItems;
 

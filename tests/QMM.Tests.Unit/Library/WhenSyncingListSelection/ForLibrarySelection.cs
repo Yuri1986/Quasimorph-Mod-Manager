@@ -1,6 +1,3 @@
-using NSubstitute;
-
-using QMM.App.Library.Abstractions;
 using QMM.App.Library.Models;
 using QMM.App.Library.Services;
 using QMM.App.Library.ViewModels;

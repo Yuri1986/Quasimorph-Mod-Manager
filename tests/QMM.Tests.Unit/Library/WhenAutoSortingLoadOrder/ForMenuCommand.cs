@@ -1,6 +1,3 @@
-using QMM.App.Dialogs.Models;
-using QMM.Core.Library.Models;
-
 namespace QMM.Tests.Unit.Library.WhenAutoSortingLoadOrder;
 
 /// <summary>

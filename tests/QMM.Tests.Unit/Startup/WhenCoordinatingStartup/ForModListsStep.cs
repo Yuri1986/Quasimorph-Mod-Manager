@@ -1,14 +1,9 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using NSubstitute;
 
-using QMM.App.Dialogs.Abstractions;
-using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.ModLists.ViewModels;
 using QMM.App.Shell.Abstractions;
 using QMM.App.Startup.Services;
-using QMM.Core.ModLists.Abstractions;
 
 namespace QMM.Tests.Unit.Startup.WhenCoordinatingStartup;
 

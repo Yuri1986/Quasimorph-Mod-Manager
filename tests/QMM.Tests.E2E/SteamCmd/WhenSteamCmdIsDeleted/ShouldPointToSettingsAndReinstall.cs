@@ -1,5 +1,3 @@
-using System.Net.Http;
-
 using QMM.Platform.Shared.Host.Services;
 using QMM.Tests.E2E.Support.Models;
 using QMM.Tests.E2E.Support.Services;

@@ -1,6 +1,5 @@
 using QMM.App.Dialogs.Models;
 using QMM.App.Operations.Models;
-using QMM.App.Operations.Services;
 using QMM.Core.Operations.Models;
 using QMM.Core.Operations.Services;
 

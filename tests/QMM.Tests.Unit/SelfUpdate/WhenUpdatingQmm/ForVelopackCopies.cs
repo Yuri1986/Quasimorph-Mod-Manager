@@ -4,8 +4,6 @@ using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
 using QMM.Tests.Common.Threading.Services;
 
-using Velopack;
-
 namespace QMM.Tests.Unit.SelfUpdate.WhenUpdatingQmm;
 
 public class ForVelopackCopies : VelopackTestBase
