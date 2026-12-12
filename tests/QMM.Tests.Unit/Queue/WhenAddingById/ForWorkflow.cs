@@ -1,23 +1,15 @@
-using Microsoft.Extensions.Logging.Abstractions;
-
 using NSubstitute;
 
 using QMM.App.Operations.Models;
 using QMM.App.Queue.Services;
-using QMM.App.Queue.ViewModels;
-using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Operations.Models;
 using QMM.Core.Operations.Services;
-using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Queue.Services;
 using QMM.Core.Settings.Models;
 using QMM.Core.WorkshopApi.Models;
-using QMM.Tests.Common.Dialogs.Services;
-using QMM.Tests.Common.Operations.Services;
-using QMM.Tests.Common.Queue.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Unit.Queue.WhenAddingById;
@@ -75,14 +67,6 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
     }
 
     [Test]
-    public async Task ACancelledDialog_RunsNoGuard()
-    {
-        await Workflow.AddAsync();
-
-        await Assert.That(Guard.Requests).IsEmpty();
-    }
-
-    [Test]
     public async Task TypedIds_AreQueued_WithTheirTitles()
     {
         Type("3348894966\nhttps://steamcommunity.com/sharedfiles/filedetails/?id=3469678797");
@@ -130,6 +114,7 @@ public class ForWorkflow : AddToQueueWorkflowTestBase
 
         await Assert.That(notice).IsNull();
         await Assert.That(Queue.Entries).IsEmpty();
+        await Assert.That(Guard.Requests).IsEmpty();
         await Resolver.DidNotReceiveWithAnyArgs().ResolveAsync(default!, default);
     }
 

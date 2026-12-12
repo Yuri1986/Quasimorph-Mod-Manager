@@ -1,7 +1,6 @@
 using NSubstitute;
 
 using QMM.Core.Library.Models;
-using QMM.Core.Queue.Services;
 using QMM.Core.WorkshopApi.Models;
 
 namespace QMM.Tests.Unit.Queue.WhenRunningQueue;
@@ -34,6 +33,7 @@ public class ForFailures : QueueRunnerTestBase
         await Assert.That(result.Failures.Select(failure => failure.Error)).IsEquivalentTo(
             [$"It {WorkshopItemLookup.UnavailableReason}.", $"It {WorkshopItemLookup.WrongAppReason}."]);
         await Assert.That(Queue.Entries.All(entry => entry.Error is not null)).IsTrue();
+        await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

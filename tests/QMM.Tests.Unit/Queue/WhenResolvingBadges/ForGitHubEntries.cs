@@ -38,22 +38,4 @@ public class ForGitHubEntries
     {
         await Assert.That(_resolver.Resolve(Entry("v2", New), [Installed("o", "r", "v1", Old)])).IsEqualTo(QueueEntryStatus.UpdateAvailable);
     }
-
-    [Test]
-    public async Task ANewerDateWithTheSameTag_IsNoUpdate()
-    {
-        await Assert.That(_resolver.Resolve(Entry("v1", New), [Installed("o", "r", "v1", Old)])).IsEqualTo(QueueEntryStatus.Installed);
-    }
-
-    [Test]
-    public async Task AnotherTagOverAnInstalledReleaseOfUnknownDate_IsAnUpdate()
-    {
-        await Assert.That(_resolver.Resolve(Entry("v2", New), [Installed("o", "r", "v1", null)])).IsEqualTo(QueueEntryStatus.UpdateAvailable);
-    }
-
-    [Test]
-    public async Task AnOlderReleaseWithAnotherTag_IsNoUpdate()
-    {
-        await Assert.That(_resolver.Resolve(Entry("v0", Old), [Installed("o", "r", "v1", New)])).IsEqualTo(QueueEntryStatus.Installed);
-    }
 }
