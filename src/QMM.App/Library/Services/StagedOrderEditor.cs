@@ -145,11 +145,12 @@ public sealed class StagedOrderEditor : IStagedOrderEditor
         }
 
         if (await _guard.EnsureAsync(Operation.EnableDisable) != GuardDecision.Proceed
-            || _stagedOrder.Staged is not { } basis
             || _stagedOrder.ToSave() is not { } toSave)
         {
             return false;
         }
+
+        var basis = _stagedOrder.Revision;
 
         // Errors are shown after the tracked step ended, so the busy indicator doesn't run while they wait for the user.
         ModLoadOrder? written;

@@ -136,4 +136,30 @@ public class ForSave : StagedOrderEditorTestBase
         await Assert.That(ActiveNames()).IsEqualTo("C");
         await Assert.That(Staged.ChangeCount).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task AnEditThatReusesTheStagedInstanceWhileTheFileIsWritten_StaysStaged()
+    {
+        Editor.Deactivate(["A"]);
+        var order = new List<string>(Staged.Staged!.Order);
+        Staged.Edit(staged => new ModLoadOrder(order, staged.Disabled));
+        Tracker.Changed += (_, _) =>
+        {
+            if (Tracker.IsBusy)
+            {
+                // Moves C above B in the list the staged instance holds, and hands back that same instance.
+                Staged.Edit(staged =>
+                {
+                    (order[order.IndexOf("B")], order[order.IndexOf("C")]) = ("C", "B");
+                    return staged;
+                });
+            }
+        };
+
+        await Assert.That(await Editor.SaveAsync(() => { })).IsTrue();
+
+        await Assert.That(string.Join(",", ModPrefs.Current!.Order)).IsEqualTo("B,C,A");
+        await Assert.That(ActiveNames()).IsEqualTo("C,B");
+        await Assert.That(Staged.ChangeCount).IsEqualTo(1);
+    }
 }

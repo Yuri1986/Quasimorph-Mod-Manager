@@ -12,7 +12,6 @@ public sealed class StagedLoadOrder : IStagedLoadOrder
 {
     // The load order in modprefs.json at the last scan or save, or null when it isn't known.
     private ModLoadOrder? _saved;
-
     private readonly ILoadOrderStaging _staging;
 
     public StagedLoadOrder(ILoadOrderStaging staging)
@@ -25,7 +24,18 @@ public sealed class StagedLoadOrder : IStagedLoadOrder
     public event EventHandler? Changed;
 
     /// <inheritdoc />
-    public ModLoadOrder? Staged { get; private set; }
+    public ModLoadOrder? Staged
+    {
+        get;
+        private set
+        {
+            field = value;
+            Revision++;
+        }
+    }
+
+    /// <inheritdoc />
+    public int Revision { get; private set; }
 
     /// <inheritdoc />
     public IReadOnlyList<string> Installed { get; private set; } = [];
@@ -94,16 +104,15 @@ public sealed class StagedLoadOrder : IStagedLoadOrder
     public ModLoadOrder? ToSave() => Staged is null ? null : _staging.Normalize(Staged, Installed);
 
     /// <inheritdoc />
-    public void MarkSaved(ModLoadOrder written, ModLoadOrder basis)
+    public void MarkSaved(ModLoadOrder written, int basis)
     {
         ArgumentNullException.ThrowIfNull(written);
-        ArgumentNullException.ThrowIfNull(basis);
 
         _saved = written;
 
-        // An edit that changes anything replaces the staged instance, so a different instance means edits came in while
+        // Every change of the staged load order moves the revision on, so another revision means edits came in while
         // the file was written: they stay staged, counted against the order just written.
-        if (ReferenceEquals(Staged, basis))
+        if (Revision == basis)
         {
             Staged = written;
         }
