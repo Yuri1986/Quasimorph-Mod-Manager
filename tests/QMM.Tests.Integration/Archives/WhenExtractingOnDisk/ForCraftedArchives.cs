@@ -78,19 +78,16 @@ public class ForCraftedArchives : IDisposable
     }
 
     [Test]
-    public async Task TooManyEntries_FailsClearly()
+    [Arguments("many.zip")]
+    [Arguments("many.tgz")]
+    public async Task TooManyEntries_FailsClearly(string fileName)
     {
-        var exception = await Reject("many.zip", new TestArchive().Mod("A", "A").Mod("B", "B").ToZip(), new ArchiveLimits(1024 * 1024, 3));
+        var archive = new TestArchive().Mod("A", "A").Mod("B", "B");
+        var bytes = fileName.EndsWith(".zip", StringComparison.Ordinal) ? archive.ToZip() : archive.ToTarGz();
 
-        await Assert.That(exception.Message).IsEqualTo("many.zip has more than 3 entries, so it was rejected.");
-    }
+        var exception = await Reject(fileName, bytes, new ArchiveLimits(1024 * 1024, 3));
 
-    [Test]
-    public async Task TooManyTarEntries_FailsClearly()
-    {
-        var exception = await Reject("many.tgz", new TestArchive().Mod("A", "A").Mod("B", "B").ToTarGz(), new ArchiveLimits(1024 * 1024, 3));
-
-        await Assert.That(exception.Message).IsEqualTo("many.tgz has more than 3 entries, so it was rejected.");
+        await Assert.That(exception.Message).IsEqualTo($"{fileName} has more than 3 entries, so it was rejected.");
     }
 
     [Test]
