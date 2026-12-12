@@ -149,7 +149,13 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
             var text = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
             node = JsonNode.Parse(
                 text,
-                documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                documentOptions: new JsonDocumentOptions
+                {
+                    AllowTrailingCommas = true,
+                    CommentHandling = JsonCommentHandling.Skip,
+                    // A repeated key would otherwise only fail at the first lookup, with an ArgumentException.
+                    AllowDuplicateProperties = false,
+                });
         }
         catch (JsonException exception)
         {

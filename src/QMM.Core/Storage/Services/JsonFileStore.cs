@@ -149,7 +149,8 @@ public sealed class JsonFileStore<T> : IJsonFileStore<T>
         JsonNode? node;
         try
         {
-            node = JsonNode.Parse(text);
+            // A repeated property would otherwise only fail at the first lookup, with an ArgumentException.
+            node = JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false });
         }
         catch (JsonException exception)
         {
