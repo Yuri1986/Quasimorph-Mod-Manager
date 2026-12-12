@@ -30,7 +30,7 @@ public sealed record QueueEntry(
     public string Key => Source switch
     {
         WorkshopModSource workshop => workshop.Key,
-        GitHubModSource gitHub => gitHub.Key.ToUpperInvariant(),
+        GitHubModSource gitHub => gitHub.RepositoryKey,
         _ => Source.ToString(),
     };
 

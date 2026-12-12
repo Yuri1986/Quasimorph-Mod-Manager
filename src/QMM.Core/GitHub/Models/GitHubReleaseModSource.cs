@@ -35,8 +35,7 @@ public sealed record GitHubReleaseModSource(
     /// <inheritdoc />
     public override bool IsSameMod(ModStateEntry entry) =>
         entry.Source is GitHubModSource gitHub
-        && string.Equals(gitHub.Owner, Source.Owner, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(gitHub.Repo, Source.Repo, StringComparison.OrdinalIgnoreCase)
+        && gitHub.IsSameRepository(Source)
         && (TrackedFolder is null
             ? IsOnlyModOfRelease
             : string.Equals(entry.Folder, TrackedFolder, FolderComparison));

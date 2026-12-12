@@ -34,10 +34,17 @@ public sealed record GitHubModSource(
 
     /// <summary>
     /// Identifies the repository in update progress: <c>github:&lt;owner&gt;/&lt;repo&gt;</c>, as recorded (the
-    /// download queue compares it without case).
+    /// download queue uses <see cref="RepositoryKey" />).
     /// </summary>
     [JsonIgnore]
     public string Key => $"github:{FullName}";
+
+    /// <summary>
+    /// <see cref="Key" /> in one case, so that keys of the same repository are equal: GitHub ignores case in owner and
+    /// repository names. The download queue identifies a GitHub item by it.
+    /// </summary>
+    [JsonIgnore]
+    public string RepositoryKey => Key.ToUpperInvariant();
 
     /// <summary>
     /// Mods whose keys are equal (compared without case) get the same release from an update check or an update:
@@ -45,4 +52,13 @@ public sealed record GitHubModSource(
     /// </summary>
     [JsonIgnore]
     public string ReleaseKey => string.Create(CultureInfo.InvariantCulture, $"{Owner}/{Repo}/{IncludePrerelease}");
+
+    /// <summary>
+    /// Whether <paramref name="other" /> names the same repository: equal <see cref="RepositoryKey" />s.
+    /// </summary>
+    public bool IsSameRepository(GitHubModSource other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return string.Equals(RepositoryKey, other.RepositoryKey, StringComparison.Ordinal);
+    }
 }
