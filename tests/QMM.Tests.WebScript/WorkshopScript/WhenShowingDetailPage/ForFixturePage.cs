@@ -38,6 +38,19 @@ public class ForFixturePage : IAsyncDisposable
     }
 
     [Test]
+    public async Task AnIdAfterAnotherParameter_InAnyCase_IsTheItem_AsQmmReadsIt()
+    {
+        // The rule of IWorkshopUrls.TryGetPageItemId, which the toolbar uses (review AF-C8).
+        const string url = "https://steamcommunity.com/sharedfiles/filedetails/?l=english&ID=3842888790";
+        await _page.LoadAsync(url, "detail.html");
+
+        await Banner.Locator("button").ClickAsync();
+
+        var message = (await _page.MessagesAsync()).Single(message => message.Type == WorkshopPageMessageType.Add);
+        await Assert.That(message.Id).IsEqualTo(3842888790UL);
+    }
+
+    [Test]
     public async Task AQueuedItem_OffersRemove()
     {
         await _page.LoadAsync(Url, "detail.html");

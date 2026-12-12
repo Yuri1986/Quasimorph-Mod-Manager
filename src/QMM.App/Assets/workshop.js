@@ -26,7 +26,8 @@
   }
 
   var SELECTORS = {
-    itemLinks: 'a[href*="filedetails/?id="]',
+    // Candidate item links; itemIdOf decides which are links to an item and to which.
+    itemLinks: 'a[href*="filedetails" i]',
     // Tile containers of Steam's older browse page. The React browse page and hub (2026-11-29) have hashed class
     // names, so there the tile is the largest ancestor that links to this item only.
     tiles: ['.workshopItem', '[data-publishedfileid]'],
@@ -53,7 +54,11 @@
     requiredHeading: /^required items$/i
   };
 
-  var ID = /[?&]id=(\d{6,12})(?:[&#]|$)/;
+  // An item address, the rule QMM's IWorkshopUrls applies to the page it shows: the path is /sharedfiles/filedetails or
+  // /workshop/filedetails (any case, slashes around it ignored), and the first "id" query parameter (name in any case,
+  // name and value unescaped) is 6 to 12 digits. A later "id" parameter doesn't count.
+  var DETAIL_PATHS = ['sharedfiles/filedetails', 'workshop/filedetails'];
+  var PAGE_ID = /^\d{6,12}$/;
   // What each status shows on a tile's badge and on a detail page's banner. An installed item has no banner action.
   var LABELS = {
     add: { badge: 'Add', badgeTip: 'Add to the QMM queue', banner: 'QMM: not installed', action: 'Add to queue' },
@@ -89,14 +94,60 @@
     }
   }
 
-  function idFrom(href) {
-    var match = ID.exec(href || '');
-    return match ? match[1] : null;
+  function unescapePart(part) {
+    try {
+      return decodeURIComponent(part);
+    } catch (e) {
+      return part;
+    }
+  }
+
+  // The item ID of an item address (see DETAIL_PATHS), or null.
+  function itemIdOf(href) {
+    var url;
+    try {
+      url = new URL(href, location.href);
+    } catch (e) {
+      return null;
+    }
+
+    if (DETAIL_PATHS.indexOf(url.pathname.replace(/^\/+|\/+$/g, '').toLowerCase()) < 0) {
+      return null;
+    }
+
+    var pairs = url.search.replace(/^\?/, '').split('&');
+    for (var i = 0; i < pairs.length; i++) {
+      if (!pairs[i]) {
+        continue;
+      }
+
+      var equals = pairs[i].indexOf('=');
+      if (/^id$/i.test(unescapePart(equals < 0 ? pairs[i] : pairs[i].slice(0, equals)))) {
+        var value = equals < 0 ? '' : unescapePart(pairs[i].slice(equals + 1));
+        return PAGE_ID.test(value) ? value : null;
+      }
+    }
+
+    return null;
+  }
+
+  // The links to an item under root, each with its item's ID.
+  function itemLinksIn(root) {
+    var links = root.querySelectorAll(SELECTORS.itemLinks);
+    var found = [];
+    for (var i = 0; i < links.length; i++) {
+      var id = itemIdOf(links[i].href);
+      if (id) {
+        found.push({ link: links[i], id: id });
+      }
+    }
+
+    return found;
   }
 
   function pageMode() {
     var path = location.pathname.toLowerCase();
-    if (/\/(sharedfiles|workshop)\/filedetails\/?$/.test(path) && idFrom(location.search)) {
+    if (itemIdOf(location.href)) {
       return 'detail';
     }
 
@@ -170,10 +221,9 @@
   }
 
   function linksTo(element, id) {
-    var links = element.querySelectorAll(SELECTORS.itemLinks);
+    var links = itemLinksIn(element);
     for (var i = 0; i < links.length; i++) {
-      var linked = idFrom(links[i].getAttribute('href'));
-      if (linked && linked !== id) {
+      if (links[i].id !== id) {
         return false;
       }
     }
@@ -208,15 +258,7 @@
   }
 
   function countLinks(element, id) {
-    var links = element.querySelectorAll(SELECTORS.itemLinks);
-    var count = 0;
-    for (var i = 0; i < links.length; i++) {
-      if (idFrom(links[i].getAttribute('href')) === id) {
-        count++;
-      }
-    }
-
-    return count;
+    return itemLinksIn(element).filter(function (item) { return item.id === id; }).length;
   }
 
   // The badges of other items in the tile: left over when the page reused the tile for this item (list recycling).
@@ -256,19 +298,20 @@
     badge.setAttribute('data-qmm-url', link.href);
   }
 
+  // Each tile is drawn once per draw, from the first of its links to the item.
   function drawTiles() {
     tilesFoundFor = null;
-    var links = document.querySelectorAll(SELECTORS.itemLinks);
+    var links = itemLinksIn(document);
+    var drawn = [];
     for (var i = 0; i < links.length; i++) {
-      var link = links[i];
-      var id = idFrom(link.getAttribute('href'));
-      if (!id) {
+      var tile = tileFor(links[i].link, links[i].id);
+      if (drawn.indexOf(tile) >= 0) {
         continue;
       }
 
-      var tile = tileFor(link, id);
-      tile.setAttribute('data-qmm-tile', id);
-      drawBadge(tile, link, id);
+      drawn.push(tile);
+      tile.setAttribute('data-qmm-tile', links[i].id);
+      drawBadge(tile, links[i].link, links[i].id);
       tilesFoundFor = location.href;
     }
   }
@@ -320,7 +363,7 @@
   function requiredContainer(id) {
     var containers = document.querySelectorAll(SELECTORS.requiredContainers);
     for (var i = 0; i < containers.length; i++) {
-      if (containers[i].querySelector(SELECTORS.itemLinks)) {
+      if (itemLinksIn(containers[i]).length > 0) {
         return containers[i];
       }
     }
@@ -336,12 +379,8 @@
 
       var scope = heading.parentElement;
       for (var level = 0; scope && level < 3; level++, scope = scope.parentElement) {
-        var links = scope.querySelectorAll(SELECTORS.itemLinks);
-        for (var k = 0; k < links.length; k++) {
-          var linked = idFrom(links[k].getAttribute('href'));
-          if (linked && linked !== id) {
-            return scope;
-          }
+        if (!linksTo(scope, id)) {
+          return scope;
         }
       }
     }
@@ -354,12 +393,12 @@
     var required = [];
     var seen = {};
     if (container) {
-      var links = container.querySelectorAll(SELECTORS.itemLinks);
+      var links = itemLinksIn(container);
       for (var i = 0; i < links.length; i++) {
-        var linked = idFrom(links[i].getAttribute('href'));
-        if (linked && linked !== id && !seen[linked]) {
+        var linked = links[i].id;
+        if (linked !== id && !seen[linked]) {
           seen[linked] = true;
-          required.push({ id: linked, title: text(links[i]) });
+          required.push({ id: linked, title: text(links[i].link) });
         }
       }
     }
@@ -388,7 +427,7 @@
       ensureStyle();
       var mode = pageMode();
       if (mode === 'detail') {
-        var id = idFrom(location.search);
+        var id = itemIdOf(location.href);
         drawBanner(id);
         reportRequired(id);
       } else {

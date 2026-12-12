@@ -131,6 +131,35 @@ public class ForFixturePage : IAsyncDisposable
     }
 
     [Test]
+    [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?l=english&id=3900000003", 4)]
+    [Arguments("https://steamcommunity.com/workshop/filedetails?ID=3900000003", 4)]
+    [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=12345&id=3900000003", 3)]
+    [Arguments("https://steamcommunity.com/sharedfiles/filedetails/changelog/3900000003", 3)]
+    public async Task ATileLinks_ToAnItemAsQmmReadsItemAddresses(string href, int badges)
+    {
+        // The rule of IWorkshopUrls.TryGetPageItemId on a detail path: the first "id" parameter, in any case and at any
+        // place in the query, decides (review AF-C8).
+        await _page.LoadAsync(Url, "browse.html");
+
+        await _page.Page.EvaluateAsync(
+            """
+            href => {
+              const tile = document.createElement('div');
+              tile.className = 'JnRpQcV2qgY- Panel';
+              const link = document.createElement('a');
+              link.href = href;
+              link.textContent = 'Fixture Mod Four';
+              tile.appendChild(link);
+              document.querySelector('#root > .Panel').appendChild(tile);
+            }
+            """,
+            href);
+        await _page.SetStateAsync([], []);
+
+        await Assertions.Expect(Badges).ToHaveCountAsync(badges);
+    }
+
+    [Test]
     public async Task ATileThePageReusesForAnotherItem_ShowsOnlyThatItemsBadge()
     {
         await _page.LoadAsync(Url, "browse.html");
