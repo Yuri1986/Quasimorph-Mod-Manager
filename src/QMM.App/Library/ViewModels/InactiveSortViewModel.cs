@@ -195,6 +195,8 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
     }
 
     // An event-driven start can't pass an exception on, so one that LookUpAuthorsAsync doesn't handle is logged here.
+    // A cancellation isn't turned into an error: the lookup passes no token, so the resolver never cancels it (its
+    // contract), and one that came anyway is passed on.
     private async void StartAuthorLookup()
     {
         _authorLookupQueued = false;
@@ -202,7 +204,7 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
         {
             await LookUpAuthorsAsync();
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             _logger.LogError(exception, "Couldn't look up the authors of the inactive mods");
         }

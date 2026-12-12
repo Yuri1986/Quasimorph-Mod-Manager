@@ -1,3 +1,8 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
+
+using QMM.App.Library.Services;
+using QMM.App.Library.ViewModels;
 using QMM.Core.Authors.Models;
 using QMM.Core.Library.Models;
 using QMM.Tests.Common.Library.Services;
@@ -69,5 +74,67 @@ public class ForAuthorLookups : InactiveSortTestBase
         await Assert.That(library.Inactive.Sort).IsSameReferenceAs(sort);
     }
 
+    [Test]
+    public async Task ACancellation_IsPassedOn_NotLoggedAsAnError()
+    {
+        // The lookup passes no token, so this can't happen by the resolver's contract; were it to, the cancellation
+        // goes on to the context that started the lookup instead of becoming an error entry.
+        var library = await InactiveLibrary();
+        Builder.Authors.RespondWithLookup = (_, _) => Task.FromException<ModAuthorLookup>(new OperationCanceledException());
+        var logger = new FakeLogger<InactiveSortViewModel>();
+        var sort = new InactiveSortViewModel(library, Builder.Settings, new ModRowOrdering(), Builder.Authors, Builder.Dispatcher, logger);
+        await sort.StartAsync();
+        var context = new RecordingSynchronizationContext();
+        var previous = SynchronizationContext.Current;
+        Task choose;
+        SynchronizationContext.SetSynchronizationContext(context);
+        try
+        {
+            choose = sort.ChooseAsync(new ModSortOrder(ModSortKey.Author, SortDirection.Ascending));
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        await choose;
+        await WaitUntilAsync(() => !sort.IsLookingUpAuthors && context.Exceptions.Count > 0);
+
+        await Assert.That(context.Exceptions.Single()).IsTypeOf<OperationCanceledException>();
+        await Assert.That(logger.Collector.GetSnapshot().Where(record => record.Level >= LogLevel.Error)).IsEmpty();
+    }
+
     private int Asked(string folder) => Builder.Authors.Requests.Count(mod => mod.Folder == folder);
+
+    // Runs what is posted at once and keeps what it throws: an async void method passes its exception on this way.
+    private sealed class RecordingSynchronizationContext : SynchronizationContext
+    {
+        private readonly List<Exception> _exceptions = [];
+
+        public IReadOnlyList<Exception> Exceptions
+        {
+            get
+            {
+                lock (_exceptions)
+                {
+                    return [.. _exceptions];
+                }
+            }
+        }
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            try
+            {
+                d(state);
+            }
+            catch (Exception exception)
+            {
+                lock (_exceptions)
+                {
+                    _exceptions.Add(exception);
+                }
+            }
+        }
+    }
 }
