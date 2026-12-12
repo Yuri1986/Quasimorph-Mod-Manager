@@ -87,12 +87,12 @@ public sealed partial class ModRowViewModel : ObservableObject
     /// <summary>
     /// Whether the mod is a GitHub or Workshop mod that follows new versions, so it can be pinned to the one it has.
     /// </summary>
-    public bool CanPin => Mod.Source is GitHubModSource { Pinned: false } or WorkshopModSource { Pinned: false };
+    public bool CanPin => Mod.Source is { IsUpdatable: true, IsPinned: false };
 
     /// <summary>
     /// Whether the mod is a pinned GitHub or Workshop mod, so it can be unpinned.
     /// </summary>
-    public bool CanUnpin => Mod.Source is GitHubModSource { Pinned: true } or WorkshopModSource { Pinned: true };
+    public bool CanUnpin => Mod.Source.IsPinned;
 
     /// <summary>
     /// The Pin button's text: "Pin to this release" for a GitHub mod, "Pin this version" for a Workshop mod.
