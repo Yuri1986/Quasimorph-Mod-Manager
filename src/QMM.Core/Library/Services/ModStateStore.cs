@@ -10,7 +10,7 @@ namespace QMM.Core.Library.Services;
 
 /// <summary>
 /// <see cref="IModStateStore" /> on <see cref="IJsonFileStore{T}" />. A lock serializes the read-modify-write of
-/// <see cref="SetAsync" /> and <see cref="RemoveAsync" />, so concurrent installs don't lose each other's entries.
+/// <see cref="SetAsync" />, <see cref="UpdateAsync" /> and <see cref="RemoveAsync" />, so concurrent installs don't lose each other's entries.
 /// Folder names are compared the way the OS compares paths (<see cref="IAppDataLocation.PathComparison" />), so on Linux
 /// <c>Mod</c> and <c>mod</c> keep separate entries. Singleton: it owns that lock (a disposable).
 /// </summary>
@@ -59,7 +59,14 @@ public sealed class ModStateStore : IModStateStore, IDisposable
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentException.ThrowIfNullOrWhiteSpace(entry.Folder, nameof(entry));
 
-        await UpdateAsync(entries => entries[entry.Folder] = entry, cancellationToken).ConfigureAwait(false);
+        await ChangeAsync(
+                entries =>
+                {
+                    entries[entry.Folder] = entry;
+                    return true;
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
         if (_logger.IsEnabled(LogLevel.Debug))
         {
             _logger.LogDebug("Recorded state for {ModFolder}", entry.Folder);
@@ -71,7 +78,14 @@ public sealed class ModStateStore : IModStateStore, IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
 
-        await UpdateAsync(entries => entries.Remove(folder), cancellationToken).ConfigureAwait(false);
+        await ChangeAsync(
+                entries =>
+                {
+                    entries.Remove(folder);
+                    return true;
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
         if (_logger.IsEnabled(LogLevel.Debug))
         {
             _logger.LogDebug("Removed state for {ModFolder}", folder);
@@ -79,16 +93,51 @@ public sealed class ModStateStore : IModStateStore, IDisposable
     }
 
     /// <inheritdoc />
+    public async Task<ModStateEntry?> UpdateAsync(
+        string folder,
+        Func<ModStateEntry, ModStateEntry?> change,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        ArgumentNullException.ThrowIfNull(change);
+
+        ModStateEntry? stored = null;
+        await ChangeAsync(
+                entries =>
+                {
+                    if (!entries.TryGetValue(folder, out var entry) || change(entry) is not { } changed)
+                    {
+                        return false;
+                    }
+
+                    stored = changed with { Folder = entry.Folder };
+                    entries[entry.Folder] = stored;
+                    return true;
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (stored is not null && _logger.IsEnabled(LogLevel.Debug))
+        {
+            _logger.LogDebug("Recorded state for {ModFolder}", stored.Folder);
+        }
+
+        return stored;
+    }
+
+    /// <inheritdoc />
     public void Dispose() => _lock.Dispose();
 
-    private async Task UpdateAsync(Action<Dictionary<string, ModStateEntry>> change, CancellationToken cancellationToken)
+    // Writes the file only when change says it changed something.
+    private async Task ChangeAsync(Func<Dictionary<string, ModStateEntry>, bool> change, CancellationToken cancellationToken)
     {
         await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var entries = await ReadAsync(cancellationToken).ConfigureAwait(false);
-            change(entries);
-            await _store.SaveAsync(_paths.StateFile, new ModStateDocument(entries), cancellationToken).ConfigureAwait(false);
+            if (change(entries))
+            {
+                await _store.SaveAsync(_paths.StateFile, new ModStateDocument(entries), cancellationToken).ConfigureAwait(false);
+            }
         }
         finally
         {

@@ -24,6 +24,25 @@ public interface IModStateStore
     Task SetAsync(ModStateEntry entry, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads the entry for <paramref name="folder" />, applies <paramref name="change" /> and stores the result, all under
+    /// the store's lock, so no other write of the file can land between the read and the write.
+    /// </summary>
+    /// <param name="folder">The entry's folder name.</param>
+    /// <param name="change">
+    /// Returns the changed entry (its folder stays <paramref name="folder" />), or <see langword="null" /> to leave the
+    /// file unchanged.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the wait for the lock and the read.</param>
+    /// <returns>
+    /// The stored entry, or <see langword="null" /> when there is no entry for <paramref name="folder" /> or
+    /// <paramref name="change" /> returned <see langword="null" />; nothing is written then.
+    /// </returns>
+    Task<ModStateEntry?> UpdateAsync(
+        string folder,
+        Func<ModStateEntry, ModStateEntry?> change,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Removes the entry for <paramref name="folder" />, if there is one.
     /// </summary>
     Task RemoveAsync(string folder, CancellationToken cancellationToken = default);

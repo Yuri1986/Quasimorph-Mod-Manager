@@ -6,9 +6,9 @@ using QMM.Core.Library.Models;
 namespace QMM.Core.Library.Services;
 
 /// <summary>
-/// <see cref="IModPinning" /> on <see cref="IModStateStore" />: reads the mod's entry again and stores it with
-/// <see cref="GitHubModSource.Pinned" /> or <see cref="WorkshopModSource.Pinned" /> changed; everything else in the
-/// entry stays as it was.
+/// <see cref="IModPinning" /> on <see cref="IModStateStore" />: changes <see cref="GitHubModSource.Pinned" /> or
+/// <see cref="WorkshopModSource.Pinned" /> of the mod's entry in one <see cref="IModStateStore.UpdateAsync" />;
+/// everything else in the entry stays as it was.
 /// </summary>
 public sealed class ModPinning : IModPinning
 {
@@ -68,23 +68,25 @@ public sealed class ModPinning : IModPinning
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
 
         var pinned = change == PinChange.Pin;
-        var entries = await _stateStore.LoadAsync(cancellationToken).ConfigureAwait(false);
-        ModSource? changed = entries.TryGetValue(folder, out var entry)
-            ? entry.Source switch
-            {
-                GitHubModSource gitHub => gitHub with { Pinned = pinned },
-                WorkshopModSource workshop => workshop with { Pinned = pinned },
-                _ => null,
-            }
-            : null;
-        if (entry is null || changed is null)
+        // The change runs under the store's lock, so an update of the same mod can't land between the read and the
+        // write and be overwritten by the old entry.
+        var stored = await _stateStore.UpdateAsync(
+                folder,
+                entry => entry.Source switch
+                {
+                    GitHubModSource gitHub => entry with { Source = gitHub with { Pinned = pinned } },
+                    WorkshopModSource workshop => entry with { Source = workshop with { Pinned = pinned } },
+                    _ => null,
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (stored is null)
         {
             _logger.LogWarning("Can't change the pin of {ModFolder}: state.json records no GitHub or Workshop mod there", folder);
             return null;
         }
 
-        await _stateStore.SetAsync(entry with { Source = changed }, cancellationToken).ConfigureAwait(false);
-        return changed;
+        return stored.Source;
     }
 
     /// <summary>
