@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Help.ViewModels"
+             xmlns:dialogs="using:QMM.App.Dialogs.Models"
              x:Class="QMM.App.Help.Views.AboutView"
              x:DataType="vm:AboutViewModel"
              MaxWidth="640"
@@ -15,7 +16,7 @@
                          AutomationProperties.AutomationId="About.Repository" />
         <TextBlock Text="{Binding LinkError}" IsVisible="{Binding HasLinkError}" TextWrapping="Wrap"
                    AutomationProperties.AutomationId="About.LinkError" />
-        <Button Content="OK" MinWidth="80" IsDefault="True" IsCancel="True" HorizontalAlignment="Right"
+        <Button Content="{x:Static dialogs:DialogTexts.OkButton}" MinWidth="80" IsDefault="True" IsCancel="True" HorizontalAlignment="Right"
                 HorizontalContentAlignment="Center" Margin="0,12,0,0" Command="{Binding CloseCommand}"
                 AutomationProperties.AutomationId="About.Close" />
     </StackPanel>
