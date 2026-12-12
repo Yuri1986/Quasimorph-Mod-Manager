@@ -17,9 +17,8 @@ namespace QMM.Core.SteamCmd.Services;
 /// for the items Steam still answered with "Busy". The English result lines are the main signal, and a downloaded
 /// item's folder is the path SteamCMD reported. An item without any result line still counts as downloaded when its
 /// download folder was written during the run (<see cref="ISteamCmdDownloadFolderProbe" />); otherwise it has failed.
-/// Each run reports its stage as progress text (starting, updating itself, connecting, downloading an item) from the
-/// lines SteamCMD prints. SteamCMD buffers its output when it isn't writing to a console, so the lines often come in
-/// bursts and late; a stage only ever moves forward within a run, so a late line doesn't take the text back.
+/// Each batch and run, and the stage each run's lines show, are reported as progress text by an
+/// <see cref="ISteamCmdRunReporter" /> (one per download).
 /// </summary>
 public sealed class SteamCmdClient : ISteamCmdClient
 {
@@ -31,6 +30,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
     private readonly ISteamCmdProcess _steamCmd;
     private readonly ISteamCmdOutputParser _parser;
     private readonly ISteamCmdDownloadFolderProbe _folderProbe;
+    private readonly ISteamCmdRunReporterFactory _reporters;
     private readonly TimeProvider _time;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly SteamCmdOptions _options;
@@ -40,6 +40,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         ISteamCmdProcess steamCmd,
         ISteamCmdOutputParser parser,
         ISteamCmdDownloadFolderProbe folderProbe,
+        ISteamCmdRunReporterFactory reporters,
         TimeProvider time,
         IOptionsMonitor<QmmSettings> settings,
         SteamCmdOptions options,
@@ -48,6 +49,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         ArgumentNullException.ThrowIfNull(steamCmd);
         ArgumentNullException.ThrowIfNull(parser);
         ArgumentNullException.ThrowIfNull(folderProbe);
+        ArgumentNullException.ThrowIfNull(reporters);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(options);
@@ -55,6 +57,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         _steamCmd = steamCmd;
         _parser = parser;
         _folderProbe = folderProbe;
+        _reporters = reporters;
         _time = time;
         _settings = settings;
         _options = options;
@@ -103,26 +106,19 @@ public sealed class SteamCmdClient : ISteamCmdClient
         // Read once, so every batch uses the same value.
         var busyRetries = BusyRetries(settings);
         var batches = requested.Chunk(Math.Max(1, _options.MaxItemsPerRun)).ToList();
+        var reporter = _reporters.Create(progress, requested);
         SteamCmdProblem? problem = null;
         var done = 0;
         try
         {
             foreach (var batch in batches)
             {
-                var scope = string.Empty;
                 if (batches.Count > 1)
                 {
-                    var items = string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"Workshop items {done + 1}–{done + batch.Length} of {requested.Count}");
-                    progress?.Report($"Downloading {items} with SteamCMD");
-                    scope = $" ({items})";
+                    reporter.StartBatch(done + 1, done + batch.Length);
                 }
 
-                var reporter = new RunReporter(progress, _parser, requested, scope);
-
-                problem = await DownloadBatchAsync(folder, batch, results, OnLine, reporter, cancellationToken).ConfigureAwait(false);
-                problem ??= await RetryBusyItemsAsync(folder, batch, results, OnLine, busyRetries, reporter, cancellationToken)
+                problem = await RunBatchAsync(folder, batch, results, OnLine, busyRetries, reporter, cancellationToken)
                     .ConfigureAwait(false);
 
                 done += batch.Length;
@@ -179,17 +175,34 @@ public sealed class SteamCmdClient : ISteamCmdClient
         return new SteamCmdDownloadResult(items, problem);
     }
 
+    // One batch: its runs (the first, the one retry, the busy retries). Returns SteamCMD's problem, if any.
+    private async Task<SteamCmdProblem?> RunBatchAsync(
+        string folder,
+        ulong[] batch,
+        Dictionary<ulong, SteamCmdItemResult> results,
+        Action<string> onLine,
+        int busyRetries,
+        ISteamCmdRunReporter reporter,
+        CancellationToken cancellationToken)
+    {
+        var problem = await DownloadBatchAsync(folder, batch, results, onLine, reporter, cancellationToken).ConfigureAwait(false);
+        problem ??= await RetryBusyItemsAsync(folder, batch, results, onLine, busyRetries, reporter, cancellationToken)
+            .ConfigureAwait(false);
+        return problem;
+    }
+
     // One run for the batch, then one more for its failed items. Returns SteamCMD's problem, if any.
     private async Task<SteamCmdProblem?> DownloadBatchAsync(
         string folder,
         ulong[] batch,
         Dictionary<ulong, SteamCmdItemResult> results,
         Action<string> onLine,
-        RunReporter reporter,
+        ISteamCmdRunReporter reporter,
         CancellationToken cancellationToken)
     {
         var started = _time.GetUtcNow();
-        var run = await RunAsync(folder, batch, onLine, reporter, null, cancellationToken).ConfigureAwait(false);
+        reporter.StartRun();
+        var run = await RunAsync(folder, batch, onLine, reporter, cancellationToken).ConfigureAwait(false);
         AcceptWrittenFolders(folder, batch, results, started);
 
         // A fresh SteamCMD fails its first Workshop download with "Failure" ("No workshop depot defined") until it has
@@ -205,11 +218,9 @@ public sealed class SteamCmdClient : ISteamCmdClient
                     string.Join(", ", retry));
             }
 
-            var again = string.Create(
-                CultureInfo.InvariantCulture,
-                $"Downloading {retry.Count} Workshop item(s) again with SteamCMD");
             started = _time.GetUtcNow();
-            run = await RunAsync(folder, retry, onLine, reporter, again, cancellationToken).ConfigureAwait(false);
+            reporter.StartRetryRun(retry.Count);
+            run = await RunAsync(folder, retry, onLine, reporter, cancellationToken).ConfigureAwait(false);
             AcceptWrittenFolders(folder, retry, results, started);
         }
 
@@ -224,7 +235,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         Dictionary<ulong, SteamCmdItemResult> results,
         Action<string> onLine,
         int retries,
-        RunReporter reporter,
+        ISteamCmdRunReporter reporter,
         CancellationToken cancellationToken)
     {
         // A negative pause would make Task.Delay throw (or, at -1 ms, wait forever): it counts as none.
@@ -248,17 +259,13 @@ public sealed class SteamCmdClient : ISteamCmdClient
                     retries);
             }
 
-            reporter.Report(string.Create(
-                CultureInfo.InvariantCulture,
-                $"Steam is busy; trying again in {seconds} s (attempt {attempt} of {retries})"));
+            reporter.ReportBusyPause(seconds, attempt, retries);
             await Task.Delay(delay, _time, cancellationToken).ConfigureAwait(false);
-            var again = string.Create(
-                CultureInfo.InvariantCulture,
-                $"Downloading {busy.Count} Workshop item(s) again with SteamCMD (attempt {attempt} of {retries})");
 
             // A run that prints nothing for an item leaves its "Busy" in place (so the folder fallback doesn't apply, as
             // for the run above): it counts as still busy.
-            var run = await RunAsync(folder, busy, onLine, reporter, again, cancellationToken).ConfigureAwait(false);
+            reporter.StartBusyRetryRun(busy.Count, attempt, retries);
+            var run = await RunAsync(folder, busy, onLine, reporter, cancellationToken).ConfigureAwait(false);
             if (run.Problem is not null)
             {
                 return run.Problem;
@@ -289,17 +296,15 @@ public sealed class SteamCmdClient : ISteamCmdClient
         }
     }
 
-    // One SteamCMD run for ids: its lines go to onLine (results) and to the reporter (the stage). The run is shown as
-    // startText (a retry says so), or as "Starting SteamCMD".
+    // One SteamCMD run for ids, which the reporter has just shown as started: its lines go to onLine (results) and to
+    // the reporter (the stage).
     private Task<SteamCmdRunResult> RunAsync(
         string folder,
         IEnumerable<ulong> ids,
         Action<string> onLine,
-        RunReporter reporter,
-        string? startText,
+        ISteamCmdRunReporter reporter,
         CancellationToken cancellationToken)
     {
-        reporter.StartRun(startText);
         return _steamCmd.RunAsync(
             folder,
             BuildArguments(ids),
@@ -324,80 +329,5 @@ public sealed class SteamCmdClient : ISteamCmdClient
 
         arguments.Add("+quit");
         return arguments;
-    }
-
-    /// <summary>
-    /// Turns one batch's runs into progress text: "Starting SteamCMD" when a run starts, then each later stage its
-    /// lines show. Within a run the stage only moves forward. Lines arrive on SteamCMD's output thread, one at a time.
-    /// </summary>
-    private sealed class RunReporter
-    {
-        private readonly IProgress<string>? _progress;
-        private readonly ISteamCmdOutputParser _parser;
-        private readonly IReadOnlyList<ulong> _requested;
-        private readonly string _scope;
-        private SteamCmdStageLine _current = new(SteamCmdStage.Starting);
-
-        public RunReporter(IProgress<string>? progress, ISteamCmdOutputParser parser, IReadOnlyList<ulong> requested, string scope)
-        {
-            _progress = progress;
-            _parser = parser;
-            _requested = requested;
-            _scope = scope;
-        }
-
-        public void Report(string text) => _progress?.Report(text);
-
-        public void StartRun(string? startText)
-        {
-            _current = new SteamCmdStageLine(SteamCmdStage.Starting);
-            _progress?.Report(startText ?? Text(_current));
-        }
-
-        public void OnLine(string line)
-        {
-            if (_progress is null || _parser.ParseStageLine(line) is not { } next || next.Stage < _current.Stage || next == _current)
-            {
-                return;
-            }
-
-            _current = next;
-            _progress.Report(Text(next));
-        }
-
-        private string Text(SteamCmdStageLine stage) => stage.Stage switch
-        {
-            SteamCmdStage.Updating when stage.Percent is { } percent => string.Create(
-                CultureInfo.InvariantCulture,
-                $"SteamCMD is updating itself: {percent} %{_scope}"),
-            SteamCmdStage.Updating => $"SteamCMD is updating itself{_scope}",
-            SteamCmdStage.Connecting => $"SteamCMD is connecting to Steam{_scope}",
-            SteamCmdStage.Downloading => DownloadingText(stage.ItemId),
-            _ => $"Starting SteamCMD{_scope}",
-        };
-
-        // "SteamCMD is downloading Workshop item 123 (2 of 5)": the position among all items asked for.
-        private string DownloadingText(ulong? id)
-        {
-            var position = id is { } item ? IndexOf(item) + 1 : 0;
-            return _requested.Count > 1 && position > 0
-                ? string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"SteamCMD is downloading Workshop item {id} ({position} of {_requested.Count})")
-                : string.Create(CultureInfo.InvariantCulture, $"SteamCMD is downloading Workshop item {id}");
-        }
-
-        private int IndexOf(ulong id)
-        {
-            for (var i = 0; i < _requested.Count; i++)
-            {
-                if (_requested[i] == id)
-                {
-                    return i;
-                }
-            }
-
-            return -1;
-        }
     }
 }

@@ -32,6 +32,8 @@ public static class SteamCmdServiceCollectionExtensions
         services.AddTransient<ISteamCmdBootstrapper, SteamCmdBootstrapper>();
         services.AddTransient<ISteamCmdHealthChecker, SteamCmdHealthChecker>();
         services.AddTransient<ISteamCmdDownloadFolderProbe, SteamCmdDownloadFolderProbe>();
+        // Transient: it creates a new reporter per download, which the client keeps for that download only.
+        services.AddTransient<ISteamCmdRunReporterFactory, SteamCmdRunReporterFactory>();
         services.AddTransient<ISteamCmdClient, SteamCmdClient>();
         return services;
     }
