@@ -238,7 +238,6 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
         }
         finally
         {
-
             // A folder that wasn't answered (the lookup failed as a whole) waits for the next lookup like a failed one.
             _failedAuthors.UnionWith(mods.Select(mod => mod.Folder).Where(folder => !_askedAuthors.Contains(folder)));
             IsLookingUpAuthors = false;
