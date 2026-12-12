@@ -1,4 +1,6 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 
 using QMM.Core.Library.Models;
 using QMM.Core.ModUpdates.Models;
@@ -12,7 +14,7 @@ namespace QMM.Tests.UI.Library.WhenSelectingMod;
 
 /// <summary>
 /// A Workshop mod can be pinned to its installed copy: the details panel offers "Pin this version" and Unpin, and a
-/// pinned mod with a newer version shows the row's Update badge greyed instead of the update banner.
+/// pinned mod with a newer version names it only in the details panel's Status: no row badge, no update banner.
 /// </summary>
 [ClassDataSource<HeadlessSession>(Shared = SharedType.PerAssembly)]
 public class ShouldOfferPinForWorkshopMods
@@ -47,9 +49,9 @@ public class ShouldOfferPinForWorkshopMods
     }
 
     [Test]
-    public async Task APinnedModWithANewerVersion_ShowsAGreyedBadge_AndUnpin()
+    public async Task APinnedModWithANewerVersion_ShowsItOnlyInTheStatus_AndOffersUnpin()
     {
-        var (version, unpinVisible, pinVisible, bannerVisible, pinnedBadge, calls) = await _session.Dispatch(async () =>
+        var (version, unpinVisible, pinVisible, bannerVisible, rowBadge, calls) = await _session.Dispatch(async () =>
         {
             var library = await LibraryWindow.ShowAsync(Builder());
             var viewModel = library.ViewModel.Library;
@@ -63,7 +65,9 @@ public class ShouldOfferPinForWorkshopMods
                 unpin.IsEffectivelyVisible,
                 library.Find<Button>("Details.Pin").IsEffectivelyVisible,
                 library.Find<Border>("Details.UpdateBanner").IsEffectivelyVisible,
-                row.HasPinnedUpdate && !row.CanUpdate,
+                row.CanUpdate || library.Find<ListBox>("Library.Inactive.List").GetVisualDescendants().OfType<Border>()
+                    .Any(badge => AutomationProperties.GetAutomationId(badge) == "Library.Mod.UpdateBadge" && badge.IsEffectivelyVisible
+                        && AutomationProperties.GetAutomationId(badge.FindAncestorOfType<ListBoxItem>()!) == row.AutomationId),
                 (IReadOnlyList<string>)[]);
             unpin.Command!.Execute(unpin.CommandParameter);
             LibraryWindow.Settle(library.Window);
@@ -76,7 +80,7 @@ public class ShouldOfferPinForWorkshopMods
         await Assert.That(unpinVisible).IsTrue();
         await Assert.That(pinVisible).IsFalse();
         await Assert.That(bannerVisible).IsFalse();
-        await Assert.That(pinnedBadge).IsTrue();
+        await Assert.That(rowBadge).IsFalse();
         await Assert.That(calls).IsEquivalentTo(["Unpin:Pinned"]);
     }
 

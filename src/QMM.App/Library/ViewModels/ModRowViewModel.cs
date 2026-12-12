@@ -129,7 +129,7 @@ public sealed partial class ModRowViewModel : ObservableObject
     /// The update status.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanUpdate), nameof(CanSync), nameof(HasPinnedUpdate))]
+    [NotifyPropertyChangedFor(nameof(CanUpdate), nameof(CanSync))]
     [NotifyCanExecuteChangedFor(nameof(UpdateCommand), nameof(SyncCommand))]
     public partial ModStatus Status { get; private set; }
 
@@ -142,15 +142,10 @@ public sealed partial class ModRowViewModel : ObservableObject
     public partial bool AreUpdatesRunning { get; set; }
 
     /// <summary>
-    /// Whether a newer version can be installed.
+    /// Whether a newer version can be installed: the row shows the Update badge, in either list. A pinned mod's newer
+    /// version (<see cref="ModStatus.PinnedUpdateAvailable" />) isn't one; only the details panel's Status names it.
     /// </summary>
     public bool CanUpdate => Status == ModStatus.UpdateAvailable;
-
-    /// <summary>
-    /// Whether the mod is a pinned Workshop mod with a newer version on the Workshop, shown as a greyed "Update" badge
-    /// that offers nothing until the mod is unpinned.
-    /// </summary>
-    public bool HasPinnedUpdate => Status == ModStatus.PinnedUpdateAvailable;
 
     /// <summary>
     /// Whether the mod can be synced (a Workshop mod with an unknown baseline).
