@@ -216,7 +216,7 @@ public class ForGitHubModPacks
         await Assert.That(result.Failures).IsEmpty();
         await Assert.That(_choices.AssetQuestions.Count).IsEqualTo(1);
         await Assert.That(InstalledFrom("ModA-v2.zip", "ModA").Source.AssetPattern)
-            .IsEqualTo(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()).DerivePattern("ModA-v2.zip"));
+            .IsEqualTo("ModA-*.zip");
         await Assert.That(InstalledFrom("ModB.zip", "ModB").Source.AssetPattern).IsEqualTo("ModB.zip");
     }
 

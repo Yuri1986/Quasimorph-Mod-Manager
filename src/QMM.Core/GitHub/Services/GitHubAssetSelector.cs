@@ -29,51 +29,6 @@ public sealed partial class GitHubAssetSelector : IGitHubAssetSelector
     }
 
     /// <inheritdoc />
-    public bool IsArchive(string fileName)
-    {
-        ArgumentNullException.ThrowIfNull(fileName);
-        // A bare extension (".zip") names no file.
-        return _extractor.IsSupported(fileName)
-            && !ArchiveFormats.Extensions.Contains(fileName, StringComparer.OrdinalIgnoreCase);
-    }
-
-    /// <inheritdoc />
-    public string DerivePattern(string assetName)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(assetName);
-        var extension = ArchiveFormats.Extensions.FirstOrDefault(candidate =>
-            assetName.EndsWith(candidate, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
-        var stem = assetName[..^extension.Length];
-        var pattern = Wildcards().Replace(Version().Replace(stem, "*"), "*");
-        return pattern + assetName[^extension.Length..];
-    }
-
-    /// <inheritdoc />
-    public bool Matches(string pattern, string assetName)
-    {
-        ArgumentNullException.ThrowIfNull(pattern);
-        ArgumentNullException.ThrowIfNull(assetName);
-        var regex = new StringBuilder("^");
-        var parts = pattern.Split('*');
-        for (var i = 0; i < parts.Length; i++)
-        {
-            if (i > 0)
-            {
-                regex.Append(".+?");
-            }
-
-            regex.Append(Regex.Escape(parts[i]));
-        }
-
-        regex.Append('$');
-        return Regex.IsMatch(
-            assetName,
-            regex.ToString(),
-            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
-            TimeSpan.FromSeconds(1));
-    }
-
-    /// <inheritdoc />
     public GitHubAssetSelection Select(GitHubRelease release, string? assetPattern)
     {
         ArgumentNullException.ThrowIfNull(release);
@@ -111,6 +66,51 @@ public sealed partial class GitHubAssetSelector : IGitHubAssetSelector
         ArgumentNullException.ThrowIfNull(release);
         var url = release.ZipballUrl ?? throw new InvalidOperationException($"Release {release.TagName} has no source archive.");
         return new GitHubDownloadTarget(SafeFileName($"{repository}-{release.TagName}.zip"), url, ZipballPattern, true);
+    }
+
+    // Whether the file is an archive QMM can install.
+    private bool IsArchive(string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(fileName);
+        // A bare extension (".zip") names no file.
+        return _extractor.IsSupported(fileName)
+            && !ArchiveFormats.Extensions.Contains(fileName, StringComparer.OrdinalIgnoreCase);
+    }
+
+    // The asset name with its version numbers turned into a wildcard.
+    private static string DerivePattern(string assetName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(assetName);
+        var extension = ArchiveFormats.Extensions.FirstOrDefault(candidate =>
+            assetName.EndsWith(candidate, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+        var stem = assetName[..^extension.Length];
+        var pattern = Wildcards().Replace(Version().Replace(stem, "*"), "*");
+        return pattern + assetName[^extension.Length..];
+    }
+
+    // Whether the asset name matches the pattern.
+    private static bool Matches(string pattern, string assetName)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        ArgumentNullException.ThrowIfNull(assetName);
+        var regex = new StringBuilder("^");
+        var parts = pattern.Split('*');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (i > 0)
+            {
+                regex.Append(".+?");
+            }
+
+            regex.Append(Regex.Escape(parts[i]));
+        }
+
+        regex.Append('$');
+        return Regex.IsMatch(
+            assetName,
+            regex.ToString(),
+            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+            TimeSpan.FromSeconds(1));
     }
 
     // A release file name is GitHub's, so it is reduced to a plain file name before it is used as a path.
