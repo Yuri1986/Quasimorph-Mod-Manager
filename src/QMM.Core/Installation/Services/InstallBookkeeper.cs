@@ -118,7 +118,7 @@ public sealed class InstallBookkeeper : IInstallBookkeeper
             // it. A mod already in Order (a reinstall) keeps its place and its state, and an update or sync of a folder
             // already there that brings a new UniqueModName joins active, as the folder's mod was loaded before.
             var inactive = reason == TargetFolderReason.New;
-            var written = await _modPrefs.UpdateAsync(
+            var update = await _modPrefs.UpdateAsync(
                 prefs => prefs.Order.Contains(uniqueModName, StringComparer.Ordinal)
                     ? prefs
                     : prefs with
@@ -129,7 +129,7 @@ public sealed class InstallBookkeeper : IInstallBookkeeper
                             : [.. prefs.Disabled, uniqueModName],
                     },
                 CancellationToken.None).ConfigureAwait(false);
-            if (!written)
+            if (!update.IsConfigured)
             {
                 _logger.LogWarning(
                     "{UniqueModName} isn't in the game's load order: the Game data folder isn't set",
@@ -138,7 +138,7 @@ public sealed class InstallBookkeeper : IInstallBookkeeper
                     $"{title} isn't in the game's load order because the Game data folder isn't set. Set it in Settings.");
             }
 
-            return written;
+            return update.IsConfigured;
         }
         catch (Exception exception) when (exception is ModPrefsUnreadableException or IOException or UnauthorizedAccessException)
         {

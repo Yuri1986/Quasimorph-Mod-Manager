@@ -1,5 +1,6 @@
 using QMM.Core.Library.Models;
 using QMM.Core.ModPrefs.Abstractions;
+using QMM.Core.ModPrefs.Models;
 
 namespace QMM.Tests.Common.ModPrefs.Services;
 
@@ -34,30 +35,31 @@ public sealed class FakeModPrefsStore : IModPrefsStore
         Failure is null ? Task.FromResult(Current) : Task.FromException<ModLoadOrder?>(Failure);
 
     /// <inheritdoc />
-    public Task<bool> UpdateAsync(Func<ModLoadOrder, ModLoadOrder> change, CancellationToken cancellationToken = default)
+    public Task<ModPrefsUpdate> UpdateAsync(Func<ModLoadOrder, ModLoadOrder> change, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(change);
         if (Failure is not null)
         {
-            return Task.FromException<bool>(Failure);
+            return Task.FromException<ModPrefsUpdate>(Failure);
         }
 
         if (Current is null)
         {
-            return Task.FromResult(false);
+            return Task.FromResult(ModPrefsUpdate.NotConfigured);
         }
 
         var during = DuringNextUpdate;
         DuringNextUpdate = null;
         during?.Invoke();
         var changed = change(Current);
-        if (!changed.Order.SequenceEqual(Current.Order, StringComparer.Ordinal)
-            || !changed.Disabled.SequenceEqual(Current.Disabled, StringComparer.Ordinal))
+        if (changed.Order.SequenceEqual(Current.Order, StringComparer.Ordinal)
+            && changed.Disabled.SequenceEqual(Current.Disabled, StringComparer.Ordinal))
         {
-            Current = changed;
-            WriteCount++;
+            return Task.FromResult(ModPrefsUpdate.Unchanged(changed));
         }
 
-        return Task.FromResult(true);
+        Current = changed;
+        WriteCount++;
+        return Task.FromResult(ModPrefsUpdate.Changed(changed));
     }
 }

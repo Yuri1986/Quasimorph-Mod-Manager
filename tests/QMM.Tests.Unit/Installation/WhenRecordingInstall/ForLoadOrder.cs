@@ -2,6 +2,7 @@ using NSubstitute;
 
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
+using QMM.Core.ModPrefs.Models;
 
 namespace QMM.Tests.Unit.Installation.WhenRecordingInstall;
 
@@ -15,7 +16,7 @@ public class ForLoadOrder : InstallBookkeeperTestBase
     {
         Func<ModLoadOrder, ModLoadOrder>? change = null;
         ModPrefs.UpdateAsync(Arg.Do<Func<ModLoadOrder, ModLoadOrder>>(given => change = given), Arg.Any<CancellationToken>())
-            .Returns(true);
+            .Returns(ModPrefsUpdate.Changed(new ModLoadOrder([], [])));
 
         await Bookkeeper.RecordAsync(ModsFolder, Entry, TargetFolderReason.New, []);
 
@@ -33,7 +34,7 @@ public class ForLoadOrder : InstallBookkeeperTestBase
     {
         Func<ModLoadOrder, ModLoadOrder>? change = null;
         ModPrefs.UpdateAsync(Arg.Do<Func<ModLoadOrder, ModLoadOrder>>(given => change = given), Arg.Any<CancellationToken>())
-            .Returns(true);
+            .Returns(ModPrefsUpdate.Changed(new ModLoadOrder([], [])));
 
         await Bookkeeper.RecordAsync(ModsFolder, Entry, reason, []);
 

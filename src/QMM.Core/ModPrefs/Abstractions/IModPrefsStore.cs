@@ -1,5 +1,6 @@
 using QMM.Core.Library.Models;
 using QMM.Core.ModPrefs.Exceptions;
+using QMM.Core.ModPrefs.Models;
 
 namespace QMM.Core.ModPrefs.Abstractions;
 
@@ -26,7 +27,11 @@ public interface IModPrefsStore
     /// Reads the file, applies <paramref name="change" /> and writes the result, unless nothing changed. A missing
     /// file is created.
     /// </summary>
-    /// <returns><see langword="false" /> when the Game data folder setting is empty; nothing is written then.</returns>
+    /// <returns>
+    /// <see cref="ModPrefsUpdateOutcome.NotConfigured" /> when the Game data folder setting is empty (nothing is read or
+    /// written then); otherwise whether the change gave <c>Order</c> or <c>Disabled</c> new content, with the load order
+    /// it produced.
+    /// </returns>
     /// <exception cref="ModPrefsUnreadableException">The file can't be read; it is left as it is.</exception>
-    Task<bool> UpdateAsync(Func<ModLoadOrder, ModLoadOrder> change, CancellationToken cancellationToken = default);
+    Task<ModPrefsUpdate> UpdateAsync(Func<ModLoadOrder, ModLoadOrder> change, CancellationToken cancellationToken = default);
 }

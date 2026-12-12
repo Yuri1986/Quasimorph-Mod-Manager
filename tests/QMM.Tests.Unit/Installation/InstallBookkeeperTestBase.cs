@@ -6,6 +6,7 @@ using QMM.Core.Installation.Services;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.ModPrefs.Abstractions;
+using QMM.Core.ModPrefs.Models;
 using QMM.Core.Trash.Abstractions;
 using QMM.Tests.Common.Storage.Services;
 using QMM.Tests.Common.Time.Services;
@@ -24,7 +25,7 @@ public abstract class InstallBookkeeperTestBase
     protected InstallBookkeeperTestBase()
     {
         ModsFolder = FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "mods");
-        ModPrefs.UpdateAsync(Arg.Any<Func<ModLoadOrder, ModLoadOrder>>(), Arg.Any<CancellationToken>()).Returns(true);
+        ModPrefs.UpdateAsync(Arg.Any<Func<ModLoadOrder, ModLoadOrder>>(), Arg.Any<CancellationToken>()).Returns(ModPrefsUpdate.Changed(new ModLoadOrder([], [])));
         Bookkeeper = new InstallBookkeeper(FileSystem, StateStore, Trash, ModPrefs, Log);
     }
 
