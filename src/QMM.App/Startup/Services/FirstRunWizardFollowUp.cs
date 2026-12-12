@@ -56,6 +56,9 @@ public sealed class FirstRunWizardFollowUp : IFirstRunWizardFollowUp
         }
         catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
+            // Swallowed on purpose (review PA-D7): this is a "never throws" entry point whose callers (startup, Settings'
+            // "Run first-run wizard") go on regardless, and the token is only cancelled when QMM exits, so nothing is
+            // left to stop.
             _logger.LogDebug(exception, "The offer to sync the existing mods was cancelled");
         }
         catch (Exception exception)
