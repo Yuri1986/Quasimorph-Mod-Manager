@@ -13,7 +13,7 @@ public static class AppDataPathsExtensions
     public static IReadOnlyList<string> NamedPaths(this IAppDataPaths paths) =>
     [
         paths.SettingsFile, paths.StateFile, paths.QueueFile, paths.LogsFolder, paths.StagingFolder,
-        paths.TrashFolder, paths.UpdateFolder, paths.WebViewFolder, paths.SteamCmdFolder,
+        paths.TrashFolder, paths.SecretsFolder, paths.GitHubCacheFile, paths.WebViewFolder, paths.SteamCmdFolder,
         paths.WorkshopScriptFile,
     ];
 }

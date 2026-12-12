@@ -54,7 +54,10 @@ public sealed class AppDataPaths : IAppDataPaths
     public string TrashFolder => Path.Combine(Root, "trash");
 
     /// <inheritdoc />
-    public string UpdateFolder => Path.Combine(Root, "update");
+    public string SecretsFolder => Path.Combine(Root, "secrets");
+
+    /// <inheritdoc />
+    public string GitHubCacheFile => Path.Combine(Root, "github-cache.json");
 
     /// <inheritdoc />
     public string WebViewFolder => Path.Combine(Root, "webview");

@@ -54,9 +54,14 @@ public interface IAppDataPaths
     string TrashFolder { get; }
 
     /// <summary>
-    /// <c>&lt;AppData&gt;/update</c>: QMM self-update downloads.
+    /// <c>&lt;AppData&gt;/secrets</c>: secrets kept as files (the GitHub token, where the OS has no keyring QMM uses).
     /// </summary>
-    string UpdateFolder { get; }
+    string SecretsFolder { get; }
+
+    /// <summary>
+    /// <c>&lt;AppData&gt;/github-cache.json</c>: GitHub API answers with their <c>ETag</c>.
+    /// </summary>
+    string GitHubCacheFile { get; }
 
     /// <summary>
     /// <c>&lt;AppData&gt;/webview</c>: the Workshop browser profile.
