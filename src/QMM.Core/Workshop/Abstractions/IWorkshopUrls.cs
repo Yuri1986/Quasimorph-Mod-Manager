@@ -21,7 +21,7 @@ public interface IWorkshopUrls
 
     /// <summary>
     /// The item ID of a typed Workshop item address: a Steam Community detail page whose first <c>id=</c> parameter
-    /// (taken as written, not unescaped) passes <see cref="TryParseItemId" />. Parameters without <c>=</c> are skipped.
+    /// (name and value unescaped) passes <see cref="TryParseItemId" />. Parameters without <c>=</c> are skipped.
     /// </summary>
     bool TryGetItemId(Uri uri, out ulong id);
 

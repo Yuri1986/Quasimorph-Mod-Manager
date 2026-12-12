@@ -38,7 +38,7 @@ public sealed class ForDeletes : IDisposable
         _fileSystem.AddFile(AppImage, "AppImage");
         _environment.WithVariable("APPIMAGE", AppImage);
         _paths.Root.Returns(DataFolder);
-        _paths.IsDefaultRoot.Returns(true);
+        _paths.DefaultRoot.Returns(DataFolder);
     }
 
     public void Dispose() => _gate.Dispose();

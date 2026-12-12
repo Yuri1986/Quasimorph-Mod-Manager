@@ -1,4 +1,5 @@
 using QMM.Platform.Windows.GameDetection.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.GameDetection.Services;
 
 namespace QMM.Tests.Unit.GameDetection;
@@ -14,8 +15,16 @@ public abstract class WindowsLocatorTestBase : LocatorTestBase
     protected static readonly string DriveC = Path.Combine(Path.GetTempPath(), "qmm-unit", "drive-c");
     protected static readonly string DriveD = Path.Combine(Path.GetTempPath(), "qmm-unit", "drive-d");
 
+    protected WindowsLocatorTestBase()
+    {
+        Location = new FixedAppDataLocation(Home) { PathComparison = StringComparison.OrdinalIgnoreCase };
+    }
+
     protected FakeRegistryReader Registry { get; } = new();
 
     protected WindowsGameLocator CreateLocator() =>
-        new(FileSystem, Registry, new FakeDriveEnumerator(DriveC, DriveD), Environment, Logger<WindowsGameLocator>());
+        new(
+            FileSystem,
+            Location,
+            Registry, new FakeDriveEnumerator(DriveC, DriveD), Environment, Logger<WindowsGameLocator>());
 }

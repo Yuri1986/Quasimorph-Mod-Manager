@@ -1,5 +1,3 @@
-using QMM.Core.Installation.Models;
-
 namespace QMM.Core.Installation.Abstractions;
 
 /// <summary>
@@ -12,5 +10,5 @@ public interface IInstallLeftoverCleaner
     /// folder exists, and renames one whose mod folder is missing back into place (the swap stopped between its two
     /// renames). A folder that can't be cleaned is logged and skipped. A missing mods folder is ignored.
     /// </summary>
-    Task<LeftoverCleanupResult> CleanAsync(string modsFolder, CancellationToken cancellationToken = default);
+    Task CleanAsync(string modsFolder, CancellationToken cancellationToken = default);
 }

@@ -51,6 +51,7 @@ public sealed class GitHubReleaseInstallerBuilder
             new GitHubReleasePackageFetcher(
                 new GitHubTargetChooser(new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()), Choices),
                 Downloader,
+                new GitHubDownloadProgressFactory(),
                 Staging,
                 Preparer,
                 FileSystem,

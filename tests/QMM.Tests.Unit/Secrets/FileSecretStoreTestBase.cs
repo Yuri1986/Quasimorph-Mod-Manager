@@ -17,8 +17,9 @@ public abstract class FileSecretStoreTestBase
     protected FileSecretStoreTestBase()
     {
         var paths = Substitute.For<IAppDataPaths>();
-        paths.Root.Returns(FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-appdata"));
-        SecretFile = FileSystem.Path.Combine(paths.Root, "secrets", SecretName);
+        var secrets = FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-appdata", "secrets");
+        paths.SecretsFolder.Returns(secrets);
+        SecretFile = FileSystem.Path.Combine(secrets, SecretName);
         Store = new TestFileSecretStore(FileSystem, paths, Logger);
     }
 

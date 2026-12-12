@@ -1,3 +1,4 @@
+using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Tests.Common.Archives.Services;
 
@@ -17,6 +18,8 @@ public class ForAssetNames
     [Arguments("1.2.zip", "*.zip")]
     public async Task VersionNumbersBecomeAWildcard_AndTheExtensionStays(string name, string pattern)
     {
-        await Assert.That(_selector.DerivePattern(name)).IsEqualTo(pattern);
+        var asset = new GitHubReleaseAsset(name, new Uri("https://example.invalid/" + Uri.EscapeDataString(name)));
+
+        await Assert.That(_selector.ForAsset(asset).AssetPattern).IsEqualTo(pattern);
     }
 }

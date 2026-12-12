@@ -13,6 +13,7 @@ using QMM.App.SteamCmd.ViewModels;
 using QMM.App.Theme.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Settings.Models;
+using QMM.Core.SteamCmd.Models;
 
 namespace QMM.App.Setup.ViewModels;
 
@@ -41,7 +42,8 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
         IDebouncer debouncer,
         SteamCmdDownloadViewModel steamCmdDownload,
         DesktopIntegrationViewModel desktopIntegration,
-        IAppearanceSync appearance)
+        IAppearanceSync appearance,
+        SteamCmdPlatform steamCmdPlatform)
         : base(
             editors?.CreateWizardEditors() ?? throw new ArgumentNullException(nameof(editors)),
             settings,
@@ -53,7 +55,9 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
         ArgumentNullException.ThrowIfNull(steamCmdDownload);
         ArgumentNullException.ThrowIfNull(appearance);
         ArgumentNullException.ThrowIfNull(desktopIntegration);
+        ArgumentNullException.ThrowIfNull(steamCmdPlatform);
         DesktopIntegration = desktopIntegration;
+        SteamCmdLibraryHint = steamCmdPlatform.MissingLibraryHint;
         _appearance = appearance;
         SteamCmdDownload = steamCmdDownload;
         AttachSteamCmdDownload(steamCmdDownload);
@@ -183,6 +187,12 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     /// The SteamCMD step's heading line.
     /// </summary>
     public string SteamCmdTitle => IsSteamCmdReady ? "SteamCMD is ready" : "SteamCMD isn’t downloaded yet";
+
+    /// <summary>
+    /// The SteamCMD step's note on the system libraries SteamCMD needs on this OS (the 32-bit libraries on Linux), the
+    /// same hint a failed start shows; <see langword="null" /> when the OS has none.
+    /// </summary>
+    public string? SteamCmdLibraryHint { get; }
 
     /// <summary>
     /// "Start" on the Welcome step, "Next" after it.

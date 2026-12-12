@@ -1,4 +1,4 @@
-// qmm-workshop-script: 4
+// qmm-workshop-script: 5
 // QMM Workshop page script (spec "In-page badges", "Required items").
 //
 // QMM runs this file in the Workshop browser after each completed navigation and after each History API address
@@ -11,10 +11,11 @@
 // read-only); an equal or lower version, or a copy without the line, is ignored and logged as a warning.
 //
 // Messages to QMM go through the web view's invokeCSharpAction as JSON:
-//   {type:"add", id, title, url}      the user clicked "Add" on a tile or "Add to queue" on the banner
-//   {type:"remove", id, title, url}   the user clicked "– Queued" (takes the item off the queue)
+//   {type:"add", id, url}             the user clicked "Add" on a tile or "Add to queue" on the banner
+//   {type:"remove", id, url}          the user clicked "– Queued" (takes the item off the queue)
 //   {type:"required", id, url, required:[{id, title}]}   the detail page's "Required items"
 //   {type:"notiles", url}             a browse or hub page shows no item tiles (selectors broken?)
+//   {type:"error", url, error}        a draw failed (QMM logs it); posted once per address and error
 // QMM calls window.qmmSetState({installed:[ids], queued:[ids]}) after each navigation and each queue or library change.
 (function () {
   'use strict';
@@ -26,11 +27,11 @@
   }
 
   var SELECTORS = {
-    itemLinks: 'a[href*="filedetails/?id="]',
+    // Candidate item links; itemIdOf decides which are links to an item and to which.
+    itemLinks: 'a[href*="filedetails" i]',
     // Tile containers of Steam's older browse page. The React browse page and hub (2026-11-29) have hashed class
     // names, so there the tile is the largest ancestor that links to this item only.
     tiles: ['.workshopItem', '[data-publishedfileid]'],
-    detailTitle: '.workshopItemTitle',
     // Steam's purchase and subscribe buttons, and the global header's "Install Steam" button. Hidden, not removed,
     // so the hiding survives re-renders.
     hidden: [
@@ -54,7 +55,18 @@
     requiredHeading: /^required items$/i
   };
 
-  var ID = /[?&]id=(\d{6,12})(?:[&#]|$)/;
+  // An item address, the rule QMM's IWorkshopUrls applies to the page it shows: the path is /sharedfiles/filedetails or
+  // /workshop/filedetails (any case, slashes around it ignored), and the first "id" query parameter (name in any case,
+  // name and value unescaped) is 6 to 12 digits. A later "id" parameter doesn't count.
+  var DETAIL_PATHS = ['sharedfiles/filedetails', 'workshop/filedetails'];
+  var PAGE_ID = /^\d{6,12}$/;
+  // What each status shows on a tile's badge and on a detail page's banner. An installed item has no banner action.
+  var LABELS = {
+    add: { badge: 'Add', badgeTip: 'Add to the QMM queue', banner: 'QMM: not installed', action: 'Add to queue' },
+    queued: { badge: '– Queued', badgeTip: 'Remove from the QMM queue', banner: 'QMM: Queued', action: 'Remove from queue' },
+    installed: { badge: '✓ Installed', badgeTip: 'Installed', banner: 'QMM: Installed', action: null }
+  };
+  var HIDE_RULE = ' { display: none !important; }\n';
   var DEBOUNCE_MS = 500;
   var NO_TILES_AFTER_MS = 5000;
   // Redraws in a row caused only by the page removing QMM's nodes, per address: a page that keeps removing them
@@ -74,6 +86,8 @@
   var lastRequired = null;
   var ownRemovalRedraws = 0;
   var ownRemovalRedrawsFor = null;
+  // The address and text of the last error posted, so a draw that keeps failing doesn't flood the log.
+  var errorReportedFor = null;
 
   function post(message) {
     try {
@@ -83,14 +97,60 @@
     }
   }
 
-  function idFrom(href) {
-    var match = ID.exec(href || '');
-    return match ? match[1] : null;
+  function unescapePart(part) {
+    try {
+      return decodeURIComponent(part);
+    } catch (e) {
+      return part;
+    }
+  }
+
+  // The item ID of an item address (see DETAIL_PATHS), or null.
+  function itemIdOf(href) {
+    var url;
+    try {
+      url = new URL(href, location.href);
+    } catch (e) {
+      return null;
+    }
+
+    if (DETAIL_PATHS.indexOf(url.pathname.replace(/^\/+|\/+$/g, '').toLowerCase()) < 0) {
+      return null;
+    }
+
+    var pairs = url.search.replace(/^\?/, '').split('&');
+    for (var i = 0; i < pairs.length; i++) {
+      if (!pairs[i]) {
+        continue;
+      }
+
+      var equals = pairs[i].indexOf('=');
+      if (/^id$/i.test(unescapePart(equals < 0 ? pairs[i] : pairs[i].slice(0, equals)))) {
+        var value = equals < 0 ? '' : unescapePart(pairs[i].slice(equals + 1));
+        return PAGE_ID.test(value) ? value : null;
+      }
+    }
+
+    return null;
+  }
+
+  // The links to an item under root, each with its item's ID.
+  function itemLinksIn(root) {
+    var links = root.querySelectorAll(SELECTORS.itemLinks);
+    var found = [];
+    for (var i = 0; i < links.length; i++) {
+      var id = itemIdOf(links[i].href);
+      if (id) {
+        found.push({ link: links[i], id: id });
+      }
+    }
+
+    return found;
   }
 
   function pageMode() {
     var path = location.pathname.toLowerCase();
-    if (/\/(sharedfiles|workshop)\/filedetails\/?$/.test(path) && idFrom(location.search)) {
+    if (itemIdOf(location.href)) {
       return 'detail';
     }
 
@@ -130,8 +190,8 @@
     style.id = 'qmm-style';
     style.setAttribute('data-qmm', 'style');
     style.textContent =
-      SELECTORS.hidden.join(',\n') + ' { display: none !important; }\n' +
-      SELECTORS.cookieBanner.map(function (selector) { return selector + ' { display: none !important; }\n'; }).join('') +
+      SELECTORS.hidden.join(',\n') + HIDE_RULE +
+      SELECTORS.cookieBanner.map(function (selector) { return selector + HIDE_RULE; }).join('') +
       '.qmm-badge { position: absolute; top: 4px; right: 4px; z-index: 50; padding: 2px 8px; border-radius: 3px;' +
       ' font: bold 12px Arial, sans-serif; cursor: pointer; color: #fff; background: #5c7e10; border: 0; }\n' +
       '.qmm-badge[data-qmm-status="installed"] { background: #2a475e; cursor: default; }\n' +
@@ -144,12 +204,12 @@
     (document.head || document.documentElement).appendChild(style);
   }
 
-  function messageFor(status, id, title, url) {
+  function messageFor(status, id, url) {
     if (status === 'add') {
-      return { type: 'add', id: id, title: title, url: url };
+      return { type: 'add', id: id, url: url };
     }
 
-    return status === 'queued' ? { type: 'remove', id: id, title: title, url: url } : null;
+    return status === 'queued' ? { type: 'remove', id: id, url: url } : null;
   }
 
   function onBadgeClick(event) {
@@ -157,17 +217,16 @@
     event.stopPropagation();
     var badge = event.currentTarget;
     var message = messageFor(badge.getAttribute('data-qmm-status'), badge.getAttribute('data-qmm-id'),
-      badge.getAttribute('data-qmm-title'), badge.getAttribute('data-qmm-url'));
+      badge.getAttribute('data-qmm-url'));
     if (message) {
       post(message);
     }
   }
 
   function linksTo(element, id) {
-    var links = element.querySelectorAll(SELECTORS.itemLinks);
+    var links = itemLinksIn(element);
     for (var i = 0; i < links.length; i++) {
-      var linked = idFrom(links[i].getAttribute('href'));
-      if (linked && linked !== id) {
+      if (links[i].id !== id) {
         return false;
       }
     }
@@ -202,29 +261,7 @@
   }
 
   function countLinks(element, id) {
-    var links = element.querySelectorAll(SELECTORS.itemLinks);
-    var count = 0;
-    for (var i = 0; i < links.length; i++) {
-      if (idFrom(links[i].getAttribute('href')) === id) {
-        count++;
-      }
-    }
-
-    return count;
-  }
-
-  function titleFor(tile, link) {
-    var links = tile.querySelectorAll(SELECTORS.itemLinks);
-    var best = '';
-    for (var i = 0; i < links.length; i++) {
-      var candidate = text(links[i]);
-      if (candidate.length > best.length) {
-        best = candidate;
-      }
-    }
-
-    var image = tile.querySelector('img[alt]');
-    return best || link.getAttribute('title') || (image ? image.getAttribute('alt') : '') || '';
+    return itemLinksIn(element).filter(function (item) { return item.id === id; }).length;
   }
 
   // The badges of other items in the tile: left over when the page reused the tile for this item (list recycling).
@@ -255,43 +292,31 @@
       tile.appendChild(badge);
     }
 
-    var label = status === 'installed' ? '✓ Installed' : status === 'queued' ? '– Queued' : 'Add';
     if (badge.getAttribute('data-qmm-status') !== status) {
       badge.setAttribute('data-qmm-status', status);
-      badge.textContent = label;
-      badge.title = status === 'add' ? 'Add to the QMM queue' : status === 'queued' ? 'Remove from the QMM queue' : 'Installed';
+      badge.textContent = LABELS[status].badge;
+      badge.title = LABELS[status].badgeTip;
     }
 
-    badge.setAttribute('data-qmm-title', titleFor(tile, link));
     badge.setAttribute('data-qmm-url', link.href);
   }
 
+  // Each tile is drawn once per draw, from the first of its links to the item.
   function drawTiles() {
     tilesFoundFor = null;
-    var links = document.querySelectorAll(SELECTORS.itemLinks);
+    var links = itemLinksIn(document);
+    var drawn = [];
     for (var i = 0; i < links.length; i++) {
-      var link = links[i];
-      var id = idFrom(link.getAttribute('href'));
-      if (!id || isOwn(link)) {
+      var tile = tileFor(links[i].link, links[i].id);
+      if (drawn.indexOf(tile) >= 0) {
         continue;
       }
 
-      var tile = tileFor(link, id);
-      tile.setAttribute('data-qmm-tile', id);
-      drawBadge(tile, link, id);
+      drawn.push(tile);
+      tile.setAttribute('data-qmm-tile', links[i].id);
+      drawBadge(tile, links[i].link, links[i].id);
       tilesFoundFor = location.href;
     }
-  }
-
-  function detailTitle() {
-    var title = text(document.querySelector(SELECTORS.detailTitle));
-    if (title) {
-      return title;
-    }
-
-    var meta = document.querySelector('meta[property="og:title"]');
-    var fromMeta = meta ? (meta.getAttribute('content') || '') : document.title;
-    return fromMeta.replace(/^Steam (Workshop|Community)\s*::\s*/i, '').trim();
   }
 
   function drawBanner(id) {
@@ -310,7 +335,7 @@
       button.addEventListener('click', function (event) {
         event.preventDefault();
         var current = banner.getAttribute('data-qmm-status');
-        var message = messageFor(current, banner.getAttribute('data-qmm-id'), detailTitle(), location.href);
+        var message = messageFor(current, banner.getAttribute('data-qmm-id'), location.href);
         if (message) {
           post(message);
         }
@@ -325,11 +350,10 @@
 
     banner.setAttribute('data-qmm-id', id);
     banner.setAttribute('data-qmm-status', status);
-    var labelText = status === 'installed' ? 'QMM: Installed' : status === 'queued' ? 'QMM: Queued' : 'QMM: not installed';
-    banner.querySelector('.qmm-banner-label').textContent = labelText;
+    banner.querySelector('.qmm-banner-label').textContent = LABELS[status].banner;
     var action = banner.querySelector('.qmm-banner-action');
-    action.textContent = status === 'queued' ? 'Remove from queue' : 'Add to queue';
-    action.style.display = status === 'installed' ? 'none' : '';
+    action.textContent = LABELS[status].action || '';
+    action.style.display = LABELS[status].action ? '' : 'none';
   }
 
   function removeBanner() {
@@ -342,7 +366,7 @@
   function requiredContainer(id) {
     var containers = document.querySelectorAll(SELECTORS.requiredContainers);
     for (var i = 0; i < containers.length; i++) {
-      if (containers[i].querySelector(SELECTORS.itemLinks)) {
+      if (itemLinksIn(containers[i]).length > 0) {
         return containers[i];
       }
     }
@@ -358,12 +382,8 @@
 
       var scope = heading.parentElement;
       for (var level = 0; scope && level < 3; level++, scope = scope.parentElement) {
-        var links = scope.querySelectorAll(SELECTORS.itemLinks);
-        for (var k = 0; k < links.length; k++) {
-          var linked = idFrom(links[k].getAttribute('href'));
-          if (linked && linked !== id) {
-            return scope;
-          }
+        if (!linksTo(scope, id)) {
+          return scope;
         }
       }
     }
@@ -376,12 +396,12 @@
     var required = [];
     var seen = {};
     if (container) {
-      var links = container.querySelectorAll(SELECTORS.itemLinks);
+      var links = itemLinksIn(container);
       for (var i = 0; i < links.length; i++) {
-        var linked = idFrom(links[i].getAttribute('href'));
-        if (linked && linked !== id && !seen[linked]) {
+        var linked = links[i].id;
+        if (linked !== id && !seen[linked]) {
           seen[linked] = true;
-          required.push({ id: linked, title: text(links[i]) });
+          required.push({ id: linked, title: text(links[i].link) });
         }
       }
     }
@@ -410,7 +430,7 @@
       ensureStyle();
       var mode = pageMode();
       if (mode === 'detail') {
-        var id = idFrom(location.search);
+        var id = itemIdOf(location.href);
         drawBanner(id);
         reportRequired(id);
       } else {
@@ -420,7 +440,8 @@
         }
       }
     } catch (e) {
-      // A broken selector must never break the page.
+      // A broken selector must never break the page, but QMM logs it.
+      reportError(e);
     } finally {
       // The mutations queued during the draw: its own are skipped, so it doesn't trigger itself, but Steam's (tiles
       // added meanwhile) still schedule the next draw. Its own nodes removed meanwhile were removed by the draw itself.
@@ -433,6 +454,15 @@
           break;
         }
       }
+    }
+  }
+
+  function reportError(error) {
+    var description = String((error && error.message) || error);
+    var key = location.href + '\n' + description;
+    if (key !== errorReportedFor) {
+      errorReportedFor = key;
+      post({ type: 'error', url: location.href, error: description });
     }
   }
 
@@ -545,7 +575,7 @@
   }
 
   function setState(next) {
-    var value = typeof next === 'string' ? JSON.parse(next) : (next || {});
+    var value = next || {};
     var installed = {};
     var queued = {};
     (value.installed || []).forEach(function (id) { installed[String(id)] = true; });

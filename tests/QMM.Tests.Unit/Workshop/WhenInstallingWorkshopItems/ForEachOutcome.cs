@@ -49,5 +49,5 @@ public class ForEachOutcome : WorkshopItemsInstallerTestBase
     }
 
     private static ModInstallResult Result(ModInstallStatus status) =>
-        new(status, "1 Mod", "Mod", TargetFolderReason.New, [], [], true, [], []);
+        new(status, "1 Mod", "Mod", [], true, []);
 }

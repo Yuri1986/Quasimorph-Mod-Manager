@@ -4,6 +4,7 @@ using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.SelfUpdate.Models;
 using QMM.Core;
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
@@ -25,21 +26,25 @@ public sealed class VelopackSelfUpdateService : ISelfUpdateService
     private readonly IVelopackUpdateManager _manager;
     private readonly IGitHubReleaseClient _releases;
     private readonly IVersionProvider _version;
+    private readonly IModPageLinks _pageLinks;
     private readonly ILogger<VelopackSelfUpdateService> _logger;
 
     public VelopackSelfUpdateService(
         IVelopackUpdateManager manager,
         IGitHubReleaseClient releases,
         IVersionProvider version,
+        IModPageLinks pageLinks,
         ILogger<VelopackSelfUpdateService> logger)
     {
         ArgumentNullException.ThrowIfNull(manager);
         ArgumentNullException.ThrowIfNull(releases);
         ArgumentNullException.ThrowIfNull(version);
+        ArgumentNullException.ThrowIfNull(pageLinks);
         ArgumentNullException.ThrowIfNull(logger);
         _manager = manager;
         _releases = releases;
         _version = version;
+        _pageLinks = pageLinks;
         _logger = logger;
     }
 
@@ -85,17 +90,18 @@ public sealed class VelopackSelfUpdateService : ISelfUpdateService
             _logger.LogInformation("QMM {NewVersion} is available (running {Version}, Velopack install)", newVersion, current);
         }
 
+        var tag = ProductInfo.ReleaseTagPrefix + newVersion;
         var notes = update.TargetFullRelease.NotesMarkdown;
         if (string.IsNullOrWhiteSpace(notes))
         {
-            notes = await ReadGitHubNotesAsync(newVersion, cancellationToken);
+            notes = await ReadGitHubNotesAsync(newVersion, tag, cancellationToken);
         }
 
         return SelfUpdateCheckResult.Available(new SelfUpdateOffer(
             current,
             newVersion,
             string.IsNullOrWhiteSpace(notes) ? null : notes,
-            new Uri($"https://github.com/{ProductInfo.UpdateRepository}/releases/tag/v{Uri.EscapeDataString(newVersion)}"),
+            _pageLinks.GitHubReleasePage(ProductInfo.UpdateRepositoryOwner, ProductInfo.UpdateRepositoryName, tag),
             UpdatesInPlace: true));
     }
 
@@ -133,14 +139,13 @@ public sealed class VelopackSelfUpdateService : ISelfUpdateService
         return SelfUpdateOutcome.Restarting;
     }
 
-    // The release notes of tag v<version>; null when GitHub can't be asked (the offer stands without notes).
-    private async Task<string?> ReadGitHubNotesAsync(string newVersion, CancellationToken cancellationToken)
+    // The release notes of the version's tag; null when GitHub can't be asked (the offer stands without notes).
+    private async Task<string?> ReadGitHubNotesAsync(string newVersion, string tag, CancellationToken cancellationToken)
     {
-        var slash = ProductInfo.UpdateRepository.IndexOf('/', StringComparison.Ordinal);
         var lookup = await _releases.GetReleaseAsync(
-            ProductInfo.UpdateRepository[..slash],
-            ProductInfo.UpdateRepository[(slash + 1)..],
-            "v" + newVersion,
+            ProductInfo.UpdateRepositoryOwner,
+            ProductInfo.UpdateRepositoryName,
+            tag,
             includePrerelease: true,
             cancellationToken);
         if (lookup.IsSuccess)

@@ -7,7 +7,7 @@ public class ForItemStatuses
     [Test]
     public async Task AnItemOfAnotherGame_IsNotAQuasimorphItem()
     {
-        var lookup = new WorkshopItemLookup(1, WorkshopItemStatus.WrongApp, null, 42);
+        var lookup = new WorkshopItemLookup(1, WorkshopItemStatus.WrongApp, null);
 
         await Assert.That(lookup.RejectionReason).IsEqualTo(WorkshopItemLookup.WrongAppReason);
     }
@@ -15,7 +15,7 @@ public class ForItemStatuses
     [Test]
     public async Task ABannedItem_GivesSteamsReason()
     {
-        var lookup = new WorkshopItemLookup(1, WorkshopItemStatus.Banned, null, null, "Spam");
+        var lookup = new WorkshopItemLookup(1, WorkshopItemStatus.Banned, null, "Spam");
 
         await Assert.That(lookup.RejectionReason).IsEqualTo("is banned on the Workshop (Steam: Spam)");
     }
@@ -25,7 +25,7 @@ public class ForItemStatuses
     [Arguments(WorkshopItemStatus.Unavailable)]
     public async Task AnyOtherStatus_LeavesTheReasonToTheCaller(WorkshopItemStatus status)
     {
-        var lookup = new WorkshopItemLookup(1, status, null, null);
+        var lookup = new WorkshopItemLookup(1, status, null);
 
         await Assert.That(lookup.RejectionReason).IsNull();
     }

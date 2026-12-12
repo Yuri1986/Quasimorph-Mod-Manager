@@ -16,7 +16,7 @@ public class ForSteamAnswers
     [Test]
     public async Task AnItemForQuasimorph_GetsAnInstallRequestWithItsDetails()
     {
-        var plan = _planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, Details, 2059170), Missing);
+        var plan = _planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, Details), Missing);
 
         await Assert.That(plan).IsEqualTo(new WorkshopInstallPlan(new WorkshopInstallRequest(Id, "Mod", Details), null));
     }
@@ -24,7 +24,7 @@ public class ForSteamAnswers
     [Test]
     public async Task AnItemOfAnotherGame_GetsTheWrongAppReason()
     {
-        var plan = _planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.WrongApp, null, 294100), Missing);
+        var plan = _planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.WrongApp, null), Missing);
 
         await Assert.That(plan).IsEqualTo(new WorkshopInstallPlan(null, "It isn't a Quasimorph item."));
     }
@@ -35,7 +35,7 @@ public class ForSteamAnswers
         var plan = _planner.Plan(
             Id,
             "Mod",
-            new WorkshopItemLookup(Id, WorkshopItemStatus.Banned, Details, 2059170, "Copyright"),
+            new WorkshopItemLookup(Id, WorkshopItemStatus.Banned, Details, "Copyright"),
             Missing);
 
         await Assert.That(plan.Reason).IsEqualTo("It is banned on the Workshop (Steam: Copyright).");
@@ -46,14 +46,14 @@ public class ForSteamAnswers
     public async Task AnItemSteamDidntReturn_GetsTheCallersReason()
     {
         await Assert.That(_planner.Plan(Id, "Mod", null, Missing)).IsEqualTo(new WorkshopInstallPlan(null, Missing));
-        await Assert.That(_planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Unavailable, null, null), Missing).Reason)
+        await Assert.That(_planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Unavailable, null), Missing).Reason)
             .IsEqualTo(Missing);
     }
 
     [Test]
     public async Task AnOkAnswerWithoutDetails_GetsTheCallersReason_AndNoRequest()
     {
-        var plan = _planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, null, 2059170), Missing);
+        var plan = _planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, null), Missing);
 
         await Assert.That(plan).IsEqualTo(new WorkshopInstallPlan(null, Missing));
     }

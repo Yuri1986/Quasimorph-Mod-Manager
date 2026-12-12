@@ -61,9 +61,7 @@ public sealed class QueueStatusResolver : IQueueStatusResolver
     {
         var installed = mods
             .Select(mod => mod.Source as GitHubModSource)
-            .FirstOrDefault(source => source is not null
-                && string.Equals(source.Owner, queued.Owner, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(source.Repo, queued.Repo, StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(source => source is not null && source.IsSameRepository(queued));
         return installed is null
             ? QueueEntryStatus.Queued
             : queued.PublishedAt is { } queuedAt && _comparer.IsNewerRelease(installed, queued.Tag, queuedAt)

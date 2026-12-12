@@ -3,6 +3,7 @@ using System.IO.Abstractions;
 using QMM.Core.SteamCmd.Abstractions;
 using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Models;
+using QMM.Core.Storage.Abstractions;
 
 namespace QMM.Core.SteamCmd.Services;
 
@@ -21,13 +22,16 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
 
     private readonly IFileSystem _fileSystem;
     private readonly ISteamCmdArchiveReader _reader;
+    private readonly IPathContainment _containment;
 
-    public SteamCmdArchiveExtractor(IFileSystem fileSystem, ISteamCmdArchiveReader reader)
+    public SteamCmdArchiveExtractor(IFileSystem fileSystem, ISteamCmdArchiveReader reader, IPathContainment containment)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(containment);
         _fileSystem = fileSystem;
         _reader = reader;
+        _containment = containment;
     }
 
     /// <inheritdoc />
@@ -157,12 +161,8 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
         return IsOutside(root, full) ? throw Escapes(entryName) : full;
     }
 
-    private bool IsOutside(string root, string fullPath)
-    {
-        var relative = _fileSystem.Path.GetRelativePath(root, fullPath);
-        return relative == ".." || relative.StartsWith(".." + _fileSystem.Path.DirectorySeparatorChar, StringComparison.Ordinal)
-            || _fileSystem.Path.IsPathRooted(relative);
-    }
+    // Compared ordinally on every OS: a security check never accepts a path only because the OS's case rule is looser.
+    private bool IsOutside(string root, string fullPath) => !_containment.IsAtOrInsideExactly(root, fullPath);
 
     private static SteamCmdArchiveException Escapes(string entryName) =>
         new($"The SteamCMD archive has an entry outside its folder: {entryName}");

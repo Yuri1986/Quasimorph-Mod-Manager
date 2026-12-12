@@ -58,7 +58,7 @@ public class ForTimeoutsAndCancellation
 
         var exception = await Assert.ThrowsAsync<HttpRequestTimedOutException>(() => request);
         await Assert.That(stillRunning).IsTrue();
-        await Assert.That(exception!.Timeout).IsEqualTo(TimeSpan.FromSeconds(30));
+        await Assert.That(exception!.Message).IsEqualTo("The request didn't finish within 00:00:30.");
     }
 
     [Test]

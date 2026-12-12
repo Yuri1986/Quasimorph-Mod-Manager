@@ -85,11 +85,6 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>,
     public IReadOnlyList<SettingEditorViewModel> Editors { get; }
 
     /// <summary>
-    /// Whether any value differs from the one the form started with.
-    /// </summary>
-    public bool HasChanges => Editors.Any(editor => editor.IsChanged);
-
-    /// <summary>
     /// Whether every value parses, so the form can be saved.
     /// </summary>
     public bool CanSave => !Editors.Any(editor => editor.HasParseError);
@@ -117,7 +112,6 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>,
     {
         _debouncer.Cancel();
         Draft = _validator.Validate(_baseline, EditorSet);
-        OnPropertyChanged(nameof(HasChanges));
         OnPropertyChanged(nameof(CanSave));
         OnRevalidated();
     }
@@ -217,7 +211,6 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>,
         if (sender is SettingEditorViewModel { ValidatesOnPause: true })
         {
             _debouncer.Schedule(ValidationDelay, Revalidate);
-            OnPropertyChanged(nameof(HasChanges));
             OnValuesChanged();
         }
         else

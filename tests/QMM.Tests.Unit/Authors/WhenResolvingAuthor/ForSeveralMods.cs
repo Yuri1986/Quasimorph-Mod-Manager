@@ -85,5 +85,5 @@ public class ForSeveralMods : AuthorResolverTestBase
     private InstalledMod Mod(ulong id) => Fixture.Mod($"{id} Mod", $"Mod{id}", new WorkshopModSource(id));
 
     private static WorkshopItemLookup Item(ulong id, ulong? creator) =>
-        new(id, WorkshopItemStatus.Ok, new WorkshopItemDetails(id, $"Mod {id}", DateTimeOffset.UnixEpoch, creator), WorkshopApiOptions.QuasimorphAppId);
+        new(id, WorkshopItemStatus.Ok, new WorkshopItemDetails(id, $"Mod {id}", DateTimeOffset.UnixEpoch, creator));
 }

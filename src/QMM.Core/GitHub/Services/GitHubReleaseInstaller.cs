@@ -99,7 +99,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
     {
         var key = ((GitHubModSource)mods[0].Source).ReleaseKey;
         return mods.All(mod => mod.Source is GitHubModSource { Pinned: false } source
-            && string.Equals(source.ReleaseKey, key, StringComparison.OrdinalIgnoreCase));
+            && GitHubModSource.KeyComparer.Equals(source.ReleaseKey, key));
     }
 
     // A first install: the release, its file, then the mods the user picks.

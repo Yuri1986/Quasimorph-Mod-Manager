@@ -125,7 +125,7 @@ public class ForWorkshopMods : WorkshopUpdaterTestBase
     public async Task AnItemOfAnotherGame_Fails_WithTheQueuesWrongAppReason()
     {
         // Before the shared planner, a wrong-app item was reported as "removed from the Workshop".
-        SetLookup(new WorkshopItemLookup(1000010, WorkshopItemStatus.WrongApp, null, 294100));
+        SetLookup(new WorkshopItemLookup(1000010, WorkshopItemStatus.WrongApp, null));
         var mod = Fixture.Mod("1000010 Other", "Other", new WorkshopModSource(1000010));
 
         var result = await Updater.UpdateAsync([mod]);

@@ -51,7 +51,7 @@ public sealed class InstallPipeline : IDisposable
         {
             PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal,
         };
-        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location);
+        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location, new PathContainment(new FileSystem(), location));
         UpdateStatuses = new ModUpdateStatusCache(location);
         SystemTrash = new FakeSystemTrash("test trash", fileSystem);
         var folderCopier = new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance);

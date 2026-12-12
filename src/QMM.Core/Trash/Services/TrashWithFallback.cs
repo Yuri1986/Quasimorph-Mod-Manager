@@ -52,7 +52,7 @@ public sealed class TrashWithFallback : ITrash
             try
             {
                 await systemTrash.MoveToTrashAsync(fullPath, cancellationToken).ConfigureAwait(false);
-                return new TrashResult(TrashDestination.SystemTrash, null, failures, null);
+                return new TrashResult(TrashDestination.SystemTrash, null, null);
             }
             catch (SystemTrashException exception)
             {
@@ -62,7 +62,7 @@ public sealed class TrashWithFallback : ITrash
             // A trash may have moved the item and still reported an error.
             if (!Exists(fullPath))
             {
-                return new TrashResult(TrashDestination.SystemTrash, null, failures, null);
+                return new TrashResult(TrashDestination.SystemTrash, null, null);
             }
         }
 
@@ -75,7 +75,7 @@ public sealed class TrashWithFallback : ITrash
                 fullPath,
                 moved.Path,
                 failures.Count == 0 ? "No system trash is available." : string.Join("; ", failures));
-            return new TrashResult(TrashDestination.FallbackFolder, moved.Path, failures, moved.Warning);
+            return new TrashResult(TrashDestination.FallbackFolder, moved.Path, moved.Warning);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

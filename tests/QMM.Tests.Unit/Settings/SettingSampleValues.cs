@@ -10,7 +10,14 @@ namespace QMM.Tests.Unit.Settings;
 /// </summary>
 public sealed class SettingSampleValues
 {
-    public static object For(PropertyInfo property)
+    private readonly bool _flag = true;
+    private readonly int _number = 42;
+    private readonly long _largeNumber = 4_200_000_000L;
+
+    /// <summary>
+    /// A value for <paramref name="property" /> that differs from its type's default.
+    /// </summary>
+    public object For(PropertyInfo property)
     {
         var type = property.PropertyType;
         return type == typeof(string)
@@ -18,11 +25,11 @@ public sealed class SettingSampleValues
             : type == typeof(IReadOnlyList<string>)
             ? new[] { $"first of {property.Name}", $"second of {property.Name}" }
             : type == typeof(bool)
-            ? true
+            ? _flag
             : type == typeof(int)
-            ? 42
+            ? _number
             : type == typeof(long)
-            ? 4_200_000_000L
+            ? _largeNumber
             : type.IsEnum
             ? Enum.GetValues(type).GetValue(Enum.GetValues(type).Length - 1)!
             : throw new NotSupportedException($"No sample value for {property.Name} ({type.Name}).");

@@ -21,7 +21,7 @@ public abstract class OnDiskTrashTestBase : IDisposable
 
     protected OnDiskTrashTestBase()
     {
-        Paths = new AppDataPaths(new AppDataOptions(Path.Combine(Root, "appdata")), new FixedAppDataLocation(Root));
+        Paths = new AppDataPaths(new AppDataOptions(Path.Combine(Root, "appdata")), new FixedAppDataLocation(Root), new PathContainment(new FileSystem(), new FixedAppDataLocation(Root)));
     }
 
     protected FileSystem FileSystem { get; } = new();

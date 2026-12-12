@@ -59,7 +59,7 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
         return new QmmRemovalOptions(
             QmmRemovalKind.InApp,
             appImage ?? Path.GetDirectoryName(_executable.Path) ?? _executable.Path,
-            DefaultDataFolder(),
+            _paths.DefaultRoot,
             appImage);
     }
 
@@ -135,6 +135,4 @@ public sealed class LinuxQmmRemoval : IQmmRemoval
 
     private string? AppImageFile() =>
         _appImage.FilePath is { } path && _fileSystem.File.Exists(path) ? path : null;
-
-    private string? DefaultDataFolder() => _paths.IsDefaultRoot ? _paths.Root : null;
 }

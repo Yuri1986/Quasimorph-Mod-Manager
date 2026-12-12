@@ -6,9 +6,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Core.Http.Services;
+using QMM.Core.Library.Services;
 using QMM.Core.SelfUpdate.Services;
 using QMM.Core.Settings.Models;
 using QMM.Core.Versioning.Services;
+using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Http.Services;
 using QMM.Tests.Common.Shell.Services;
@@ -43,6 +45,7 @@ public class ForUsersWithoutGitHub
             new SemanticVersionComparer(),
             new UpdateChannelPolicy(),
             new RecordingShellLauncher(),
+            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()),
             NullLogger<NotifyOnlySelfUpdateService>.Instance);
     }
 

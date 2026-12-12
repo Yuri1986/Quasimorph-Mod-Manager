@@ -1,18 +1,20 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using QMM.App.Dialogs.Abstractions;
-
 namespace QMM.App.Dialogs.ViewModels;
 
 /// <summary>
 /// Base class for a modal dialog's view model that ends with a result of type <typeparamref name="TResult" />.
 /// </summary>
-public abstract class DialogViewModel<TResult> : ObservableObject, IDialogViewModel
+public abstract class DialogViewModel<TResult> : ObservableObject
 {
-    /// <inheritdoc />
+    /// <summary>
+    /// Raised when the view model has a result and the dialog should close.
+    /// </summary>
     public event EventHandler? CloseRequested;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// The dialog window's title.
+    /// </summary>
     public abstract string Title { get; }
 
     /// <summary>

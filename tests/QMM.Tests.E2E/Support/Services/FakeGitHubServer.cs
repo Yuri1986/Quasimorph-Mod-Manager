@@ -69,7 +69,7 @@ public sealed class FakeGitHubServer : IDisposable
         {
             var path = $"download/{repository}/{tag}/{name}";
             _files[path] = content;
-            assetList.Add(new GitHubReleaseAsset(name, new Uri(Address, path), content.LongLength));
+            assetList.Add(new GitHubReleaseAsset(name, new Uri(Address, path)));
         }
 
         var zipballPath = $"zipball/{repository}/{tag}";

@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Platform.Shared.GameDetection.Models;
 
@@ -15,19 +16,19 @@ namespace QMM.Platform.Shared.GameDetection.Services;
 public abstract class FolderLocatorBase
 {
     private readonly ILogger _logger;
+    private readonly StringComparer _pathComparer;
 
-    protected FolderLocatorBase(IFileSystem fileSystem, ILogger logger)
+    protected FolderLocatorBase(IFileSystem fileSystem, IAppDataLocation location, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _logger = logger;
         FileSystem = fileSystem;
-    }
 
-    /// <summary>
-    /// How paths are compared when removing duplicates: case-insensitive on Windows, ordinal elsewhere.
-    /// </summary>
-    protected virtual StringComparer PathComparer => StringComparer.Ordinal;
+        // Duplicates are removed the way the OS compares paths: case-insensitive on Windows, ordinal on Linux.
+        _pathComparer = StringComparer.FromComparison(location.PathComparison);
+    }
 
     /// <summary>
     /// The file system the locator checks folders on.
@@ -58,7 +59,7 @@ public abstract class FolderLocatorBase
         IEnumerable<CandidateSource> sources,
         CancellationToken cancellationToken)
     {
-        var seen = new HashSet<string>(PathComparer);
+        var seen = new HashSet<string>(_pathComparer);
         var found = new List<DetectedFolder>();
         foreach (var source in sources)
         {

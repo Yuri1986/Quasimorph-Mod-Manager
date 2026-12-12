@@ -17,11 +17,11 @@ public class ShouldNotBlockTheCaller : InstallTestBase
         var swapping = Pipeline.Swapper.SwapAsync(source, ModPath("Mod"));
         var completedWhenReturned = swapping.IsCompleted;
         gate.Set();
-        var swapped = await swapping;
+        await swapping;
 
         await Assert.That(completedWhenReturned).IsFalse();
         await Assert.That(FileSystem.File.ReadAllText(ModFile("Mod", "Mod.dll"))).IsEqualTo("new");
-        await Assert.That(swapped.RestoredUserFiles).IsEquivalentTo(["settings.ini"]);
+        await Assert.That(FileSystem.File.ReadAllText(ModFile("Mod", "settings.ini"))).IsEqualTo("mine");
         await Assert.That(FileSystem.Directory.Exists(ModPath("Mod") + ".qmm-old")).IsFalse();
     }
 }

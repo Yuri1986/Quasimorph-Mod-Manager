@@ -42,7 +42,7 @@ public class ForCancellation : WorkshopItemsInstallerTestBase
     public async Task ACallerThatStopsEarly_LeavesNoCopiesOfTheItemsItNeverReached()
     {
         Installer.InstallAsync(Arg.Any<IModSource>(), Arg.Any<CancellationToken>())
-            .Returns(new ModInstallResult(ModInstallStatus.Installed, "1 Mod", "Mod", TargetFolderReason.New, [], [], true, [], []));
+            .Returns(new ModInstallResult(ModInstallStatus.Installed, "1 Mod", "Mod", [], true, []));
 
         await foreach (var _ in Items.InstallAsync([Request(1), Request(2), Request(3)]))
         {

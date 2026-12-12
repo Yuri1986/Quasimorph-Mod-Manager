@@ -1,5 +1,6 @@
 using QMM.Core.GitHub.Services;
 using QMM.Tests.Common.Archives.Services;
+using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Unit.GitHub.WhenMatchingAssetPattern;
 
@@ -20,7 +21,12 @@ public class ForAssetNames
     [Arguments("*.zip", ".zip", false)]
     public async Task AWildcardStandsForOneOrMoreCharacters(string pattern, string name, bool expected)
     {
-        await Assert.That(_selector.Matches(pattern, name)).IsEqualTo(expected);
+        // A second archive the pattern doesn't match, so only a match picks the asset.
+        var release = new GitHubReleaseBuilder().Assets(name, "unrelated.tgz").Build();
+
+        var selection = _selector.Select(release, pattern);
+
+        await Assert.That(selection.Asset?.Name == name).IsEqualTo(expected);
     }
 
     [Test]
@@ -32,6 +38,10 @@ public class ForAssetNames
     [Arguments(".zip", false)]
     public async Task OnlyZipAndTarGzAreArchives(string name, bool expected)
     {
-        await Assert.That(_selector.IsArchive(name)).IsEqualTo(expected);
+        var release = new GitHubReleaseBuilder().Assets(name).Build();
+
+        var selection = _selector.Select(release, null);
+
+        await Assert.That(selection.Asset?.Name == name).IsEqualTo(expected);
     }
 }

@@ -54,7 +54,6 @@ public class ForFixturePage : IAsyncDisposable
         var message = (await _page.MessagesAsync()).Single();
         await Assert.That(message.Type).IsEqualTo(WorkshopPageMessageType.Add);
         await Assert.That(message.Id).IsEqualTo(3847706889UL);
-        await Assert.That(message.Title).IsEqualTo("Fixture Mod Three");
         await Assert.That(message.Url!.AbsoluteUri).Contains("id=3847706889");
         await Assert.That(_page.Page.Url).IsEqualTo(Url);
     }
@@ -129,6 +128,50 @@ public class ForFixturePage : IAsyncDisposable
         await _page.SetStateAsync([], []);
 
         await Assertions.Expect(Badges).ToHaveCountAsync(4);
+    }
+
+    [Test]
+    [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?l=english&id=3900000003", 4)]
+    [Arguments("https://steamcommunity.com/workshop/filedetails?ID=3900000003", 4)]
+    [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=12345&id=3900000003", 3)]
+    [Arguments("https://steamcommunity.com/sharedfiles/filedetails/changelog/3900000003", 3)]
+    public async Task ATileLinks_ToAnItemAsQmmReadsItemAddresses(string href, int badges)
+    {
+        // The rule of IWorkshopUrls.TryGetPageItemId on a detail path: the first "id" parameter, in any case and at any
+        // place in the query, decides (review AF-C8).
+        await _page.LoadAsync(Url, "browse.html");
+
+        await _page.Page.EvaluateAsync(
+            """
+            href => {
+              const tile = document.createElement('div');
+              tile.className = 'JnRpQcV2qgY- Panel';
+              const link = document.createElement('a');
+              link.href = href;
+              link.textContent = 'Fixture Mod Four';
+              tile.appendChild(link);
+              document.querySelector('#root > .Panel').appendChild(tile);
+            }
+            """,
+            href);
+        await _page.SetStateAsync([], []);
+
+        await Assertions.Expect(Badges).ToHaveCountAsync(badges);
+    }
+
+    [Test]
+    public async Task AFailedDraw_IsPostedOnce_ForQmmToLog()
+    {
+        await _page.LoadAsync(Url, "browse.html");
+
+        await _page.Page.EvaluateAsync("() => { Element.prototype.closest = () => { throw new Error('closest broke'); }; }");
+        await _page.SetStateAsync([], []);
+        await _page.SetStateAsync([], [3754620214]);
+
+        var errors = (await _page.MessagesAsync()).Where(message => message.Type == WorkshopPageMessageType.ScriptError).ToList();
+        await Assert.That(errors).Count().IsEqualTo(1);
+        await Assert.That(errors[0].Error).Contains("closest broke");
+        await Assert.That(errors[0].Url).IsEqualTo(new Uri(Url));
     }
 
     [Test]

@@ -51,7 +51,7 @@ public sealed class WindowsQmmRemoval : IQmmRemoval
     /// <inheritdoc />
     public QmmRemovalOptions GetOptions()
     {
-        var dataFolder = DefaultDataFolder();
+        var dataFolder = _paths.DefaultRoot;
         return _installedCopy.Find() is { UninstallerPath: { } uninstaller } installed && _fileSystem.File.Exists(uninstaller)
             ? new QmmRemovalOptions(QmmRemovalKind.Uninstaller, installed.InstallLocation, dataFolder, null)
             : new QmmRemovalOptions(QmmRemovalKind.NotInstalled, PortableFolder(), dataFolder, null);
@@ -89,10 +89,9 @@ public sealed class WindowsQmmRemoval : IQmmRemoval
     // A portable copy runs from <folder>\current next to Update.exe; the user deletes <folder>.
     private string PortableFolder()
     {
-        var executableFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_applicationFolder.Path));
-        var parent = Path.GetDirectoryName(executableFolder);
-        return parent is not null && _fileSystem.File.Exists(Path.Combine(parent, "Update.exe")) ? parent : executableFolder;
+        var parent = _applicationFolder.InstallRoot;
+        return parent is not null && _fileSystem.File.Exists(Path.Combine(parent, "Update.exe"))
+            ? parent
+            : _applicationFolder.FullPath;
     }
-
-    private string? DefaultDataFolder() => _paths.IsDefaultRoot ? _paths.Root : null;
 }

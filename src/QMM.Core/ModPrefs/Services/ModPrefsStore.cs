@@ -29,7 +29,6 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
 
     private const string OrderKey = "Order";
     private const string DisabledKey = "Disabled";
-    private const string TemporarySuffix = ".qmm-tmp-";
 
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
@@ -203,7 +202,6 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
         var bytes = Encoding.UTF8.GetBytes(document.ToJsonString(WriteOptions));
         await _writer.WriteAsync(
                 path,
-                TemporarySuffix,
                 (stream, token) => stream.WriteAsync(bytes, token).AsTask(),
                 cancellationToken)
             .ConfigureAwait(false);

@@ -64,7 +64,7 @@ public class ForEntries
         {
             var source = call.Arg<IModSource>();
             _installed.Add(source);
-            return new ModInstallResult(ModInstallStatus.Installed, "Folder", "Mod", TargetFolderReason.New, [], [], true, [], ["a warning"]);
+            return new ModInstallResult(ModInstallStatus.Installed, "Folder", "Mod", [], true, ["a warning"]);
         });
         Package("ModA");
     }

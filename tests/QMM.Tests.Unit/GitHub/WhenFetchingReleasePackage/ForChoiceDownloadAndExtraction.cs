@@ -42,7 +42,7 @@ public class ForChoiceDownloadAndExtraction
         _staging.CreateFolder().Returns("download");
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(_package);
         Choose(isZipball: false);
-        _fetcher = new GitHubReleasePackageFetcher(_chooser, _downloader, _staging, _preparer, _fileSystem, _log);
+        _fetcher = new GitHubReleasePackageFetcher(_chooser, _downloader, new GitHubDownloadProgressFactory(), _staging, _preparer, _fileSystem, _log);
     }
 
     private void Choose(bool isZipball) =>

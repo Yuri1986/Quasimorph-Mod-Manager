@@ -31,7 +31,7 @@ public sealed class ForEverySetting : IDisposable
             .SelectedOption!.Value).IsEqualTo("Information");
         await Assert.That(((ToggleSettingViewModel)window.Editors.Single(
             e => e.Key == SettingKey.CheckModUpdatesOnStartup)).IsChecked).IsTrue();
-        await Assert.That(window.HasChanges).IsFalse();
+        await Assert.That(window.HasUnsavedChanges).IsFalse();
     }
 
     [Test]

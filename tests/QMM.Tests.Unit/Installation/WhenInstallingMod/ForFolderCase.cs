@@ -32,7 +32,7 @@ public class ForFolderCase : InstallTestBase
         await Assert.That(result.Folder).IsEqualTo("Mod");
         await Assert.That(Pipeline.DuplicateResolver.Conflicts.Single().OtherFolders).IsEquivalentTo(["MOD"]);
         await Assert.That(result.ReplacedFolders).IsEquivalentTo(["MOD"]);
-        await Assert.That(result.MissingDependencies).IsEmpty();
+        await Assert.That(result.Warnings.Any(warning => warning.Contains("needs mods", StringComparison.Ordinal))).IsFalse();
         await Assert.That(FileSystem.Directory.Exists(ModPath("mod"))).IsTrue();
     }
 

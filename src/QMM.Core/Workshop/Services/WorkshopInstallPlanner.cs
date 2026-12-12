@@ -9,6 +9,11 @@ namespace QMM.Core.Workshop.Services;
 /// </summary>
 public sealed class WorkshopInstallPlanner : IWorkshopInstallPlanner
 {
+    /// <summary>
+    /// The sentence for an item Steam doesn't return: "It isn't on the Workshop (...).".
+    /// </summary>
+    public static readonly string UnavailableSentence = Sentence(WorkshopItemLookup.UnavailableReason);
+
     /// <inheritdoc />
     public WorkshopInstallPlan Plan(ulong id, string title, WorkshopItemLookup? lookup, string missingReason)
     {
@@ -17,10 +22,13 @@ public sealed class WorkshopInstallPlanner : IWorkshopInstallPlanner
 
         return lookup switch
         {
-            { Status: WorkshopItemStatus.Ok, Details: { } details } =>
+            { InstallableDetails: { } details } =>
                 new WorkshopInstallPlan(new WorkshopInstallRequest(id, title, details), null),
-            { RejectionReason: { } reason } => new WorkshopInstallPlan(null, $"It {reason}."),
+            { RejectionReason: { } reason } => new WorkshopInstallPlan(null, Sentence(reason)),
             _ => new WorkshopInstallPlan(null, missingReason),
         };
     }
+
+    // The one place the reason after "It" becomes a sentence.
+    private static string Sentence(string reason) => $"It {reason}.";
 }

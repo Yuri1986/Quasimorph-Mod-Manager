@@ -9,6 +9,11 @@ namespace QMM.Core.Storage.Services;
 /// </summary>
 public sealed class AtomicFileWriter : IAtomicFileWriter
 {
+    /// <summary>
+    /// What follows the target's name in a temporary file's name, before the random part.
+    /// </summary>
+    public const string TemporarySuffix = ".qmm-tmp-";
+
     private readonly IFileSystem _fileSystem;
 
     public AtomicFileWriter(IFileSystem fileSystem)
@@ -20,15 +25,13 @@ public sealed class AtomicFileWriter : IAtomicFileWriter
     /// <inheritdoc />
     public async Task WriteAsync(
         string path,
-        string temporarySuffix,
         Func<Stream, CancellationToken, Task> write,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentException.ThrowIfNullOrEmpty(temporarySuffix);
         ArgumentNullException.ThrowIfNull(write);
 
-        var temporaryPath = $"{path}{temporarySuffix}{Guid.NewGuid():N}";
+        var temporaryPath = $"{path}{TemporarySuffix}{Guid.NewGuid():N}";
         try
         {
             var stream = _fileSystem.FileStream.New(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);

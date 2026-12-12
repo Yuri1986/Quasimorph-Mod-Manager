@@ -87,4 +87,32 @@ public class ForPathContainment
         await Assert.That(containment.IsInside(root, root)).IsFalse();
         await Assert.That(containment.IsAtOrInsideExactly(root, root)).IsTrue();
     }
+
+    [Test]
+    public async Task TheSameFolder_WithOrWithoutATrailingSeparator_IsTheSame()
+    {
+        var containment = Create(StringComparison.Ordinal);
+
+        await Assert.That(containment.IsSame(Folder, Folder + _fileSystem.Path.DirectorySeparatorChar)).IsTrue();
+        await Assert.That(containment.IsSame(Folder, _fileSystem.Path.Combine(Folder, "abc"))).IsFalse();
+    }
+
+    [Test]
+    [Arguments(StringComparison.Ordinal, false)]
+    [Arguments(StringComparison.OrdinalIgnoreCase, true)]
+    public async Task AnotherCase_IsTheSameOnlyWhereTheOsIgnoresCase(StringComparison osComparison, bool expected)
+    {
+        var containment = Create(osComparison);
+
+        await Assert.That(containment.IsSame(Folder, Folder.ToUpperInvariant())).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task TheRootFolder_IsTheSameAsItself()
+    {
+        var root = _fileSystem.Path.GetPathRoot(Folder)!;
+
+        await Assert.That(Create(StringComparison.Ordinal).IsSame(root, root)).IsTrue();
+        await Assert.That(Create(StringComparison.Ordinal).IsSame(root, Folder)).IsFalse();
+    }
 }

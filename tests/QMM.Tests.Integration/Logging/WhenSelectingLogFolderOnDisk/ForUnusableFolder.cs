@@ -6,6 +6,7 @@ using QMM.Core.AppData.Abstractions;
 using QMM.Core.Logging.Models;
 using QMM.Core.Logging.Services;
 using QMM.Core.Settings.Services;
+using QMM.Core.Storage.Services;
 using QMM.Tests.Common.AppData.Services;
 
 namespace QMM.Tests.Integration.Logging.WhenSelectingLogFolderOnDisk;
@@ -19,7 +20,7 @@ public class ForUnusableFolder : OnDiskLoggingTestBase
         var paths = Substitute.For<IAppDataPaths>();
         paths.LogsFolder.Returns(appDataLogs);
         var fileSystem = new FileSystem();
-        return new LogTargetSelector(fileSystem, paths, new WriteAccessProbe(fileSystem), new FixedAppDataLocation(Path.GetTempPath())).Select(configured);
+        return new LogTargetSelector(fileSystem, paths, new WriteAccessProbe(fileSystem), new PathContainment(fileSystem, new FixedAppDataLocation(Path.GetTempPath()))).Select(configured);
     }
 
     private string Blocked(string name)

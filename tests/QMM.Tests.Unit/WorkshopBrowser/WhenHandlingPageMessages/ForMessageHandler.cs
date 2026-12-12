@@ -92,6 +92,20 @@ public class ForMessageHandler
     }
 
     [Test]
+    public async Task AScriptError_IsLoggedAsAWarningWithItsText()
+    {
+        Build().Handle(
+            """{"type":"error","url":"https://steamcommunity.com/app/2059170/workshop/","error":"tile is null"}""",
+            _sink);
+
+        var warning = _logger.Collector.GetSnapshot().Single();
+        await Assert.That(warning.Level).IsEqualTo(LogLevel.Warning);
+        await Assert.That(warning.Message).Contains("tile is null");
+        await Assert.That(warning.Message).Contains("https://steamcommunity.com/app/2059170/workshop/");
+        await Assert.That(_sink.ReceivedCalls()).IsEmpty();
+    }
+
+    [Test]
     [Arguments(null)]
     [Arguments("not json")]
     [Arguments("""{"type":"unknown"}""")]

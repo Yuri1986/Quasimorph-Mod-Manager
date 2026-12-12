@@ -16,7 +16,7 @@ public class ShouldLogEachFailureOnce : QueueRunnerTestBase
     public async Task AFailedDownload_IsOnlyADebugEntryOfTheRunner()
     {
         SetLookup(new WorkshopItemLookup(
-            1000002, WorkshopItemStatus.Ok, new WorkshopItemDetails(1000002, "Two", Updated), 2059170));
+            1000002, WorkshopItemStatus.Ok, new WorkshopItemDetails(1000002, "Two", Updated)));
         Queue.With(Entry(1000002));
 
         _ = await Runner.RunAsync();

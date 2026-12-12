@@ -84,7 +84,7 @@ public sealed class ForSettingsWindow : IDisposable
 
         window.DesktopIntegration.DesktopShortcut = true;
 
-        await Assert.That(window.HasChanges).IsFalse();
+        await Assert.That(window.Editors.Any(editor => editor.IsChanged)).IsFalse();
         await Assert.That(window.HasUnsavedChanges).IsTrue();
         await Assert.That(window.SaveText).IsEqualTo("Save (1)");
     }

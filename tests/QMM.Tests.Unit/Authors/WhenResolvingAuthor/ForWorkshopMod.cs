@@ -91,7 +91,7 @@ public class ForWorkshopMod : AuthorResolverTestBase
         SteamAnswers(Item(null));
         var noCreator = await CreateResolver().ResolveAsync(WorkshopMod());
 
-        SteamAnswers(new WorkshopItemLookup(WorkshopId, WorkshopItemStatus.Unavailable, null, null));
+        SteamAnswers(new WorkshopItemLookup(WorkshopId, WorkshopItemStatus.Unavailable, null));
         var unavailable = await CreateResolver().ResolveAsync(WorkshopMod());
 
         await Assert.That(noCreator).IsEqualTo(new ModAuthorLookup(null, ModAuthorLookupStatus.Answered));

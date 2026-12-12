@@ -6,6 +6,7 @@ using QMM.App.Dialogs.Abstractions;
 using QMM.App.Help.ViewModels;
 using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.Shell.Abstractions;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.Versioning.Abstractions;
 
 namespace QMM.App.Shell.ViewModels;
@@ -18,6 +19,7 @@ public sealed class HelpMenuViewModel
     private readonly IDialogService _dialogs;
     private readonly IVersionProvider _version;
     private readonly IPageOpener _pages;
+    private readonly IModPageLinks _pageLinks;
 
     /// <summary>
     /// Creates the menu's commands.
@@ -27,6 +29,7 @@ public sealed class HelpMenuViewModel
         IDialogService dialogs,
         IVersionProvider version,
         IPageOpener pages,
+        IModPageLinks pageLinks,
         ISelfUpdateWorkflow selfUpdate)
     {
         ArgumentNullException.ThrowIfNull(selfUpdate);
@@ -34,9 +37,11 @@ public sealed class HelpMenuViewModel
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(pageLinks);
         _dialogs = dialogs;
         _version = version;
         _pages = pages;
+        _pageLinks = pageLinks;
         OpenLogFolderCommand = logPane.OpenLogFolderCommand;
         AboutCommand = new AsyncRelayCommand(ShowAboutAsync);
         CheckForQmmUpdatesCommand = new AsyncRelayCommand(() => selfUpdate.CheckAsync());
@@ -58,5 +63,5 @@ public sealed class HelpMenuViewModel
     public ICommand AboutCommand { get; }
 
     private Task<bool> ShowAboutAsync() =>
-        _dialogs.ShowDialogAsync(new AboutViewModel(_version.InformationalVersion, _pages));
+        _dialogs.ShowDialogAsync(new AboutViewModel(_version.InformationalVersion, _pages, _pageLinks));
 }

@@ -47,7 +47,6 @@ public class ForSemanticVersions
         // Which texts are versions is SemanticVersion's rule (WhenParsingVersions); this proves both sides are parsed.
         const string text = "latest";
 
-
         await Assert.That(_comparer.TryCompare(text, "1.0.0", out _)).IsFalse();
         await Assert.That(_comparer.TryCompare("1.0.0", text, out _)).IsFalse();
     }

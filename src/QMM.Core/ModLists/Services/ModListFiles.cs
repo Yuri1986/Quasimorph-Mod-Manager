@@ -19,8 +19,6 @@ public sealed class ModListFiles : IModListFiles
     // A shared list is a few kilobytes; anything far larger isn't one.
     private const long MaxFileBytes = 1024 * 1024;
 
-    private const string TemporarySuffix = ".qmm-tmp-";
-
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
@@ -53,7 +51,6 @@ public sealed class ModListFiles : IModListFiles
             var bytes = JsonSerializer.SerializeToUtf8Bytes(file, SerializerOptions);
             await _writer.WriteAsync(
                     path,
-                    TemporarySuffix,
                     (stream, token) => stream.WriteAsync(bytes, token).AsTask(),
                     cancellationToken)
                 .ConfigureAwait(false);

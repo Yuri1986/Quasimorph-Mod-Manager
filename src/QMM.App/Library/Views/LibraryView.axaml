@@ -1,5 +1,5 @@
 <!-- The Inactive list, the column of » « ↑ ↓ buttons, and the Active list in load order (spec "Library view"). Edits are
-     staged until Save. -->
+     staged until Apply to game. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:QMM.App.Library.ViewModels"

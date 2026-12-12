@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using QMM.Core.AppData.Models;
 using QMM.Core.AppData.Services;
+using QMM.Core.Storage.Services;
 using QMM.Platform.Windows.Secrets.Services;
 using QMM.Tests.Common.AppData.Services;
 
@@ -18,7 +19,7 @@ public sealed class ForWindows : IDisposable
 
     public ForWindows()
     {
-        var paths = new AppDataPaths(new AppDataOptions(Path.Combine(_root, "app-data")), new FixedAppDataLocation(_root));
+        var paths = new AppDataPaths(new AppDataOptions(Path.Combine(_root, "app-data")), new FixedAppDataLocation(_root), new PathContainment(new FileSystem(), new FixedAppDataLocation(_root)));
         _store = new WindowsSecretStore(new FileSystem(), paths, NullLogger<WindowsSecretStore>.Instance);
     }
 

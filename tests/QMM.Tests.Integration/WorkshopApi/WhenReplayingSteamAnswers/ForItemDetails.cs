@@ -17,7 +17,6 @@ public class ForItemDetails : ReplayTestBase
             "Double Backpack Size",
             DateTimeOffset.FromUnixTimeSeconds(1730000000)));
         await Assert.That(lookups[1].Status).IsEqualTo(WorkshopItemStatus.WrongApp);
-        await Assert.That(lookups[1].ConsumerAppId).IsEqualTo(294100u);
         await Assert.That(lookups[2].Status).IsEqualTo(WorkshopItemStatus.Unavailable);
     }
 

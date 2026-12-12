@@ -28,7 +28,7 @@ public class ForInstallerAndPortableCopies
         _root = _fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "qmm-removal");
         _dataFolder = _fileSystem.Path.Combine(_root, "QuasimorphModManager");
         _paths.Root.Returns(_dataFolder);
-        _paths.IsDefaultRoot.Returns(true);
+        _paths.DefaultRoot.Returns(_dataFolder);
     }
 
     private string InstallFolder => _fileSystem.Path.Combine(_root, "Quasimorph Mod Manager");
@@ -115,7 +115,7 @@ public class ForInstallerAndPortableCopies
     public async Task ACustomDataFolderIsNotOffered()
     {
         _paths.Root.Returns(_fileSystem.Path.Combine(_root, "custom"));
-        _paths.IsDefaultRoot.Returns(false);
+        _paths.DefaultRoot.Returns((string?)null);
 
         await Assert.That(Create(_root).GetOptions().DataFolder).IsNull();
     }

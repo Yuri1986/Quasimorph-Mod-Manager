@@ -1,5 +1,7 @@
 using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Services;
+using QMM.Core.Storage.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Import.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -27,7 +29,7 @@ public sealed class ForATruncatedArchive
         var archive = _fileSystem.Path.Combine(_root, "steamcmd.tar.gz");
         _fileSystem.File.WriteAllBytes(archive, whole[..(whole.Length / 2)]);
 
-        await Assert.That(() => new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem)).ExtractAsync(
+        await Assert.That(() => new SteamCmdArchiveExtractor(_fileSystem, new SteamCmdArchiveReader(_fileSystem), new PathContainment(_fileSystem, new FixedAppDataLocation("unused"))).ExtractAsync(
                 archive,
                 _fileSystem.Path.Combine(_root, "out"),
                 CancellationToken.None))

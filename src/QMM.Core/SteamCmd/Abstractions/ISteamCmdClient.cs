@@ -13,7 +13,10 @@ public interface ISteamCmdClient
     /// from the settings, streaming its output to the log. Many items are split into several runs.
     /// </summary>
     /// <param name="ids">The Workshop item IDs; duplicates are downloaded once.</param>
-    /// <param name="progress">Told which items a run downloads, when there is more than one run.</param>
+    /// <param name="progress">
+    /// Told each run's stage as it changes (starting, SteamCMD updating itself, connecting, downloading an item), and,
+    /// when the items are split into several batches, which items each batch downloads.
+    /// </param>
     /// <param name="cancellationToken">Kills SteamCMD; later runs don't start.</param>
     /// <returns>One result per distinct ID, in the order given.</returns>
     /// <exception cref="SteamCmdDownloadCancelledException">

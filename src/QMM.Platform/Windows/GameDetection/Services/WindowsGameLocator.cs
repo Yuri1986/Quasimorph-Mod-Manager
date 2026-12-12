@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.GameDetection.Abstractions;
 using QMM.Core.GameDetection.Models;
 using QMM.Core.Host.Abstractions;
@@ -30,11 +31,12 @@ public sealed class WindowsGameLocator : FolderLocatorBase, IGameLocator
 
     public WindowsGameLocator(
         IFileSystem fileSystem,
+        IAppDataLocation location,
         IRegistryReader registry,
         IDriveEnumerator drives,
         ISystemEnvironment environment,
         ILogger<WindowsGameLocator> logger)
-        : base(fileSystem, logger)
+        : base(fileSystem, location, logger)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(drives);
@@ -43,9 +45,6 @@ public sealed class WindowsGameLocator : FolderLocatorBase, IGameLocator
         _drives = drives;
         _environment = environment;
     }
-
-    /// <inheritdoc />
-    protected override StringComparer PathComparer => StringComparer.OrdinalIgnoreCase;
 
     /// <inheritdoc />
     public Task<IReadOnlyList<DetectedFolder>> FindAsync(CancellationToken cancellationToken = default) =>

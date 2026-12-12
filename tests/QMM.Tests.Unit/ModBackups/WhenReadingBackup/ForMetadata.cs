@@ -6,6 +6,7 @@ using QMM.Core.Import.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.ModBackups.Services;
+using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
 
 namespace QMM.Tests.Unit.ModBackups.WhenReadingBackup;
@@ -35,7 +36,7 @@ public class ForMetadata : BackupTestBase
     private string Staging => FileSystem.Path.Combine(Root, "staging", "1");
 
     private ModBackupReader CreateReader() =>
-        new(FileSystem, new FolderNameSanitizer(), new GitHubUrls(), Location, NullLogger<ModBackupReader>.Instance);
+        new(FileSystem, new PathContainment(FileSystem, Location), new FolderNameSanitizer(), new GitHubUrls(), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), Location, NullLogger<ModBackupReader>.Instance);
 
     private FoundModRoot Stage(string folder, string uniqueModName, string? metadata, string? parent = null)
     {
@@ -153,6 +154,19 @@ public class ForMetadata : BackupTestBase
         var root = Stage("Mod", "Mod", $$"""
             { "format": "qmm-mod-backup", "version": 1, "createdAt": "2026-12-08T21:30:00+00:00",
               "mod": { "folder": "Mod", "title": "Mod", "uniqueModName": "Mod", "source": {{source}} } }
+            """);
+
+        await Assert.That(await CreateReader().ReadAsync(Staging, [root])).IsNull();
+    }
+
+    [Test]
+    public async Task AGitHubRepositoryTooLongForAnAddress_IsImportedAsAnArchive()
+    {
+        var owner = new string('a', 70_000);
+        var root = Stage("Mod", "Mod", $$"""
+            { "format": "qmm-mod-backup", "version": 1, "createdAt": "2026-12-08T21:30:00+00:00",
+              "mod": { "folder": "Mod", "title": "Mod", "uniqueModName": "Mod",
+                "source": { "kind": "github", "owner": "{{owner}}", "repo": "repo", "assetPattern": "*.zip", "tag": "v1", "includePrerelease": false } } }
             """);
 
         await Assert.That(await CreateReader().ReadAsync(Staging, [root])).IsNull();

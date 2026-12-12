@@ -43,7 +43,7 @@ public class ForRealPages : IAsyncDisposable
     [Test]
     public async Task TheHub_GetsOneBadgePerTile()
     {
-        await _page.LoadAsync(WorkshopBrowserAddresses.Hub.AbsoluteUri, fixture: null);
+        await _page.LoadAsync(SteamPages.Hub.AbsoluteUri, fixture: null);
 
         await Assertions.Expect(_page.Page.Locator(".qmm-badge").First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
         await Assert.That(await _page.Page.EvaluateAsync<int>(NestedTilesScript)).IsEqualTo(0);

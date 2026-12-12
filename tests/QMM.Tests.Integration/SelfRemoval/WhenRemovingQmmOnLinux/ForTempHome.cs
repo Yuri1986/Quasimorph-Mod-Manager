@@ -38,7 +38,7 @@ public sealed class ForTempHome : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(AppImage)!);
         File.WriteAllText(AppImage, "AppImage");
         _paths.Root.Returns(DataFolder);
-        _paths.IsDefaultRoot.Returns(true);
+        _paths.DefaultRoot.Returns(DataFolder);
     }
 
     private string DataFolder => Path.Combine(_home, ".local", "share", "quasimorph-mod-manager");
@@ -95,7 +95,7 @@ public sealed class ForTempHome : IDisposable
         var custom = Path.Combine(_home, "custom-data");
         Directory.CreateDirectory(custom);
         _paths.Root.Returns(custom);
-        _paths.IsDefaultRoot.Returns(false);
+        _paths.DefaultRoot.Returns((string?)null);
 
         var removal = Create();
         await Assert.That(removal.GetOptions().DataFolder).IsNull();

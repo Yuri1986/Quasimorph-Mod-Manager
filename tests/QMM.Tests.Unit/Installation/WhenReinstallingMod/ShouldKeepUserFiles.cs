@@ -19,8 +19,6 @@ public class ShouldKeepUserFiles : InstallTestBase
         await Assert.That(FileSystem.File.ReadAllText(ModFile(second.Folder, "config.txt"))).IsEqualTo("volume=3");
         await Assert.That(FileSystem.File.ReadAllText(ModFile(second.Folder, "settings/keys.ini"))).IsEqualTo("jump=space");
         await Assert.That(FileSystem.File.ReadAllText(ModFile(second.Folder, "DoubleBackpack.dll"))).IsEqualTo("2.0");
-        await Assert.That(second.RestoredUserFiles)
-            .IsEquivalentTo(["config.txt", FileSystem.Path.Combine("settings", "keys.ini")]);
     }
 
     [Test]
@@ -34,7 +32,6 @@ public class ShouldKeepUserFiles : InstallTestBase
 
         await Assert.That(FileSystem.File.Exists(ModFile(second.Folder, "OldHelper.dll"))).IsFalse();
         await Assert.That(FileSystem.File.Exists(ModFile(second.Folder, "Settings.JSON"))).IsTrue();
-        await Assert.That(second.RestoredUserFiles).IsEquivalentTo(["Settings.JSON"]);
     }
 
     [Test]
@@ -61,7 +58,7 @@ public class ShouldKeepUserFiles : InstallTestBase
 
         await Assert.That(second.Status).IsEqualTo(Core.Installation.Models.ModInstallStatus.Installed);
         await Assert.That(FileSystem.File.ReadAllText(ModFile(second.Folder, "DoubleBackpack.dll"))).IsEqualTo("2.0");
-        await Assert.That(second.RestoredUserFiles).IsEmpty();
+        await Assert.That(FileSystem.File.Exists(ModFile(second.Folder, "config.txt"))).IsFalse();
         await Assert.That(second.Warnings.Single())
             .IsEqualTo("Double Backpack Size is installed, but QMM couldn't bring back your files from the previous version: The folder is locked. The previous version goes to the trash, so you can copy them from there.");
         await Assert.That(Pipeline.SystemTrash.Calls).IsEquivalentTo([oldPath]);

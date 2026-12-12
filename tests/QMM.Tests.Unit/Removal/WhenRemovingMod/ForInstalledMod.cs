@@ -24,7 +24,6 @@ public class ForInstalledMod : InstallTestBase
         var result = await Pipeline.Remover.RemoveAsync("3348894966 Double Backpack Size");
 
         await Assert.That(result.Trash.Destination).IsEqualTo(TrashDestination.SystemTrash);
-        await Assert.That(result.LoadOrderUpdated).IsTrue();
         await Assert.That(Pipeline.SystemTrash.Calls).IsEquivalentTo([path]);
         var prefs = await Pipeline.ModPrefs.LoadAsync();
         await Assert.That(prefs!.Order).IsEquivalentTo(["A", "B"]);
@@ -67,7 +66,6 @@ public class ForInstalledMod : InstallTestBase
 
         var result = await Pipeline.Remover.RemoveAsync("ModA");
 
-        await Assert.That(result.LoadOrderUpdated).IsFalse();
         await Assert.That(result.Warnings).IsEmpty();
         await Assert.That(FileSystem.Directory.Exists(ModPath("ModA"))).IsFalse();
         await Assert.That(FileSystem.File.ReadAllText(Pipeline.ModPrefsFile)).IsEqualTo(prefs);
@@ -81,9 +79,8 @@ public class ForInstalledMod : InstallTestBase
         const string prefs = """{ "Order": ["Crynano_ModConfigMenu"], "Disabled": [] }""";
         Pipeline.WriteModPrefs(prefs);
 
-        var result = await Pipeline.Remover.RemoveAsync("MCM");
+        await Pipeline.Remover.RemoveAsync("MCM");
 
-        await Assert.That(result.LoadOrderUpdated).IsFalse();
         await Assert.That(FileSystem.File.ReadAllText(Pipeline.ModPrefsFile)).IsEqualTo(prefs);
     }
 

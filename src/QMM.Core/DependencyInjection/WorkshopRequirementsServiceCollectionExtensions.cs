@@ -8,7 +8,7 @@ namespace QMM.Core.DependencyInjection;
 
 /// <summary>
 /// Registers reading required items from Workshop pages over HTTP (issue #39). Needs <c>AddQmmCore()</c> for the named
-/// HTTP client and <see cref="TimeProvider" />.
+/// HTTP client and <see cref="TimeProvider" />, and <c>AddQmmWorkshop()</c> for the Workshop address rules.
 /// </summary>
 public static class WorkshopRequirementsServiceCollectionExtensions
 {

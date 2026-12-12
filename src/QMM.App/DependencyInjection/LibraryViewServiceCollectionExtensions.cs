@@ -8,7 +8,7 @@ using QMM.App.Library.Views;
 namespace QMM.App.DependencyInjection;
 
 /// <summary>
-/// Registers the library view and the Problems panel (F14).
+/// Registers the library view and its details panel (F14).
 /// </summary>
 public static class LibraryViewServiceCollectionExtensions
 {

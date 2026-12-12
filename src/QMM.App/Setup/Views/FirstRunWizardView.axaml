@@ -168,7 +168,10 @@
                     <steamcmd:SteamCmdDownloadView DataContext="{Binding SteamCmdDownload}" />
                     <settings:FolderSettingView DataContext="{Binding SteamCmdFolder}" />
                     <TextBlock Classes="hint"
-                               Text="You can skip this and download SteamCMD later from Settings; Workshop mods need it. On Linux, SteamCMD needs 32-bit libraries (lib32gcc-s1 on Debian and Ubuntu); QMM says so if they’re missing." />
+                               Text="You can skip this and download SteamCMD later from Settings; Workshop mods need it." />
+                    <TextBlock Classes="hint" Text="{Binding SteamCmdLibraryHint}"
+                               IsVisible="{Binding SteamCmdLibraryHint, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               AutomationProperties.AutomationId="Wizard.SteamCmdLibraryHint" />
                 </StackPanel>
 
                 <!-- 4. Pick a look -->

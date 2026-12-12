@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
+using QMM.Core.Library.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
@@ -28,6 +29,7 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
     private readonly ISemanticVersionComparer _comparer;
     private readonly IUpdateChannelPolicy _channels;
     private readonly IShellLauncher _shell;
+    private readonly IModPageLinks _pageLinks;
     private readonly ILogger<NotifyOnlySelfUpdateService> _logger;
 
     public NotifyOnlySelfUpdateService(
@@ -36,6 +38,7 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
         ISemanticVersionComparer comparer,
         IUpdateChannelPolicy channels,
         IShellLauncher shell,
+        IModPageLinks pageLinks,
         ILogger<NotifyOnlySelfUpdateService> logger)
     {
         ArgumentNullException.ThrowIfNull(releases);
@@ -43,12 +46,14 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
         ArgumentNullException.ThrowIfNull(comparer);
         ArgumentNullException.ThrowIfNull(channels);
         ArgumentNullException.ThrowIfNull(shell);
+        ArgumentNullException.ThrowIfNull(pageLinks);
         ArgumentNullException.ThrowIfNull(logger);
         _releases = releases;
         _version = version;
         _comparer = comparer;
         _channels = channels;
         _shell = shell;
+        _pageLinks = pageLinks;
         _logger = logger;
     }
 
@@ -102,7 +107,8 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
             _logger.LogInformation("QMM {NewVersion} is available (running {Version}, manual copy)", newVersion, current);
         }
 
-        var page = release.HtmlUrl ?? new Uri($"https://github.com/{ProductInfo.UpdateRepository}/releases/tag/{Uri.EscapeDataString(release.TagName)}");
+        var page = release.HtmlUrl
+            ?? _pageLinks.GitHubReleasePage(ProductInfo.UpdateRepositoryOwner, ProductInfo.UpdateRepositoryName, release.TagName);
         return SelfUpdateCheckResult.Available(new SelfUpdateOffer(
             current,
             newVersion,
@@ -134,8 +140,11 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
     // NoneOnChannel.
     private async Task<NewestRelease> FindNewestAsync(QmmUpdateChannel channel, CancellationToken cancellationToken)
     {
-        var (owner, repository) = SplitRepository();
-        var list = await _releases.ListReleasesAsync(owner, repository, ReleasesPageSize, cancellationToken).ConfigureAwait(false);
+        var list = await _releases.ListReleasesAsync(
+            ProductInfo.UpdateRepositoryOwner,
+            ProductInfo.UpdateRepositoryName,
+            ReleasesPageSize,
+            cancellationToken).ConfigureAwait(false);
         if (!list.IsSuccess)
         {
             return new NewestRelease.Failed(list.Error);
@@ -152,12 +161,6 @@ public sealed class NotifyOnlySelfUpdateService : ISelfUpdateService
         }
 
         return newest is null ? new NewestRelease.NoneOnChannel() : new NewestRelease.Found(newest);
-    }
-
-    private static (string Owner, string Repository) SplitRepository()
-    {
-        var slash = ProductInfo.UpdateRepository.IndexOf('/', StringComparison.Ordinal);
-        return (ProductInfo.UpdateRepository[..slash], ProductInfo.UpdateRepository[(slash + 1)..]);
     }
 
     // Used only by this class: what looking for the newest eligible release found.

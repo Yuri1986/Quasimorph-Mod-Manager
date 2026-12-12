@@ -13,9 +13,8 @@ public class ForInterruptedSwaps : InstallTestBase
         Pipeline.InstallManually("ModA", "ModA");
         Pipeline.InstallManually("ModA.qmm-tmp", "ModA");
 
-        var result = await Pipeline.Cleaner.CleanAsync(Pipeline.ModsFolder);
+        await Pipeline.Cleaner.CleanAsync(Pipeline.ModsFolder);
 
-        await Assert.That(result.DeletedCopies).IsEquivalentTo(["ModA.qmm-tmp"]);
         await Assert.That(FileSystem.Directory.Exists(ModPath("ModA.qmm-tmp"))).IsFalse();
         await Assert.That(FileSystem.Directory.Exists(ModPath("ModA"))).IsTrue();
     }
@@ -26,9 +25,8 @@ public class ForInterruptedSwaps : InstallTestBase
         Pipeline.InstallManually("ModA", "ModA");
         Pipeline.InstallManually("ModA.qmm-old", "ModA");
 
-        var result = await Pipeline.Cleaner.CleanAsync(Pipeline.ModsFolder);
+        await Pipeline.Cleaner.CleanAsync(Pipeline.ModsFolder);
 
-        await Assert.That(result.TrashedOldVersions).IsEquivalentTo(["ModA.qmm-old"]);
         await Assert.That(Pipeline.SystemTrash.Calls).IsEquivalentTo([ModPath("ModA.qmm-old")]);
     }
 
@@ -38,9 +36,8 @@ public class ForInterruptedSwaps : InstallTestBase
         Pipeline.InstallManually("ModA.qmm-old", "ModA", new Dictionary<string, string> { ["config.txt"] = "kept" });
         Pipeline.InstallManually("ModA.qmm-tmp", "ModA");
 
-        var result = await Pipeline.Cleaner.CleanAsync(Pipeline.ModsFolder);
+        await Pipeline.Cleaner.CleanAsync(Pipeline.ModsFolder);
 
-        await Assert.That(result.RestoredFolders).IsEquivalentTo(["ModA"]);
         await Assert.That(FileSystem.File.ReadAllText(ModFile("ModA", "config.txt"))).IsEqualTo("kept");
         await Assert.That(FileSystem.Directory.GetDirectories(Pipeline.ModsFolder).Select(path => FileSystem.Path.GetFileName(path)!))
             .IsEquivalentTo(["ModA"]);
@@ -49,10 +46,12 @@ public class ForInterruptedSwaps : InstallTestBase
     [Test]
     public async Task MissingModsFolder_IsIgnored()
     {
-        var result = await Pipeline.Cleaner.CleanAsync(FileSystem.Path.Combine(Pipeline.GameFolder, "nope"));
+        var missing = FileSystem.Path.Combine(Pipeline.GameFolder, "nope");
 
-        await Assert.That(result.DeletedCopies).IsEmpty();
-        await Assert.That(result.Failures).IsEmpty();
+        await Pipeline.Cleaner.CleanAsync(missing);
+
+        await Assert.That(FileSystem.Directory.Exists(missing)).IsFalse();
+        await Assert.That(Pipeline.SystemTrash.Calls).IsEmpty();
     }
 
     [Test]

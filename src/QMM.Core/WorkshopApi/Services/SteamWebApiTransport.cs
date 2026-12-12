@@ -147,8 +147,7 @@ public sealed class SteamWebApiTransport : IWorkshopApiTransport
             return new(
                 new(new WorkshopApiError(
                     WorkshopApiErrorKind.HttpStatus,
-                    $"Steam answered HTTP {(int)status} ({status}).",
-                    status)),
+                    $"Steam answered HTTP {(int)status} ({status}).")),
                 retryable);
         }
 
