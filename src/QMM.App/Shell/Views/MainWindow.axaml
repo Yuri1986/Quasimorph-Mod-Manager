@@ -206,9 +206,6 @@
                                 <MenuItem Header="_About QMM" Command="{Binding TopBar.HelpMenu.AboutCommand}"
                                           AutomationProperties.AutomationId="More.About" />
                                 <Separator />
-                                <MenuItem Header="_Remove QMM from this computer…" Command="{Binding TopBar.FileMenu.RemoveQmmCommand}"
-                                          ToolTip.Tip="Uninstall QMM, or remove its desktop entries; installed mods stay"
-                                          AutomationProperties.AutomationId="More.RemoveQmm" />
                                 <MenuItem Header="E_xit" Command="{Binding TopBar.FileMenu.ExitCommand}"
                                           AutomationProperties.AutomationId="More.Exit" />
                             </MenuFlyout>

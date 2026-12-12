@@ -28,7 +28,7 @@ public sealed class TopBarViewModel
     }
 
     /// <summary>
-    /// Settings, Remove QMM from this computer and Exit.
+    /// Settings and Exit.
     /// </summary>
     public FileMenuViewModel FileMenu { get; }
 
