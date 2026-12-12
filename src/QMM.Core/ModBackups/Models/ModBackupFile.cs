@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace QMM.Core.ModBackups.Models;
 
 /// <summary>
@@ -25,4 +28,21 @@ public sealed record ModBackupFile(string Format, int Version, DateTimeOffset Cr
     /// The version this QMM writes and the newest it reads.
     /// </summary>
     public const int CurrentVersion = 1;
+
+    /// <summary>
+    /// The options the file is written and read with: web names, indented, without <see langword="null" /> values.
+    /// Read-only from the start, so no caller can change the format for everyone else.
+    /// </summary>
+    public static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
+
+    private static JsonSerializerOptions CreateSerializerOptions()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            WriteIndented = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        };
+        options.MakeReadOnly(populateMissingResolver: true);
+        return options;
+    }
 }

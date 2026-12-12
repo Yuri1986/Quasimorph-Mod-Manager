@@ -31,13 +31,15 @@ public sealed class ModStatusResolver : IModStatusResolver
         return mod.Source switch
         {
             _ when IsDisabled(mod, loadOrder) => ModStatus.Disabled,
-            GitHubModSource { Pinned: true } => ModStatus.Pinned,
+            // The Workshop arms are the statuses only the Workshop has: update checks still read a pinned Workshop
+            // item, so its ban and a newer version show; a release of a pinned GitHub mod is never checked.
             WorkshopModSource when _updates.Get(mod.Folder) is { Kind: RemoteModVersionKind.Banned } => ModStatus.BannedOnWorkshop,
             WorkshopModSource { Pinned: true } => _updates.Get(mod.Folder) is { } remote && _comparer.IsNewer(mod, remote)
                 ? ModStatus.PinnedUpdateAvailable
                 : ModStatus.Pinned,
+            { IsPinned: true } => ModStatus.Pinned,
             WorkshopModSource when mod.State?.TimeUpdated is null => ModStatus.UnknownBaseline,
-            WorkshopModSource or GitHubModSource => FromLastCheck(mod),
+            { IsUpdatable: true } => FromLastCheck(mod),
             _ => ModStatus.NotUpdatable,
         };
     }

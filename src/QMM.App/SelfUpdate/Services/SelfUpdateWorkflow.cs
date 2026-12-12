@@ -13,7 +13,6 @@ using QMM.Core.Operations.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
 using QMM.Core.Settings.Models;
-using QMM.Core.Versioning.Abstractions;
 
 namespace QMM.App.SelfUpdate.Services;
 
@@ -148,6 +147,13 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
             return false;
         }
 
+        var outcome = await PromptAsync(offer, channel);
+        return ApplyOutcome(offer, outcome);
+    }
+
+    // Shows the prompt and returns the outcome of its last "Update now", or null when none completed.
+    private async Task<SelfUpdateOutcome?> PromptAsync(SelfUpdateOffer offer, QmmUpdateChannel channel)
+    {
         // The outcome comes from the last "Update now" itself, not from the prompt's result: a prompt closed through
         // the title bar just as the download completed has no result, although the update is set to be applied at
         // exit (review PA-A5). Closing the prompt cancels a download still running; its end is awaited here.
@@ -162,14 +168,19 @@ public sealed class SelfUpdateWorkflow : IStartupSelfUpdateCheck, ISelfUpdateWor
             await _dialogs.ShowDialogAsync(prompt);
         }
 
-        SelfUpdateOutcome? outcome = null;
-        if (updating is { } update)
+        if (updating is not { } update)
         {
-            // The prompt has shown or logged its failure; only a completed update counts here.
-            await ((Task)update).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-            outcome = update.IsCompletedSuccessfully ? update.Result : null;
+            return null;
         }
 
+        // The prompt has shown or logged its failure; only a completed update counts here.
+        await ((Task)update).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        return update.IsCompletedSuccessfully ? update.Result : null;
+    }
+
+    // A restart shuts QMM down (true); an update put off is logged.
+    private bool ApplyOutcome(SelfUpdateOffer offer, SelfUpdateOutcome? outcome)
+    {
         switch (outcome)
         {
             case SelfUpdateOutcome.Restarting:

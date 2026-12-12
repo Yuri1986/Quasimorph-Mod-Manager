@@ -95,6 +95,16 @@ public sealed class ModImportWorkflow : IModImportWorkflow
             cancellationToken);
     }
 
+    /// <inheritdoc />
+    public Task<bool> ImportDroppedAsync(string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return RunAsync(
+            Path.GetFileName(Path.TrimEndingDirectorySeparator(path)),
+            token => _preparer.PrepareAsync(path, token),
+            cancellationToken);
+    }
+
     private async Task<bool> RunAsync(
         string name,
         Func<CancellationToken, Task<ImportPackage>> prepare,

@@ -9,7 +9,6 @@ using QMM.Core.Library.Models;
 using QMM.Core.Settings.Models;
 using QMM.Core.Storage.Abstractions;
 using QMM.Core.Workshop.Abstractions;
-using QMM.Core.Workshop.Models;
 using QMM.Core.WorkshopApi.Models;
 
 namespace QMM.Core.Workshop.Services;
@@ -17,7 +16,7 @@ namespace QMM.Core.Workshop.Services;
 /// <summary>
 /// <see cref="IWorkshopModSourceFactory" />: names a new install <c>"&lt;id&gt; &lt;title&gt;"</c> (sanitized and cut to
 /// 60 text elements), or <c>"&lt;id&gt;"</c> when the title is empty, the API call failed, or the "Mod folder naming"
-/// setting asks for the ID only.
+/// setting asks for the ID only. A restored backup keeps its recorded folder name (sanitized), or <c>"&lt;id&gt;"</c>.
 /// </summary>
 public sealed class WorkshopModSourceFactory : IWorkshopModSourceFactory
 {
@@ -61,5 +60,23 @@ public sealed class WorkshopModSourceFactory : IWorkshopModSourceFactory
             details?.TimeUpdated,
             folder,
             current.SteamCmdFolder);
+    }
+
+    /// <inheritdoc />
+    public IModSource Restore(WorkshopModSource source, string stagedFolder, string title, DateTimeOffset? baseline, string recordedFolder)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(recordedFolder);
+
+        var name = _sanitizer.Sanitize(recordedFolder);
+        return new WorkshopItemSource(
+            _fileSystem,
+            _containment,
+            source,
+            stagedFolder,
+            title,
+            baseline,
+            string.IsNullOrWhiteSpace(name) ? source.WorkshopId.ToString(CultureInfo.InvariantCulture) : name,
+            steamCmdFolder: null);
     }
 }

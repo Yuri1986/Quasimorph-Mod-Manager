@@ -1,9 +1,7 @@
-using QMM.App.Threading.Services;
-
 namespace QMM.App.Threading.Abstractions;
 
 /// <summary>
-/// Creates an <see cref="ElapsedProgress" />, which adds the time since it started to each step it passes on. The
+/// Creates an <see cref="IElapsedProgress" />, which adds the time since it started to each step it passes on. The
 /// caller owns it and disposes it when the work ends.
 /// </summary>
 public interface IElapsedProgressFactory
@@ -12,6 +10,6 @@ public interface IElapsedProgressFactory
     /// Starts the clock now.
     /// </summary>
     /// <param name="inner">Receives each step as "&lt;step&gt; · m:ss", once when the step changes and every second
-    /// after that; usually a <see cref="DispatchedProgress{T}" />.</param>
-    ElapsedProgress Start(IProgress<string> inner);
+    /// after that; usually a <see cref="Services.DispatchedProgress{T}" />.</param>
+    IElapsedProgress Start(IProgress<string> inner);
 }

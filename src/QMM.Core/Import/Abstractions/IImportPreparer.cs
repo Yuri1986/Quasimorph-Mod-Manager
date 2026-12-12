@@ -25,4 +25,11 @@ public interface IImportPreparer
     /// <exception cref="ModImportException">The folder doesn't exist, is too big or holds no mod, or the
     /// staging folder can't be created or written. The staging folder is already deleted.</exception>
     Task<ImportPackage> PrepareFolderAsync(string folderPath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Prepares a dropped path whose kind isn't known: a folder like <see cref="PrepareFolderAsync" />, anything else
+    /// like <see cref="PrepareArchiveAsync" />. Whether it is a folder is asked off the caller's thread.
+    /// </summary>
+    /// <exception cref="ModImportException">As for the folder or the archive.</exception>
+    Task<ImportPackage> PrepareAsync(string path, CancellationToken cancellationToken = default);
 }

@@ -13,6 +13,7 @@ using QMM.Core.ModBackups.Services;
 using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Tests.Common.AppData.Services;
+using QMM.Tests.Common.Settings.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Common.Import.Services;
@@ -34,13 +35,20 @@ public sealed class ImportFixture
         {
             PathComparison = pathComparison ?? (OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal),
         };
-        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location, new PathContainment(new FileSystem(), location));
+        var paths = new AppDataPaths(fileSystem, new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location, new PathContainment(new FileSystem(), location));
         var containment = new PathContainment(fileSystem, location);
         StagingFolder = paths.StagingFolder;
         Staging = new StagingArea(fileSystem, paths, containment, NullLogger<StagingArea>.Instance);
         Extractor = new ArchiveExtractor(fileSystem, new ArchiveEntryPathResolver(fileSystem, containment), new LimitedStreamCopier(fileSystem), Limits);
         RootFinder = new ModRootFinder(fileSystem, new ModManifestReader(fileSystem, new CaseInsensitiveFileFinder(fileSystem), new ModManifestParser()));
-        BackupReader = new ModBackupReader(fileSystem, containment, new FolderNameSanitizer(), new GitHubUrls(), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), location, NullLogger<ModBackupReader>.Instance);
+        BackupReader = new ModBackupReader(
+            fileSystem,
+            [
+                new WorkshopSourceRestorer(new WorkshopModSourceFactory(fileSystem, containment, new FolderNameSanitizer(), new FakeSettingsMonitor())),
+                new GitHubSourceRestorer(new GitHubUrls(), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), location, NullLogger<GitHubSourceRestorer>.Instance),
+            ],
+            location,
+            NullLogger<ModBackupReader>.Instance);
         Preparer = new ImportPreparer(fileSystem, Extractor, Staging, RootFinder, Clock, new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance), containment, Limits, BackupReader, NullLogger<ImportPreparer>.Instance);
     }
 

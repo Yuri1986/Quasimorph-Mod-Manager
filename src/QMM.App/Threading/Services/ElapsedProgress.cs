@@ -1,14 +1,16 @@
 using System.Globalization;
 
+using QMM.App.Threading.Abstractions;
+
 namespace QMM.App.Threading.Services;
 
 /// <summary>
 /// Passes each step on with the time since the work started ("Starting SteamCMD · 0:42"), and passes the last step on
 /// again every second, so a step that takes minutes (SteamCMD prints nothing for long stretches) still shows that the
 /// work goes on. An empty step is passed on as it is, without a time (it clears the text). Nothing is passed on after
-/// <see cref="Dispose" />. Created by <see cref="Abstractions.IElapsedProgressFactory" />; the owner disposes it.
+/// <see cref="Dispose" />. Created by <see cref="IElapsedProgressFactory" />; the owner disposes it.
 /// </summary>
-public sealed class ElapsedProgress : IProgress<string>, IDisposable
+public sealed class ElapsedProgress : IElapsedProgress
 {
     /// <summary>
     /// How often the time is passed on again.

@@ -100,12 +100,8 @@ public sealed class ModListComposer : IModListComposer
         return candidate;
     }
 
-    private static ModListEntry Entry(string uniqueModName, InstalledMod? mod) => mod?.Source switch
-    {
-        WorkshopModSource workshop => new ModListEntry(uniqueModName, Title(mod), WorkshopId: workshop.WorkshopId),
-        GitHubModSource gitHub => new ModListEntry(uniqueModName, Title(mod), GitHubRepository: gitHub.FullName),
-        _ => new ModListEntry(uniqueModName, mod is null ? null : Title(mod)),
-    };
+    private static ModListEntry Entry(string uniqueModName, InstalledMod? mod) =>
+        mod is null ? new ModListEntry(uniqueModName) : mod.Source.ToListEntry(uniqueModName, Title(mod));
 
     private static string Title(InstalledMod mod) =>
         string.IsNullOrWhiteSpace(mod.State?.Title) ? mod.Folder : mod.State.Title;

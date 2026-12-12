@@ -98,7 +98,13 @@ public sealed class StartupLogWriter : IStartupLogWriter
 
     // Every setting of the catalogue; the token isn't in QmmSettings, and only whether it is set is logged.
     private IEnumerable<(SettingKey Key, string Value)> Describe(QmmSettings settings) =>
-        _catalog.All.Select(definition => (
-            definition.Key,
-            definition.FormatValue?.Invoke(settings) ?? (_gitHubToken.IsSet ? "set" : "not set")));
+        _catalog.All.Select(definition => (definition.Key, Describe(definition, settings)));
+
+    private string Describe(SettingDefinition definition, QmmSettings settings) => definition.Storage switch
+    {
+        // InSettings always sets FormatValue.
+        SettingStorage.Settings => definition.FormatValue!(settings),
+        SettingStorage.GitHubTokenStore => _gitHubToken.IsSet ? "set" : "not set",
+        _ => throw new ArgumentOutOfRangeException(nameof(definition), definition.Storage, "Unknown setting storage."),
+    };
 }

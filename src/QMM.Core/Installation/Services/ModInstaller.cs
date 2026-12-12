@@ -1,87 +1,57 @@
 using System.IO.Abstractions;
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
-using QMM.Core.AppData.Abstractions;
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Exceptions;
 using QMM.Core.Installation.Models;
-using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
-using QMM.Core.Settings.Abstractions;
-using QMM.Core.Settings.Models;
-using QMM.Core.Storage.Exceptions;
 using QMM.Core.Time.Abstractions;
 
 namespace QMM.Core.Installation.Services;
 
 /// <summary>
-/// <see cref="IModInstaller" />: runs the install path's steps in order and delegates each to its own service. Once
-/// the new folder is in place the install counts as done: the bookkeeping that follows (state, replaced folders,
-/// <c>Order</c>, the source's clean-up) is not cancelled, and its failures become warnings. Folder names are compared
-/// the way the OS compares paths (<see cref="IAppDataLocation.PathComparison" />), like the keys of <c>state.json</c>.
+/// <see cref="IModInstaller" />: runs the install path's steps in order and delegates each to its own service; the
+/// steps that only read and decide come from <see cref="IInstallPlanner" />. Once the new folder is in place the
+/// install counts as done: the bookkeeping that follows (state, replaced folders, <c>Order</c>, the source's clean-up)
+/// is not cancelled, and its failures become warnings.
 /// </summary>
 public sealed class ModInstaller : IModInstaller
 {
     private readonly IFileSystem _fileSystem;
     private readonly IClock _clock;
-    private readonly IOptionsMonitor<QmmSettings> _settings;
-    private readonly IModsFolderResolver _modsFolderResolver;
-    private readonly IModRootLocator _rootLocator;
-    private readonly IModScanner _scanner;
-    private readonly IModStateStore _stateStore;
-    private readonly ITargetFolderSelector _targetSelector;
+    private readonly IInstallPlanner _planner;
     private readonly IDuplicateResolver _duplicateResolver;
     private readonly IModFolderSwapper _swapper;
     private readonly IInstallBookkeeper _bookkeeper;
     private readonly IModDependencyChecker _dependencyChecker;
-    private readonly StringComparison _folderComparison;
     private readonly ILogger<ModInstaller> _logger;
 
     public ModInstaller(
         IFileSystem fileSystem,
         IClock clock,
-        IOptionsMonitor<QmmSettings> settings,
-        IModsFolderResolver modsFolderResolver,
-        IModRootLocator rootLocator,
-        IModScanner scanner,
-        IModStateStore stateStore,
-        ITargetFolderSelector targetSelector,
+        IInstallPlanner planner,
         IDuplicateResolver duplicateResolver,
         IModFolderSwapper swapper,
         IInstallBookkeeper bookkeeper,
         IModDependencyChecker dependencyChecker,
-        IAppDataLocation location,
         ILogger<ModInstaller> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(clock);
-        ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(modsFolderResolver);
-        ArgumentNullException.ThrowIfNull(rootLocator);
-        ArgumentNullException.ThrowIfNull(scanner);
-        ArgumentNullException.ThrowIfNull(stateStore);
-        ArgumentNullException.ThrowIfNull(targetSelector);
+        ArgumentNullException.ThrowIfNull(planner);
         ArgumentNullException.ThrowIfNull(duplicateResolver);
         ArgumentNullException.ThrowIfNull(swapper);
         ArgumentNullException.ThrowIfNull(bookkeeper);
         ArgumentNullException.ThrowIfNull(dependencyChecker);
-        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _clock = clock;
-        _settings = settings;
-        _modsFolderResolver = modsFolderResolver;
-        _rootLocator = rootLocator;
-        _scanner = scanner;
-        _stateStore = stateStore;
-        _targetSelector = targetSelector;
+        _planner = planner;
         _duplicateResolver = duplicateResolver;
         _swapper = swapper;
         _bookkeeper = bookkeeper;
         _dependencyChecker = dependencyChecker;
-        _folderComparison = location.PathComparison;
         _logger = logger;
     }
 
@@ -89,24 +59,13 @@ public sealed class ModInstaller : IModInstaller
     public async Task<ModInstallResult> InstallAsync(IModSource source, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var modsFolder = ResolveModsFolder();
 
-        // Step 2: the mod root and its manifest.
-        var root = await ReadAsync(
-            () => _rootLocator.LocateAsync(source.SourceFolder, cancellationToken),
-            $"Couldn't read the mod in {source.SourceFolder}").ConfigureAwait(false);
+        // Steps 1 to 4: the mods folder, the mod root and its manifest, the target folder and the duplicates.
+        var (modsFolder, root, title, target, mods, otherMods) =
+            await _planner.PlanAsync(source, cancellationToken).ConfigureAwait(false);
         var manifest = root.Manifest;
-        var title = string.IsNullOrWhiteSpace(source.Title) ? manifest.UniqueModName : source.Title;
 
-        // Step 3: the target folder.
-        var state = await LoadStateAsync(cancellationToken).ConfigureAwait(false);
-        var mods = await ReadAsync(
-            () => _scanner.ScanAsync(modsFolder, cancellationToken),
-            $"Couldn't read the mods folder {modsFolder}").ConfigureAwait(false);
-        var target = _targetSelector.Select(source, manifest, mods, state);
-
-        // Step 4: the duplicate check.
-        var otherMods = FindDuplicates(mods, manifest.UniqueModName, target.Folder);
+        // Step 4: what to do with the duplicates.
         var others = otherMods.Select(mod => mod.Folder).ToList();
         var resolution = await ResolveDuplicatesAsync(
             source, manifest, title, target, otherMods, others, cancellationToken).ConfigureAwait(false);
@@ -171,60 +130,13 @@ public sealed class ModInstaller : IModInstaller
         }
     }
 
-    // Step 1: the mods folder must exist.
-    private string ResolveModsFolder()
-    {
-        try
-        {
-            return _modsFolderResolver.ResolveExisting(_settings.CurrentValue);
-        }
-        catch (DirectoryNotFoundException exception)
-        {
-            throw new ModInstallException(exception.Message, exception);
-        }
-    }
-
-    private async Task<IReadOnlyDictionary<string, ModStateEntry>> LoadStateAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await ReadAsync(() => _stateStore.LoadAsync(cancellationToken), "Couldn't read state.json").ConfigureAwait(false);
-        }
-        catch (JsonFileVersionTooNewException exception)
-        {
-            throw new ModInstallException(exception.Message, exception);
-        }
-    }
-
-    // A read before the swap that fails on the file system fails this install only (nothing has changed yet), so a
-    // run of several mods goes on with the next one.
-    private static async Task<T> ReadAsync<T>(Func<Task<T>> read, string failure)
-    {
-        try
-        {
-            return await read().ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            throw new ModInstallException($"{failure}: {exception.Message}", exception);
-        }
-    }
-
-    // Other folders with the same UniqueModName.
-    private List<InstalledMod> FindDuplicates(
-        IReadOnlyList<InstalledMod> mods,
-        string uniqueModName,
-        string targetFolder) =>
-        [.. mods.Where(mod => !string.Equals(mod.Folder, targetFolder, _folderComparison)
-            && string.Equals(mod.UniqueModName, uniqueModName, StringComparison.Ordinal))];
-
     // Asks what to do only when there are duplicates; without any, both stay (there is nothing to replace).
     private async Task<DuplicateResolution> ResolveDuplicatesAsync(
         IModSource source,
         ModManifest manifest,
         string title,
         TargetFolder target,
-        List<InstalledMod> otherMods,
+        IReadOnlyList<InstalledMod> otherMods,
         List<string> otherFolders,
         CancellationToken cancellationToken)
     {

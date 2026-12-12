@@ -170,17 +170,11 @@ public sealed class DownloadQueueWorkflow : IDownloadQueueWorkflow
     {
         try
         {
-            return (Combine(workshop, await _gitHubRunner.RunAsync(progress, cancellationToken)), null);
+            return (workshop.Combine(await _gitHubRunner.RunAsync(progress, cancellationToken)), null);
         }
         catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
             return (workshop, exception);
         }
     }
-
-    private static QueueRunResult Combine(QueueRunResult first, QueueRunResult second) => new(
-        [.. first.Installed, .. second.Installed],
-        [.. first.Failures, .. second.Failures],
-        [.. first.Cancelled, .. second.Cancelled],
-        [.. first.Warnings, .. second.Warnings]);
 }

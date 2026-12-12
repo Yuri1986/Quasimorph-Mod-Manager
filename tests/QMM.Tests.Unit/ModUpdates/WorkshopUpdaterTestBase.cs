@@ -14,7 +14,7 @@ using QMM.Tests.Unit.Queue;
 namespace QMM.Tests.Unit.ModUpdates;
 
 /// <summary>
-/// The real <see cref="ModUpdater" /> and <see cref="WorkshopItemsInstaller" /> over the queue runner's pipeline, with
+/// The real <see cref="ModUpdater" />, <see cref="WorkshopModUpdater" /> and <see cref="WorkshopItemsInstaller" /> over the queue runner's pipeline, with
 /// one Workshop item that a test installs through the download queue first.
 /// </summary>
 public abstract class WorkshopUpdaterTestBase : QueueRunnerTestBase
@@ -26,14 +26,18 @@ public abstract class WorkshopUpdaterTestBase : QueueRunnerTestBase
     protected WorkshopUpdaterTestBase()
     {
         Updater = new ModUpdater(
-            Api,
-            new WorkshopInstallPlanner(),
-            new WorkshopItemsInstaller(
-                SteamCmd,
-                new WorkshopModSourceFactory(FileSystem, new PathContainment(FileSystem, Pipeline.Location), new FolderNameSanitizer(), Pipeline.Settings),
-                Pipeline.Installer,
-                NullLogger<WorkshopItemsInstaller>.Instance),
-            GitHubInstaller,
+            [
+                new WorkshopModUpdater(
+                    Api,
+                    new WorkshopInstallPlanner(),
+                    new WorkshopItemsInstaller(
+                        SteamCmd,
+                        new WorkshopModSourceFactory(FileSystem, new PathContainment(FileSystem, Pipeline.Location), new FolderNameSanitizer(), Pipeline.Settings),
+                        Pipeline.Installer,
+                        NullLogger<WorkshopItemsInstaller>.Instance),
+                    NullLogger<WorkshopModUpdater>.Instance),
+                new GitHubModUpdater(GitHubInstaller),
+            ],
             NullLogger<ModUpdater>.Instance);
     }
 

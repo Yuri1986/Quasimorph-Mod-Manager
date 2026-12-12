@@ -36,4 +36,17 @@ public sealed class ForCallerThread : IDisposable
         await Assert.That(returned).IsTrue();
         await Assert.That(_gate.Waits).IsGreaterThan(0);
     }
+
+    [Test]
+    public async Task ADroppedFolderIsCheckedAndCopiedOffTheCallersThread()
+    {
+        var fixture = new ImportFixture(_fileSystem, Root);
+        var folder = _fileSystem.Path.Combine(Root, "unpacked", "ModA");
+        _fileSystem.AddFile(_fileSystem.Path.Combine(folder, "modmanifest.json"), """{ "UniqueModName": "ModA" }""");
+
+        var returned = await _gate.ReturnsWhileClosedAsync(() => fixture.Preparer.PrepareAsync(folder));
+
+        await Assert.That(returned).IsTrue();
+        await Assert.That(_gate.Waits).IsGreaterThan(0);
+    }
 }

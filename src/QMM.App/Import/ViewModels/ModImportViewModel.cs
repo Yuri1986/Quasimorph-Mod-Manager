@@ -1,5 +1,3 @@
-using System.IO.Abstractions;
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -25,22 +23,18 @@ public sealed partial class ModImportViewModel : ObservableObject
 
     private readonly IModImportWorkflow _workflow;
     private readonly IFilePickerService _pickers;
-    private readonly IFileSystem _fileSystem;
     private readonly ILibraryCommands _library;
 
     public ModImportViewModel(
         IModImportWorkflow workflow,
         IFilePickerService pickers,
-        IFileSystem fileSystem,
         ILibraryCommands library)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         ArgumentNullException.ThrowIfNull(pickers);
-        ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(library);
         _workflow = workflow;
         _pickers = pickers;
-        _fileSystem = fileSystem;
         _library = library;
         AddFromArchiveCommand = new AsyncRelayCommand(AddFromArchiveAsync, () => !IsBusy);
         AddFolderCommand = new AsyncRelayCommand(AddFolderAsync, () => !IsBusy);
@@ -69,13 +63,16 @@ public sealed partial class ModImportViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(AddFromArchiveCommand), nameof(AddFolderCommand), nameof(ImportDroppedCommand))]
     public partial bool IsBusy { get; private set; }
 
-    private Task AddFromArchiveAsync() =>
-        PickAndImportAsync(() => _pickers.PickFileAsync("Add mods from an archive", ArchiveFilters));
+    private Task AddFromArchiveAsync() => PickAndImportAsync(
+        () => _pickers.PickFileAsync("Add mods from an archive", ArchiveFilters),
+        path => _workflow.ImportArchiveAsync(path));
 
-    private Task AddFolderAsync() => PickAndImportAsync(() => _pickers.PickFolderAsync("Add a mod folder"));
+    private Task AddFolderAsync() => PickAndImportAsync(
+        () => _pickers.PickFolderAsync("Add a mod folder"),
+        path => _workflow.ImportFolderAsync(path));
 
     // Busy from the picker on: a second command can't open another picker whose path would then be dropped.
-    private async Task PickAndImportAsync(Func<Task<string?>> pick)
+    private async Task PickAndImportAsync(Func<Task<string?>> pick, Func<string, Task<bool>> import)
     {
         if (IsBusy)
         {
@@ -87,7 +84,7 @@ public sealed partial class ModImportViewModel : ObservableObject
         {
             if (await pick() is { } path)
             {
-                await ImportAsync([path]);
+                await ImportAsync([path], import);
             }
         }
         finally
@@ -106,7 +103,7 @@ public sealed partial class ModImportViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            await ImportAsync(paths);
+            await ImportAsync(paths, path => _workflow.ImportDroppedAsync(path));
         }
         finally
         {
@@ -114,14 +111,13 @@ public sealed partial class ModImportViewModel : ObservableObject
         }
     }
 
-    private async Task ImportAsync(IReadOnlyList<string> paths)
+    // The picker's kind is known; a dropped path's kind is the workflow's to find out, off the UI thread.
+    private async Task ImportAsync(IReadOnlyList<string> paths, Func<string, Task<bool>> import)
     {
         var installed = false;
         foreach (var path in paths)
         {
-            installed |= _fileSystem.Directory.Exists(path)
-                ? await _workflow.ImportFolderAsync(path)
-                : await _workflow.ImportArchiveAsync(path);
+            installed |= await import(path);
         }
 
         if (installed)

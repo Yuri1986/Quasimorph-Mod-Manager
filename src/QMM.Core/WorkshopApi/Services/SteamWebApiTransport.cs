@@ -18,9 +18,11 @@ namespace QMM.Core.WorkshopApi.Services;
 /// </summary>
 public sealed class SteamWebApiTransport : IWorkshopApiTransport
 {
+    // Steam sends its flags (banned) as 0/1, so every bool in an answer is read as a Steam flag.
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
+        Converters = { new SteamFlagJsonConverter() },
     };
 
     private readonly IHttpRequestTimeout _requests;

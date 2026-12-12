@@ -5,7 +5,8 @@ using QMM.Core.ModUpdates.Models;
 namespace QMM.Core.ModUpdates.Services;
 
 /// <summary>
-/// <see cref="IModVersionComparer" /> for Workshop and GitHub sources.
+/// <see cref="IModVersionComparer" />: only an available version can be an update, only for a mod that isn't pinned;
+/// whether it is newer is the source's own rule (<see cref="ModSource.IsUpdatedBy" />).
 /// </summary>
 public sealed class ModVersionComparer : IModVersionComparer
 {
@@ -15,7 +16,7 @@ public sealed class ModVersionComparer : IModVersionComparer
         ArgumentNullException.ThrowIfNull(mod);
         ArgumentNullException.ThrowIfNull(remote);
 
-        return mod.Source is not (WorkshopModSource { Pinned: true } or GitHubModSource { Pinned: true }) && IsNewer(mod, remote);
+        return !mod.Source.IsPinned && IsNewer(mod, remote);
     }
 
     /// <inheritdoc />
@@ -24,12 +25,7 @@ public sealed class ModVersionComparer : IModVersionComparer
         ArgumentNullException.ThrowIfNull(mod);
         ArgumentNullException.ThrowIfNull(remote);
 
-        return remote.Kind == RemoteModVersionKind.Available && remote.UpdatedAt is { } updatedAt && mod.Source switch
-        {
-            WorkshopModSource => mod.State?.TimeUpdated is { } baseline && updatedAt > baseline,
-            GitHubModSource gitHub => remote.Tag is { } tag && IsNewerRelease(gitHub, tag, updatedAt),
-            _ => false,
-        };
+        return remote.Kind == RemoteModVersionKind.Available && remote.UpdatedAt is not null && mod.Source.IsUpdatedBy(remote, mod.State);
     }
 
     /// <inheritdoc />
@@ -38,7 +34,6 @@ public sealed class ModVersionComparer : IModVersionComparer
         ArgumentNullException.ThrowIfNull(installed);
         ArgumentNullException.ThrowIfNull(tag);
 
-        return !string.Equals(tag, installed.Tag, StringComparison.Ordinal)
-            && (installed.PublishedAt is not { } installedAt || publishedAt > installedAt);
+        return installed.IsUpdatedByRelease(tag, publishedAt);
     }
 }

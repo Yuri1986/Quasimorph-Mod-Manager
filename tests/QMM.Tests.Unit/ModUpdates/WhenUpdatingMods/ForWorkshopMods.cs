@@ -117,7 +117,7 @@ public class ForWorkshopMods : WorkshopUpdaterTestBase
 
         var result = await Updater.UpdateAsync([mod]);
 
-        await Assert.That(result.Failures.Single().Error).IsEqualTo(ModUpdater.RemovedReason);
+        await Assert.That(result.Failures.Single().Error).IsEqualTo(WorkshopModUpdater.RemovedReason);
         await SteamCmd.DidNotReceive().DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>());
     }
 

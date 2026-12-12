@@ -22,7 +22,7 @@ using QMM.Tests.Common.Trash.Services;
 namespace QMM.Tests.Common.Installation.Services;
 
 /// <summary>
-/// The real install pipeline (installer, remover, leftover cleaner, state and <c>modprefs.json</c> stores) on any
+/// The real install pipeline (planner, installer, remover, leftover cleaner, state and <c>modprefs.json</c> stores) on any
 /// <see cref="IFileSystem" />, with a game folder, a game data folder, an <c>&lt;AppData&gt;</c> folder and a staging
 /// folder under the given root. The system trash deletes what it is given and records it. The installer and its
 /// bookkeeping log to the loggers passed to the constructor, when they are given.
@@ -51,7 +51,7 @@ public sealed class InstallPipeline : IDisposable
         {
             PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal,
         };
-        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location, new PathContainment(new FileSystem(), location));
+        var paths = new AppDataPaths(fileSystem, new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location, new PathContainment(new FileSystem(), location));
         UpdateStatuses = new ModUpdateStatusCache(location);
         SystemTrash = new FakeSystemTrash("test trash", fileSystem);
         var folderCopier = new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance);
@@ -64,20 +64,22 @@ public sealed class InstallPipeline : IDisposable
         var scanner = Scanner;
         var modsFolderResolver = new ModsFolderResolver(fileSystem);
         Swapper = new ModFolderSwapper(fileSystem, folderCopier, trash, NullLogger<ModFolderSwapper>.Instance);
-        Installer = new ModInstaller(
-            fileSystem,
-            Clock,
+        Planner = new InstallPlanner(
             Settings,
             modsFolderResolver,
             new ModRootLocator(fileSystem, manifestReader),
             scanner,
             StateStore,
             new TargetFolderSelector(new FolderNameSanitizer(), location),
+            location);
+        Installer = new ModInstaller(
+            fileSystem,
+            Clock,
+            Planner,
             DuplicateResolver,
             Swapper,
             new InstallBookkeeper(fileSystem, StateStore, trash, ModPrefs, bookkeeperLogger ?? NullLogger<InstallBookkeeper>.Instance),
             new ModDependencyChecker(location),
-            location,
             installerLogger ?? NullLogger<ModInstaller>.Instance);
         Remover = new ModRemover(Settings, modsFolderResolver, scanner, StateStore, trash, ModPrefs, UpdateStatuses, location, NullLogger<ModRemover>.Instance);
         Cleaner = new InstallLeftoverCleaner(fileSystem, trash, NullLogger<InstallLeftoverCleaner>.Instance);
@@ -120,6 +122,8 @@ public sealed class InstallPipeline : IDisposable
     public ModPrefsStore ModPrefs { get; }
 
     public ModFolderSwapper Swapper { get; }
+
+    public InstallPlanner Planner { get; }
 
     public ModInstaller Installer { get; }
 

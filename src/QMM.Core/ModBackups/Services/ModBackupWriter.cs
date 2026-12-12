@@ -1,7 +1,6 @@
 using System.IO.Abstractions;
 using System.IO.Compression;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging;
 
@@ -55,15 +54,6 @@ public sealed class ModBackupWriter : IModBackupWriter
         _logger = logger;
     }
 
-    /// <summary>
-    /// The options <c>qmm-backup.json</c> is written and read with.
-    /// </summary>
-    internal static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
-
     /// <inheritdoc />
     public async Task WriteAsync(InstalledMod mod, string path, CancellationToken cancellationToken = default)
     {
@@ -87,7 +77,7 @@ public sealed class ModBackupWriter : IModBackupWriter
             ModBackupFile.CurrentVersion,
             _clock.UtcNow,
             new ModBackupEntry(mod.Folder, mod.DisplayTitle(), uniqueModName, mod.Source, mod.State?.TimeUpdated, mod.State?.InstalledAt));
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(metadata, Options);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(metadata, ModBackupFile.SerializerOptions);
 
         try
         {

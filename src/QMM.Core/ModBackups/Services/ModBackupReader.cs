@@ -1,28 +1,19 @@
-using System.Globalization;
 using System.IO.Abstractions;
 using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
 
 using QMM.Core.AppData.Abstractions;
-using QMM.Core.GitHub.Abstractions;
-using QMM.Core.GitHub.Models;
 using QMM.Core.Import.Models;
 using QMM.Core.Installation.Abstractions;
-using QMM.Core.Library.Abstractions;
-using QMM.Core.Library.Models;
 using QMM.Core.ModBackups.Abstractions;
 using QMM.Core.ModBackups.Models;
-using QMM.Core.Storage.Abstractions;
-using QMM.Core.Workshop.Services;
 
 namespace QMM.Core.ModBackups.Services;
 
 /// <summary>
-/// <see cref="IModBackupReader" />: reads <c>qmm-backup.json</c> and gives a Workshop mod a
-/// <see cref="WorkshopItemSource" /> (its Workshop ID, title and update baseline, the recorded folder name for a new
-/// install, nothing to clean up) and a GitHub mod a <see cref="GitHubReleaseModSource" /> that reinstalls into its
-/// recorded folder while state still tracks it there. A mod from an archive or found by hand has nothing QMM could
+/// <see cref="IModBackupReader" />: reads <c>qmm-backup.json</c> and lets the <see cref="IModSourceRestorer" /> of the
+/// recorded source's kind restore it (Workshop and GitHub). A mod from an archive or found by hand has nothing QMM could
 /// update, so it is imported like any archive.
 /// </summary>
 public sealed class ModBackupReader : IModBackupReader
@@ -31,34 +22,22 @@ public sealed class ModBackupReader : IModBackupReader
     private const long MaxFileBytes = 1024 * 1024;
 
     private readonly IFileSystem _fileSystem;
-    private readonly IPathContainment _containment;
-    private readonly IFolderNameSanitizer _sanitizer;
-    private readonly IGitHubUrls _gitHubUrls;
-    private readonly IModPageLinks _pageLinks;
+    private readonly IReadOnlyList<IModSourceRestorer> _restorers;
     private readonly StringComparison _folderComparison;
     private readonly ILogger<ModBackupReader> _logger;
 
     public ModBackupReader(
         IFileSystem fileSystem,
-        IPathContainment containment,
-        IFolderNameSanitizer sanitizer,
-        IGitHubUrls gitHubUrls,
-        IModPageLinks pageLinks,
+        IEnumerable<IModSourceRestorer> restorers,
         IAppDataLocation location,
         ILogger<ModBackupReader> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
-        ArgumentNullException.ThrowIfNull(containment);
-        ArgumentNullException.ThrowIfNull(sanitizer);
-        ArgumentNullException.ThrowIfNull(gitHubUrls);
-        ArgumentNullException.ThrowIfNull(pageLinks);
+        ArgumentNullException.ThrowIfNull(restorers);
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
-        _containment = containment;
-        _sanitizer = sanitizer;
-        _gitHubUrls = gitHubUrls;
-        _pageLinks = pageLinks;
+        _restorers = [.. restorers];
         _folderComparison = location.PathComparison;
         _logger = logger;
     }
@@ -146,7 +125,7 @@ public sealed class ModBackupReader : IModBackupReader
 
             file = JsonSerializer.Deserialize<ModBackupFile>(
                 await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false),
-                ModBackupWriter.Options);
+                ModBackupFile.SerializerOptions);
         }
         catch (Exception exception) when (exception is JsonException or NotSupportedException)
         {
@@ -173,64 +152,17 @@ public sealed class ModBackupReader : IModBackupReader
 
     private IModSource? CreateSource(FoundModRoot root, ModBackupEntry entry)
     {
-        switch (entry.Source)
+        if (_restorers.FirstOrDefault(restorer => restorer.Handles(entry)) is { } restorer)
         {
-            case WorkshopModSource workshop:
-                var name = _sanitizer.Sanitize(entry.Folder);
-                return new WorkshopItemSource(
-                    _fileSystem,
-                    _containment,
-                    workshop,
-                    root.Path,
-                    entry.Title ?? string.Empty,
-                    entry.TimeUpdated,
-                    string.IsNullOrWhiteSpace(name) ? workshop.WorkshopId.ToString(CultureInfo.InvariantCulture) : name,
-                    steamCmdFolder: null);
-
-            case GitHubModSource gitHub when IsRepository(gitHub):
-                return new GitHubReleaseModSource(
-                    root.Path,
-                    gitHub,
-                    GitHubReleaseShape.ModPack,
-                    _folderComparison,
-                    TrackedFolder: entry.Folder);
-
-            case GitHubModSource:
-                _logger.LogWarning("The backup of {ModFolder} names an invalid GitHub repository; it is imported as an archive", entry.Folder);
-                return null;
-
-            default:
-                if (_logger.IsEnabled(LogLevel.Debug))
-                {
-                    _logger.LogDebug("The backup of {ModFolder} has no source QMM can update; it is imported as an archive", entry.Folder);
-                }
-
-                return null;
+            return restorer.Restore(root, entry);
         }
-    }
 
-    private bool IsRepository(GitHubModSource source) =>
-        !string.IsNullOrWhiteSpace(source.Owner)
-        && !string.IsNullOrWhiteSpace(source.Repo)
-        && !string.IsNullOrWhiteSpace(source.AssetPattern)
-        && source.Tag is not null
-        && TryGetRepositoryPage(source) is { } uri
-        && _gitHubUrls.TryGetRepository(uri, out var repository)
-        && repository.Tag is null
-        && string.Equals(repository.Owner, source.Owner, StringComparison.Ordinal)
-        && string.Equals(repository.Repository, source.Repo, StringComparison.Ordinal);
-
-    // Names from a damaged file may not even make an address (too long for a URI): then they name no repository.
-    private Uri? TryGetRepositoryPage(GitHubModSource source)
-    {
-        try
+        if (_logger.IsEnabled(LogLevel.Debug))
         {
-            return _pageLinks.GitHubRepositoryPage(source.Owner, source.Repo);
+            _logger.LogDebug("The backup of {ModFolder} has no source QMM can update; it is imported as an archive", entry.Folder);
         }
-        catch (UriFormatException)
-        {
-            return null;
-        }
+
+        return null;
     }
 
     private ModBackupEntry? Ignore(string path, string reason)

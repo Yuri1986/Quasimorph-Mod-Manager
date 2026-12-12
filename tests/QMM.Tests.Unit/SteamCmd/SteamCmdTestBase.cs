@@ -94,6 +94,7 @@ public abstract class SteamCmdTestBase
         CreateProcess(),
         new SteamCmdOutputParser(),
         new SteamCmdDownloadFolderProbe(FileSystem, options ?? Options),
+        new SteamCmdRunReporterFactory(new SteamCmdOutputParser()),
         Time,
         Settings,
         options ?? Options,

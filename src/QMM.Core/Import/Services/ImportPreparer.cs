@@ -89,6 +89,18 @@ public sealed class ImportPreparer : IImportPreparer
             .ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async Task<ImportPackage> PrepareAsync(string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return await Task.Run(
+                () => _fileSystem.Directory.Exists(path)
+                    ? PrepareFolderOnPoolAsync(path, cancellationToken)
+                    : PrepareArchiveOnPoolAsync(path, cancellationToken),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     private async Task<ImportPackage> PrepareArchiveOnPoolAsync(string archivePath, CancellationToken cancellationToken)
     {
         var name = _fileSystem.Path.GetFileName(archivePath);

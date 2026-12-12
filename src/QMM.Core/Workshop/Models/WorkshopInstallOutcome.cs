@@ -15,4 +15,10 @@ public sealed record WorkshopInstallOutcome(
     string Title,
     InstallOutcomeStatus Status,
     string? Error,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings)
+{
+    /// <summary>
+    /// The error of an item that failed when SteamCMD gave no reason.
+    /// </summary>
+    public const string NoDownloadReason = "SteamCMD didn't download it.";
+}

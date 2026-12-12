@@ -17,7 +17,7 @@ public class ForAppDataSwitch
     [Test]
     public async Task NoSwitch_IsTheDefault()
     {
-        var paths = new AppDataPaths(new AppDataOptions(null), new FixedAppDataLocation(DefaultRoot), new PathContainment(new FileSystem(), new FixedAppDataLocation(DefaultRoot)));
+        var paths = new AppDataPaths(new FileSystem(), new AppDataOptions(null), new FixedAppDataLocation(DefaultRoot), new PathContainment(new FileSystem(), new FixedAppDataLocation(DefaultRoot)));
 
         await Assert.That(paths.DefaultRoot).IsEqualTo(paths.Root);
     }
@@ -26,6 +26,7 @@ public class ForAppDataSwitch
     public async Task SwitchToTheDefaultFolder_IsTheDefault_EvenWithATrailingSeparator()
     {
         var paths = new AppDataPaths(
+            new FileSystem(),
             new AppDataOptions(DefaultRoot + Path.DirectorySeparatorChar),
             new FixedAppDataLocation(DefaultRoot), new PathContainment(new FileSystem(), new FixedAppDataLocation(DefaultRoot)));
 
@@ -36,6 +37,7 @@ public class ForAppDataSwitch
     public async Task SwitchToAnotherFolder_IsNotTheDefault()
     {
         var paths = new AppDataPaths(
+            new FileSystem(),
             new AppDataOptions(Path.Combine(Path.GetTempPath(), "qmm-unit", "portable")),
             new FixedAppDataLocation(DefaultRoot), new PathContainment(new FileSystem(), new FixedAppDataLocation(DefaultRoot)));
 
@@ -49,7 +51,7 @@ public class ForAppDataSwitch
     {
         var location = new FixedAppDataLocation(DefaultRoot) { PathComparison = comparison };
 
-        var paths = new AppDataPaths(new AppDataOptions(DefaultRoot.ToUpperInvariant()), location, new PathContainment(new FileSystem(), location));
+        var paths = new AppDataPaths(new FileSystem(), new AppDataOptions(DefaultRoot.ToUpperInvariant()), location, new PathContainment(new FileSystem(), location));
 
         await Assert.That(paths.DefaultRoot is not null).IsEqualTo(expected);
     }
@@ -60,7 +62,7 @@ public class ForAppDataSwitch
         var location = Substitute.For<IAppDataLocation>();
         location.GetDefaultRoot().Returns(_ => throw new InvalidOperationException("No home folder."));
 
-        var paths = new AppDataPaths(new AppDataOptions(DefaultRoot), location, new PathContainment(new FileSystem(), location));
+        var paths = new AppDataPaths(new FileSystem(), new AppDataOptions(DefaultRoot), location, new PathContainment(new FileSystem(), location));
 
         await Assert.That(paths.DefaultRoot).IsNull();
     }

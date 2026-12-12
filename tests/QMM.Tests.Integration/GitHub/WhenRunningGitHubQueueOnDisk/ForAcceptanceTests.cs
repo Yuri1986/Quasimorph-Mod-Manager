@@ -80,7 +80,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
     private (GitHubQueueRunner Runner, DownloadQueue Queue) CreateRunner()
     {
         var root = Path.GetDirectoryName(Pipeline.GameFolder)!;
-        var paths = new AppDataPaths(new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root), new PathContainment(new FileSystem(), new FixedAppDataLocation(root)));
+        var paths = new AppDataPaths(FileSystem, new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root), new PathContainment(new FileSystem(), new FixedAppDataLocation(root)));
         var queue = new DownloadQueue(new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), [], NullLogger<JsonFileStore<QueueDocument>>.Instance), paths, NullLogger<DownloadQueue>.Instance);
         var runner = new GitHubQueueRunner(queue, CreateInstaller(), new QueueActivity(), NullLogger<GitHubQueueRunner>.Instance);
         return (runner, queue);
@@ -166,11 +166,11 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         var mods = await Pipeline.Scanner.ScanAsync(Pipeline.ModsFolder);
 
         var check = await new ModUpdateChecker(
-            Substitute.For<IWorkshopApiClient>(),
-            Client,
+            [
+                new WorkshopUpdateChecker(Substitute.For<IWorkshopApiClient>(), new WorkshopAddresses(), NullLogger<WorkshopUpdateChecker>.Instance),
+                new GitHubUpdateChecker(Client, Substitute.For<IGitHubRateLimitPrompt>(), NullLogger<GitHubUpdateChecker>.Instance),
+            ],
             new ModVersionComparer(),
-            Substitute.For<IGitHubRateLimitPrompt>(),
-            new WorkshopAddresses(),
             Pipeline.Location,
             NullLogger<ModUpdateChecker>.Instance).CheckAsync(mods);
 
@@ -180,10 +180,14 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         await Assert.That(check.Errors).IsEmpty();
 
         var result = await new ModUpdater(
-            Substitute.For<IWorkshopApiClient>(),
-            new WorkshopInstallPlanner(),
-            Substitute.For<IWorkshopItemsInstaller>(),
-            CreateInstaller(),
+            [
+                new WorkshopModUpdater(
+                    Substitute.For<IWorkshopApiClient>(),
+                    new WorkshopInstallPlanner(),
+                    Substitute.For<IWorkshopItemsInstaller>(),
+                    NullLogger<WorkshopModUpdater>.Instance),
+                new GitHubModUpdater(CreateInstaller()),
+            ],
             NullLogger<ModUpdater>.Instance).UpdateAsync([update.Mod]);
 
         await Assert.That(result.Failures).IsEmpty();

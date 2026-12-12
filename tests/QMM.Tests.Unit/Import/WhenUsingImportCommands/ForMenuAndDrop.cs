@@ -47,7 +47,7 @@ public class ForMenuAndDrop
         var picked = new TaskCompletionSource<string?>();
         var pickers = Substitute.For<IFilePickerService>();
         pickers.PickFileAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<FilePickerFilter>>()).Returns(picked.Task);
-        var import = new ModImportViewModel(_builder.ImportWorkflow, pickers, _builder.FileSystem, _builder.BuildLibrary());
+        var import = new ModImportViewModel(_builder.ImportWorkflow, pickers, _builder.BuildLibrary());
 
         var running = import.AddFromArchiveCommand.ExecuteAsync(null);
 
@@ -70,16 +70,16 @@ public class ForMenuAndDrop
     }
 
     [Test]
-    public async Task DroppedFolderAndFile_AreImportedInOrder()
+    public async Task DroppedFolderAndFile_AreImportedInOrder_ByTheWorkflowsDroppedPathImport()
     {
         var folder = _builder.FileSystem.Path.Combine(_builder.FileSystem.Path.GetTempPath(), "Unpacked");
-        _builder.FileSystem.Directory.CreateDirectory(folder);
         var archive = _builder.FileSystem.Path.Combine(_builder.FileSystem.Path.GetTempPath(), "Pack.tar.gz");
 
         await Build().ImportDroppedCommand.ExecuteAsync([folder, archive]);
 
+        // Which is a folder is the workflow's question, asked off the UI thread (review AF-B6).
         await Assert.That(_builder.ImportWorkflow.Requests).IsEquivalentTo(
-            [$"folder:{folder}", $"archive:{archive}"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+            [$"dropped:{folder}", $"dropped:{archive}"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(_builder.LibraryLoader.LoadCount).IsEqualTo(1);
     }
 

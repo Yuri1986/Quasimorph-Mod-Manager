@@ -78,39 +78,10 @@ public sealed class ModScanner : IModScanner
                 continue;
             }
 
-            ManifestReadResult manifest;
-            string? thumbnail;
-            try
+            if (await ScanFolderAsync(folderPath, folder, state, cancellationToken).ConfigureAwait(false) is { } mod)
             {
-                manifest = await ReadManifestAsync(folderPath, cancellationToken).ConfigureAwait(false);
-                thumbnail = _fileFinder.Find(folderPath, ThumbnailFileName);
+                mods.Add(mod);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // One folder that can't be listed, or that was deleted during the scan, never fails the whole scan.
-                if (!_fileSystem.Directory.Exists(folderPath))
-                {
-                    if (_logger.IsEnabled(LogLevel.Debug))
-                    {
-                        _logger.LogDebug("Mod folder {ModFolder} disappeared during the scan; skipped", folderPath);
-                    }
-
-                    continue;
-                }
-
-                _logger.LogWarning(exception, "Couldn't read the mod folder {ModFolder}", folderPath);
-                manifest = new ManifestReadResult(ManifestStatus.Invalid, null, $"modmanifest.json couldn't be read: {exception.Message}");
-                thumbnail = null;
-            }
-
-            var entry = state.GetValueOrDefault(folder);
-            mods.Add(new InstalledMod(
-                folder,
-                folderPath,
-                manifest,
-                _sourceDetector.Detect(folder, entry),
-                entry,
-                thumbnail));
         }
 
         mods.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Folder, right.Folder));
@@ -121,6 +92,51 @@ public sealed class ModScanner : IModScanner
 
         return mods;
     }
+
+    // One mod folder, or null for a folder that disappeared during the scan.
+    private async Task<InstalledMod?> ScanFolderAsync(
+        string folderPath,
+        string folder,
+        IReadOnlyDictionary<string, ModStateEntry> state,
+        CancellationToken cancellationToken)
+    {
+        ManifestReadResult manifest;
+        string? thumbnail;
+        try
+        {
+            manifest = await ReadManifestAsync(folderPath, cancellationToken).ConfigureAwait(false);
+            thumbnail = _fileFinder.Find(folderPath, ThumbnailFileName);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // One folder that can't be listed, or that was deleted during the scan, never fails the whole scan.
+            if (!_fileSystem.Directory.Exists(folderPath))
+            {
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.LogDebug("Mod folder {ModFolder} disappeared during the scan; skipped", folderPath);
+                }
+
+                return null;
+            }
+
+            _logger.LogWarning(exception, "Couldn't read the mod folder {ModFolder}", folderPath);
+            manifest = Unreadable(exception);
+            thumbnail = null;
+        }
+
+        var entry = state.GetValueOrDefault(folder);
+        return new InstalledMod(
+            folder,
+            folderPath,
+            manifest,
+            _sourceDetector.Detect(folder, entry),
+            entry,
+            thumbnail);
+    }
+
+    private static ManifestReadResult Unreadable(Exception exception) =>
+        new(ManifestStatus.Invalid, null, $"modmanifest.json couldn't be read: {exception.Message}");
 
     private async Task<IReadOnlyDictionary<string, ModStateEntry>> LoadStateAsync(CancellationToken cancellationToken)
     {
@@ -143,7 +159,7 @@ public sealed class ModScanner : IModScanner
         if (file.ReadError is { } exception)
         {
             _logger.LogWarning(exception, "Couldn't read {ManifestPath}", file.Path);
-            return new ManifestReadResult(ManifestStatus.Invalid, null, $"modmanifest.json couldn't be read: {exception.Message}");
+            return Unreadable(exception);
         }
 
         return file.Manifest ?? ManifestReadResult.Missing;

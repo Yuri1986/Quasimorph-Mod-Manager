@@ -28,6 +28,7 @@ public abstract class TrashTestBase
         Root = FileSystem.Path.Combine(FileSystem.Path.GetTempPath(), "qmm-trash");
         ModsFolder = FileSystem.Path.Combine(Root, "mods");
         Paths = new AppDataPaths(
+            FileSystem,
             new AppDataOptions(FileSystem.Path.Combine(Root, "appdata")),
             new FixedAppDataLocation(Root), new PathContainment(new FileSystem(), new FixedAppDataLocation(Root)));
         FileSystem.Directory.CreateDirectory(ModsFolder);
