@@ -17,7 +17,7 @@ public class ForWorkshopMod : AuthorResolverTestBase
         SteamAnswers(Item(CreatorId));
         Profiles.GetPersonaNameAsync(CreatorId, Arg.Any<CancellationToken>()).Returns("Rabscuttle");
 
-        var author = await CreateResolver().ResolveAsync(WorkshopMod());
+        var author = (await CreateResolver().ResolveAsync(WorkshopMod())).Author;
 
         await Assert.That(author).IsEqualTo(
             new ModAuthor("Rabscuttle", new Uri("https://steamcommunity.com/profiles/76561197960287930")));
@@ -32,7 +32,7 @@ public class ForWorkshopMod : AuthorResolverTestBase
         SteamAnswers(Item(CreatorId, WorkshopItemStatus.Banned));
         Profiles.GetPersonaNameAsync(CreatorId, Arg.Any<CancellationToken>()).Returns("Rabscuttle");
 
-        var author = await CreateResolver().ResolveAsync(WorkshopMod());
+        var author = (await CreateResolver().ResolveAsync(WorkshopMod())).Author;
 
         await Assert.That(author?.Name).IsEqualTo("Rabscuttle");
     }
@@ -47,28 +47,31 @@ public class ForWorkshopMod : AuthorResolverTestBase
         await resolver.ResolveAsync(WorkshopMod());
         var again = await resolver.ResolveAsync(WorkshopMod());
 
-        await Assert.That(again?.Name).IsEqualTo("Rabscuttle");
+        await Assert.That(again).IsEqualTo(new ModAuthorLookup(
+            new ModAuthor("Rabscuttle", new Uri("https://steamcommunity.com/profiles/76561197960287930")),
+            ModAuthorLookupStatus.Answered));
         await Workshop.Received(1).GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>());
         await Profiles.Received(1).GetPersonaNameAsync(CreatorId, Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task AnUnreadableProfile_GivesTheLinkWithoutAName_AndIsAskedAgainNextTime()
+    public async Task AnUnreadableProfile_GivesTheLinkWithoutAName_AsAFailure_AndIsAskedAgainNextTime()
     {
         SteamAnswers(Item(CreatorId));
         Profiles.GetPersonaNameAsync(CreatorId, Arg.Any<CancellationToken>()).Returns((string?)null);
         var resolver = CreateResolver();
 
-        var author = await resolver.ResolveAsync(WorkshopMod());
+        var lookup = await resolver.ResolveAsync(WorkshopMod());
         await resolver.ResolveAsync(WorkshopMod());
 
-        await Assert.That(author).IsEqualTo(
-            new ModAuthor(null, new Uri("https://steamcommunity.com/profiles/76561197960287930")));
+        await Assert.That(lookup).IsEqualTo(new ModAuthorLookup(
+            new ModAuthor(null, new Uri("https://steamcommunity.com/profiles/76561197960287930")),
+            ModAuthorLookupStatus.Failed));
         await Profiles.Received(2).GetPersonaNameAsync(CreatorId, Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task AFailedSteamCall_FallsBackToTheManifestsAuthor()
+    public async Task AFailedSteamCall_FallsBackToTheManifestsAuthor_AsAFailure()
     {
         Workshop.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>())
             .Returns(new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(
@@ -77,13 +80,13 @@ public class ForWorkshopMod : AuthorResolverTestBase
         var withAuthor = await CreateResolver().ResolveAsync(WorkshopMod(author: "Someone"));
         var withoutAuthor = await CreateResolver().ResolveAsync(WorkshopMod());
 
-        await Assert.That(withAuthor).IsEqualTo(new ModAuthor("Someone", null));
-        await Assert.That(withoutAuthor).IsNull();
+        await Assert.That(withAuthor).IsEqualTo(new ModAuthorLookup(new ModAuthor("Someone", null), ModAuthorLookupStatus.Failed));
+        await Assert.That(withoutAuthor).IsEqualTo(new ModAuthorLookup(null, ModAuthorLookupStatus.Failed));
         await Profiles.DidNotReceiveWithAnyArgs().GetPersonaNameAsync(default, default);
     }
 
     [Test]
-    public async Task AnItemWithoutACreator_OrNotOnTheWorkshop_IsUnknown()
+    public async Task AnItemWithoutACreator_OrNotOnTheWorkshop_IsUnknown_AsAnAnswer()
     {
         SteamAnswers(Item(null));
         var noCreator = await CreateResolver().ResolveAsync(WorkshopMod());
@@ -91,8 +94,8 @@ public class ForWorkshopMod : AuthorResolverTestBase
         SteamAnswers(new WorkshopItemLookup(WorkshopId, WorkshopItemStatus.Unavailable, null, null));
         var unavailable = await CreateResolver().ResolveAsync(WorkshopMod());
 
-        await Assert.That(noCreator).IsNull();
-        await Assert.That(unavailable).IsNull();
+        await Assert.That(noCreator).IsEqualTo(new ModAuthorLookup(null, ModAuthorLookupStatus.Answered));
+        await Assert.That(unavailable).IsEqualTo(new ModAuthorLookup(null, ModAuthorLookupStatus.Answered));
     }
 
     [Test]

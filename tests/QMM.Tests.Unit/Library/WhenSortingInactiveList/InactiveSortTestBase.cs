@@ -26,6 +26,24 @@ public abstract class InactiveSortTestBase : LibraryViewModelTestBase
         return RefreshedLibrary(Common.Library.Services.LibraryFixture.Snapshot(mods, new ModLoadOrder([], ["HandMade", "Zulu", "Mike", "Bravo"])));
     }
 
+    // The author lookups run on the thread pool and the sort exposes no task for them; the immediate dispatcher runs
+    // the rest inline. A lookup that never finishes fails here with a timeout, not later with a wrong order.
+    protected static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (!condition())
+        {
+            try
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+            catch (OperationCanceledException exception)
+            {
+                throw new TimeoutException("The author lookup and the re-sort did not finish within 10 seconds.", exception);
+            }
+        }
+    }
+
     protected static string Shown(LibraryViewModel library) => string.Join(",", library.Inactive.Rows.Select(row => row.Folder));
 
     private static ModStateEntry State(string folder, string unique, ModSource source, DateTimeOffset installedAt, DateTimeOffset? timeUpdated) =>

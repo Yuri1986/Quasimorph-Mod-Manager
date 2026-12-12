@@ -13,10 +13,15 @@ public sealed class ScriptedModAuthorResolver : IModAuthorResolver
     private readonly List<InstalledMod> _requests = [];
 
     /// <summary>
-    /// The answer to a lookup; the default says the author is unknown.
+    /// The answer to a lookup (<see cref="ModAuthorLookupStatus.Answered" />); the default says the author is unknown.
     /// </summary>
     public Func<InstalledMod, CancellationToken, Task<ModAuthor?>> Respond { get; set; } =
         (_, _) => Task.FromResult<ModAuthor?>(null);
+
+    /// <summary>
+    /// The whole lookup, for a test that needs a failed one; when set, <see cref="Respond" /> isn't used.
+    /// </summary>
+    public Func<InstalledMod, CancellationToken, Task<ModAuthorLookup>>? RespondWithLookup { get; set; }
 
     /// <summary>
     /// The mods looked up, in order.
@@ -34,13 +39,15 @@ public sealed class ScriptedModAuthorResolver : IModAuthorResolver
 
     /// <inheritdoc />
     /// <remarks>Safe to call from several threads at once, as the Inactive list's author sort does.</remarks>
-    public Task<ModAuthor?> ResolveAsync(InstalledMod mod, CancellationToken cancellationToken = default)
+    public async Task<ModAuthorLookup> ResolveAsync(InstalledMod mod, CancellationToken cancellationToken = default)
     {
         lock (_requests)
         {
             _requests.Add(mod);
         }
 
-        return Respond(mod, cancellationToken);
+        return RespondWithLookup is { } lookup
+            ? await lookup(mod, cancellationToken)
+            : new ModAuthorLookup(await Respond(mod, cancellationToken), ModAuthorLookupStatus.Answered);
     }
 }

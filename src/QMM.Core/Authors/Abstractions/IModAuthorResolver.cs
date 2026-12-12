@@ -11,9 +11,11 @@ namespace QMM.Core.Authors.Abstractions;
 public interface IModAuthorResolver
 {
     /// <summary>
-    /// The author of <paramref name="mod" />, or <see langword="null" /> when it is unknown. Network problems never
-    /// throw: a Workshop mod whose creator can't be read falls back to its manifest's author, like an archive.
+    /// The author of <paramref name="mod" /> (<see langword="null" /> when it is unknown), and whether that is the answer.
+    /// Network problems never throw: a Workshop mod whose creator can't be read falls back to its manifest's author,
+    /// like an archive, and one whose profile name can't be read gets the profile without a name; both come back
+    /// <see cref="ModAuthorLookupStatus.Failed" />.
     /// </summary>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
-    Task<ModAuthor?> ResolveAsync(InstalledMod mod, CancellationToken cancellationToken = default);
+    Task<ModAuthorLookup> ResolveAsync(InstalledMod mod, CancellationToken cancellationToken = default);
 }

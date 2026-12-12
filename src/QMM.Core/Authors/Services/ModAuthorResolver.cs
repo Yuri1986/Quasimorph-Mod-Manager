@@ -46,38 +46,38 @@ public sealed class ModAuthorResolver : IModAuthorResolver
     }
 
     /// <inheritdoc />
-    public async Task<ModAuthor?> ResolveAsync(InstalledMod mod, CancellationToken cancellationToken = default)
+    public async Task<ModAuthorLookup> ResolveAsync(InstalledMod mod, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mod);
 
         return mod.Source switch
         {
-            WorkshopModSource workshop =>
-                await WorkshopAuthorAsync(workshop.WorkshopId, cancellationToken).ConfigureAwait(false)
-                ?? ManifestAuthor(mod),
+            WorkshopModSource workshop => await WorkshopAuthorAsync(mod, workshop.WorkshopId, cancellationToken).ConfigureAwait(false),
             GitHubModSource gitHub when !string.IsNullOrWhiteSpace(gitHub.Owner) =>
-                new ModAuthor(gitHub.Owner, _pageLinks.GitHubOwnerPage(gitHub.Owner)),
-            _ => ManifestAuthor(mod),
+                Answered(new ModAuthor(gitHub.Owner, _pageLinks.GitHubOwnerPage(gitHub.Owner))),
+            _ => Answered(ManifestAuthor(mod)),
         };
     }
+
+    private static ModAuthorLookup Answered(ModAuthor? author) => new(author, ModAuthorLookupStatus.Answered);
 
     private static ModAuthor? ManifestAuthor(InstalledMod mod) =>
         mod.Manifest.Manifest is { } manifest && (manifest.Author is not null || manifest.AuthorUrl is not null)
             ? new ModAuthor(manifest.Author, manifest.AuthorUrl)
             : null;
 
-    private async Task<ModAuthor?> WorkshopAuthorAsync(ulong workshopId, CancellationToken cancellationToken)
+    private async Task<ModAuthorLookup> WorkshopAuthorAsync(InstalledMod mod, ulong workshopId, CancellationToken cancellationToken)
     {
         if (_workshopAuthors.TryGetValue(workshopId, out var known))
         {
-            return known;
+            return Answered(known);
         }
 
         var result = await _workshop.GetDetailsAsync([workshopId], cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
             // The transport has logged the failure.
-            return null;
+            return new(ManifestAuthor(mod), ModAuthorLookupStatus.Failed);
         }
 
         if (result.Value.SingleOrDefault() is not { Details.CreatorId: { } creator, Status: WorkshopItemStatus.Ok or WorkshopItemStatus.Banned })
@@ -87,16 +87,17 @@ public sealed class ModAuthorResolver : IModAuthorResolver
                 _logger.LogDebug("Workshop item {WorkshopId}: Steam named no creator", workshopId);
             }
 
-            return null;
+            return Answered(ManifestAuthor(mod));
         }
 
         var name = await _profiles.GetPersonaNameAsync(creator, cancellationToken).ConfigureAwait(false);
         var author = new ModAuthor(name, _addresses.ProfilePage(creator));
-        if (name is not null)
+        if (name is null)
         {
-            _workshopAuthors[workshopId] = author;
+            return new(author, ModAuthorLookupStatus.Failed);
         }
 
-        return author;
+        _workshopAuthors[workshopId] = author;
+        return Answered(author);
     }
 }
