@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
 using QMM.App.Threading.Abstractions;
-using QMM.Core.ModLists.Models;
 
 namespace QMM.App.ModLists.Services;
 
@@ -105,7 +104,7 @@ public sealed class CurrentListTracker : ICurrentListTracker, IDisposable
         var added = TakeAddedSinceLastScan(installed);
         _seenInstalled.UnionWith(installed);
 
-        var list = CurrentList();
+        var list = _session.CurrentList;
         var names = CurrentNames();
         _stagedOrder.SetListChanges(names.Count(name => _seenInstalled.Contains(name) && !installed.Contains(name)));
 
@@ -128,9 +127,7 @@ public sealed class CurrentListTracker : ICurrentListTracker, IDisposable
         }
     }
 
-    private ModList? CurrentList() => _session.Current is { } current ? _session.Find(current) : null;
-
-    private List<string> CurrentNames() => CurrentList()?.Mods.Select(mod => mod.UniqueModName).ToList() ?? [];
+    private List<string> CurrentNames() => _session.CurrentList?.Mods.Select(mod => mod.UniqueModName).ToList() ?? [];
 
     // The mods installed now that weren't at the last update; none at the first scan this tracker sees. Before any
     // scan nothing is known (no load order, no mods), so that state is no baseline.

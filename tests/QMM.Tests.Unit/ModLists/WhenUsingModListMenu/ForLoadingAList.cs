@@ -52,6 +52,8 @@ public class ForLoadingAList : ModListMenuTestBase
         session.Lists.Returns([shared]);
         session.Current.Returns("shared");
         session.Find(Arg.Any<string>()).Returns(shared);
+        session.CurrentName.Returns("shared");
+        session.CurrentList.Returns(shared);
         Library = await RefreshedLibrary(Fixture.ExistingInstall());
         var menu = Builder.BuildModLists(Library, session);
 

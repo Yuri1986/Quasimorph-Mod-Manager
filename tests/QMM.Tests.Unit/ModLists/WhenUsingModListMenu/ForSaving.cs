@@ -113,6 +113,7 @@ public class ForSaving : ModListMenuTestBase
         var session = Substitute.For<IModListSession>();
         session.Lists.Returns([]);
         session.Current.Returns((string?)null);
+        session.CurrentName.Returns("Default");
         session.PutAsCurrentAsync(Arg.Any<ModList>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new IOException("disk full"));
         Library = await RefreshedLibrary(Fixture.ExistingInstall());
@@ -133,6 +134,7 @@ public class ForSaving : ModListMenuTestBase
         var session = Substitute.For<IModListSession>();
         session.Lists.Returns([]);
         session.Current.Returns((string?)null);
+        session.CurrentName.Returns("Default");
         session.PutAsCurrentAsync(Arg.Any<ModList>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new InvalidOperationException("unexpected"));
         var logger = new FakeLogger<CurrentListSync>();

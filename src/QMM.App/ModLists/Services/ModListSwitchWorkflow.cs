@@ -80,19 +80,16 @@ public sealed class ModListSwitchWorkflow : IModListSwitchWorkflow
     }
 
     /// <inheritdoc />
-    public string CurrentName => _session.Current ?? ModListNames.Default;
+    public string CurrentName => _session.CurrentName;
 
     /// <inheritdoc />
-    public bool HasCurrentList => CurrentList is not null;
+    public bool HasCurrentList => _session.CurrentList is not null;
 
     /// <inheritdoc />
     public bool CanChangeCurrentList => ChangeableList is not null;
 
-    // The saved current list, or null before the first Save.
-    private ModList? CurrentList => _session.Current is { } current ? _session.Find(current) : null;
-
     // The current list when it may be renamed or deleted.
-    private ModList? ChangeableList => CurrentList is { } list && !_session.IsProtected(list.Name) ? list : null;
+    private ModList? ChangeableList => _session.CurrentList is { } list && !_session.IsProtected(list.Name) ? list : null;
 
     /// <inheritdoc />
     public async Task LoadAsync(string name)
@@ -208,7 +205,7 @@ public sealed class ModListSwitchWorkflow : IModListSwitchWorkflow
     /// <inheritdoc />
     public async Task CopyCurrentAsync()
     {
-        if (CurrentList is not { } list)
+        if (_session.CurrentList is not { } list)
         {
             return;
         }
@@ -263,7 +260,7 @@ public sealed class ModListSwitchWorkflow : IModListSwitchWorkflow
         }
 
         // Without a saved "Default" the Active list stays as it is, and the next Apply to game creates "Default" from it.
-        if (CurrentList is { } fallback)
+        if (_session.CurrentList is { } fallback)
         {
             await LoadListAsync(fallback);
         }

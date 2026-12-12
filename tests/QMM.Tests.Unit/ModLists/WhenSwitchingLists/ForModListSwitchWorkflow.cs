@@ -57,6 +57,8 @@ public class ForModListSwitchWorkflow
     public async Task BeforeTheFirstSave_TheCurrentNameIsDefault_AndNothingCanBeChanged()
     {
         _session.Current.Returns((string?)null);
+        _session.CurrentName.Returns("Default");
+        _session.CurrentList.Returns((ModList?)null);
         var workflow = Workflow();
 
         await Assert.That(workflow.CurrentName).IsEqualTo("Default");
@@ -68,6 +70,8 @@ public class ForModListSwitchWorkflow
     public async Task Default_CanBeCopied_ButNotRenamedOrDeleted()
     {
         _session.Current.Returns("Default");
+        _session.CurrentName.Returns("Default");
+        _session.CurrentList.Returns(Default);
         var workflow = Workflow();
 
         await Assert.That(workflow.HasCurrentList).IsTrue();
@@ -78,6 +82,8 @@ public class ForModListSwitchWorkflow
     public async Task AnotherList_CanBeRenamedAndDeleted()
     {
         _session.Current.Returns("Mine");
+        _session.CurrentName.Returns("Mine");
+        _session.CurrentList.Returns(Mine);
 
         await Assert.That(Workflow().CanChangeCurrentList).IsTrue();
     }
@@ -86,6 +92,8 @@ public class ForModListSwitchWorkflow
     public async Task Loading_StagesTheList_MakesItCurrent_AndAppliesItThroughTheSync()
     {
         _session.Current.Returns("Default");
+        _session.CurrentName.Returns("Default");
+        _session.CurrentList.Returns(Default);
 
         await Workflow().LoadAsync("Mine");
 
@@ -99,6 +107,8 @@ public class ForModListSwitchWorkflow
     public async Task Loading_WithChangesNotApplied_AndCancel_ChangesNothing()
     {
         _session.Current.Returns("Default");
+        _session.CurrentName.Returns("Default");
+        _session.CurrentList.Returns(Default);
         _library.HasChanges.Returns(true);
         _library.ChangeCount.Returns(2);
         _dialogs.Answer(ListSwitchChoice.Cancel);

@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Library.Abstractions;
 using QMM.App.ModLists.Abstractions;
-using QMM.App.ModLists.Models;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Models;
 
@@ -87,12 +86,6 @@ public sealed class CurrentListSync : ICurrentListSync, IDisposable
     /// <inheritdoc />
     public void Dispose() => _library.LoadOrderSaved -= OnLoadOrderSaved;
 
-    // The current list's name, "Default" before the first Save.
-    private string CurrentName => _session.Current ?? ModListNames.Default;
-
-    // The saved current list, or null before the first Save.
-    private ModList? CurrentList => _session.Current is { } current ? _session.Find(current) : null;
-
     // Save wrote modprefs.json: the current list follows what was written, not edits staged while it was written (they
     // stay unsaved, and the next Save brings them to the list too). During "Save as" the list was just written with the
     // same content, so it isn't written twice. The list keeps its missing mods at their places, so they still join the
@@ -109,8 +102,8 @@ public sealed class CurrentListSync : ICurrentListSync, IDisposable
 
             await _saves.TrySaveAsync(() =>
             {
-                var list = _composer.Compose(CurrentName, _library.SavedActiveNames, _library.InstalledMods);
-                if (CurrentList is { } stored)
+                var list = _composer.Compose(_session.CurrentName, _library.SavedActiveNames, _library.InstalledMods);
+                if (_session.CurrentList is { } stored)
                 {
                     list = _composer.KeepMissing(list, stored, _tracker.MissingNames);
                 }

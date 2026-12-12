@@ -30,6 +30,7 @@ public class ForCurrentListSync
     public ForCurrentListSync()
     {
         _session.Current.Returns("Mine");
+        _session.CurrentName.Returns("Mine");
         _library.SavedActiveNames.Returns([]);
         _library.InstalledMods.Returns([]);
         _tracker.MissingNames.Returns([]);
