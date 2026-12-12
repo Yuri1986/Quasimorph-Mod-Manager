@@ -1,9 +1,13 @@
 namespace QMM.App.WorkshopBrowser.Models;
 
 /// <summary>
-/// Whether a web view engine is installed for the Workshop browser.
+/// Whether a web view engine is installed for the Workshop browser: <see cref="WebViewEngineAvailable" /> or
+/// <see cref="WebViewEngineUnavailable" />, the only two cases.
 /// </summary>
-/// <param name="IsAvailable">Whether one is installed.</param>
-/// <param name="Engine">The engine that will be used ("WebView2 120.0", "WebKitGtk 2.44.0"), when one is installed.</param>
-/// <param name="Reason">Why none can be used, when none is installed.</param>
-public sealed record WebViewEngineStatus(bool IsAvailable, string? Engine, string? Reason);
+public abstract record WebViewEngineStatus
+{
+    // Only the two cases in this assembly derive from it.
+    private protected WebViewEngineStatus()
+    {
+    }
+}

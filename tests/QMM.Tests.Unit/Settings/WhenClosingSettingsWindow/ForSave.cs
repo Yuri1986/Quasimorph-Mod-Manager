@@ -18,10 +18,10 @@ public sealed class ForSave : IDisposable
     {
         var window = _fixture.CreateSettingsWindow();
         ((TextSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.LogRetentionDays)).Text = "30";
-        var channel = (ChoiceSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.QmmUpdateChannel);
-        channel.SelectedOption = channel.Options.Single(o => o.Value == nameof(QmmUpdateChannel.Developer));
-        var naming = (ChoiceSettingViewModel)window.Editors.Single(e => e.Key == SettingKey.ModFolderNaming);
-        naming.SelectedOption = naming.Options.Single(o => o.Value == nameof(ModFolderNaming.IdOnly));
+        var channel = (EnumChoiceSettingViewModel<QmmUpdateChannel>)window.Editors.Single(e => e.Key == SettingKey.QmmUpdateChannel);
+        channel.SelectedOption = channel.Choices.Single(o => o.Value == QmmUpdateChannel.Developer);
+        var naming = (EnumChoiceSettingViewModel<ModFolderNaming>)window.Editors.Single(e => e.Key == SettingKey.ModFolderNaming);
+        naming.SelectedOption = naming.Choices.Single(o => o.Value == ModFolderNaming.IdOnly);
 
         await ((IAsyncRelayCommand)window.SaveCommand).ExecuteAsync(null);
 

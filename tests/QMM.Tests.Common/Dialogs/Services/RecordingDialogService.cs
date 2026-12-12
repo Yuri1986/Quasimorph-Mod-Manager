@@ -71,11 +71,12 @@ public sealed class RecordingDialogService : IDialogService
         DialogKind kind,
         string title,
         string message,
-        IReadOnlyList<DialogChoice<TChoice>> choices)
+        IReadOnlyList<DialogChoice<TChoice>> choices,
+        DialogDefaultButton defaultButton = DialogDefaultButton.First)
     {
         ArgumentNullException.ThrowIfNull(choices);
         var texts = choices.Select(choice => choice.Text).ToList();
-        Record(new RecordedDialog(kind, title, message, texts, new MessageDialogViewModel(kind, title, message, texts)));
+        Record(new RecordedDialog(kind, title, message, texts, new MessageDialogViewModel(kind, title, message, texts, defaultButton)));
         var answer = NextAnswer();
         var chosen = choices.FirstOrDefault(choice => answer is string text ? choice.Text == text : Equals(choice.Value, answer))
             ?? choices[^1];

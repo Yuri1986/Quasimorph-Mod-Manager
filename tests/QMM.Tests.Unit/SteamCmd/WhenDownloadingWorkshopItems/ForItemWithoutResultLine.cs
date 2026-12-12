@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.SteamCmd.Models;
 using QMM.Core.SteamCmd.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -36,7 +37,7 @@ public sealed class ForItemWithoutResultLine : SteamCmdTestBase
         var result = await CreateClient().DownloadAsync([Silent], null, CancellationToken.None);
 
         await Assert.That(result.Items.Single().IsSuccess).IsTrue();
-        await Assert.That(result.Items.Single().Path).IsEqualTo(ItemFolder(Silent));
+        await Assert.That(((SteamCmdItemDownloaded)result.Items.Single()).Path).IsEqualTo(ItemFolder(Silent));
         await Assert.That(Runner.Requests.Count).IsEqualTo(1);
         await Assert.That(ClientLogger.Collector.GetSnapshot().Any(record =>
             record.Level == LogLevel.Warning && record.Message.Contains("printed no result", StringComparison.Ordinal))).IsTrue();
@@ -63,7 +64,7 @@ public sealed class ForItemWithoutResultLine : SteamCmdTestBase
         var result = await CreateClient().DownloadAsync([Silent], null, CancellationToken.None);
 
         await Assert.That(result.Items.Single().IsSuccess).IsFalse();
-        await Assert.That(result.Items.Single().Error).IsEqualTo(SteamCmdClient.NoResultReason);
+        await Assert.That(((SteamCmdItemFailed)result.Items.Single()).Error).IsEqualTo(SteamCmdClient.NoResultReason);
         await Assert.That(Runner.Requests.Count).IsEqualTo(2);
     }
 
@@ -92,7 +93,7 @@ public sealed class ForItemWithoutResultLine : SteamCmdTestBase
         var result = await CreateClient().DownloadAsync([Silent], null, CancellationToken.None);
 
         await Assert.That(result.Problem).IsNull();
-        await Assert.That(result.Items.Single().Error).IsEqualTo(SteamCmdClient.NoResultReason);
+        await Assert.That(((SteamCmdItemFailed)result.Items.Single()).Error).IsEqualTo(SteamCmdClient.NoResultReason);
     }
 
     [Test]
@@ -105,6 +106,6 @@ public sealed class ForItemWithoutResultLine : SteamCmdTestBase
         var result = await CreateClient().DownloadAsync([SteamCmdOutputSamples.Failed], null, CancellationToken.None);
 
         await Assert.That(result.Items.Single().IsSuccess).IsFalse();
-        await Assert.That(result.Items.Single().Error).IsEqualTo("SteamCMD: download failed (File Not Found)");
+        await Assert.That(((SteamCmdItemFailed)result.Items.Single()).Error).IsEqualTo("SteamCMD: download failed (File Not Found)");
     }
 }

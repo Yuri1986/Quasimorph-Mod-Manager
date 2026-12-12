@@ -13,7 +13,7 @@ namespace QMM.Core.GitHub.Models;
 /// </summary>
 /// <param name="SourceFolder">The mod's root in staging.</param>
 /// <param name="Source">The GitHub source recorded in state.</param>
-/// <param name="IsOnlyModOfRelease">Whether the release holds just this mod; only then does a first install reuse a
+/// <param name="Shape">Whether the release holds just this mod; only then does a first install reuse a
 /// tracked folder of the repository (a mod pack's mods share one repository, so its folders are told apart by
 /// name).</param>
 /// <param name="FolderComparison">How folder names compare: the OS's path comparison
@@ -24,7 +24,7 @@ namespace QMM.Core.GitHub.Models;
 public sealed record GitHubReleaseModSource(
     string SourceFolder,
     GitHubModSource Source,
-    bool IsOnlyModOfRelease,
+    GitHubReleaseShape Shape,
     StringComparison FolderComparison,
     string? TrackedFolder = null)
     : StagedModSource(SourceFolder)
@@ -37,6 +37,6 @@ public sealed record GitHubReleaseModSource(
         entry.Source is GitHubModSource gitHub
         && gitHub.IsSameRepository(Source)
         && (TrackedFolder is null
-            ? IsOnlyModOfRelease
+            ? Shape == GitHubReleaseShape.SingleMod
             : string.Equals(entry.Folder, TrackedFolder, FolderComparison));
 }

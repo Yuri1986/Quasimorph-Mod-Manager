@@ -191,7 +191,7 @@ public sealed class ModBackupReader : IModBackupReader
                 return new GitHubReleaseModSource(
                     root.Path,
                     gitHub,
-                    IsOnlyModOfRelease: false,
+                    GitHubReleaseShape.ModPack,
                     _folderComparison,
                     TrackedFolder: entry.Folder);
 

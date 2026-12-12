@@ -16,11 +16,11 @@ public interface IGitHubInstallPlanner
     /// </summary>
     /// <param name="selected">The picked mods of the package.</param>
     /// <param name="recorded">The source to record for each of them.</param>
-    /// <param name="isOnlyModOfRelease">Whether the package holds just one mod.</param>
+    /// <param name="shape">Whether the package holds just one mod.</param>
     IReadOnlyList<GitHubPlannedMod> PlanFirstInstall(
         IReadOnlyList<FoundModRoot> selected,
         GitHubModSource recorded,
-        bool isOnlyModOfRelease);
+        GitHubReleaseShape shape);
 
     /// <summary>
     /// An update of one mod from a release that holds one mod: it goes into that mod's own folder whatever the root's

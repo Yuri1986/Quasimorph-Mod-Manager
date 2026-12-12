@@ -21,6 +21,9 @@ public class ShouldReturnTheClickedValue
 
     /// <param name="automationId">The button to click, or <see langword="null" /> to close the window without one.</param>
     private Task<(int Value, IReadOnlyList<string> Texts)> Choose(string? automationId) =>
+        Choose(automationId, [new DialogChoice<int>("One", 1), new DialogChoice<int>("Two", 2), new DialogChoice<int>("Cancel", 0)]);
+
+    private Task<(int Value, IReadOnlyList<string> Texts)> Choose(string? automationId, IReadOnlyList<DialogChoice<int>> choices) =>
         _session.Dispatch(async () =>
         {
             var host = DialogHost.Show(new ViewRegistration(typeof(MessageDialogViewModel), () => new MessageDialogView()));
@@ -29,7 +32,7 @@ public class ShouldReturnTheClickedValue
                 DialogKind.Question,
                 "Pick",
                 "Pick one",
-                [new DialogChoice<int>("One", 1), new DialogChoice<int>("Two", 2), new DialogChoice<int>("Cancel", 0)]);
+                choices);
             var dialog = host.ShownDialog();
             IReadOnlyList<string> texts = [.. dialog.GetVisualDescendants().OfType<Button>().Select(b => b.Content?.ToString() ?? string.Empty)];
             if (automationId is null)
@@ -64,6 +67,16 @@ public class ShouldReturnTheClickedValue
         var (value, _) = await Choose(automationId);
 
         await Assert.That(value).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AClickOnOneOfTwoButtonsWithTheSameText_ReturnsThatButtonsValue()
+    {
+        var (value, _) = await Choose(
+            "Dialog.Button2",
+            [new DialogChoice<int>("Same", 1), new DialogChoice<int>("Same", 2), new DialogChoice<int>("Cancel", 0)]);
+
+        await Assert.That(value).IsEqualTo(2);
     }
 
     [Test]

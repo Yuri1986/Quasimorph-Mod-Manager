@@ -22,6 +22,12 @@ public interface IStagedLoadOrder
     ModLoadOrder? Staged { get; }
 
     /// <summary>
+    /// Moves on with every change of <see cref="Staged" /> (an edit, a scan, a save or Restore), also one that keeps the
+    /// same instance, so Save can tell whether edits came in while it wrote the file.
+    /// </summary>
+    int Revision { get; }
+
+    /// <summary>
     /// The UniqueModNames of the installed mods, in scan order.
     /// </summary>
     IReadOnlyList<string> Installed { get; }
@@ -90,10 +96,10 @@ public interface IStagedLoadOrder
 
     /// <summary>
     /// After Save: <paramref name="written" /> is the file's load order, and also the staged one unless the staged load
-    /// order changed since <paramref name="basis" /> (the <see cref="Staged" /> instance the save was taken from); such
-    /// edits stay staged.
+    /// order changed since <paramref name="basis" /> (the <see cref="Revision" /> the save was taken from); such edits
+    /// stay staged.
     /// </summary>
-    void MarkSaved(ModLoadOrder written, ModLoadOrder basis);
+    void MarkSaved(ModLoadOrder written, int basis);
 
     /// <summary>
     /// Restore: drops the staged edits of the load order.

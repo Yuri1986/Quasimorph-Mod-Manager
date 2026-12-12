@@ -22,6 +22,12 @@ public interface IModListComposer
     ModList KeepMissing(ModList list, ModList previous, IReadOnlyCollection<string> missing);
 
     /// <summary>
+    /// <paramref name="list" /> without the entries named in <paramref name="uniqueModNames" />, the others keeping
+    /// their order.
+    /// </summary>
+    ModList Without(ModList list, IReadOnlyCollection<string> uniqueModNames);
+
+    /// <summary>
     /// The entries of <paramref name="list" /> whose UniqueModName none of <paramref name="mods" /> has.
     /// </summary>
     IReadOnlyList<ModListEntry> Missing(ModList list, IReadOnlyList<InstalledMod> mods);

@@ -35,8 +35,8 @@ public sealed class ForTestApi : IDisposable
     {
         var client = CreateClient(new Uri("http://127.0.0.1:5123/"));
 
-        _ = await client.GetReleaseAsync("o", "r", null, false);
-        _ = await client.GetReleaseAsync("o", "other", null, false);
+        _ = await client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
+        _ = await client.GetReleaseAsync("o", "other", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(_handler.Requests[0].RequestUri!.AbsoluteUri).IsEqualTo("http://127.0.0.1:5123/repos/o/r/releases/latest");
         var warnings = _logger.Collector.GetSnapshot().Where(record => record.Level == LogLevel.Warning).ToList();
@@ -49,7 +49,7 @@ public sealed class ForTestApi : IDisposable
     {
         var client = CreateClient(GitHubApiOptions.GitHubBaseAddress);
 
-        _ = await client.GetReleaseAsync("o", "r", null, false);
+        _ = await client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(_logger.Collector.GetSnapshot().Any(record => record.Level == LogLevel.Warning)).IsFalse();
     }

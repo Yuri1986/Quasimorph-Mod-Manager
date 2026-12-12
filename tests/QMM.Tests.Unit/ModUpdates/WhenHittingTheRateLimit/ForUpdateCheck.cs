@@ -20,7 +20,7 @@ public class ForUpdateCheck : CheckerTestBase
 
         await Assert.That(result.Errors).IsEmpty();
         await Assert.That(result.Updates.Select(update => update.Mod.Folder)).IsEquivalentTo(["First", "Second"]);
-        await GitHub.Received(2).GetReleaseAsync("owner", "First", null, false, Arg.Any<CancellationToken>());
+        await GitHub.Received(2).GetReleaseAsync("owner", "First", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -33,8 +33,8 @@ public class ForUpdateCheck : CheckerTestBase
         var result = await Checker.CheckAsync([GitHubMod("First", "First"), GitHubMod("Second", "Second")]);
 
         await Assert.That(result.Errors).IsEquivalentTo(["owner/First: GitHub rate limit reached, try again after 14:05."]);
-        await GitHub.Received(1).GetReleaseAsync("owner", "First", null, false, Arg.Any<CancellationToken>());
-        await GitHub.DidNotReceive().GetReleaseAsync("owner", "Second", null, false, Arg.Any<CancellationToken>());
+        await GitHub.Received(1).GetReleaseAsync("owner", "First", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
+        await GitHub.DidNotReceive().GetReleaseAsync("owner", "Second", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
     }
 
     [Test]

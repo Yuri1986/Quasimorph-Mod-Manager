@@ -19,7 +19,8 @@ public interface IDialogService
     Task ShowErrorAsync(string title, string message);
 
     /// <summary>
-    /// Shows a message with one button per choice, the first being the default and the last the cancel button.
+    /// Shows a message with one button per choice, the last being the cancel button. The first is the default (Enter,
+    /// and the focus when the dialog opens) unless <paramref name="defaultButton" /> names the last.
     /// </summary>
     /// <returns>
     /// The clicked button's value, or the last (cancel) choice's value when the dialog was closed without a click.
@@ -28,7 +29,8 @@ public interface IDialogService
         DialogKind kind,
         string title,
         string message,
-        IReadOnlyList<DialogChoice<TChoice>> choices);
+        IReadOnlyList<DialogChoice<TChoice>> choices,
+        DialogDefaultButton defaultButton = DialogDefaultButton.First);
 
     /// <summary>
     /// Asks the user to confirm an action.

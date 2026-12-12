@@ -5,15 +5,22 @@ using QMM.App.Dialogs.Models;
 namespace QMM.App.Dialogs.ViewModels;
 
 /// <summary>
-/// A message, error or confirmation with one or more buttons. Its result is the clicked button's text.
+/// A message, error or confirmation with one or more buttons. Its result is the clicked button's position, counted
+/// from 0 in the order the buttons were given, or <see langword="null" /> when the dialog was closed without a click.
 /// </summary>
-public sealed class MessageDialogViewModel : DialogViewModel<string>
+public sealed class MessageDialogViewModel : DialogViewModel<int?>
 {
     /// <summary>
-    /// Creates the dialog. The first button is the default (Enter) and, when there are several, the last one is the
-    /// cancel button (Escape).
+    /// Creates the dialog. <paramref name="defaultButton" /> names the default button (Enter, and the focus when the
+    /// dialog opens), the first unless the caller says otherwise; when there are several, the last one is the cancel
+    /// button (Escape).
     /// </summary>
-    public MessageDialogViewModel(DialogKind kind, string title, string message, IReadOnlyList<string> buttons)
+    public MessageDialogViewModel(
+        DialogKind kind,
+        string title,
+        string message,
+        IReadOnlyList<string> buttons,
+        DialogDefaultButton defaultButton = DialogDefaultButton.First)
     {
         ArgumentNullException.ThrowIfNull(buttons);
         if (buttons.Count == 0)
@@ -21,6 +28,7 @@ public sealed class MessageDialogViewModel : DialogViewModel<string>
             throw new ArgumentException("A dialog needs at least one button.", nameof(buttons));
         }
 
+        var defaultIndex = defaultButton == DialogDefaultButton.Last ? buttons.Count - 1 : 0;
         Kind = kind;
         Title = title;
         Message = message;
@@ -28,9 +36,9 @@ public sealed class MessageDialogViewModel : DialogViewModel<string>
         [
             .. buttons.Select((text, index) => new DialogButtonViewModel(
                 text,
-                IsDefault: index == 0,
+                IsDefault: index == defaultIndex,
                 IsCancel: buttons.Count > 1 && index == buttons.Count - 1,
-                new RelayCommand(() => Close(text)),
+                new RelayCommand(() => Close(index)),
                 $"Dialog.Button{index + 1}")),
         ];
     }

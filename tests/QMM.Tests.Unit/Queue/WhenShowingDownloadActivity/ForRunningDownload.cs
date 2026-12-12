@@ -24,7 +24,7 @@ public class ForRunningDownload : QueueRunnerTestBase
         {
             during.Add(Activity.Of(new WorkshopModSource(1000001).Key));
             return new SteamCmdDownloadResult(
-                [.. call.Arg<IEnumerable<ulong>>().Select(id => new SteamCmdItemResult(id, DownloadPath(id), null))],
+                [.. call.Arg<IEnumerable<ulong>>().Select(id => new SteamCmdItemDownloaded(id, DownloadPath(id)))],
                 null);
         });
 

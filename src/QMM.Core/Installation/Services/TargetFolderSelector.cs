@@ -7,7 +7,8 @@ using QMM.Core.Library.Models;
 namespace QMM.Core.Installation.Services;
 
 /// <summary>
-/// <see cref="ITargetFolderSelector" />: tracked, then adopted, then new (install path step 3). Folder names compare
+/// <see cref="ITargetFolderSelector" />: tracked, then adopted, then new (install path step 3), which reinstalls in place
+/// when the new folder's name holds the same mod. Folder names compare
 /// the way the OS compares paths (<see cref="IAppDataLocation.PathComparison" />), like the keys of <c>state.json</c>.
 /// A new folder's name is never one that another updatable source tracks, even for the same <c>UniqueModName</c>, and
 /// never another case of an existing folder's name, so a mods folder on a case-insensitive file system under Linux
@@ -56,7 +57,20 @@ public sealed class TargetFolderSelector : ITargetFolderSelector
                 mod.Source is ManualModSource
                 && string.Equals(mod.UniqueModName, manifest.UniqueModName, StringComparison.Ordinal)) is { } byManifest
             ? new TargetFolder(byManifest.Folder, TargetFolderReason.AdoptedByUniqueModName)
-            : new TargetFolder(NewFolderName(source, manifest, mods, state), TargetFolderReason.New);
+            : NewFolder(source, manifest, mods, state);
+    }
+
+    // A new folder's name that holds a mod already holds the same one (IsTakenByAnotherMod): it is reinstalled in place.
+    private TargetFolder NewFolder(
+        IModSource source,
+        ModManifest manifest,
+        IReadOnlyList<InstalledMod> mods,
+        IReadOnlyDictionary<string, ModStateEntry> state)
+    {
+        var folder = NewFolderName(source, manifest, mods, state);
+        return mods.Any(mod => string.Equals(mod.Folder, folder, _folderComparison))
+            ? new TargetFolder(folder, TargetFolderReason.ReinstalledInPlace)
+            : new TargetFolder(folder, TargetFolderReason.New);
     }
 
     private string NewFolderName(

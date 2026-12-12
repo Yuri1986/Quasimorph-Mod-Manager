@@ -80,14 +80,14 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
     private async Task<Resolution> ResolveOneAsync(GitHubRepositoryReference reference, CancellationToken cancellationToken)
     {
         var name = reference.FullName;
-        var lookup = await _client.GetReleaseAsync(reference.Owner, reference.Repository, reference.Tag, includePrerelease: false, cancellationToken).ConfigureAwait(false);
+        var lookup = await _client.GetReleaseAsync(reference.Owner, reference.Repository, reference.Tag, GitHubReleaseChannel.Stable, cancellationToken).ConfigureAwait(false);
         if (!lookup.IsSuccess)
         {
             return new Resolution(null, lookup.Error.Message);
         }
 
         var release = lookup.Release;
-        var choice = await _chooser.ChooseAsync(name, reference.Repository, release, assetPattern: null).ConfigureAwait(false);
+        var choice = await _chooser.ChooseAsync(name, reference.Repository, release, remembered: null).ConfigureAwait(false);
         if (!choice.IsChosen)
         {
             return new Resolution(null, choice.Status == GitHubTargetChoiceStatus.NoAssetChosen ? NoAssetChosenReason : NoArchiveReason);
@@ -95,6 +95,7 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
 
         var target = choice.Target;
         var assetName = choice.DisplayName;
+        var assetPattern = target.AssetChoice.ToString();
 
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -103,13 +104,13 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
                 name,
                 release.TagName,
                 assetName,
-                target.AssetPattern);
+                assetPattern);
         }
 
         var source = new GitHubModSource(
             reference.Owner,
             reference.Repository,
-            target.AssetPattern,
+            assetPattern,
             release.TagName,
             release.PublishedAt,
             IncludePrerelease: false,

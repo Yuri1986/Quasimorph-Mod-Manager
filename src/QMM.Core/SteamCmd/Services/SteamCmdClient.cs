@@ -137,7 +137,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         {
             // The items downloaded before the cancel stay in SteamCMD's folder: the caller deletes their copies.
             throw new SteamCmdDownloadCancelledException(
-                [.. requested.Select(results.GetValueOrDefault).OfType<SteamCmdItemResult>().Where(item => item.IsSuccess)],
+                [.. requested.Select(results.GetValueOrDefault).OfType<SteamCmdItemDownloaded>()],
                 exception);
         }
 
@@ -147,7 +147,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
     private static SteamCmdDownloadResult FolderNotSet(List<ulong> requested)
     {
         var notSet = new SteamCmdProblem("SteamCMD folder: not set");
-        return new SteamCmdDownloadResult([.. requested.Select(id => new SteamCmdItemResult(id, null, notSet.Message))], notSet);
+        return new SteamCmdDownloadResult([.. requested.Select(id => new SteamCmdItemFailed(id, notSet.Message))], notSet);
     }
 
     // An invalid value (the validator shows it) is kept in range.
@@ -166,11 +166,11 @@ public sealed class SteamCmdClient : ISteamCmdClient
     {
         var missingReason = problem?.FullText ?? NoResultReason;
         var items = requested
-            .Select(id => results.TryGetValue(id, out var result) ? result : new SteamCmdItemResult(id, null, missingReason))
+            .Select(id => results.TryGetValue(id, out var result) ? result : new SteamCmdItemFailed(id, missingReason))
             .ToList();
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            foreach (var item in items.Where(item => !item.IsSuccess))
+            foreach (var item in items.OfType<SteamCmdItemFailed>())
             {
                 _logger.LogDebug("Workshop item {Id} wasn't downloaded: {Reason}", item.Id, item.Error);
             }
@@ -232,7 +232,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
         var seconds = (int)Math.Ceiling(delay.TotalSeconds);
         for (var attempt = 1; attempt <= retries; attempt++)
         {
-            var busy = batch.Where(id => results.TryGetValue(id, out var result) && result.IsBusy).ToList();
+            var busy = batch.Where(id => results.TryGetValue(id, out var result) && result is SteamCmdItemFailed { IsBusy: true }).ToList();
             if (busy.Count == 0)
             {
                 return null;
@@ -284,7 +284,7 @@ public sealed class SteamCmdClient : ISteamCmdClient
                     "SteamCMD printed no result for Workshop item {Id}, but its download folder {Path} was written during the run; using it",
                     id,
                     path);
-                results[id] = new SteamCmdItemResult(id, path, null);
+                results[id] = new SteamCmdItemDownloaded(id, path);
             }
         }
     }

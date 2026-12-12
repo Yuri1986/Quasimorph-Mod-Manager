@@ -30,7 +30,7 @@ public class ForVelopackCopies : VelopackTestBase
     public async Task APackageWithoutNotes_TakesThemFromTheGitHubRelease()
     {
         Offers(Update("0.1.1", notes: null));
-        Releases.GetReleaseAsync("Yuri1986", "Quasimorph-Mod-Manager", "v0.1.1", Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        Releases.GetReleaseAsync("Yuri1986", "Quasimorph-Mod-Manager", "v0.1.1", Arg.Any<GitHubReleaseChannel>(), Arg.Any<CancellationToken>())
             .Returns(GitHubReleaseLookup.Found(new GitHubReleaseBuilder().Tag("v0.1.1").Build() with { Body = "Generated notes." }));
 
         var result = await Service.CheckAsync(QmmUpdateChannel.Stable);

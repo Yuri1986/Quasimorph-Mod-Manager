@@ -20,6 +20,6 @@ public class ForAssetNames
     {
         var asset = new GitHubReleaseAsset(name, new Uri("https://example.invalid/" + Uri.EscapeDataString(name)));
 
-        await Assert.That(_selector.ForAsset(asset).AssetPattern).IsEqualTo(pattern);
+        await Assert.That(_selector.ForAsset(asset).AssetChoice.ToString()).IsEqualTo(pattern);
     }
 }

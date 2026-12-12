@@ -168,16 +168,16 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
             }
 
             var plan = _planner.Plan(id, entry.DisplayTitle, details.GetValueOrDefault(id), WorkshopInstallPlanner.UnavailableSentence);
-            if (plan.Request is { } request)
+            switch (plan)
             {
-                run.Downloading.Add(id, entry);
-                requests.Add(request);
-            }
-            else
-            {
-                var reason = plan.Reason ?? WorkshopInstallPlanner.UnavailableSentence;
-                _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, reason);
-                await FailAsync(entry, entry.DisplayTitle, reason, run.Failures).ConfigureAwait(false);
+                case WorkshopInstallAccepted accepted:
+                    run.Downloading.Add(id, entry);
+                    requests.Add(accepted.Request);
+                    break;
+                case WorkshopInstallRejected rejected:
+                    _logger.LogWarning("Workshop item {QueueItem} failed: {Error}", entry.Key, rejected.Reason);
+                    await FailAsync(entry, entry.DisplayTitle, rejected.Reason, run.Failures).ConfigureAwait(false);
+                    break;
             }
         }
 

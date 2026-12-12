@@ -10,6 +10,7 @@ using QMM.Core.GameDetection.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.ModPrefs.Abstractions;
 using QMM.Core.ModPrefs.Exceptions;
+using QMM.Core.ModPrefs.Models;
 using QMM.Core.Settings.Models;
 using QMM.Core.Storage.Abstractions;
 
@@ -79,12 +80,12 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
     }
 
     /// <inheritdoc />
-    public async Task<bool> UpdateAsync(Func<ModLoadOrder, ModLoadOrder> change, CancellationToken cancellationToken = default)
+    public async Task<ModPrefsUpdate> UpdateAsync(Func<ModLoadOrder, ModLoadOrder> change, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(change);
         if (GetPath() is not { } path)
         {
-            return false;
+            return ModPrefsUpdate.NotConfigured;
         }
 
         await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -92,11 +93,11 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
         {
             var (document, current) = await ReadAsync(path, cancellationToken).ConfigureAwait(false);
             var changed = change(current);
-            if (current.Order.SequenceEqual(changed.Order, StringComparer.Ordinal)
-                && current.Disabled.SequenceEqual(changed.Disabled, StringComparer.Ordinal)
-                && _fileSystem.File.Exists(path))
+            var unchanged = current.Order.SequenceEqual(changed.Order, StringComparer.Ordinal)
+                && current.Disabled.SequenceEqual(changed.Disabled, StringComparer.Ordinal);
+            if (unchanged && _fileSystem.File.Exists(path))
             {
-                return true;
+                return ModPrefsUpdate.Unchanged(changed);
             }
 
             document[OrderKey] = ToArray(changed.Order);
@@ -116,7 +117,7 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
                     changed.Disabled.Count);
             }
 
-            return true;
+            return unchanged ? ModPrefsUpdate.Unchanged(changed) : ModPrefsUpdate.Changed(changed);
         }
         finally
         {

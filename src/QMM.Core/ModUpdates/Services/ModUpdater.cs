@@ -87,15 +87,15 @@ public sealed class ModUpdater : IModUpdater
     }
 
     private static UpdateItem WorkshopItem(InstalledMod mod) =>
-        new(((WorkshopModSource)mod.Source).Key, mod.DisplayTitle(), IsGitHub: false);
+        new(((WorkshopModSource)mod.Source).Key, mod.DisplayTitle(), ModUpdateItemKind.Workshop);
 
-    private static UpdateItem WorkshopItem(ulong id, string title) => new(new WorkshopModSource(id).Key, title, IsGitHub: false);
+    private static UpdateItem WorkshopItem(ulong id, string title) => new(new WorkshopModSource(id).Key, title, ModUpdateItemKind.Workshop);
 
     // The same repository with and without pre-releases is two groups, so the second one gets its own tile.
     private static UpdateItem GitHubItem(IEnumerable<InstalledMod> repository)
     {
         var source = (GitHubModSource)repository.First().Source;
-        return new UpdateItem(source.ReleaseKey, string.Join(", ", repository.Select(mod => mod.DisplayTitle())), IsGitHub: true);
+        return new UpdateItem(source.ReleaseKey, string.Join(", ", repository.Select(mod => mod.DisplayTitle())), ModUpdateItemKind.GitHub);
     }
 
     private async Task UpdateWorkshopAsync(
@@ -129,13 +129,14 @@ public sealed class ModUpdater : IModUpdater
         {
             var id = ((WorkshopModSource)mod.Source).WorkshopId;
             var plan = _planner.Plan(id, mod.DisplayTitle(), lookups.GetValueOrDefault(id), RemovedReason);
-            if (plan.Request is { } request)
+            switch (plan)
             {
-                requests.Add(request);
-            }
-            else
-            {
-                Fail(run, WorkshopItem(mod), plan.Reason ?? RemovedReason);
+                case WorkshopInstallAccepted accepted:
+                    requests.Add(accepted.Request);
+                    break;
+                case WorkshopInstallRejected rejected:
+                    Fail(run, WorkshopItem(mod), rejected.Reason);
+                    break;
             }
         }
 
@@ -221,7 +222,7 @@ public sealed class ModUpdater : IModUpdater
                     _logger.LogDebug("Couldn't update {Mod}: {Error}", item.Title, error);
                 }
 
-                Report(run, item, error ?? string.Empty);
+                RecordFailure(run, item, error ?? string.Empty);
                 break;
         }
     }
@@ -229,10 +230,10 @@ public sealed class ModUpdater : IModUpdater
     private void Fail(RunState run, UpdateItem item, string error)
     {
         _logger.LogWarning("Couldn't update {Mod}: {Error}", item.Title, error);
-        Report(run, item, error);
+        RecordFailure(run, item, error);
     }
 
-    private static void Report(RunState run, UpdateItem item, string error)
+    private static void RecordFailure(RunState run, UpdateItem item, string error)
     {
         run.Failures.Add(new InstallFailure(item.Title, error));
         run.Report(item, ModUpdateItemStage.Failed, error);
@@ -241,7 +242,7 @@ public sealed class ModUpdater : IModUpdater
     /// <summary>
     /// One tile of the update dialog: a Workshop item or a GitHub update group.
     /// </summary>
-    private sealed record UpdateItem(string Key, string Title, bool IsGitHub);
+    private sealed record UpdateItem(string Key, string Title, ModUpdateItemKind Kind);
 
     /// <summary>
     /// What one run has done so far.
@@ -256,7 +257,7 @@ public sealed class ModUpdater : IModUpdater
         }
 
         public void Report(UpdateItem item, ModUpdateItemStage stage, string? error = null) =>
-            _items?.Report(new ModUpdateItemProgress(item.Key, item.Title, item.IsGitHub, stage, error));
+            _items?.Report(new ModUpdateItemProgress(item.Key, item.Title, item.Kind, stage, error));
 
         public List<string> Updated { get; } = [];
 

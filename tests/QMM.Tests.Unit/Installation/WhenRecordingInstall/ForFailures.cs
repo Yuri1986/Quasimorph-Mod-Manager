@@ -5,6 +5,7 @@ using NSubstitute.ExceptionExtensions;
 
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
+using QMM.Core.ModPrefs.Models;
 
 namespace QMM.Tests.Unit.Installation.WhenRecordingInstall;
 
@@ -39,7 +40,7 @@ public class ForFailures : InstallBookkeeperTestBase
     [Test]
     public async Task NoGameDataFolder_IsAWarning_LoggedOnce()
     {
-        ModPrefs.UpdateAsync(Arg.Any<Func<ModLoadOrder, ModLoadOrder>>(), Arg.Any<CancellationToken>()).Returns(false);
+        ModPrefs.UpdateAsync(Arg.Any<Func<ModLoadOrder, ModLoadOrder>>(), Arg.Any<CancellationToken>()).Returns(ModPrefsUpdate.NotConfigured);
 
         var result = await Bookkeeper.RecordAsync(ModsFolder, Entry, TargetFolderReason.New, []);
 

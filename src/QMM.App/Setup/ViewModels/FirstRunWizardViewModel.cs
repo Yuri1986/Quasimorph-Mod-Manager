@@ -139,12 +139,12 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
     /// <summary>
     /// The accent colour.
     /// </summary>
-    public ChoiceSettingViewModel Accent => EditorSet.Accent;
+    public EnumChoiceSettingViewModel<AccentSetting> Accent => EditorSet.Accent;
 
     /// <summary>
     /// The theme.
     /// </summary>
-    public ChoiceSettingViewModel Theme => EditorSet.Theme;
+    public EnumChoiceSettingViewModel<ThemeSetting> Theme => EditorSet.Theme;
 
     /// <summary>
     /// "Download SteamCMD" into the SteamCMD folder.
@@ -287,15 +287,13 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
                 "SteamCmd",
                 "SteamCMD",
                 IsSteamCmdReady ? "Ready" : "Not downloaded: Workshop mods won’t download",
-                IsSteamCmdReady,
-                isOptional: true,
+                IsSteamCmdReady ? WizardSummaryState.Ok : WizardSummaryState.Warning,
                 () => GoTo(WizardStep.SteamCmd)),
             new WizardSummaryRowViewModel(
                 "Look",
                 "Look",
                 $"{Theme.SelectedOption?.Label} theme, {Accent.SelectedOption?.Label.ToLowerInvariant()} accent",
-                true,
-                isOptional: true,
+                WizardSummaryState.Ok,
                 () => GoTo(WizardStep.Look)),
         ];
         OnPropertyChanged(nameof(Summary));
@@ -311,7 +309,8 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
         var value = string.IsNullOrWhiteSpace(folder.Text)
             ? folder.IsValid ? "Inside the game folder" : "Not set"
             : folder.Text;
-        return new WizardSummaryRowViewModel(id, label, value, folder.IsValid, isOptional: false, () => GoTo(WizardStep.Game));
+        return new WizardSummaryRowViewModel(id, label, value, folder.IsValid ? WizardSummaryState.Ok : WizardSummaryState.Invalid,
+            () => GoTo(WizardStep.Game));
     }
 
     /// <inheritdoc />
@@ -330,8 +329,7 @@ public sealed class FirstRunWizardViewModel : SettingsFormViewModel<bool>
 
     private void PreviewLook()
     {
-        if (Enum.TryParse<ThemeSetting>(Theme.SelectedOption?.Value, out var theme)
-            && Enum.TryParse<AccentSetting>(Accent.SelectedOption?.Value, out var accent))
+        if (Theme.SelectedValue is { } theme && Accent.SelectedValue is { } accent)
         {
             _appearance.Preview(theme, accent);
         }

@@ -64,6 +64,16 @@ public sealed class ModListComposer : IModListComposer
     }
 
     /// <inheritdoc />
+    public ModList Without(ModList list, IReadOnlyCollection<string> uniqueModNames)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(uniqueModNames);
+
+        var removed = new HashSet<string>(uniqueModNames, StringComparer.Ordinal);
+        return list with { Mods = [.. list.Mods.Where(entry => !removed.Contains(entry.UniqueModName))] };
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<ModListEntry> Missing(ModList list, IReadOnlyList<InstalledMod> mods)
     {
         ArgumentNullException.ThrowIfNull(list);

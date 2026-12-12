@@ -39,15 +39,15 @@ public sealed class AvaloniaDialogService : IDialogService
         DialogKind kind,
         string title,
         string message,
-        IReadOnlyList<DialogChoice<TChoice>> choices)
+        IReadOnlyList<DialogChoice<TChoice>> choices,
+        DialogDefaultButton defaultButton = DialogDefaultButton.First)
     {
         ArgumentNullException.ThrowIfNull(choices);
         return _dispatcher.InvokeAsync(async () =>
         {
-            var dialog = new MessageDialogViewModel(kind, title, message, [.. choices.Select(choice => choice.Text)]);
+            var dialog = new MessageDialogViewModel(kind, title, message, [.. choices.Select(choice => choice.Text)], defaultButton);
             var clicked = await ShowOnUiThreadAsync(dialog);
-            var choice = choices.FirstOrDefault(choice => choice.Text == clicked) ?? choices[^1];
-            return choice.Value;
+            return clicked is { } position ? choices[position].Value : choices[^1].Value;
         });
     }
 
@@ -57,7 +57,7 @@ public sealed class AvaloniaDialogService : IDialogService
         {
             var dialog = new MessageDialogViewModel(DialogKind.Question, title, message, [confirmButton, cancelButton]);
             var clicked = await ShowOnUiThreadAsync(dialog);
-            return clicked == confirmButton;
+            return clicked == 0;
         });
 
     /// <inheritdoc />

@@ -23,7 +23,7 @@ public class ForRateLimit : ReleaseClientTestBase
     {
         AnswerLimited(HttpStatusCode.Forbidden, "0");
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, false);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Kind).IsEqualTo(GitHubApiErrorKind.RateLimited);
         await Assert.That(lookup.Error.ResetAt).IsEqualTo(Reset);
@@ -35,7 +35,7 @@ public class ForRateLimit : ReleaseClientTestBase
     {
         AnswerLimited(HttpStatusCode.TooManyRequests, "10");
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, false);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Kind).IsEqualTo(GitHubApiErrorKind.RateLimited);
     }
@@ -45,7 +45,7 @@ public class ForRateLimit : ReleaseClientTestBase
     {
         AnswerLimited(HttpStatusCode.Forbidden, "42");
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, false);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Kind).IsEqualTo(GitHubApiErrorKind.HttpStatus);
         await Assert.That(lookup.Error.Message).IsEqualTo("GitHub answered HTTP 403 (Forbidden) for o/r.");
@@ -56,7 +56,7 @@ public class ForRateLimit : ReleaseClientTestBase
     {
         Answer(HttpStatusCode.TooManyRequests);
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, false);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Message).IsEqualTo("GitHub rate limit reached, try again after a while.");
     }

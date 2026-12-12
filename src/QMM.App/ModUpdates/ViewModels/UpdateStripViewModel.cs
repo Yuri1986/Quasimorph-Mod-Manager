@@ -69,7 +69,7 @@ public sealed class UpdateStripViewModel : ObservableObject, IUpdateStrip
         {
             if (tile is null)
             {
-                tile = new UpdateTileViewModel(value.Key, value.IsGitHub);
+                tile = new UpdateTileViewModel(value.Key, value.Kind == ModUpdateItemKind.GitHub);
                 Tiles.Add(tile);
             }
 

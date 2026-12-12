@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 
+using QMM.Core.GitHub.Models;
 using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Unit.GitHub.WhenReadingRelease;
@@ -12,7 +13,7 @@ public class ForPinnedOrPrerelease : ReleaseClientTestBase
     {
         Answer(HttpStatusCode.OK, new GitHubReleaseBuilder().Tag("release/1.2").ToJson());
 
-        var lookup = await Client.GetReleaseAsync("o", "r", "release/1.2", false);
+        var lookup = await Client.GetReleaseAsync("o", "r", "release/1.2", GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Release!.TagName).IsEqualTo("release/1.2");
         await Assert.That(Handler.Requests.Single().RequestUri!.AbsoluteUri)
@@ -24,7 +25,7 @@ public class ForPinnedOrPrerelease : ReleaseClientTestBase
     {
         Answer(HttpStatusCode.NotFound);
 
-        var lookup = await Client.GetReleaseAsync("o", "r", "v9", false);
+        var lookup = await Client.GetReleaseAsync("o", "r", "v9", GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Message).IsEqualTo("o/r has no release tagged v9.");
     }
@@ -40,7 +41,7 @@ public class ForPinnedOrPrerelease : ReleaseClientTestBase
         };
         Answer(HttpStatusCode.OK, JsonSerializer.Serialize(releases));
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, includePrerelease: true);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.IncludingPrereleases);
 
         await Assert.That(lookup.Release!.TagName).IsEqualTo("v2-beta");
         await Assert.That(Handler.Requests.Single().RequestUri!.AbsoluteUri)

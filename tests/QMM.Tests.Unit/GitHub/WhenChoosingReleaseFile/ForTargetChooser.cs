@@ -24,7 +24,7 @@ public class ForTargetChooser
 
         await Assert.That(choice.Status).IsEqualTo(GitHubTargetChoiceStatus.Chosen);
         await Assert.That(choice.DisplayName).IsEqualTo("Mod-1.0.zip");
-        await Assert.That(choice.Target!.AssetPattern).IsEqualTo("Mod-*.zip");
+        await Assert.That(choice.Target!.AssetChoice).IsEqualTo(GitHubAssetChoice.Pattern("Mod-*.zip"));
         await Assert.That(_choices.AssetQuestions).IsEmpty();
         await Assert.That(_choices.ZipballQuestions).IsEmpty();
     }
@@ -34,10 +34,10 @@ public class ForTargetChooser
     {
         var release = new GitHubReleaseBuilder().Tag("v1").Build();
 
-        var choice = await _chooser.ChooseAsync("o/r", "r", release, GitHubAssetSelector.ZipballPattern);
+        var choice = await _chooser.ChooseAsync("o/r", "r", release, GitHubAssetChoice.Zipball);
 
         await Assert.That(choice.IsChosen).IsTrue();
-        await Assert.That(choice.Target!.IsZipball).IsTrue();
+        await Assert.That(choice.Target!.AssetChoice.IsZipball).IsTrue();
         await Assert.That(choice.DisplayName).IsEqualTo(GitHubTargetChooser.ZipballDisplayName);
         await Assert.That(_choices.ZipballQuestions).IsEmpty();
     }
@@ -76,7 +76,7 @@ public class ForTargetChooser
         var choice = await _chooser.ChooseAsync("o/r", "r", release, null);
 
         await Assert.That(_choices.ZipballQuestions).IsEquivalentTo(["o/r"]);
-        await Assert.That(choice.Target!.IsZipball).IsTrue();
+        await Assert.That(choice.Target!.AssetChoice.IsZipball).IsTrue();
         await Assert.That(choice.Target.FileName).IsEqualTo("r-v1.zip");
     }
 

@@ -1,7 +1,7 @@
 namespace QMM.Core.Library.Models;
 
 /// <summary>
-/// One entry of the Problems panel.
+/// One problem a scan found, shown as a warning on the rows of its folders and in the details panel.
 /// </summary>
 /// <param name="Kind">What is wrong.</param>
 /// <param name="Folders">The folders involved: one, or every folder of a duplicate.</param>

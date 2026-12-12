@@ -190,7 +190,7 @@ public class ForLibrarySelection
     private ModRowViewModel Row(string folder, bool active)
     {
         var row = LibraryFixture.Row(_fixture.Mod(folder, folder));
-        row.SetLoadState(active, active ? 1 : null, ModStatus.UpToDate, string.Empty, string.Empty);
+        row.SetLoadState(active ? 1 : null, ModStatus.UpToDate, string.Empty, string.Empty);
         return row;
     }
 

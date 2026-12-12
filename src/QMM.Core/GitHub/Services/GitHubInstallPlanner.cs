@@ -36,13 +36,13 @@ public sealed class GitHubInstallPlanner : IGitHubInstallPlanner
     public IReadOnlyList<GitHubPlannedMod> PlanFirstInstall(
         IReadOnlyList<FoundModRoot> selected,
         GitHubModSource recorded,
-        bool isOnlyModOfRelease)
+        GitHubReleaseShape shape)
     {
         ArgumentNullException.ThrowIfNull(selected);
         ArgumentNullException.ThrowIfNull(recorded);
         return [.. selected.Select(root => new GitHubPlannedMod(
             LabelOf(root),
-            new GitHubReleaseModSource(root.Path, recorded, isOnlyModOfRelease, _folderComparison),
+            new GitHubReleaseModSource(root.Path, recorded, shape, _folderComparison),
             null,
             []))];
     }
@@ -55,7 +55,7 @@ public sealed class GitHubInstallPlanner : IGitHubInstallPlanner
         ArgumentNullException.ThrowIfNull(recorded);
         return new GitHubPlannedMod(
             LabelOf(root),
-            new GitHubReleaseModSource(root.Path, recorded, true, _folderComparison, mod.Folder),
+            new GitHubReleaseModSource(root.Path, recorded, GitHubReleaseShape.SingleMod, _folderComparison, mod.Folder),
             mod.DisplayTitle(),
             []);
     }
@@ -108,7 +108,7 @@ public sealed class GitHubInstallPlanner : IGitHubInstallPlanner
                         Tag = recorded.Tag,
                         PublishedAt = recorded.PublishedAt,
                     },
-                    false,
+                    GitHubReleaseShape.ModPack,
                     _folderComparison,
                     mod.Folder),
                 mod.DisplayTitle(),

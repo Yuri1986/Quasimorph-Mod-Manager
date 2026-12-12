@@ -52,7 +52,7 @@ public sealed class ForBusyItem : SteamCmdTestBase
         var result = await DownloadAsync([Item]);
 
         await Assert.That(Runner.Requests.Count).IsEqualTo(3);
-        await Assert.That(result.Items.Single().Error).IsEqualTo("SteamCMD: download failed (Busy)");
+        await Assert.That(((SteamCmdItemFailed)result.Items.Single()).Error).IsEqualTo("SteamCMD: download failed (Busy)");
         await Assert.That(result.Problem).IsNull();
     }
 
@@ -66,7 +66,7 @@ public sealed class ForBusyItem : SteamCmdTestBase
         var result = await DownloadAsync([Item]);
 
         await Assert.That(Runner.Requests.Count).IsEqualTo(2);
-        await Assert.That(result.Items.Single().Error).IsEqualTo("SteamCMD: download failed (Busy)");
+        await Assert.That(((SteamCmdItemFailed)result.Items.Single()).Error).IsEqualTo("SteamCMD: download failed (Busy)");
         await Assert.That(Time.DueTimes).IsEmpty();
     }
 
@@ -98,7 +98,7 @@ public sealed class ForBusyItem : SteamCmdTestBase
         var result = await DownloadAsync([Item]);
 
         await Assert.That(Runner.Requests.Count).IsEqualTo(7);
-        await Assert.That(result.Items.Single().IsBusy).IsTrue();
+        await Assert.That(((SteamCmdItemFailed)result.Items.Single()).IsBusy).IsTrue();
     }
 
     [Test]
@@ -112,7 +112,7 @@ public sealed class ForBusyItem : SteamCmdTestBase
         var result = await DownloadAsync([Item]);
 
         await Assert.That(Runner.Requests.Count).IsEqualTo(2);
-        await Assert.That(result.Items.Single().Error).IsEqualTo($"SteamCMD: download failed ({reason})");
+        await Assert.That(((SteamCmdItemFailed)result.Items.Single()).Error).IsEqualTo($"SteamCMD: download failed ({reason})");
         await Assert.That(Time.DueTimes).IsEmpty();
     }
 

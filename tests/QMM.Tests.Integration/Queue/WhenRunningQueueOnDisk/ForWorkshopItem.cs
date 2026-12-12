@@ -52,7 +52,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
                 [new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, new WorkshopItemDetails(Id, "Double Backpack Size", Updated))]));
         var steamCmdClient = Substitute.For<ISteamCmdClient>();
         steamCmdClient.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
-            .Returns(new SteamCmdDownloadResult([new SteamCmdItemResult(Id, download, null)], null));
+            .Returns(new SteamCmdDownloadResult([new SteamCmdItemDownloaded(Id, download)], null));
         var runner = new DownloadQueueRunner(
             queue,
             api,

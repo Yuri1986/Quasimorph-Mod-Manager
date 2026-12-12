@@ -34,15 +34,15 @@ public class ForAcceptanceTestRepository
             new GitHubApiOptions(),
             NullLogger<GitHubReleaseClient>.Instance);
 
-        var lookup = await client.GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, includePrerelease: false);
+        var lookup = await client.GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.IsSuccess).IsTrue();
         var selection = new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()).Select(lookup.Release!, null);
-        await Assert.That(selection.Asset).IsNotNull();
+        await Assert.That(selection).IsTypeOf<GitHubAssetSelected>();
 
         // The recorded fixture used by the offline tests names the same file.
         var fixture = JsonSerializer.Deserialize<GitHubRelease>(
             await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "GitHub", "NBKRedSpy_QM_SortToTabs_latest.json")))!;
-        await Assert.That(selection.Asset!.Name).IsEqualTo(fixture.Assets.Single().Name);
+        await Assert.That(((GitHubAssetSelected)selection).Asset.Name).IsEqualTo(fixture.Assets.Single().Name);
     }
 }

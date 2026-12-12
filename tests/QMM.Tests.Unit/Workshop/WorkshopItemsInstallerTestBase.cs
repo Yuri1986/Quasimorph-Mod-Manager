@@ -23,7 +23,7 @@ public abstract class WorkshopItemsInstallerTestBase
         var factory = Substitute.For<IWorkshopModSourceFactory>();
         SteamCmd.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(call => new SteamCmdDownloadResult(
-                [.. call.Arg<IEnumerable<ulong>>().Select(id => new SteamCmdItemResult(id, $"content-{id}", null))],
+                [.. call.Arg<IEnumerable<ulong>>().Select(id => new SteamCmdItemDownloaded(id, $"content-{id}"))],
                 null));
         factory.Create(Arg.Any<ulong>(), Arg.Any<string>(), Arg.Any<WorkshopItemDetails?>()).Returns(call =>
         {

@@ -23,6 +23,7 @@ public class ForTypedAddresses
     [Arguments("https://store.steampowered.com/sharedfiles/filedetails/?id=3348894966")]
     [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=0")]
     [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=abc&id=3348894966")]
+    [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966%0A")]
     public async Task OtherAddresses_GiveNoId(string address)
     {
         await Assert.That(_urls.TryGetItemId(new Uri(address), out _)).IsFalse();
@@ -41,6 +42,7 @@ public class ForTypedAddresses
     [Arguments("0", false)]
     [Arguments("12a", false)]
     [Arguments("99999999999999999999999", false)]
+    [Arguments("123\n", false)]
     public async Task ATypedId_IsAnyPositiveNumber(string text, bool valid)
     {
         await Assert.That(_urls.TryParseItemId(text, out _)).IsEqualTo(valid);

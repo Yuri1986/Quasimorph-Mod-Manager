@@ -82,11 +82,11 @@ public abstract class CheckerTestBase
     }
 
     protected void Release(string repo, string tag, DateTimeOffset publishedAt) =>
-        GitHub.GetReleaseAsync("owner", repo, null, false, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
+        GitHub.GetReleaseAsync("owner", repo, null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
             new GitHubRelease(tag, tag, false, false, publishedAt, new Uri($"https://github.com/owner/{repo}/releases/tag/{tag}"), null, [])));
 
     protected void ReleaseError(string repo, GitHubApiErrorKind kind, string message, DateTimeOffset? resetAt = null) =>
-        GitHub.GetReleaseAsync("owner", repo, null, false, Arg.Any<CancellationToken>())
+        GitHub.GetReleaseAsync("owner", repo, null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>())
             .Returns(GitHubReleaseLookup.Failed(new GitHubApiError(kind, message, resetAt)));
 
     /// <summary>
@@ -94,7 +94,7 @@ public abstract class CheckerTestBase
     /// the next one finds <paramref name="tag" />.
     /// </summary>
     protected void RateLimitedThenRelease(string repo, DateTimeOffset resetAt, string tag, DateTimeOffset publishedAt) =>
-        GitHub.GetReleaseAsync("owner", repo, null, false, Arg.Any<CancellationToken>()).Returns(
+        GitHub.GetReleaseAsync("owner", repo, null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>()).Returns(
             GitHubReleaseLookup.Failed(new GitHubApiError(GitHubApiErrorKind.RateLimited, "GitHub rate limit reached.", resetAt)),
             GitHubReleaseLookup.Found(new GitHubRelease(
                 tag, tag, false, false, publishedAt, new Uri($"https://github.com/owner/{repo}/releases/tag/{tag}"), null, [])));

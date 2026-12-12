@@ -22,10 +22,9 @@ public sealed class WorkshopInstallPlanner : IWorkshopInstallPlanner
 
         return lookup switch
         {
-            { InstallableDetails: { } details } =>
-                new WorkshopInstallPlan(new WorkshopInstallRequest(id, title, details), null),
-            { RejectionReason: { } reason } => new WorkshopInstallPlan(null, Sentence(reason)),
-            _ => new WorkshopInstallPlan(null, missingReason),
+            { InstallableDetails: { } details } => new WorkshopInstallAccepted(new WorkshopInstallRequest(id, title, details)),
+            { RejectionReason: { } reason } => new WorkshopInstallRejected(Sentence(reason)),
+            _ => new WorkshopInstallRejected(missingReason),
         };
     }
 

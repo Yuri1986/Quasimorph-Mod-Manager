@@ -107,7 +107,7 @@ public sealed class ForManyItems : SteamCmdTestBase
 
         await Assert.That(Runner.Requests.Count).IsEqualTo(1);
         await Assert.That(result.Problem).IsNotNull();
-        await Assert.That(result.Items.All(item => item.Error == result.Problem!.FullText)).IsTrue();
+        await Assert.That(result.Items.All(item => item is SteamCmdItemFailed { Error: var error } && error == result.Problem!.FullText)).IsTrue();
     }
 
     [Test]

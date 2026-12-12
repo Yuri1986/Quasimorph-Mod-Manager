@@ -21,7 +21,7 @@ public sealed partial class SteamCmdOutputParser : ISteamCmdOutputParser
         var success = SuccessLine().Match(line);
         if (success.Success && TryParseId(success.Groups["id"].Value, out var downloaded))
         {
-            return new SteamCmdItemResult(downloaded, success.Groups["path"].Value, null);
+            return new SteamCmdItemDownloaded(downloaded, success.Groups["path"].Value);
         }
 
         var failure = ErrorLine().Match(line);
@@ -31,7 +31,7 @@ public sealed partial class SteamCmdOutputParser : ISteamCmdOutputParser
         }
 
         var reason = failure.Groups["reason"].Value.Trim();
-        return new SteamCmdItemResult(failed, null, $"SteamCMD: download failed ({reason})", reason);
+        return new SteamCmdItemFailed(failed, $"SteamCMD: download failed ({reason})", reason);
     }
 
     /// <inheritdoc />

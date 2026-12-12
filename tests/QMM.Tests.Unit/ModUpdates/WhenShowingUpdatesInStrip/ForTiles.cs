@@ -9,7 +9,7 @@ public class ForTiles
     private readonly UpdateStripViewModel _strip = new(new ImmediateUiDispatcher());
 
     private static ModUpdateItemProgress Item(string key, ModUpdateItemStage stage, string? error = null) =>
-        new(key, $"Mod {key}", false, stage, error);
+        new(key, $"Mod {key}", ModUpdateItemKind.Workshop, stage, error);
 
     [Test]
     public async Task EachReportedItem_GetsATileWithItsStage()

@@ -5,7 +5,5 @@ namespace QMM.Core.GitHub.Models;
 /// </summary>
 /// <param name="FileName">The file name to save it as (its extension picks the extractor).</param>
 /// <param name="Url">Where to download it.</param>
-/// <param name="AssetPattern">The pattern remembered for updates (<c>GitHubAssetSelector.ZipballPattern</c> for the
-/// source archive).</param>
-/// <param name="IsZipball">Whether it is the repository's source archive.</param>
-public sealed record GitHubDownloadTarget(string FileName, Uri Url, string AssetPattern, bool IsZipball);
+/// <param name="AssetChoice">The choice remembered for updates: the asset's pattern, or the source archive.</param>
+public sealed record GitHubDownloadTarget(string FileName, Uri Url, GitHubAssetChoice AssetChoice);

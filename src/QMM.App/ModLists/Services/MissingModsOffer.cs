@@ -2,27 +2,33 @@ using System.Globalization;
 using System.Text;
 
 using QMM.App.Dialogs.Abstractions;
+using QMM.App.Dialogs.Models;
 using QMM.App.ModLists.Abstractions;
+using QMM.App.ModLists.Models;
 using QMM.App.Queue.Abstractions;
+using QMM.Core.GitHub.Abstractions;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Models;
-using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 
 namespace QMM.App.ModLists.Services;
 
 /// <summary>
 /// <see cref="IMissingModsOffer" /> that asks in a dialog and queues through <see cref="IAddToQueueWorkflow" />, so
-/// Steam's details and the app check apply as to any added mod. Holds no state.
+/// Steam's details and the app check apply as to any added mod. "Remove from list" is only answered here: the caller
+/// changes the list. Holds no state.
 /// </summary>
 public sealed class MissingModsOffer : IMissingModsOffer
 {
+    private const string Title = "Mods missing";
+    private const string RemoveButton = "Remove from list";
+
     private readonly IModListComposer _composer;
     private readonly IDialogService _dialogs;
     private readonly IShortListFormatter _shortList;
-    private readonly IModInputClassifier _classifier;
+    private readonly IGitHubUrls _gitHubUrls;
     private readonly IAddToQueueWorkflow _queue;
     private readonly IModPageLinks _pageLinks;
 
@@ -30,33 +36,33 @@ public sealed class MissingModsOffer : IMissingModsOffer
         IModListComposer composer,
         IDialogService dialogs,
         IShortListFormatter shortList,
-        IModInputClassifier classifier,
+        IGitHubUrls gitHubUrls,
         IAddToQueueWorkflow queue,
         IModPageLinks pageLinks)
     {
         ArgumentNullException.ThrowIfNull(composer);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(shortList);
-        ArgumentNullException.ThrowIfNull(classifier);
+        ArgumentNullException.ThrowIfNull(gitHubUrls);
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(pageLinks);
         _composer = composer;
         _dialogs = dialogs;
         _shortList = shortList;
-        _classifier = classifier;
+        _gitHubUrls = gitHubUrls;
         _queue = queue;
         _pageLinks = pageLinks;
     }
 
     /// <inheritdoc />
-    public async Task OfferAsync(ModList list, IReadOnlyList<InstalledMod> installed)
+    public async Task<MissingModsAnswer> OfferAsync(ModList list, IReadOnlyList<InstalledMod> installed)
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(installed);
         var missing = _composer.Missing(list, installed);
         if (missing.Count == 0)
         {
-            return;
+            return new MissingModsAnswer(MissingModsChoice.NothingMissing, missing);
         }
 
         var downloadable = missing.Where(entry => entry.CanDownload).ToList();
@@ -70,20 +76,36 @@ public sealed class MissingModsOffer : IMissingModsOffer
 
         if (downloadable.Count == 0)
         {
-            await _dialogs.ShowMessageAsync("Mods missing", message.ToString());
-            return;
+            // Only a notice: Enter and closing the window both mean OK, so neither removes entries by accident.
+            var kept = await _dialogs.ChooseAsync(
+                DialogKind.Information,
+                Title,
+                message.ToString(),
+                [
+                    new DialogChoice<MissingModsChoice>(RemoveButton, MissingModsChoice.RemoveFromList),
+                    new DialogChoice<MissingModsChoice>(DialogTexts.OkButton, MissingModsChoice.Keep),
+                ],
+                DialogDefaultButton.Last);
+            return new MissingModsAnswer(kept, missing);
         }
 
         message.Append(CultureInfo.CurrentCulture, $"\n\nQueue {(downloadable.Count == 1 ? "the one" : $"the {downloadable.Count}")} QMM can download? They join the Active list once installed.");
-        if (!await _dialogs.ConfirmAsync("Mods missing", message.ToString(), "Queue for download", "Not now"))
+        var choice = await _dialogs.ChooseAsync(
+            DialogKind.Question,
+            Title,
+            message.ToString(),
+            [
+                new DialogChoice<MissingModsChoice>("Queue for download", MissingModsChoice.QueueForDownload),
+                new DialogChoice<MissingModsChoice>(RemoveButton, MissingModsChoice.RemoveFromList),
+                new DialogChoice<MissingModsChoice>("Not now", MissingModsChoice.Keep),
+            ]);
+        if (choice == MissingModsChoice.QueueForDownload)
         {
-            return;
+            var inputs = downloadable.Select(QueueInput).OfType<ClassifiedInput>().ToList();
+            await _queue.AddInputsAsync(inputs);
         }
 
-        var inputs = _classifier.Classify(string.Join("\n", downloadable.Select(QueueInput)))
-            .Where(input => input.Kind != ModInputKind.Rejected)
-            .ToList();
-        await _queue.AddInputsAsync(inputs);
+        return new MissingModsAnswer(choice, missing);
     }
 
     private static string Mods(int count) =>
@@ -100,15 +122,18 @@ public sealed class MissingModsOffer : IMissingModsOffer
         };
     }
 
-    // A GitHub entry's repository is "owner/repo" (checked when the list was read).
-    private string QueueInput(ModListEntry entry)
+    // The queue input built from the entry's own fields, as the Add box would classify its ID or repository page. A
+    // Workshop ID of 0 isn't one (the Add box's ID rule rejects it), so it gives none; a GitHub repository was checked
+    // as owner/repo with the same rule when the list was read.
+    private ClassifiedInput? QueueInput(ModListEntry entry) => entry switch
     {
-        if (entry.WorkshopId is { } id)
-        {
-            return id.ToString(CultureInfo.InvariantCulture);
-        }
-
-        var parts = entry.GitHubRepository!.Split('/', 2);
-        return _pageLinks.GitHubRepositoryPage(parts[0], parts[1]).AbsoluteUri;
-    }
+        { WorkshopId: { } id } => id > 0
+            ? new ClassifiedInput(id.ToString(CultureInfo.InvariantCulture), ModInputKind.Workshop, WorkshopId: id)
+            : null,
+        { GitHubRepository: { } repository } when _gitHubUrls.TryParseFullName(repository, out var reference) => new ClassifiedInput(
+            _pageLinks.GitHubRepositoryPage(reference.Owner, reference.Repository).AbsoluteUri,
+            ModInputKind.GitHub,
+            GitHub: reference),
+        _ => null,
+    };
 }

@@ -18,7 +18,7 @@ public class ForSteamAnswers
     {
         var plan = _planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, Details), Missing);
 
-        await Assert.That(plan).IsEqualTo(new WorkshopInstallPlan(new WorkshopInstallRequest(Id, "Mod", Details), null));
+        await Assert.That(plan).IsEqualTo(new WorkshopInstallAccepted(new WorkshopInstallRequest(Id, "Mod", Details)));
     }
 
     [Test]
@@ -26,7 +26,7 @@ public class ForSteamAnswers
     {
         var plan = _planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.WrongApp, null), Missing);
 
-        await Assert.That(plan).IsEqualTo(new WorkshopInstallPlan(null, "It isn't a Quasimorph item."));
+        await Assert.That(plan).IsEqualTo(new WorkshopInstallRejected("It isn't a Quasimorph item."));
     }
 
     [Test]
@@ -38,16 +38,15 @@ public class ForSteamAnswers
             new WorkshopItemLookup(Id, WorkshopItemStatus.Banned, Details, "Copyright"),
             Missing);
 
-        await Assert.That(plan.Reason).IsEqualTo("It is banned on the Workshop (Steam: Copyright).");
-        await Assert.That(plan.Request).IsNull();
+        await Assert.That(plan).IsEqualTo(new WorkshopInstallRejected("It is banned on the Workshop (Steam: Copyright)."));
     }
 
     [Test]
     public async Task AnItemSteamDidntReturn_GetsTheCallersReason()
     {
-        await Assert.That(_planner.Plan(Id, "Mod", null, Missing)).IsEqualTo(new WorkshopInstallPlan(null, Missing));
-        await Assert.That(_planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Unavailable, null), Missing).Reason)
-            .IsEqualTo(Missing);
+        await Assert.That(_planner.Plan(Id, "Mod", null, Missing)).IsEqualTo(new WorkshopInstallRejected(Missing));
+        await Assert.That(_planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Unavailable, null), Missing))
+            .IsEqualTo(new WorkshopInstallRejected(Missing));
     }
 
     [Test]
@@ -55,6 +54,6 @@ public class ForSteamAnswers
     {
         var plan = _planner.Plan(Id, "Mod", new WorkshopItemLookup(Id, WorkshopItemStatus.Ok, null), Missing);
 
-        await Assert.That(plan).IsEqualTo(new WorkshopInstallPlan(null, Missing));
+        await Assert.That(plan).IsEqualTo(new WorkshopInstallRejected(Missing));
     }
 }

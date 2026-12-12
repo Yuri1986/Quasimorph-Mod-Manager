@@ -1,4 +1,5 @@
 using QMM.Core.ModPrefs.Exceptions;
+using QMM.Core.ModPrefs.Models;
 using QMM.Core.ModPrefs.Services;
 using QMM.Tests.Unit.Installation;
 
@@ -35,11 +36,34 @@ public class ForExistingFile : InstallTestBase
     }
 
     [Test]
+    public async Task AChange_IsChanged_WithTheWrittenOrder()
+    {
+        Pipeline.WriteModPrefs(Original);
+
+        var update = await Pipeline.ModPrefs.UpdateAsync(prefs => prefs with { Disabled = ["A"] });
+
+        await Assert.That(update.Outcome).IsEqualTo(ModPrefsUpdateOutcome.Changed);
+        await Assert.That(update.Result!.Disabled).IsEquivalentTo(["A"]);
+    }
+
+    [Test]
+    public async Task MissingFile_WithNoChange_IsCreated_AndUnchanged()
+    {
+        var update = await Pipeline.ModPrefs.UpdateAsync(prefs => prefs);
+
+        await Assert.That(update.Outcome).IsEqualTo(ModPrefsUpdateOutcome.Unchanged);
+        await Assert.That(FileSystem.File.Exists(Pipeline.ModPrefsFile)).IsTrue();
+    }
+
+    [Test]
     public async Task NoChange_WritesNothing()
     {
         Pipeline.WriteModPrefs(Original);
 
-        await Assert.That(await Pipeline.ModPrefs.UpdateAsync(prefs => prefs)).IsTrue();
+        var update = await Pipeline.ModPrefs.UpdateAsync(prefs => prefs);
+
+        await Assert.That(update.Outcome).IsEqualTo(ModPrefsUpdateOutcome.Unchanged);
+        await Assert.That(update.Result!.Order).IsEquivalentTo(["A"]);
 
         await Assert.That(FileSystem.File.ReadAllText(Pipeline.ModPrefsFile)).IsEqualTo(Original);
         await Assert.That(FileSystem.Directory.GetFiles(Pipeline.GameDataFolder, "*.bak")).IsEmpty();
@@ -48,18 +72,23 @@ public class ForExistingFile : InstallTestBase
     [Test]
     public async Task MissingFile_IsCreated_WithoutABackup()
     {
-        await Pipeline.ModPrefs.UpdateAsync(prefs => prefs with { Order = ["A"] });
+        var update = await Pipeline.ModPrefs.UpdateAsync(prefs => prefs with { Order = ["A"] });
+
+        await Assert.That(update.Outcome).IsEqualTo(ModPrefsUpdateOutcome.Changed);
 
         await Assert.That((await Pipeline.ModPrefs.LoadAsync())!.Order).IsEquivalentTo(["A"]);
         await Assert.That(FileSystem.Directory.GetFiles(Pipeline.GameDataFolder)).IsEquivalentTo([Pipeline.ModPrefsFile]);
     }
 
     [Test]
-    public async Task NoGameDataFolder_ReturnsFalse_AndWritesNothing()
+    public async Task NoGameDataFolder_IsNotConfigured_AndWritesNothing()
     {
         Pipeline.Settings.CurrentValue.GameDataFolder = null;
 
-        await Assert.That(await Pipeline.ModPrefs.UpdateAsync(prefs => prefs with { Order = ["A"] })).IsFalse();
+        var update = await Pipeline.ModPrefs.UpdateAsync(prefs => prefs with { Order = ["A"] });
+
+        await Assert.That(update.Outcome).IsEqualTo(ModPrefsUpdateOutcome.NotConfigured);
+        await Assert.That(update.Result).IsNull();
 
         await Assert.That(FileSystem.Directory.GetFiles(Pipeline.GameDataFolder)).IsEmpty();
     }

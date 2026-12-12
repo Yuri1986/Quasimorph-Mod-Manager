@@ -15,11 +15,6 @@ namespace QMM.Core.GitHub.Services;
 /// </summary>
 public sealed partial class GitHubAssetSelector : IGitHubAssetSelector
 {
-    /// <summary>
-    /// The <c>assetPattern</c> that means "the repository's source archive" (no file name contains <c>:</c>).
-    /// </summary>
-    public const string ZipballPattern = ":zipball";
-
     private readonly IArchiveExtractor _extractor;
 
     public GitHubAssetSelector(IArchiveExtractor extractor)
@@ -29,34 +24,40 @@ public sealed partial class GitHubAssetSelector : IGitHubAssetSelector
     }
 
     /// <inheritdoc />
-    public GitHubAssetSelection Select(GitHubRelease release, string? assetPattern)
+    public GitHubAssetSelection Select(GitHubRelease release, GitHubAssetChoice? remembered)
     {
         ArgumentNullException.ThrowIfNull(release);
         var archives = release.Assets.Where(asset => IsArchive(asset.Name)).ToList();
-        if (assetPattern == ZipballPattern && archives.Count == 0)
+        if (remembered is { IsZipball: true } && archives.Count == 0)
         {
-            return new GitHubAssetSelection(null, true, []);
+            return new GitHubZipballSelected();
         }
 
-        if (!string.IsNullOrEmpty(assetPattern) && assetPattern != ZipballPattern)
+        if (remembered is { Glob: { } glob })
         {
-            var matches = archives.Where(asset => Matches(assetPattern, asset.Name)).ToList();
+            var matches = archives.Where(asset => Matches(glob, asset.Name)).ToList();
             if (matches.Count == 1)
             {
-                return new GitHubAssetSelection(matches[0], false, []);
+                return new GitHubAssetSelected(matches[0]);
             }
         }
 
-        return archives.Count == 1
-            ? new GitHubAssetSelection(archives[0], false, [])
-            : new GitHubAssetSelection(null, false, archives);
+        return archives.Count switch
+        {
+            0 => new GitHubNoArchiveFound(),
+            1 => new GitHubAssetSelected(archives[0]),
+            _ => new GitHubAssetChoiceNeeded(archives),
+        };
     }
 
     /// <inheritdoc />
     public GitHubDownloadTarget ForAsset(GitHubReleaseAsset asset)
     {
         ArgumentNullException.ThrowIfNull(asset);
-        return new GitHubDownloadTarget(SafeFileName(asset.Name), asset.BrowserDownloadUrl, DerivePattern(asset.Name), false);
+        return new GitHubDownloadTarget(
+            SafeFileName(asset.Name),
+            asset.BrowserDownloadUrl,
+            GitHubAssetChoice.Pattern(DerivePattern(asset.Name)));
     }
 
     /// <inheritdoc />
@@ -65,7 +66,7 @@ public sealed partial class GitHubAssetSelector : IGitHubAssetSelector
         ArgumentException.ThrowIfNullOrWhiteSpace(repository);
         ArgumentNullException.ThrowIfNull(release);
         var url = release.ZipballUrl ?? throw new InvalidOperationException($"Release {release.TagName} has no source archive.");
-        return new GitHubDownloadTarget(SafeFileName($"{repository}-{release.TagName}.zip"), url, ZipballPattern, true);
+        return new GitHubDownloadTarget(SafeFileName($"{repository}-{release.TagName}.zip"), url, GitHubAssetChoice.Zipball);
     }
 
     // Whether the file is an archive QMM can install.

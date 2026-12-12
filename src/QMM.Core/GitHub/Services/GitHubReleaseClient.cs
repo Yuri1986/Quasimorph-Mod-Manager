@@ -55,7 +55,7 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
         string owner,
         string repository,
         string? tag,
-        bool includePrerelease,
+        GitHubReleaseChannel channel,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(owner);
@@ -71,7 +71,7 @@ public sealed class GitHubReleaseClient : IGitHubReleaseClient
                 : GitHubReleaseLookup.Failed(lookup.Error ?? NothingPublished($"{name} has no published release tagged {tag}."));
         }
 
-        if (!includePrerelease)
+        if (channel == GitHubReleaseChannel.Stable)
         {
             var latest = await GetAsync<GitHubRelease>($"{basePath}/latest", name, $"{name} has no published release, or the repository doesn't exist.", cancellationToken).ConfigureAwait(false);
             return latest.Value is { } release ? GitHubReleaseLookup.Found(release) : GitHubReleaseLookup.Failed(latest.Error!);

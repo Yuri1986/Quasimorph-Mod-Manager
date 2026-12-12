@@ -4,6 +4,7 @@ using QMM.Core.Library.Models;
 using QMM.Core.LoadOrder.Abstractions;
 using QMM.Core.LoadOrder.Models;
 using QMM.Core.ModPrefs.Abstractions;
+using QMM.Core.ModPrefs.Models;
 
 namespace QMM.Core.LoadOrder.Services;
 
@@ -35,7 +36,7 @@ public sealed class LoadOrderService : ILoadOrderService
 
         var installed = new HashSet<string>(mods.Select(mod => mod.UniqueModName).OfType<string>(), StringComparer.Ordinal);
         IReadOnlyList<string> removed = [];
-        var update = await UpdateAsync(
+        var update = await _modPrefs.UpdateAsync(
             current =>
             {
                 removed = [.. current.Order.Concat(current.Disabled).Where(name => !installed.Contains(name)).Distinct(StringComparer.Ordinal)];
@@ -43,7 +44,7 @@ public sealed class LoadOrderService : ILoadOrderService
             },
             cancellationToken).ConfigureAwait(false);
 
-        if (update is null)
+        if (!update.IsConfigured)
         {
             return new CleanUpResult(null, []);
         }
@@ -64,38 +65,15 @@ public sealed class LoadOrderService : ILoadOrderService
     {
         ArgumentNullException.ThrowIfNull(loadOrder);
 
-        var update = await UpdateAsync(_ => loadOrder, cancellationToken).ConfigureAwait(false);
-        if (update is { Changed: true } && _logger.IsEnabled(LogLevel.Information))
+        var update = await _modPrefs.UpdateAsync(_ => loadOrder, cancellationToken).ConfigureAwait(false);
+        if (update is { Outcome: ModPrefsUpdateOutcome.Changed, Result: { } saved } && _logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation(
                 "Saved the load order: {Order} (disabled: {Disabled})",
-                string.Join(", ", update.Result.Order),
-                string.Join(", ", update.Result.Disabled));
+                string.Join(", ", saved.Order),
+                string.Join(", ", saved.Disabled));
         }
 
-        return update?.Result;
+        return update.Result;
     }
-
-    // Null when the Game data folder setting is empty, so nothing was read or written.
-    private async Task<Update?> UpdateAsync(Func<ModLoadOrder, ModLoadOrder> change, CancellationToken cancellationToken)
-    {
-        Update? update = null;
-        var done = await _modPrefs.UpdateAsync(
-            current =>
-            {
-                var result = change(current);
-                update = new Update(
-                    result,
-                    !current.Order.SequenceEqual(result.Order, StringComparer.Ordinal)
-                    || !current.Disabled.SequenceEqual(result.Disabled, StringComparer.Ordinal));
-                return result;
-            },
-            cancellationToken).ConfigureAwait(false);
-        return done ? update : null;
-    }
-
-    /// <summary>
-    /// The load order an edit produced, and whether it differs from the file's.
-    /// </summary>
-    private sealed record Update(ModLoadOrder Result, bool Changed);
 }

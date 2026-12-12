@@ -28,6 +28,31 @@ public class ForSizes
     }
 
     [Test]
+    [Arguments(1L, 1024L, true)]
+    [Arguments(1024L, 1025L, false)]
+    [Arguments(1024L * 1024 - 1, 1024L * 1024, false)]
+    [Arguments(1024L * 1024, 1024L * 1024 + 52428, true)]
+    [Arguments(1024L * 1024, 1024L * 1024 + 52429, false)]
+    [Arguments(1310720L, 1310719L, false)]
+    public async Task TwoSizes_HaveTheSameApproximateText_ExactlyWhenTheyAreWordedAlike(long first, long second, bool expected)
+    {
+        var a = new ByteSize(first);
+        var b = new ByteSize(second);
+
+        await Assert.That(a.HasSameApproximateText(b)).IsEqualTo(expected);
+        await Assert.That(a.ToApproximateText() == b.ToApproximateText()).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(1310720L, "1.3 MB")]
+    [Arguments(1310719L, "1.2 MB")]
+    [Arguments(1153433L, "1.1 MB")]
+    public async Task MegabytesAreRoundedHalfAwayFromZero(long bytes, string expected)
+    {
+        await Assert.That(new ByteSize(bytes).ToApproximateText()).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task APartOfASize_IsInTheSizesUnit()
     {
         await Assert.That(new ByteSize(3L * 1024 * 1024).ToApproximateTextOf(new ByteSize(1288490))).IsEqualTo("1.2 of 3.0 MB");

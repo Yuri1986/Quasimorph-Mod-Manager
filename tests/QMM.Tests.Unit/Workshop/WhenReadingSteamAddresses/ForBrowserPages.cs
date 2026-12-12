@@ -21,6 +21,7 @@ public class ForBrowserPages
     [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=12345")]
     [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=1234567890123")]
     [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id&id=3348894966")]
+    [Arguments("https://steamcommunity.com/sharedfiles/filedetails/?id=3348894966%0A")]
     public async Task IdsOutsideSixToTwelveDigits_OrABareFirstParameter_GiveNoId(string address)
     {
         await Assert.That(_urls.TryGetPageItemId(new Uri(address), out _)).IsFalse();
@@ -31,6 +32,7 @@ public class ForBrowserPages
     [Arguments("123456789012", true)]
     [Arguments("12345", false)]
     [Arguments("1234567890123", false)]
+    [Arguments("123456\n", false)]
     public async Task APageId_HasSixToTwelveDigits(string text, bool valid)
     {
         await Assert.That(_urls.TryParsePageItemId(text, out _)).IsEqualTo(valid);

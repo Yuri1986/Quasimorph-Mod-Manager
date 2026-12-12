@@ -89,14 +89,18 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
             {
                 var title = request.Details?.Title is { Length: > 0 } fresh ? fresh : request.Title;
                 var item = results.GetValueOrDefault(request.Id);
-                if (item?.Path is not { } path)
+                if (item is not SteamCmdItemDownloaded downloaded)
                 {
-                    yield return Failed(request, title, item?.Error ?? download.Problem?.FullText ?? NoDownloadReason);
+                    // An item SteamCMD's result left out failed with SteamCMD's problem, if any.
+                    yield return Failed(
+                        request,
+                        title,
+                        item is SteamCmdItemFailed failed ? failed.Error : download.Problem?.FullText ?? NoDownloadReason);
                     continue;
                 }
 
                 progress?.Report($"Installing {title}");
-                yield return await InstallOneAsync(request, title, path, cancellationToken).ConfigureAwait(false);
+                yield return await InstallOneAsync(request, title, downloaded.Path, cancellationToken).ConfigureAwait(false);
             }
         }
         finally
@@ -148,9 +152,9 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
     {
         foreach (var request in requests)
         {
-            if (results.GetValueOrDefault(request.Id)?.Path is { } path)
+            if (results.GetValueOrDefault(request.Id) is SteamCmdItemDownloaded downloaded)
             {
-                await CleanUpAsync(_sources.Create(request.Id, path, request.Details)).ConfigureAwait(false);
+                await CleanUpAsync(_sources.Create(request.Id, downloaded.Path, request.Details)).ConfigureAwait(false);
             }
         }
     }
