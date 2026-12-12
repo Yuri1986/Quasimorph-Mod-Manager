@@ -14,7 +14,8 @@ using QMM.Tests.Common.Library.Services;
 namespace QMM.Tests.Unit.Authors.WhenResolvingAuthor;
 
 /// <summary>
-/// The real resolver over a substitute Steam Web API client and Steam profile client.
+/// The real resolver with the real Workshop and GitHub resolvers, over a substitute Steam Web API client and Steam
+/// profile client.
 /// </summary>
 public abstract class AuthorResolverTestBase
 {
@@ -28,15 +29,14 @@ public abstract class AuthorResolverTestBase
 
     protected LibraryFixture Fixture { get; } = new();
 
-    protected FakeLogger<ModAuthorResolver> Log { get; } = new();
+    protected FakeLogger<WorkshopAuthorResolver> Log { get; } = new();
 
     protected ModAuthorResolver CreateResolver() =>
         new(
-            Workshop,
-            Profiles,
-            new WorkshopAddresses(),
-            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()),
-            Log);
+        [
+            new WorkshopAuthorResolver(Workshop, Profiles, new WorkshopAddresses(), Log),
+            new GitHubAuthorResolver(new ModPageLinks(new WorkshopAddresses(), new GitHubUrls())),
+        ]);
 
     /// <summary>
     /// Steam answers the details request with <paramref name="lookup" />.
