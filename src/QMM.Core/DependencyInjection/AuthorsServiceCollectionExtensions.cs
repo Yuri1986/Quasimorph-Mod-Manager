@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using QMM.Core.Authors.Abstractions;
 using QMM.Core.Authors.Models;
@@ -24,8 +25,8 @@ public static class AuthorsServiceCollectionExtensions
         services.AddTransient<ISteamProfileClient, SteamProfileClient>();
         // One resolver per source kind with authors of its own, asked in this order. Singleton: the Workshop one keeps
         // the authors it read for the run.
-        services.AddSingleton<IModSourceAuthorResolver, WorkshopAuthorResolver>();
-        services.AddTransient<IModSourceAuthorResolver, GitHubAuthorResolver>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IModSourceAuthorResolver, WorkshopAuthorResolver>());
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IModSourceAuthorResolver, GitHubAuthorResolver>());
         services.AddTransient<IModAuthorResolver, ModAuthorResolver>();
         return services;
     }

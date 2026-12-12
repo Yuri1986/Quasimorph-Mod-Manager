@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.ModUpdates.Services;
@@ -21,12 +22,12 @@ public static class ModUpdatesServiceCollectionExtensions
     {
         services.AddTransient<IModVersionComparer, ModVersionComparer>();
         // One checker per updatable source kind, asked in this order.
-        services.AddTransient<IModSourceUpdateChecker, WorkshopUpdateChecker>();
-        services.AddTransient<IModSourceUpdateChecker, GitHubUpdateChecker>();
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IModSourceUpdateChecker, WorkshopUpdateChecker>());
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IModSourceUpdateChecker, GitHubUpdateChecker>());
         services.AddTransient<IModUpdateChecker, ModUpdateChecker>();
         // One updater per updatable source kind, asked in this order.
-        services.AddTransient<IModSourceUpdater, WorkshopModUpdater>();
-        services.AddTransient<IModSourceUpdater, GitHubModUpdater>();
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IModSourceUpdater, WorkshopModUpdater>());
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IModSourceUpdater, GitHubModUpdater>());
         services.AddTransient<IModUpdater, ModUpdater>();
         // Singleton: shared state (the newest versions the last check found).
         services.AddSingleton<IModUpdateStatusCache, ModUpdateStatusCache>();
