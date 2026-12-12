@@ -62,24 +62,27 @@ public sealed class SteamCmdArchiveDownloader : ISteamCmdArchiveDownloader
             _logger.LogInformation("Downloading SteamCMD from {Uri}", uri);
         }
 
+        var completed = false;
         try
         {
             await _requests.RunAsync(
                 _options.ArchiveDownloadTimeout,
                 (client, token) => DownloadToFileAsync(client, uri, destinationFile, progress, token),
                 cancellationToken).ConfigureAwait(false);
+            completed = true;
         }
         catch (HttpRequestTimedOutException exception)
         {
-            DeletePartialFile(destinationFile);
             throw new HttpRequestException(
                 $"the download didn't finish within {_options.ArchiveDownloadTimeout.TotalMinutes:0.#} minutes",
                 exception);
         }
-        catch
+        finally
         {
-            DeletePartialFile(destinationFile);
-            throw;
+            if (!completed)
+            {
+                DeletePartialFile(destinationFile);
+            }
         }
     }
 
