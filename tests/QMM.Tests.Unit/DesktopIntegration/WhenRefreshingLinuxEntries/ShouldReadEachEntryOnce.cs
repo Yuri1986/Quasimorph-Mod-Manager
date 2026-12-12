@@ -71,7 +71,7 @@ public class ShouldReadEachEntryOnce
     private void AddEntry(string path, string target)
     {
         _fileSystem.File.Exists(path).Returns(true);
-        _fileSystem.File.ReadAllText(path).Returns(_formatter.Format(target, hasIcon: true));
+        _fileSystem.File.ReadAllText(path).Returns(_formatter.Format(target, iconName: DesktopEntryNames.Id));
     }
 
     private LinuxDesktopIntegration Create() =>

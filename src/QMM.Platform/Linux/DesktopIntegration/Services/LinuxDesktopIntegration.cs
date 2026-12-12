@@ -97,7 +97,7 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
         ArgumentNullException.ThrowIfNull(wanted);
 
         var hasIcon = wanted.MenuEntry || wanted.DesktopShortcut ? WriteIcon() : DeleteIcon();
-        var entry = _formatter.Format(TargetPath, hasIcon);
+        var entry = _formatter.Format(TargetPath, hasIcon ? DesktopEntryNames.Id : null);
         await SetAsync(MenuEntryPath, wanted.MenuEntry, entry, trust: false, cancellationToken).ConfigureAwait(false);
         await SetAsync(DesktopShortcutPath, wanted.DesktopShortcut, entry, trust: true, cancellationToken).ConfigureAwait(false);
         if (_logger.IsEnabled(LogLevel.Information))

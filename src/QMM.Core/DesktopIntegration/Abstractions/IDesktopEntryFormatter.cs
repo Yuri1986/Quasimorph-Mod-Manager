@@ -6,9 +6,10 @@ namespace QMM.Core.DesktopIntegration.Abstractions;
 public interface IDesktopEntryFormatter
 {
     /// <summary>
-    /// Returns the entry for <paramref name="executable" />, with the themed icon when <paramref name="hasIcon" />.
+    /// Returns the entry for <paramref name="executable" />, with an <c>Icon=</c> line naming the themed icon
+    /// <paramref name="iconName" />, or none when it is <see langword="null" />.
     /// </summary>
-    string Format(string executable, bool hasIcon);
+    string Format(string executable, string? iconName);
 
     /// <summary>
     /// Returns the <c>Exec=</c> value in <paramref name="entry" />, or <see langword="null" /> when it has none.
