@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Host.Services;
 using QMM.Tests.Common.Storage.Services;
 
@@ -18,6 +19,12 @@ public abstract class LocatorTestBase
 
     protected FakeSystemEnvironment Environment { get; } =
         new FakeSystemEnvironment().WithFolder(System.Environment.SpecialFolder.UserProfile, Home);
+
+    /// <summary>
+    /// The <c>&lt;AppData&gt;</c> location the locators take their path comparison from: ordinal (Linux) unless a test
+    /// base or test sets another.
+    /// </summary>
+    protected FixedAppDataLocation Location { get; set; } = new(Home);
 
     protected FakeLogCollector Logs { get; } = new();
 

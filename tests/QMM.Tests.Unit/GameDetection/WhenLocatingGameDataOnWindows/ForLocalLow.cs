@@ -1,5 +1,6 @@
 using QMM.Core.GameDetection.Models;
 using QMM.Platform.Windows.GameDetection.Services;
+using QMM.Tests.Common.AppData.Services;
 
 namespace QMM.Tests.Unit.GameDetection.WhenLocatingGameDataOnWindows;
 
@@ -25,5 +26,9 @@ public class ForLocalLow : LocatorTestBase
     }
 
     private WindowsGameDataLocator CreateLocator() =>
-        new(FileSystem, Environment, Logger<WindowsGameDataLocator>());
+        new(
+            FileSystem,
+            new FixedAppDataLocation(Home) { PathComparison = StringComparison.OrdinalIgnoreCase },
+            Environment,
+            Logger<WindowsGameDataLocator>());
 }

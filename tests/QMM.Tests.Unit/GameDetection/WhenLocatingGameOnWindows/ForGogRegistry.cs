@@ -1,4 +1,5 @@
 using QMM.Core.GameDetection.Models;
+using QMM.Tests.Common.AppData.Services;
 
 namespace QMM.Tests.Unit.GameDetection.WhenLocatingGameOnWindows;
 
@@ -36,6 +37,31 @@ public class ForGogRegistry : WindowsLocatorTestBase
         var found = await CreateLocator().FindAsync();
 
         await Assert.That(found).Count().IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task SameFolderInAnotherCase_IsListedOnceWhereTheOsIgnoresCase()
+    {
+        var install = AddFolder(DriveD, "Quasimorph");
+        var otherCase = AddFolder(DriveD, "QUASIMORPH");
+        Registry.WithValue(Wow64Key, "path", install).WithValue(NativeKey, "path", otherCase);
+
+        var found = await CreateLocator().FindAsync();
+
+        await Assert.That(found).IsEquivalentTo([new DetectedFolder(install, DetectionSource.GogRegistry)]);
+    }
+
+    [Test]
+    public async Task FoldersDifferingInCase_AreBothListedWhereTheOsComparesPathsOrdinally()
+    {
+        Location = new FixedAppDataLocation(Home) { PathComparison = StringComparison.Ordinal };
+        var install = AddFolder(DriveD, "Quasimorph");
+        var otherCase = AddFolder(DriveD, "QUASIMORPH");
+        Registry.WithValue(Wow64Key, "path", install).WithValue(NativeKey, "path", otherCase);
+
+        var found = await CreateLocator().FindAsync();
+
+        await Assert.That(found).Count().IsEqualTo(2);
     }
 
     [Test]
