@@ -92,7 +92,9 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
     private void CreateSymbolicLink(string root, string target, string linkName, HashSet<string> links)
     {
         var parent = _fileSystem.Path.GetDirectoryName(target)!;
-        if (_fileSystem.Path.IsPathRooted(linkName))
+
+        // An empty link name points nowhere, and has no last part for the walk below.
+        if (string.IsNullOrEmpty(linkName) || _fileSystem.Path.IsPathRooted(linkName))
         {
             throw Escapes(linkName);
         }
