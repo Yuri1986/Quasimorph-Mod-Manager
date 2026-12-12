@@ -1,5 +1,9 @@
+using NSubstitute;
+
+using QMM.App.ModLists.Abstractions;
 using QMM.App.ModLists.Models;
 using QMM.App.Operations.Models;
+using QMM.Core.ModLists.Models;
 using QMM.Core.Queue.Models;
 
 namespace QMM.Tests.Unit.ModLists.WhenUsingModListMenu;
@@ -36,6 +40,26 @@ public class ForLoadingAList : ModListMenuTestBase
 
         await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(1);
         await Assert.That(StoredNames("Shared")).IsEquivalentTo(["ShowHunger", "Gone", "DoubleBackpackSize"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task ApplyingIt_LeavesItAsStored_WhenTheCurrentNameDiffersOnlyInCase()
+    {
+        // The menu compared the current name with exact case, so the list just loaded counted as another list and was
+        // written again from the load order. List names compare ignoring case everywhere (ModList.NameComparer).
+        var shared = List("Shared", "ShowHunger", "Gone");
+        var session = Substitute.For<IModListSession>();
+        session.Lists.Returns([shared]);
+        session.Current.Returns("shared");
+        session.Find(Arg.Any<string>()).Returns(shared);
+        Library = await RefreshedLibrary(Fixture.ExistingInstall());
+        var menu = Builder.BuildModLists(Library, session);
+
+        await menu.LoadListCommand.ExecuteAsync(menu.Lists[0]);
+
+        await Assert.That(Builder.ModPrefs.WriteCount).IsEqualTo(1);
+        await session.DidNotReceive().PutAsCurrentAsync(Arg.Any<ModList>(), Arg.Any<CancellationToken>());
+        await session.DidNotReceive().PutAsync(Arg.Any<ModList>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

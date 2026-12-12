@@ -90,7 +90,7 @@ public sealed class ModListSession : IModListSession, IDisposable
 
     /// <inheritdoc />
     public ModList? Find(string name) =>
-        _document.Lists.FirstOrDefault(list => string.Equals(list.Name, name, StringComparison.OrdinalIgnoreCase));
+        _document.Lists.FirstOrDefault(list => list.IsNamed(name));
 
     /// <inheritdoc />
     public async Task PutAsync(ModList list, CancellationToken cancellationToken = default)
@@ -114,7 +114,7 @@ public sealed class ModListSession : IModListSession, IDisposable
         // A change before the lists were read would otherwise save over the file with only this list.
         await LoadAsync(cancellationToken);
         var lists = _document.Lists.ToList();
-        var index = lists.FindIndex(item => string.Equals(item.Name, list.Name, StringComparison.OrdinalIgnoreCase));
+        var index = lists.FindIndex(item => item.IsNamed(list.Name));
         if (index < 0)
         {
             lists.Add(list);
@@ -135,7 +135,7 @@ public sealed class ModListSession : IModListSession, IDisposable
     }
 
     /// <inheritdoc />
-    public bool IsProtected(string name) => string.Equals(name, ModListNames.Default, StringComparison.OrdinalIgnoreCase);
+    public bool IsProtected(string name) => ModList.NameComparer.Equals(name, ModListNames.Default);
 
     /// <inheritdoc />
     public async Task RenameAsync(string name, string newName, CancellationToken cancellationToken = default)
@@ -145,7 +145,7 @@ public sealed class ModListSession : IModListSession, IDisposable
         await LoadAsync(cancellationToken);
         var list = Changeable(name);
         var trimmed = newName.Trim();
-        if (_document.Lists.Any(item => !ReferenceEquals(item, list) && string.Equals(item.Name, trimmed, StringComparison.OrdinalIgnoreCase)))
+        if (_document.Lists.Any(item => !ReferenceEquals(item, list) && item.IsNamed(trimmed)))
         {
             throw new ArgumentException($"A mod list named {trimmed} already exists.", nameof(newName));
         }
@@ -176,7 +176,7 @@ public sealed class ModListSession : IModListSession, IDisposable
             : list;
     }
 
-    private bool IsCurrent(ModList list) => string.Equals(list.Name, _document.Current, StringComparison.OrdinalIgnoreCase);
+    private bool IsCurrent(ModList list) => list.IsNamed(_document.Current);
 
     // The new lists apply even when the file can't be written; the caller reports the error. A file that couldn't be
     // read is left alone (Problem says so).

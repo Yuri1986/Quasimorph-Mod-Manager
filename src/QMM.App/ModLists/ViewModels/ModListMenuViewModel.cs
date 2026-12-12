@@ -190,7 +190,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         Lists.Clear();
         foreach (var list in _session.Lists)
         {
-            var isCurrent = string.Equals(list.Name, _session.Current, StringComparison.OrdinalIgnoreCase);
+            var isCurrent = list.IsNamed(_session.Current);
             Lists.Add(new ModListItemViewModel(list, isCurrent, LoadListCommand));
         }
 
@@ -216,7 +216,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     {
         try
         {
-            if (_applying is { } applying && string.Equals(applying.Name, _session.Current, StringComparison.Ordinal))
+            if (_applying is { } applying && applying.IsNamed(_session.Current))
             {
                 return;
             }
@@ -241,8 +241,8 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
     }
 
     private bool IsSameList(ModList saved, ModList list) =>
-        string.Equals(saved.Name, list.Name, StringComparison.Ordinal)
-        && string.Equals(_session.Current, list.Name, StringComparison.Ordinal)
+        saved.IsNamed(list.Name)
+        && list.IsNamed(_session.Current)
         && saved.Mods.SequenceEqual(list.Mods);
 
     private ModList Compose(string name) => _composer.Compose(name, _library.ActiveNames, _library.InstalledMods);

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Dialogs.ViewModels;
 using QMM.App.ModLists.Models;
+using QMM.Core.ModLists.Models;
 
 namespace QMM.App.ModLists.ViewModels;
 
@@ -49,7 +50,7 @@ public sealed partial class ModListNameViewModel : DialogViewModel<string>
     /// </summary>
     public string? Error =>
         string.IsNullOrWhiteSpace(Name) ? "Type a name for the list."
-        : _taken.Contains(Name.Trim(), StringComparer.OrdinalIgnoreCase) ? "A list with this name already exists."
+        : _taken.Contains(Name.Trim(), ModList.NameComparer) ? "A list with this name already exists."
         : null;
 
     /// <summary>

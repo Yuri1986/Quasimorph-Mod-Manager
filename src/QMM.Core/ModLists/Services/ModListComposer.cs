@@ -7,7 +7,7 @@ using QMM.Core.ModLists.Models;
 namespace QMM.Core.ModLists.Services;
 
 /// <summary>
-/// <see cref="IModListComposer" />. UniqueModNames compare ordinally, like the game; list names ignore case.
+/// <see cref="IModListComposer" />. UniqueModNames compare ordinally, like the game; list names by <see cref="ModList.NameComparer" />.
 /// </summary>
 public sealed class ModListComposer : IModListComposer
 {
@@ -80,7 +80,7 @@ public sealed class ModListComposer : IModListComposer
         ArgumentNullException.ThrowIfNull(existing);
 
         var trimmed = name.Trim();
-        var taken = new HashSet<string>(existing.Select(list => list.Name), StringComparer.OrdinalIgnoreCase);
+        var taken = new HashSet<string>(existing.Select(list => list.Name), ModList.NameComparer);
         var candidate = trimmed;
         for (var number = 2; taken.Contains(candidate); number++)
         {
