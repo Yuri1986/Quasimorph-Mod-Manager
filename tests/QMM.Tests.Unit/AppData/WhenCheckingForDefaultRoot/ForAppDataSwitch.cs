@@ -19,7 +19,7 @@ public class ForAppDataSwitch
     {
         var paths = new AppDataPaths(new AppDataOptions(null), new FixedAppDataLocation(DefaultRoot), new PathContainment(new FileSystem(), new FixedAppDataLocation(DefaultRoot)));
 
-        await Assert.That(paths.IsDefaultRoot).IsTrue();
+        await Assert.That(paths.DefaultRoot).IsEqualTo(paths.Root);
     }
 
     [Test]
@@ -29,7 +29,7 @@ public class ForAppDataSwitch
             new AppDataOptions(DefaultRoot + Path.DirectorySeparatorChar),
             new FixedAppDataLocation(DefaultRoot), new PathContainment(new FileSystem(), new FixedAppDataLocation(DefaultRoot)));
 
-        await Assert.That(paths.IsDefaultRoot).IsTrue();
+        await Assert.That(paths.DefaultRoot).IsEqualTo(paths.Root);
     }
 
     [Test]
@@ -39,7 +39,7 @@ public class ForAppDataSwitch
             new AppDataOptions(Path.Combine(Path.GetTempPath(), "qmm-unit", "portable")),
             new FixedAppDataLocation(DefaultRoot), new PathContainment(new FileSystem(), new FixedAppDataLocation(DefaultRoot)));
 
-        await Assert.That(paths.IsDefaultRoot).IsFalse();
+        await Assert.That(paths.DefaultRoot).IsNull();
     }
 
     [Test]
@@ -51,7 +51,7 @@ public class ForAppDataSwitch
 
         var paths = new AppDataPaths(new AppDataOptions(DefaultRoot.ToUpperInvariant()), location, new PathContainment(new FileSystem(), location));
 
-        await Assert.That(paths.IsDefaultRoot).IsEqualTo(expected);
+        await Assert.That(paths.DefaultRoot is not null).IsEqualTo(expected);
     }
 
     [Test]
@@ -62,6 +62,6 @@ public class ForAppDataSwitch
 
         var paths = new AppDataPaths(new AppDataOptions(DefaultRoot), location, new PathContainment(new FileSystem(), location));
 
-        await Assert.That(paths.IsDefaultRoot).IsFalse();
+        await Assert.That(paths.DefaultRoot).IsNull();
     }
 }

@@ -19,12 +19,12 @@ public sealed class AppDataPaths : IAppDataPaths
         if (string.IsNullOrWhiteSpace(options.RootOverride))
         {
             Root = location.GetDefaultRoot();
-            IsDefaultRoot = true;
+            DefaultRoot = Root;
         }
         else
         {
             Root = Path.GetFullPath(options.RootOverride);
-            IsDefaultRoot = IsDefault(Root, location, containment);
+            DefaultRoot = IsDefault(Root, location, containment) ? Root : null;
         }
     }
 
@@ -32,7 +32,7 @@ public sealed class AppDataPaths : IAppDataPaths
     public string Root { get; }
 
     /// <inheritdoc />
-    public bool IsDefaultRoot { get; }
+    public string? DefaultRoot { get; }
 
     /// <inheritdoc />
     public string SettingsFile => Path.Combine(Root, "settings.json");
