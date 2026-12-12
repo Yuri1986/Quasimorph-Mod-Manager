@@ -31,13 +31,15 @@ public abstract class StartupLogTestBase : LoggingTestBase
 
     protected ISettingsFileReader SettingsFile { get; } = Substitute.For<ISettingsFileReader>();
 
+    protected RejectedSettingOverrides RejectedOverrides { get; } = new();
+
     protected IGitHubTokenStatus GitHubToken { get; } = Substitute.For<IGitHubTokenStatus>();
 
     protected ILogSession Session { get; } = Substitute.For<ILogSession>();
 
     protected IReadOnlyList<string> Write()
     {
-        new StartupLogWriter(Logger, Version, Runtime, SettingsMonitor, SettingsFile, GitHubToken, Session, new SettingsCatalog())
+        new StartupLogWriter(Logger, Version, Runtime, SettingsMonitor, SettingsFile, RejectedOverrides, GitHubToken, Session, new SettingsCatalog())
             .Write();
         return [.. Logger.Collector.GetSnapshot().Select(record => record.Message)];
     }

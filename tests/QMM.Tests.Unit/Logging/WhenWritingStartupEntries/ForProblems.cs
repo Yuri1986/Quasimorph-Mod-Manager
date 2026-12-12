@@ -30,4 +30,15 @@ public class ForProblems : StartupLogTestBase
         await Assert.That(Logger.Collector.GetSnapshot())
             .Contains(r => r.Level == LogLevel.Warning && r.Message == "settings.json is corrupt");
     }
+
+    [Test]
+    public async Task RejectedOverride_IsAWarning()
+    {
+        RejectedOverrides.Report(["Ignored the argument --LogRetentionDays: \"abc\" isn't a valid value for LogRetentionDays."]);
+
+        Write();
+
+        await Assert.That(Logger.Collector.GetSnapshot())
+            .Contains(r => r.Level == LogLevel.Warning && r.Message.StartsWith("Ignored the argument --LogRetentionDays", StringComparison.Ordinal));
+    }
 }

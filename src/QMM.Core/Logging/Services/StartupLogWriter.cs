@@ -22,6 +22,7 @@ public sealed class StartupLogWriter : IStartupLogWriter
     private readonly IRuntimeInfo _runtime;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly ISettingsFileReader _settingsFile;
+    private readonly IRejectedSettingOverrides _rejectedOverrides;
     private readonly IGitHubTokenStatus _gitHubToken;
     private readonly ILogSession _session;
     private readonly ISettingsCatalog _catalog;
@@ -32,6 +33,7 @@ public sealed class StartupLogWriter : IStartupLogWriter
         IRuntimeInfo runtime,
         IOptionsMonitor<QmmSettings> settings,
         ISettingsFileReader settingsFile,
+        IRejectedSettingOverrides rejectedOverrides,
         IGitHubTokenStatus gitHubToken,
         ILogSession session,
         ISettingsCatalog catalog)
@@ -41,6 +43,7 @@ public sealed class StartupLogWriter : IStartupLogWriter
         ArgumentNullException.ThrowIfNull(runtime);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(settingsFile);
+        ArgumentNullException.ThrowIfNull(rejectedOverrides);
         ArgumentNullException.ThrowIfNull(gitHubToken);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -49,6 +52,7 @@ public sealed class StartupLogWriter : IStartupLogWriter
         _runtime = runtime;
         _settings = settings;
         _settingsFile = settingsFile;
+        _rejectedOverrides = rejectedOverrides;
         _gitHubToken = gitHubToken;
         _session = session;
         _catalog = catalog;
@@ -76,6 +80,11 @@ public sealed class StartupLogWriter : IStartupLogWriter
         if (_settingsFile.LastResult is { Problem: { } problem })
         {
             _logger.LogWarning("{SettingsProblem}", problem);
+        }
+
+        foreach (var overrideProblem in _rejectedOverrides.Problems)
+        {
+            _logger.LogWarning("{SettingsProblem}", overrideProblem);
         }
 
         foreach (var (key, value) in Describe(_settings.CurrentValue))
