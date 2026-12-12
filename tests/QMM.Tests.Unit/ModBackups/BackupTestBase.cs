@@ -2,6 +2,7 @@ using System.IO.Compression;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using QMM.Core.Archives.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.ModBackups.Services;
 using QMM.Core.Storage.Services;
@@ -49,6 +50,7 @@ public abstract class BackupTestBase
             new AtomicFileWriter(FileSystem),
             new PathContainment(FileSystem, Location),
             Clock,
+            new ArchiveEntryPathResolver(FileSystem, new PathContainment(FileSystem, Location)),
             NullLogger<ModBackupWriter>.Instance);
 
     /// <summary>
