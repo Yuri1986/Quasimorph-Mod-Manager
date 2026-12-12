@@ -55,7 +55,7 @@ public sealed class InstallPipeline : IDisposable
         UpdateStatuses = new ModUpdateStatusCache(location);
         SystemTrash = new FakeSystemTrash("test trash", fileSystem);
         var folderCopier = new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance);
-        var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem), folderCopier, NullLogger<AppDataTrashFallback>.Instance), fileSystem);
+        var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem), folderCopier, NullLogger<AppDataTrashFallback>.Instance), fileSystem, NullLogger<TrashWithFallback>.Instance);
         var fileFinder = new CaseInsensitiveFileFinder(fileSystem);
         var manifestReader = new ModManifestReader(fileSystem, fileFinder, new ModManifestParser());
         StateStore = new ModStateStore(new JsonFileStore<ModStateDocument>(fileSystem, Clock, new AtomicFileWriter(fileSystem), new FreePathFinder(fileSystem), [], NullLogger<JsonFileStore<ModStateDocument>>.Instance), paths, location, NullLogger<ModStateStore>.Instance);

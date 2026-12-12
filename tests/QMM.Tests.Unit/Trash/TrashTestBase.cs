@@ -49,6 +49,11 @@ public abstract class TrashTestBase
     protected FakeLogger<AppDataTrashFallback> FallbackLogger { get; } = new();
 
     /// <summary>
+    /// What a <see cref="TrashWithFallback" /> made by the test logged.
+    /// </summary>
+    protected FakeLogger<TrashWithFallback> TrashLogger { get; } = new();
+
+    /// <summary>
     /// Creates <c>mods/&lt;name&gt;</c> with a manifest and a nested file, and returns its path.
     /// </summary>
     protected string CreateModFolder(string name)

@@ -32,7 +32,7 @@ public abstract class OnDiskTrashTestBase : IDisposable
 
     protected AppDataTrashFallback Fallback => new(FileSystem, new FakeClock(), Paths, new FreePathFinder(FileSystem), new FolderCopier(FileSystem, new LimitedStreamCopier(FileSystem), NullLogger<FolderCopier>.Instance), NullLogger<AppDataTrashFallback>.Instance);
 
-    protected TrashWithFallback Trash(params ISystemTrash[] systemTrashes) => new(systemTrashes, Fallback, FileSystem);
+    protected TrashWithFallback Trash(params ISystemTrash[] systemTrashes) => new(systemTrashes, Fallback, FileSystem, NullLogger<TrashWithFallback>.Instance);
 
     /// <summary>
     /// Creates <c>mods/&lt;name&gt;</c> with a manifest and a nested file, and returns its path.

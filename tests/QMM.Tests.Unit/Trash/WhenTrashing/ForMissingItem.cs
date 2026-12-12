@@ -10,7 +10,7 @@ public class ForMissingItem : TrashTestBase
     {
         var trash = new FakeSystemTrash("Recycle Bin", FileSystem);
 
-        await Assert.That(() => new TrashWithFallback([trash], Fallback, FileSystem)
+        await Assert.That(() => new TrashWithFallback([trash], Fallback, FileSystem, TrashLogger)
                 .MoveToTrashAsync(FileSystem.Path.Combine(ModsFolder, "Gone"), CancellationToken.None))
             .Throws<FileNotFoundException>();
 

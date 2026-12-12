@@ -13,7 +13,7 @@ public class ForWorkingSystemTrash : TrashTestBase
         var first = new FakeSystemTrash("first", FileSystem);
         var second = new FakeSystemTrash("second", FileSystem);
 
-        var result = await new TrashWithFallback([first, second], Fallback, FileSystem)
+        var result = await new TrashWithFallback([first, second], Fallback, FileSystem, TrashLogger)
             .MoveToTrashAsync(folder, CancellationToken.None);
 
         await Assert.That(result.Destination).IsEqualTo(TrashDestination.SystemTrash);
@@ -31,7 +31,7 @@ public class ForWorkingSystemTrash : TrashTestBase
         var first = new FakeSystemTrash("gio trash", FileSystem, failure: "gio isn't available");
         var second = new FakeSystemTrash("freedesktop trash", FileSystem);
 
-        var result = await new TrashWithFallback([first, second], Fallback, FileSystem)
+        var result = await new TrashWithFallback([first, second], Fallback, FileSystem, TrashLogger)
             .MoveToTrashAsync(folder, CancellationToken.None);
 
         await Assert.That(result.Destination).IsEqualTo(TrashDestination.SystemTrash);
