@@ -1,17 +1,12 @@
-using System.Globalization;
-
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-using QMM.App.Queue.Models;
-using QMM.App.Shell.Abstractions;
 using QMM.App.WorkshopBrowser.Abstractions;
 using QMM.App.WorkshopBrowser.Models;
 using QMM.Core.Http.Models;
-using QMM.Core.Queue.Abstractions;
 using QMM.Core.Settings.Models;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.WorkshopBrowser.Abstractions;
@@ -30,71 +25,50 @@ namespace QMM.App.WorkshopBrowser.ViewModels;
 public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDisposable
 {
     private readonly IWorkshopWebViewFactory _webViews;
-    private readonly IWebViewEngineProbe _engineProbe;
-    private readonly WebViewEnginePlatform _enginePlatform;
+    private readonly IWebViewEngineCheck _engineCheck;
     private readonly IWorkshopPageClassifier _classifier;
     private readonly IWorkshopNavigationPolicy _policy;
-    private readonly IWorkshopPageMessageHandler _messages;
-    private readonly IWorkshopAddQueue _adds;
-    private readonly IPageOpener _pages;
+    private readonly IWorkshopPageActions _actions;
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IWorkshopPageScriptHost _pageScript;
-    private readonly IDownloadQueue _queue;
     private readonly IWorkshopAddresses _addresses;
     private readonly ILogger<WorkshopBrowserViewModel> _logger;
     private static readonly WorkshopPage NoPage = new(WorkshopPageMode.Other, null);
 
-    // The required items of the pages seen since the window opened; Close forgets them.
-    private Dictionary<ulong, IReadOnlyList<WorkshopRequiredItem>> _required = [];
     private Uri? _pending;
-    private readonly PageMessageSink _messageSink;
-
-    // Counts the closes, so an Add that finishes after its window closed doesn't leave its notice for the next window.
-    private int _closes;
+    private readonly BrowserPage _page;
 
     public WorkshopBrowserViewModel(
         IWorkshopWebViewFactory webViews,
-        IWebViewEngineProbe engineProbe,
-        WebViewEnginePlatform enginePlatform,
+        IWebViewEngineCheck engineCheck,
         IWorkshopPageClassifier classifier,
         IWorkshopNavigationPolicy policy,
-        IWorkshopPageMessageHandler messages,
-        IWorkshopAddQueue adds,
-        IPageOpener pages,
+        IWorkshopPageActions actions,
         IOptionsMonitor<QmmSettings> settings,
         IWorkshopPageScriptHost pageScript,
-        IDownloadQueue queue,
         IWorkshopAddresses addresses,
         ILogger<WorkshopBrowserViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(webViews);
-        ArgumentNullException.ThrowIfNull(engineProbe);
-        ArgumentNullException.ThrowIfNull(enginePlatform);
+        ArgumentNullException.ThrowIfNull(engineCheck);
         ArgumentNullException.ThrowIfNull(classifier);
         ArgumentNullException.ThrowIfNull(policy);
-        ArgumentNullException.ThrowIfNull(messages);
-        ArgumentNullException.ThrowIfNull(adds);
-        ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(pageScript);
-        ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(addresses);
         ArgumentNullException.ThrowIfNull(logger);
         _webViews = webViews;
-        _engineProbe = engineProbe;
-        _enginePlatform = enginePlatform;
+        _engineCheck = engineCheck;
         _classifier = classifier;
         _policy = policy;
-        _messages = messages;
-        _adds = adds;
-        _pages = pages;
+        _actions = actions;
         _settings = settings;
         _pageScript = pageScript;
-        _queue = queue;
         _addresses = addresses;
         _logger = logger;
-        _adds.IsBusyChanged += OnAddsIsBusyChanged;
-        _messageSink = new PageMessageSink(this);
+        _actions.IsBusyChanged += OnActionsIsBusyChanged;
+        _page = new BrowserPage(this);
 
         BackCommand = new RelayCommand(() => WebView?.GoBack(), () => CanGoBack);
         ForwardCommand = new RelayCommand(() => WebView?.GoForward(), () => CanGoForward);
@@ -212,7 +186,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     public IRelayCommand GoCommand { get; }
 
     /// <summary>
-    /// Queues the current page's item (spec "Toolbar Add to queue") through <see cref="IWorkshopAddQueue" />: the Add
+    /// Queues the current page's item (spec "Toolbar Add to queue") through <see cref="IWorkshopPageActions" />: the Add
     /// from Workshop guard, then Steam's details and the app check, then the Required items offer when the page script
     /// reported them. Enabled whenever the current URL has an ID.
     /// </summary>
@@ -229,10 +203,10 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
             return;
         }
 
-        switch (_engineProbe.Probe())
+        switch (_engineCheck.Check())
         {
-            case WebViewEngineUnavailable unavailable:
-                ShowEngineMissing(unavailable.Reason);
+            case WebViewEngineMissing missing:
+                EngineMissingMessage = missing.Explanation;
                 return;
             case WebViewEngineAvailable available:
                 CreateWebView(available.Engine);
@@ -242,15 +216,6 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         var target = _pending ?? StartPage();
         _pending = null;
         Navigate(target);
-    }
-
-    private void ShowEngineMissing(string reason)
-    {
-        _logger.LogWarning("The Workshop browser can't open: {Reason}", reason);
-        EngineMissingMessage =
-            $"The Workshop browser needs a web view engine, and none is installed ({reason}). "
-            + $"{_enginePlatform.MissingEngineHint}{Environment.NewLine}{Environment.NewLine}"
-            + $"Adding mods by link or ID keeps working ({AddByLinkMenuText.Path}).";
     }
 
     private void CreateWebView(string engine)
@@ -275,10 +240,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     /// </summary>
     public void Close()
     {
-        // A new dictionary rather than Clear: an Add that came in before the close captured the old one and keeps using
-        // it (AddItemAsync), while the next window's pages fill the new one.
-        _required = [];
-        _closes++;
+        _actions.Forget();
         if (WebView is not { } webView)
         {
             return;
@@ -319,10 +281,10 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     public void Dispose()
     {
         Close();
-        _adds.IsBusyChanged -= OnAddsIsBusyChanged;
+        _actions.IsBusyChanged -= OnActionsIsBusyChanged;
     }
 
-    private void OnAddsIsBusyChanged(object? sender, EventArgs e) => IsBusy = _adds.IsBusy;
+    private void OnActionsIsBusyChanged(object? sender, EventArgs e) => IsBusy = _actions.IsBusy;
 
     private Uri StartPage() =>
         Uri.TryCreate(_settings.CurrentValue.WorkshopStartPage, UriKind.Absolute, out var page)
@@ -339,7 +301,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
                 WebView?.Navigate(uri);
                 break;
             case NavigationDecision.OpenExternally:
-                Observe(OpenExternallyAsync(uri), "open a page in the system browser");
+                _actions.OpenExternally(uri, _page);
                 break;
             default:
                 Notice = $"QMM doesn't open {uri.Scheme}: addresses.";
@@ -366,39 +328,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     }
 
     private Task AddToQueueAsync() =>
-        Page.ItemId is { } id ? AddItemAsync(id, CurrentUrl) : Task.CompletedTask;
-
-    // The toolbar and the page's "Add" badges and banner, one at a time in the order they came (IWorkshopAddQueue).
-    private Task AddItemAsync(ulong id, Uri? url)
-    {
-        // Captured now: an Add still waiting or running when the window closes keeps the pages' lists it came with,
-        // and its notice would greet the next window.
-        var closes = _closes;
-        return _adds.AddAsync(
-            id,
-            url,
-            _required,
-            notice =>
-            {
-                if (closes == _closes)
-                {
-                    Notice = notice;
-                }
-            });
-    }
-
-    // The page's "– Queued" badge: takes the item off the queue.
-    private async Task RemoveItemAsync(ulong id)
-    {
-        var keys = _queue.Entries.Where(entry => entry.WorkshopId == id).Select(entry => entry.Key).ToList();
-        if (keys.Count == 0)
-        {
-            return;
-        }
-
-        await _queue.RemoveAsync(keys);
-        Notice = string.Create(CultureInfo.InvariantCulture, $"Removed Workshop item {id} from the queue.");
-    }
+        Page.ItemId is { } id ? _actions.AddAsync(id, CurrentUrl, _page) : Task.CompletedTask;
 
     // Page events can't await their work; this awaits it, so a failure is logged here instead of going unobserved.
     private async void Observe(Task task, string action)
@@ -411,22 +341,6 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         {
             _logger.LogError(exception, "The Workshop browser couldn't {Action}", action);
         }
-    }
-
-    private async Task OpenExternallyAsync(Uri uri)
-    {
-        if (await _pages.TryOpenAsync(uri) is { } error)
-        {
-            Notice = $"Couldn't open {uri} in your web browser: {error}";
-            return;
-        }
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("Opened {Url} in the system browser", uri);
-        }
-
-        Notice = $"Opened {uri.Host} in your web browser; only steamcommunity.com opens here.";
     }
 
     private void SetCurrent(Uri uri)
@@ -468,7 +382,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         e.Cancel = true;
         if (decision == NavigationDecision.OpenExternally)
         {
-            Observe(OpenExternallyAsync(e.Uri), "open a page in the system browser");
+            _actions.OpenExternally(e.Uri, _page);
         }
         else
         {
@@ -514,14 +428,14 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     }
 
     private void OnMessageReceived(object? sender, WorkshopWebMessageEventArgs e) =>
-        _messages.Handle(e.Body, _messageSink);
+        _actions.Handle(e.Body, _page);
 
-    // The page messages' side of the view model; private, so the view model's public surface stays the window's.
-    private sealed class PageMessageSink : IWorkshopPageMessageSink
+    // The window's page as the page actions see it; private, so the view model's public surface stays the window's.
+    private sealed class BrowserPage : IWorkshopBrowserPage
     {
         private readonly WorkshopBrowserViewModel _owner;
 
-        public PageMessageSink(WorkshopBrowserViewModel owner)
+        public BrowserPage(WorkshopBrowserViewModel owner)
         {
             ArgumentNullException.ThrowIfNull(owner);
             _owner = owner;
@@ -533,12 +447,6 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
             _owner.Observe(_owner._pageScript.RunAsync(), "run the Workshop page script");
         }
 
-        public void Add(ulong id, Uri? page) =>
-            _owner.Observe(_owner.AddItemAsync(id, page), "add a Workshop item to the queue");
-
-        public void Remove(ulong id) =>
-            _owner.Observe(_owner.RemoveItemAsync(id), "remove a Workshop item from the queue");
-
-        public void RememberRequired(ulong id, IReadOnlyList<WorkshopRequiredItem> items) => _owner._required[id] = items;
+        public void ShowNotice(string? notice) => _owner.Notice = notice;
     }
 }

@@ -93,6 +93,11 @@ public sealed class WorkshopBrowserViewModelBuilder
     public ILogger<WorkshopBrowserViewModel> Logger { get; set; } = NullLogger<WorkshopBrowserViewModel>.Instance;
 
     /// <summary>
+    /// The page actions' logger (the page's Adds and Removes, and the system browser).
+    /// </summary>
+    public ILogger<WorkshopPageActions> ActionsLogger { get; set; } = NullLogger<WorkshopPageActions>.Instance;
+
+    /// <summary>
     /// The Add to queue runs; when <see langword="null" />, a real <see cref="WorkshopAddQueue" /> over this builder's
     /// fakes.
     /// </summary>
@@ -120,16 +125,18 @@ public sealed class WorkshopBrowserViewModelBuilder
             NullLogger<WorkshopAddQueue>.Instance));
         return new(
             WebViews,
-            Engine,
-            new WebViewEnginePlatform(EngineHint),
+            new WebViewEngineCheck(Engine, new WebViewEnginePlatform(EngineHint), NullLogger<WebViewEngineCheck>.Instance),
             new WorkshopPageClassifier(new WorkshopUrls(new QueryStringReader()), new QueryStringReader(), new QMM.Core.WorkshopApi.Models.WorkshopApiOptions()),
             new WorkshopNavigationPolicy(new WorkshopUrls(new QueryStringReader())),
-            new WorkshopPageMessageHandler(
-                new WorkshopPageMessageParser(new WorkshopUrls(new QueryStringReader())),
-                new WorkshopNavigationPolicy(new WorkshopUrls(new QueryStringReader())),
-                NullLogger<WorkshopPageMessageHandler>.Instance),
-            StartedAdds,
-            new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
+            new WorkshopPageActions(
+                new WorkshopPageMessageHandler(
+                    new WorkshopPageMessageParser(new WorkshopUrls(new QueryStringReader())),
+                    new WorkshopNavigationPolicy(new WorkshopUrls(new QueryStringReader())),
+                    NullLogger<WorkshopPageMessageHandler>.Instance),
+                StartedAdds,
+                Queue,
+                new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
+                ActionsLogger),
             Settings,
             new WorkshopPageScriptHost(
                 Script,
@@ -138,7 +145,6 @@ public sealed class WorkshopBrowserViewModelBuilder
                 Installed,
                 new ImmediateUiDispatcher(),
                 NullLogger<WorkshopPageScriptHost>.Instance),
-            Queue,
             new WorkshopAddresses(),
             Logger);
     }

@@ -17,11 +17,11 @@ namespace QMM.App.DependencyInjection;
 public static class AppWorkshopBrowserServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IWorkshopWebViewFactory" />, <see cref="IWebViewEngineProbe" />,
+    /// Adds <see cref="IWorkshopWebViewFactory" />, <see cref="IWebViewEngineProbe" />, <see cref="IWebViewEngineCheck" />,
     /// <see cref="WorkshopBrowserViewModel" />, <see cref="IWorkshopBrowserOpener" />, the window's view,
     /// <see cref="IWorkshopPageScriptHost" /> with <c>Assets/workshop.js</c> next to the executable,
     /// <see cref="IInstalledWorkshopItems" />, <see cref="IRequiredItemsOffer" />, <see cref="IRequiredItemsCheck" />,
-    /// <see cref="IWorkshopPageMessageHandler" /> and <see cref="IWorkshopAddQueue" />.
+    /// <see cref="IWorkshopPageMessageHandler" />, <see cref="IWorkshopAddQueue" /> and <see cref="IWorkshopPageActions" />.
     /// Needs <c>AddQmmWorkshopRequirements</c>,
     /// <c>AddQmmWorkshopBrowser</c>, <c>AddQmmPlatformWorkshopBrowser</c>, <c>AddQmmDialogs</c>,
     /// <c>AddQmmOperationGuard</c>, <c>AddQmmAppQueue</c> and <c>AddQmmLibraryView</c>.
@@ -31,6 +31,8 @@ public static class AppWorkshopBrowserServiceCollectionExtensions
         // Transient: no state; they wrap Avalonia's static engine checks and create web views for their callers.
         services.AddTransient<IWorkshopWebViewFactory, NativeWorkshopWebViewFactory>();
         services.AddTransient<IWebViewEngineProbe, NativeWebViewEngineProbe>();
+        // Transient: no state.
+        services.AddTransient<IWebViewEngineCheck, WebViewEngineCheck>();
         // Singleton: the window service finds the open window by this instance, and it owns the web view (disposable).
         services.AddSingleton<WorkshopBrowserViewModel>();
         services.AddTransient<IWorkshopBrowserOpener, WorkshopBrowserOpener>();
@@ -46,6 +48,8 @@ public static class AppWorkshopBrowserServiceCollectionExtensions
         services.AddTransient<IWorkshopPageMessageHandler, WorkshopPageMessageHandler>();
         // Transient: state that belongs to one owner (the chain of its browser's Adds), so each browser gets its own.
         services.AddTransient<IWorkshopAddQueue, WorkshopAddQueue>();
+        // Transient: state that belongs to one owner (its browser's pages' required items, and its own Add queue).
+        services.AddTransient<IWorkshopPageActions, WorkshopPageActions>();
         // The queue panel's view model is resolved when the window is created, not by the browser's view model, so
         // the queue panel (which opens the browser) and the browser don't depend on each other in a cycle.
         services.AddSingleton(provider => new ViewRegistration(
