@@ -13,7 +13,7 @@ namespace QMM.App.DependencyInjection;
 public static class LibraryViewServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the library view model with its details panel, scan coordinator and selection factories, row decorator, staged load-order editor, Clean up
+    /// Adds the library view model with its details panel, scan coordinator and selection factories, row factory and decorator, staged load-order editor, Clean up
     /// and Player.log workflows, text formatter and thumbnail loader. Needs <c>AddQmmLibrary</c>,
     /// <c>AddQmmOperationGuard</c>, <c>AddQmmDialogs</c>, <c>AddQmmAppModUpdates</c> and the removal workflow.
     /// </summary>
@@ -25,6 +25,11 @@ public static class LibraryViewServiceCollectionExtensions
         services.AddTransient<IThumbnailLoader, ThumbnailLoader>();
         services.AddTransient<IModRowDecorator, ModRowDecorator>();
         services.AddTransient<IModRowOrdering, ModRowOrdering>();
+        services.AddTransient<IInactiveSortSettings, InactiveSortSettings>();
+        // Transient: the authors' names belong to the one sort menu that takes them.
+        services.AddTransient<IModAuthorSortNames, ModAuthorSortNames>();
+        // Transient: the folders selected this run belong to the one library that takes it.
+        services.AddTransient<IModRowFactory, ModRowFactory>();
         services.AddTransient<IStagedOrderEditor, StagedOrderEditor>();
         services.AddTransient<IModDetailsViewModelFactory, ModDetailsViewModelFactory>();
         services.AddTransient<IModListCleanUpWorkflow, ModListCleanUpWorkflow>();
@@ -42,6 +47,8 @@ public static class LibraryViewServiceCollectionExtensions
         // requests) and its selection (listens to its two lists), each created through its factory and disposed with it. The narrow interfaces are the
         // same instance, never a second library.
         services.AddSingleton<LibraryViewModel>();
+        // The sort menu sorts the library's Inactive list (issue #177); the library owns the list.
+        services.AddSingleton<ISortableModList>(provider => provider.GetRequiredService<LibraryViewModel>().Inactive);
         services.AddSingleton<InactiveSortViewModel>();
         services.AddSingleton<IInactiveListSort>(provider => provider.GetRequiredService<InactiveSortViewModel>());
         services.AddSingleton<ILibraryState>(provider => provider.GetRequiredService<LibraryViewModel>());

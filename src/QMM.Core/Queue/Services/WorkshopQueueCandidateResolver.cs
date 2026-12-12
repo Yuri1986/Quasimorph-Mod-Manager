@@ -7,7 +7,6 @@ using QMM.Core.Queue.Abstractions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Time.Abstractions;
 using QMM.Core.WorkshopApi.Abstractions;
-using QMM.Core.WorkshopApi.Models;
 
 namespace QMM.Core.Queue.Services;
 

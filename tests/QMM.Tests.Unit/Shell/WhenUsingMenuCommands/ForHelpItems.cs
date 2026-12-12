@@ -23,7 +23,7 @@ public class ForHelpItems
     {
         var builder = new MainWindowViewModelBuilder();
 
-        builder.Build().HelpMenu.CheckForQmmUpdatesCommand.Execute(null);
+        builder.Build().TopBar.HelpMenu.CheckForQmmUpdatesCommand.Execute(null);
 
         await Assert.That(builder.SelfUpdate.Checks).IsEqualTo(1);
     }
@@ -34,7 +34,7 @@ public class ForHelpItems
         var builder = new MainWindowViewModelBuilder();
         builder.LogSession.Target = new LogTarget(LogFolder, LogTargetStatus.Configured, null);
 
-        builder.Build().HelpMenu.OpenLogFolderCommand.Execute(null);
+        builder.Build().TopBar.HelpMenu.OpenLogFolderCommand.Execute(null);
 
         await Assert.That(builder.Folders.Opened).IsEquivalentTo([LogFolder]);
     }
@@ -45,7 +45,7 @@ public class ForHelpItems
         var builder = new MainWindowViewModelBuilder();
         builder.LogSession.Target = new LogTarget(null, LogTargetStatus.None, "No writable log folder.");
 
-        builder.Build().HelpMenu.OpenLogFolderCommand.Execute(null);
+        builder.Build().TopBar.HelpMenu.OpenLogFolderCommand.Execute(null);
 
         await Assert.That(builder.Folders.Opened).IsEmpty();
         await Assert.That(builder.Dialogs.Shown.Single().Message)
@@ -57,7 +57,7 @@ public class ForHelpItems
     {
         var builder = new MainWindowViewModelBuilder();
 
-        builder.Build().HelpMenu.AboutCommand.Execute(null);
+        builder.Build().TopBar.HelpMenu.AboutCommand.Execute(null);
 
         var about = (AboutViewModel)builder.Dialogs.Shown.Single().ViewModel!;
         await Assert.That(about.Title).IsEqualTo("About QMM");

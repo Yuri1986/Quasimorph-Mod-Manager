@@ -7,7 +7,7 @@ namespace QMM.Tests.Unit.Library.WhenCoordinatingScans;
 
 /// <summary>
 /// The entry points: refresh requests from updates and syncs (posted to the UI thread, without the guard), Refresh
-/// (through the guard) and the startup scan (skipped when the settings are invalid).
+/// and the scans staging needs (through the guard) and the startup scan (skipped when the settings are invalid).
 /// </summary>
 public class ForRefreshRequests : LibraryScanCoordinatorTestBase
 {
@@ -51,6 +51,28 @@ public class ForRefreshRequests : LibraryScanCoordinatorTestBase
 
         await Assert.That(Builder.Guard.Requests).IsEquivalentTo([Operation.Scan], CollectionOrdering.Matching);
         await Assert.That(Loader.Loads.Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task AScanThroughTheGuard_AsksForTheGivenOperation_AndScansNothingWhenRefused()
+    {
+        Builder.Guard.Decision = GuardDecision.Refused;
+
+        await Coordinator.ScanThroughGuardAsync(Operation.EnableDisable);
+
+        await Assert.That(Builder.Guard.Requests).IsEquivalentTo([Operation.EnableDisable], CollectionOrdering.Matching);
+        await Assert.That(Loader.Loads.Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task AScanThroughTheGuard_ScansWhenTheGuardLetsItStart()
+    {
+        var scan = Coordinator.ScanThroughGuardAsync(Operation.EnableDisable);
+        (await Loader.StartedAsync(0)).Complete(Snapshot("A"));
+        await Released(scan);
+
+        await Assert.That(ShownFolders()).IsEqualTo("A");
+        await Assert.That(Builder.Guard.Requests).IsEquivalentTo([Operation.EnableDisable], CollectionOrdering.Matching);
     }
 
     [Test]

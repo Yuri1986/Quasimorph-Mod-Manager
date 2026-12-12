@@ -5,14 +5,16 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using QMM.App.Library.Abstractions;
+
 namespace QMM.App.Library.ViewModels;
 
 /// <summary>
 /// The Inactive or the Active list of the main window: its rows, the live search over them (title, UniqueModName,
 /// source with the Workshop ID) and the selected rows. The library view model fills it with every row in list order and
-/// acts on the selection.
+/// acts on the selection. The Inactive list is also the list its sort menu sorts (<see cref="ISortableModList" />).
 /// </summary>
-public sealed partial class ModListViewModel : ObservableObject
+public sealed partial class ModListViewModel : ObservableObject, ISortableModList
 {
     private IReadOnlyList<ModRowViewModel> _given = [];
     private IReadOnlyList<ModRowViewModel> _all = [];

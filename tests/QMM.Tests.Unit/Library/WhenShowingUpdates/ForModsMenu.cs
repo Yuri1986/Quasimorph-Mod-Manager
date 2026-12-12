@@ -10,9 +10,9 @@ public class ForModsMenu : LibraryViewModelTestBase
     {
         var viewModel = Builder.Build();
 
-        viewModel.ModsMenu.CheckForModUpdatesCommand.Execute(null);
-        viewModel.ModsMenu.UpdateAllCommand.Execute(null);
-        viewModel.ModsMenu.SyncAllUnknownCommand.Execute(null);
+        viewModel.TopBar.ModsMenu.CheckForModUpdatesCommand.Execute(null);
+        viewModel.TopBar.ModsMenu.UpdateAllCommand.Execute(null);
+        viewModel.TopBar.ModsMenu.SyncAllUnknownCommand.Execute(null);
 
         await Assert.That(Builder.ModUpdateWorkflow.Calls).IsEquivalentTo(["Check", "UpdateAll", "SyncAllUnknown"]);
     }

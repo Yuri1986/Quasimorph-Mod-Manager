@@ -34,7 +34,7 @@ public class ShouldListTheSavedLists
                 "Default",
                 [new ModList("Default", [new("DoubleBackpackSize")]), new ModList("Hunger", [new("ShowHunger")])]);
             var library = await LibraryWindow.ShowAsync(builder);
-            await library.ViewModel.ModLists.LoadAsync();
+            await library.ViewModel.TopBar.ModLists.LoadAsync();
             LibraryWindow.Settle(library.Window);
             var buttonName = library.Find<TextBlock>("TopBar.ModList.Name").Text;
 
@@ -52,7 +52,7 @@ public class ShouldListTheSavedLists
             hunger.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             hunger.Command!.Execute(hunger.CommandParameter);
             LibraryWindow.Settle(library.Window);
-            var result = (buttonName, ids, disabledIds, button.Flyout.IsOpen, library.ViewModel.ModLists.CurrentName);
+            var result = (buttonName, ids, disabledIds, button.Flyout.IsOpen, library.ViewModel.TopBar.ModLists.CurrentName);
             library.Window.Close();
             return result;
         });

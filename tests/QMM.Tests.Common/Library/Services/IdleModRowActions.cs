@@ -12,18 +12,6 @@ public sealed class IdleModRowActions : IModRowActions
     public Task ToggleActiveAsync(ModRowViewModel row) => Task.CompletedTask;
 
     /// <inheritdoc />
-    public Task UpdateAsync(ModRowViewModel row) => Task.CompletedTask;
-
-    /// <inheritdoc />
-    public Task SyncAsync(ModRowViewModel row) => Task.CompletedTask;
-
-    /// <inheritdoc />
-    public Task PinAsync(ModRowViewModel row) => Task.CompletedTask;
-
-    /// <inheritdoc />
-    public Task UnpinAsync(ModRowViewModel row) => Task.CompletedTask;
-
-    /// <inheritdoc />
     public void MoveUp(ModRowViewModel row)
     {
     }
@@ -34,7 +22,7 @@ public sealed class IdleModRowActions : IModRowActions
     }
 
     /// <inheritdoc />
-    public Task BackUpAsync(ModRowViewModel row) => Task.CompletedTask;
+    public IReadOnlyList<ModRowViewModel> RowsToBackUp(ModRowViewModel row) => [row];
 
     /// <inheritdoc />
     public Task RemoveAsync(ModRowViewModel row) => Task.CompletedTask;

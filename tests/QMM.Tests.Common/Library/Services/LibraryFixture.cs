@@ -2,6 +2,8 @@ using QMM.App.Library.ViewModels;
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.ModUpdates.Models;
+using QMM.Tests.Common.ModBackups.Services;
+using QMM.Tests.Common.ModUpdates.Services;
 
 namespace QMM.Tests.Common.Library.Services;
 
@@ -46,9 +48,11 @@ public sealed class LibraryFixture
         new(mods, loadOrder, new ModProblemDetector().Detect(mods, loadOrder));
 
     /// <summary>
-    /// A row for <paramref name="mod" />, titled by its folder, whose actions do nothing.
+    /// A row for <paramref name="mod" />, titled by its folder, whose actions and update commands do nothing and whose
+    /// Back up goes to a recording workflow no test reads.
     /// </summary>
-    public static ModRowViewModel Row(InstalledMod mod) => new(mod, mod.Folder, "Source", new IdleModRowActions());
+    public static ModRowViewModel Row(InstalledMod mod) =>
+        new(mod, mod.Folder, "Source", new IdleModRowActions(), new IdleModRowUpdates(), new RecordingModBackupWorkflow());
 
     /// <summary>
     /// An update check that found <paramref name="version" /> for the mod in <paramref name="folder" /> and nothing

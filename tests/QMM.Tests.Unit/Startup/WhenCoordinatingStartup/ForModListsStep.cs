@@ -22,15 +22,8 @@ public class ForModListsStep
         using var exiting = new CancellationTokenSource();
         using var modLists = new ModListMenuViewModel(
             session,
-            Substitute.For<IModListComposer>(),
-            Substitute.For<IModListFileTransfer>(),
-            Substitute.For<IMissingModsOffer>(),
-            tracker,
-            Substitute.For<ILibraryState>(),
-            Substitute.For<ILibraryCommands>(),
-            Substitute.For<IDialogService>(),
-            Substitute.For<IStatusNotes>(),
-            NullLogger<ModListMenuViewModel>.Instance);
+            Substitute.For<IModListSwitchWorkflow>(),
+            Substitute.For<IStatusNotes>());
 
         await new ModListsStartupStep(modLists, tracker).RunAsync(exiting.Token);
 

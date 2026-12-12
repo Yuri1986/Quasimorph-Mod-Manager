@@ -24,6 +24,16 @@ public interface IModListSession
     string? Current { get; }
 
     /// <summary>
+    /// The name of the current list, or "Default" before the first one.
+    /// </summary>
+    string CurrentName { get; }
+
+    /// <summary>
+    /// The stored current list, or <see langword="null" /> before the first one or when no list has its name.
+    /// </summary>
+    ModList? CurrentList { get; }
+
+    /// <summary>
     /// Why <c>modlists.json</c> couldn't be used (moved aside as corrupt, written by a newer QMM, or unreadable), or
     /// <see langword="null" />. After a newer or unreadable file, changes apply for this run but aren't saved.
     /// </summary>

@@ -9,15 +9,12 @@ using CommunityToolkit.Mvvm.Input;
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.Models;
 using QMM.App.ModUpdates.Abstractions;
-using QMM.App.Operations.Abstractions;
-using QMM.App.Operations.Models;
 using QMM.App.Removal.Abstractions;
 using QMM.App.Threading.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.LoadFailures.Models;
 using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.Operations.Models;
-using QMM.Core.Time.Abstractions;
 
 namespace QMM.App.Library.ViewModels;
 
@@ -38,8 +35,7 @@ public sealed partial class LibraryViewModel
     private readonly IStagedLoadOrder _stagedOrder;
     private readonly IStagedOrderEditor _editor;
     private readonly IModRowDecorator _rowDecorator;
-    private readonly IModLabelFormatter _formatter;
-    private readonly IOperationGuard _guard;
+    private readonly IModRowFactory _rows;
     private readonly IModRemovalWorkflow _removal;
     private readonly IModListCleanUpWorkflow _cleanUp;
     private readonly IPlayerLogCheckWorkflow _playerLogCheck;
@@ -48,8 +44,6 @@ public sealed partial class LibraryViewModel
     private readonly ILibrarySelection _selection;
     private readonly IModRowUpdates _updates;
     private readonly IUiDispatcher _dispatcher;
-    private readonly DateTimeOffset _sessionStart;
-    private readonly HashSet<string> _seenFolders = new(StringComparer.Ordinal);
     private readonly ObservableCollection<ModRowViewModel> _mods = [];
     private IReadOnlyList<ModProblem> _scanProblems = [];
     private PlayerLogReport? _loadFailures;
@@ -60,46 +54,40 @@ public sealed partial class LibraryViewModel
         IStagedLoadOrder stagedOrder,
         IStagedOrderEditor editor,
         IModRowDecorator rowDecorator,
-        IModLabelFormatter formatter,
+        IModRowFactory rows,
         IModDetailsViewModelFactory detailsFactory,
         ILibrarySelectionFactory selectionFactory,
-        IOperationGuard guard,
         IModRemovalWorkflow removal,
         IModListCleanUpWorkflow cleanUp,
         IPlayerLogCheckWorkflow playerLogCheck,
         IModUpdateStatusCache updateStatuses,
         ILibraryScanCoordinatorFactory scanCoordinatorFactory,
         IModRowUpdates updates,
-        IClock clock,
         IUiDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(stagedOrder);
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(rowDecorator);
-        ArgumentNullException.ThrowIfNull(formatter);
+        ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(detailsFactory);
         ArgumentNullException.ThrowIfNull(selectionFactory);
-        ArgumentNullException.ThrowIfNull(guard);
         ArgumentNullException.ThrowIfNull(removal);
         ArgumentNullException.ThrowIfNull(cleanUp);
         ArgumentNullException.ThrowIfNull(playerLogCheck);
         ArgumentNullException.ThrowIfNull(updateStatuses);
         ArgumentNullException.ThrowIfNull(scanCoordinatorFactory);
         ArgumentNullException.ThrowIfNull(updates);
-        ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(dispatcher);
         _stagedOrder = stagedOrder;
         _editor = editor;
         _rowDecorator = rowDecorator;
-        _formatter = formatter;
-        _guard = guard;
+        _rows = rows;
         _removal = removal;
         _cleanUp = cleanUp;
         _playerLogCheck = playerLogCheck;
         _updateStatuses = updateStatuses;
         _updates = updates;
         _dispatcher = dispatcher;
-        _sessionStart = clock.UtcNow;
         Mods = new ReadOnlyObservableCollection<ModRowViewModel>(_mods);
 
         Inactive = new ModListViewModel(NoModsText);
@@ -320,34 +308,6 @@ public sealed partial class LibraryViewModel
     }
 
     /// <inheritdoc />
-    public Task UpdateAsync(ModRowViewModel row)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-        return _updates.UpdateAsync(row.Mod);
-    }
-
-    /// <inheritdoc />
-    public Task SyncAsync(ModRowViewModel row)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-        return _updates.SyncAsync(row.Mod);
-    }
-
-    /// <inheritdoc />
-    public Task PinAsync(ModRowViewModel row)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-        return _updates.PinAsync(row.Mod);
-    }
-
-    /// <inheritdoc />
-    public Task UnpinAsync(ModRowViewModel row)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-        return _updates.UnpinAsync(row.Mod);
-    }
-
-    /// <inheritdoc />
     public void MoveUp(ModRowViewModel row) => MoveBy(row, -1);
 
     /// <inheritdoc />
@@ -366,14 +326,13 @@ public sealed partial class LibraryViewModel
     }
 
     /// <inheritdoc />
-    public Task BackUpAsync(ModRowViewModel row)
+    public IReadOnlyList<ModRowViewModel> RowsToBackUp(ModRowViewModel row)
     {
         ArgumentNullException.ThrowIfNull(row);
         var list = row.IsActive ? Active : Inactive;
-        IReadOnlyList<ModRowViewModel> rows = list.SelectedRows.Count > 1 && list.SelectedRows.Contains(row)
+        return list.SelectedRows.Count > 1 && list.SelectedRows.Contains(row)
             ? list.SelectedInListOrder()
             : [row];
-        return Details.BackUpAsync([.. rows.Select(selected => selected.Mod)]);
     }
 
     /// <inheritdoc />
@@ -412,8 +371,7 @@ public sealed partial class LibraryViewModel
     {
         if (value is not null)
         {
-            _seenFolders.Add(value.Folder);
-            value.IsNew = false;
+            _rows.MarkSeen(value);
         }
 
         // A rescan replaces the rows; Show puts the re-selected row in the details panel once it is done.
@@ -484,11 +442,7 @@ public sealed partial class LibraryViewModel
             return true;
         }
 
-        if (await _guard.EnsureAsync(Operation.EnableDisable) == GuardDecision.Proceed)
-        {
-            await _scans.ScanAsync(CancellationToken.None);
-        }
-
+        await _scans.ScanThroughGuardAsync(Operation.EnableDisable);
         return _stagedOrder.Staged is not null;
     }
 
@@ -696,12 +650,14 @@ public sealed partial class LibraryViewModel
 
     private void ShowRows(LibrarySnapshot snapshot, StagedEdits edits, LibrarySelectionSnapshot selection)
     {
-        ClearMods();
+        // Set before the rows are cleared, so a listener that reads InstalledMods on ModsChanged (Reset) sees this scan's
+        // mods, also when the scan found none and no row is added after the Reset.
         InstalledMods = snapshot.Mods;
+        ClearMods();
         _scanProblems = snapshot.Problems;
         foreach (var mod in snapshot.Mods)
         {
-            _mods.Add(CreateRow(mod));
+            _mods.Add(_rows.Create(mod, this));
         }
 
         _stagedOrder.Reset(
@@ -731,17 +687,6 @@ public sealed partial class LibraryViewModel
         OnPropertyChanged(nameof(HasUpdates));
         NotifySelectionCommands();
     }
-
-    private ModRowViewModel CreateRow(InstalledMod mod) =>
-        new(
-            mod,
-            _formatter.FormatTitle(mod),
-            _formatter.FormatSource(mod.Source),
-            this)
-        {
-            IsNew = mod.State?.InstalledAt >= _sessionStart && !_seenFolders.Contains(mod.Folder),
-            AreUpdatesRunning = _updates.IsBusy,
-        };
 
     // Update and Sync (the rows' and the selection bars') are disabled while an update command runs, which would
     // ignore them.

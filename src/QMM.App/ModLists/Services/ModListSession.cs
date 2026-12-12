@@ -44,6 +44,12 @@ public sealed class ModListSession : IModListSession, IDisposable
     public string? Current => _document.Current;
 
     /// <inheritdoc />
+    public string CurrentName => Current ?? ModListNames.Default;
+
+    /// <inheritdoc />
+    public ModList? CurrentList => Current is { } current ? Find(current) : null;
+
+    /// <inheritdoc />
     public string? Problem { get; private set; }
 
     /// <inheritdoc />

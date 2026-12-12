@@ -22,6 +22,9 @@ public static class AppModListsServiceCollectionExtensions
         services.AddSingleton<ICurrentListTracker, CurrentListTracker>();
         services.AddTransient<IModListFileTransfer, ModListFileTransfer>();
         services.AddTransient<IMissingModsOffer, MissingModsOffer>();
+        services.AddTransient<IModListSaveReporter, ModListSaveReporter>();
+        services.AddSingleton<ICurrentListSync, CurrentListSync>();
+        services.AddTransient<IModListSwitchWorkflow, ModListSwitchWorkflow>();
         services.AddSingleton<ModListMenuViewModel>();
         services.AddQmmView<ModListNameViewModel, ModListNameView>();
         return services;

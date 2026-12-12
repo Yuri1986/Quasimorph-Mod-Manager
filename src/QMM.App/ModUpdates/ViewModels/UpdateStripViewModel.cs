@@ -10,11 +10,11 @@ using QMM.Core.ModUpdates.Models;
 namespace QMM.App.ModUpdates.ViewModels;
 
 /// <summary>
-/// <see cref="IUpdateStrip" /> for the download strip. Reports may come from any thread; the tiles change on the UI
+/// <see cref="IUpdateStrip" /> and <see cref="IUpdateStripTiles" /> for the download strip. Reports may come from any thread; the tiles change on the UI
 /// thread. An updated item's tile goes away at once; a failed or cancelled one stays until the run ends. Register it
 /// as a singleton (shared state: the tiles, filled by the update workflow and shown by the strip).
 /// </summary>
-public sealed class UpdateStripViewModel : ObservableObject, IUpdateStrip
+public sealed class UpdateStripViewModel : ObservableObject, IUpdateStrip, IUpdateStripTiles
 {
     private readonly IUiDispatcher _dispatcher;
 
@@ -24,19 +24,13 @@ public sealed class UpdateStripViewModel : ObservableObject, IUpdateStrip
         _dispatcher = dispatcher;
     }
 
-    /// <summary>
-    /// The tiles, in the order the items were reported.
-    /// </summary>
+    /// <inheritdoc />
     public ObservableCollection<UpdateTileViewModel> Tiles { get; } = [];
 
-    /// <summary>
-    /// Whether any tile is shown, so the strip shows.
-    /// </summary>
+    /// <inheritdoc />
     public bool HasTiles => Tiles.Count > 0;
 
-    /// <summary>
-    /// The header's text: how many mods are left, and when the tiles go away.
-    /// </summary>
+    /// <inheritdoc />
     public string Summary => string.Create(
         CultureInfo.CurrentCulture,
         $"{Tiles.Count(tile => !tile.IsFailed && tile.Stage != ModUpdateItemStage.Cancelled)} left · hides when done");

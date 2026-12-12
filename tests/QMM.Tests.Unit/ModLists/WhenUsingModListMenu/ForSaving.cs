@@ -5,6 +5,7 @@ using NSubstitute;
 
 using QMM.App.Dialogs.Models;
 using QMM.App.ModLists.Abstractions;
+using QMM.App.ModLists.Services;
 using QMM.App.ModLists.ViewModels;
 using QMM.Core.ModLists.Models;
 
@@ -112,6 +113,7 @@ public class ForSaving : ModListMenuTestBase
         var session = Substitute.For<IModListSession>();
         session.Lists.Returns([]);
         session.Current.Returns((string?)null);
+        session.CurrentName.Returns("Default");
         session.PutAsCurrentAsync(Arg.Any<ModList>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new IOException("disk full"));
         Library = await RefreshedLibrary(Fixture.ExistingInstall());
@@ -132,11 +134,12 @@ public class ForSaving : ModListMenuTestBase
         var session = Substitute.For<IModListSession>();
         session.Lists.Returns([]);
         session.Current.Returns((string?)null);
+        session.CurrentName.Returns("Default");
         session.PutAsCurrentAsync(Arg.Any<ModList>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ => throw new InvalidOperationException("unexpected"));
-        var logger = new FakeLogger<ModListMenuViewModel>();
+        var logger = new FakeLogger<CurrentListSync>();
         Library = await RefreshedLibrary(Fixture.ExistingInstall());
-        Builder.BuildModLists(Library, session, logger: logger);
+        Builder.BuildModLists(Library, session, syncLogger: logger);
 
         await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
         await Library.SaveCommand.ExecuteAsync(null);

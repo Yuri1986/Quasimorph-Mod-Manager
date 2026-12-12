@@ -17,7 +17,7 @@ public class ForGuardedItems
     private IEnumerable<(object Menu, string Command)> ModCommands()
     {
         var viewModel = _builder.Build();
-        object[] menus = [viewModel.ModsMenu, viewModel.GameMenu];
+        object[] menus = [viewModel.TopBar.ModsMenu, viewModel.TopBar.GameMenu];
         return menus.SelectMany(menu => menu.GetType().GetProperties()
             .Where(p => typeof(ICommand).IsAssignableFrom(p.PropertyType))
             .Select(p => (menu, p.Name)));
@@ -54,10 +54,10 @@ public class ForGuardedItems
     {
         var viewModel = _builder.Build();
 
-        await Assert.That(viewModel.ModsMenu.UpdateAllMarker).IsSameReferenceAs(_builder.Markers[Operation.Update]);
-        await Assert.That(viewModel.ModsMenu.CleanUpModListMarker)
+        await Assert.That(viewModel.TopBar.ModsMenu.UpdateAllMarker).IsSameReferenceAs(_builder.Markers[Operation.Update]);
+        await Assert.That(viewModel.TopBar.ModsMenu.CleanUpModListMarker)
             .IsSameReferenceAs(_builder.Markers[Operation.CleanUpModList]);
-        await Assert.That(viewModel.GameMenu.OpenModsFolderMarker)
+        await Assert.That(viewModel.TopBar.GameMenu.OpenModsFolderMarker)
             .IsSameReferenceAs(_builder.Markers[Operation.OpenModsFolder]);
     }
 

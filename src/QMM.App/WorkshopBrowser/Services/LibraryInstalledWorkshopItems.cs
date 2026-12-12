@@ -7,7 +7,7 @@ using QMM.Core.Library.Models;
 namespace QMM.App.WorkshopBrowser.Services;
 
 /// <summary>
-/// <see cref="IInstalledWorkshopItems" /> over the library view's rows, which every scan (and every download run)
+/// <see cref="IInstalledWorkshopItems" /> over the library's installed mods, which every scan (and every download run)
 /// refreshes. Register it as a singleton: it subscribes to the library for its lifetime.
 /// </summary>
 public sealed class LibraryInstalledWorkshopItems : IInstalledWorkshopItems, IDisposable
@@ -26,7 +26,7 @@ public sealed class LibraryInstalledWorkshopItems : IInstalledWorkshopItems, IDi
 
     /// <inheritdoc />
     public IReadOnlySet<ulong> Ids =>
-        _library.Mods.Select(row => row.Mod.Source).OfType<WorkshopModSource>().Select(source => source.WorkshopId).ToHashSet();
+        _library.InstalledMods.Select(mod => mod.Source).OfType<WorkshopModSource>().Select(source => source.WorkshopId).ToHashSet();
 
     /// <inheritdoc />
     public void Dispose() => _library.ModsChanged -= OnModsChanged;

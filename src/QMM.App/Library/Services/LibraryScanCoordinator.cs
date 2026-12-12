@@ -105,9 +105,12 @@ public sealed class LibraryScanCoordinator : ILibraryScanCoordinator
     }
 
     /// <inheritdoc />
-    public async Task RefreshAsync()
+    public Task RefreshAsync() => ScanThroughGuardAsync(Operation.Scan);
+
+    /// <inheritdoc />
+    public async Task ScanThroughGuardAsync(Operation operation)
     {
-        if (await _guard.EnsureAsync(Operation.Scan) == GuardDecision.Proceed)
+        if (await _guard.EnsureAsync(operation) == GuardDecision.Proceed)
         {
             await ScanAsync(CancellationToken.None);
         }

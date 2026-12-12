@@ -277,42 +277,70 @@ public sealed class MainWindowViewModelBuilder
     /// <see cref="Authors" /> and <see cref="Dispatcher" />; <see cref="InactiveSortViewModel.StartAsync" /> attaches it.
     /// </summary>
     public InactiveSortViewModel BuildInactiveSort(LibraryViewModel library) =>
-        new(library, Settings, new ModRowOrdering(), Authors, Dispatcher, NullLogger<InactiveSortViewModel>.Instance);
+        BuildInactiveSort(library, NullLogger<InactiveSortViewModel>.Instance);
+
+    /// <summary>
+    /// Builds the Inactive list's sort menu like <see cref="BuildInactiveSort(LibraryViewModel)" />, logging to
+    /// <paramref name="logger" />.
+    /// </summary>
+    public InactiveSortViewModel BuildInactiveSort(LibraryViewModel library, ILogger<InactiveSortViewModel> logger)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        return new(
+            library.Inactive,
+            new InactiveSortSettings(Settings, NullLogger<InactiveSortSettings>.Instance),
+            new ModRowOrdering(),
+            new ModAuthorSortNames(Authors),
+            Dispatcher,
+            logger);
+    }
 
     /// <summary>
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as
-    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted) and its log to
-    /// <paramref name="logger" /> (nowhere when omitted).
+    /// <see cref="Build" />; its status-bar notes go to <paramref name="notes" /> (new notes when omitted), the log of its
+    /// workflows to <paramref name="logger" /> and the log of the after-save sync to <paramref name="syncLogger" />
+    /// (nowhere when omitted).
     /// </summary>
     public ModListMenuViewModel BuildModLists(
         LibraryViewModel library,
         IModListSession? session = null,
         IStatusNotes? notes = null,
-        ILogger<ModListMenuViewModel>? logger = null)
+        ILogger<ModListSwitchWorkflow>? logger = null,
+        ILogger<CurrentListSync>? syncLogger = null)
     {
         session ??= new ModListSession(ModLists, NullLogger<ModListSession>.Instance);
-        return new(
+        var saves = new ModListSaveReporter(Dialogs, NullLogger<ModListSaveReporter>.Instance);
+        var sync = new CurrentListSync(
             session,
             new ModListComposer(),
-        new ModListFileTransfer(
-            new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem), new GitHubUrls()),
-            FilePicker,
-            Dialogs,
-            new FolderNameSanitizer(),
-            NullLogger<ModListFileTransfer>.Instance),
-        new MissingModsOffer(
-            new ModListComposer(),
-            Dialogs,
-            new ShortListFormatter(),
-            new GitHubUrls(),
-            AddToQueue,
-            new ModPageLinks(new WorkshopAddresses(), new GitHubUrls())),
             BuildCurrentListTracker(session),
             library,
             library,
+            saves,
+            syncLogger ?? NullLogger<CurrentListSync>.Instance);
+        var workflow = new ModListSwitchWorkflow(
+            session,
+            new ModListComposer(),
+            new ModListFileTransfer(
+                new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem), new GitHubUrls()),
+                FilePicker,
+                Dialogs,
+                new FolderNameSanitizer(),
+                NullLogger<ModListFileTransfer>.Instance),
+            new MissingModsOffer(
+                new ModListComposer(),
+                Dialogs,
+                new ShortListFormatter(),
+                new GitHubUrls(),
+                AddToQueue,
+                new ModPageLinks(new WorkshopAddresses(), new GitHubUrls())),
+            sync,
+            library,
+            library,
             Dialogs,
-            notes ?? new StatusNotes(Dispatcher),
-            logger ?? NullLogger<ModListMenuViewModel>.Instance);
+            saves,
+            logger ?? NullLogger<ModListSwitchWorkflow>.Instance);
+        return new(session, workflow, notes ?? new StatusNotes(Dispatcher));
     }
 
     /// <summary>
@@ -432,10 +460,9 @@ public sealed class MainWindowViewModelBuilder
             stagedOrder,
             editor,
             RowDecorator ?? BuildRowDecorator(),
-            formatter,
+            new ModRowFactory(formatter, modUpdates, Backup, Clock),
             BuildDetailsFactory(),
             new LibrarySelectionFactory(),
-            Guard,
             Removal,
             new ModListCleanUpWorkflow(
                 LibraryLoader,
@@ -448,7 +475,6 @@ public sealed class MainWindowViewModelBuilder
             UpdateStatuses,
             BuildScanCoordinatorFactory(tracker),
             modUpdates,
-            Clock,
             Dispatcher);
     }
 
@@ -558,17 +584,18 @@ public sealed class MainWindowViewModelBuilder
         var queue = BuildQueue(library, notes);
         var logPane = BuildLogPane();
         return new MainWindowViewModel(
-            new FileMenuViewModel(Lifetime, SettingsWindow, QmmRemoval),
-            new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser, Backup),
-            new GameMenuViewModel(Markers, Game),
-            new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), SelfUpdate),
+            new TopBarViewModel(
+                new FileMenuViewModel(Lifetime, SettingsWindow, QmmRemoval),
+                new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser, Backup),
+                new GameMenuViewModel(Markers, Game),
+                new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), new ModPageLinks(new WorkshopAddresses(), new GitHubUrls()), SelfUpdate),
+                BuildModLists(library, notes: notes)),
             new SetupBannerViewModel(SettingsWindow),
             new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, logPane, queue, Markers),
             logPane,
             library,
             import,
             queue,
-            BuildModLists(library, notes: notes),
             BuildPanes());
     }
 }

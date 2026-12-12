@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 
 using QMM.App.Operations.Models;
-using QMM.App.WorkshopBrowser.ViewModels;
+using QMM.App.WorkshopBrowser.Services;
 using QMM.Tests.Common.WorkshopBrowser.Services;
 
 using TUnit.Assertions.Enums;
@@ -16,11 +16,11 @@ namespace QMM.Tests.Unit.WorkshopBrowser.WhenUsingPageBadges;
 public class ForFailures
 {
     private readonly WorkshopBrowserViewModelBuilder _builder = new();
-    private readonly FakeLogger<WorkshopBrowserViewModel> _logger = new();
+    private readonly FakeLogger<WorkshopScriptRunner> _logger = new();
 
     public ForFailures()
     {
-        _builder.Logger = _logger;
+        _builder.RunnerLogger = _logger;
     }
 
     private FakeWorkshopWebView WebView => _builder.WebViews.Last;

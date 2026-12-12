@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 using Microsoft.Extensions.Logging;
 
 using QMM.App.Threading.Abstractions;
@@ -23,6 +21,7 @@ public sealed class WorkshopPageScriptHost : IWorkshopPageScriptHost, IDisposabl
     private readonly IDownloadQueue _queue;
     private readonly IInstalledWorkshopItems _installed;
     private readonly IUiDispatcher _dispatcher;
+    private readonly IWorkshopScriptRunner _runner;
     private readonly ILogger<WorkshopPageScriptHost> _logger;
     private IWorkshopWebView? _webView;
     private bool _missingLogged;
@@ -35,6 +34,7 @@ public sealed class WorkshopPageScriptHost : IWorkshopPageScriptHost, IDisposabl
         IDownloadQueue queue,
         IInstalledWorkshopItems installed,
         IUiDispatcher dispatcher,
+        IWorkshopScriptRunner runner,
         ILogger<WorkshopPageScriptHost> logger)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -42,12 +42,14 @@ public sealed class WorkshopPageScriptHost : IWorkshopPageScriptHost, IDisposabl
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(installed);
         ArgumentNullException.ThrowIfNull(dispatcher);
+        ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(logger);
         _source = source;
         _stateScript = stateScript;
         _queue = queue;
         _installed = installed;
         _dispatcher = dispatcher;
+        _runner = runner;
         _logger = logger;
     }
 
@@ -124,22 +126,9 @@ public sealed class WorkshopPageScriptHost : IWorkshopPageScriptHost, IDisposabl
             Volatile.Write(ref _pushPending, 0);
             if (_webView is { } webView)
             {
-                Observe(PushStateAsync(webView), "send the queue and the installed mods to the page");
+                _runner.Observe(PushStateAsync(webView), "send the queue and the installed mods to the page");
             }
         });
-    }
-
-    // The state push after a change can't be awaited by the event; this awaits it and logs a failure.
-    private async void Observe(Task task, string action)
-    {
-        try
-        {
-            await task;
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(exception, "Couldn't {Action}", action);
-        }
     }
 
     private async Task PushStateAsync(IWorkshopWebView webView)
@@ -149,20 +138,6 @@ public sealed class WorkshopPageScriptHost : IWorkshopPageScriptHost, IDisposabl
         await TryRunAsync(webView, _stateScript.Build(state));
     }
 
-    private async Task<bool> TryRunAsync(IWorkshopWebView webView, string script)
-    {
-        try
-        {
-            await webView.RunScriptAsync(script);
-            return true;
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or OperationCanceledException or COMException)
-        {
-            // The page may already be gone; the next completed navigation runs the script again. No caller can cancel
-            // this run (RunAsync and the state push take no token), so a cancellation is the engine's own, for a page
-            // that went away.
-            _logger.LogDebug(exception, "The Workshop page script didn't run");
-            return false;
-        }
-    }
+    private Task<bool> TryRunAsync(IWorkshopWebView webView, string script) =>
+        _runner.TryRunAsync(webView, script, "Workshop page script");
 }
