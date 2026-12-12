@@ -23,10 +23,10 @@ namespace QMM.App.Library.ViewModels;
 /// </summary>
 public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
 {
-    // The details panel shows the thumbnail with UniformToFill in a 172-pixel-high box as wide as the panel (at least
-    // 260 pixels, about 345 in the default 1280-pixel window, minus 32 of margins). UniformToFill scales a square or
-    // landscape image to the box's width, so decoding at 480 pixels keeps it sharp at the usual widths and at 125-150 %
-    // display scaling, without decoding a large Workshop preview at full size.
+    // The details panel shows the thumbnail with Uniform and DownOnly in a 172-pixel-high box as wide as the panel (at
+    // least 260 pixels, about 345 in the default 1280-pixel window, minus 32 of margins): scaled down to fit, never
+    // enlarged. Decoding at 480 pixels wide keeps a wide preview sharp at the usual widths and at 125-150 % display
+    // scaling, without decoding a large Workshop preview at full size.
     private const int ThumbnailWidth = 480;
 
     /// <summary>
@@ -363,8 +363,8 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     private Task BackUpSelectedAsync() => BackUpAsync([.. _host.SelectedRows().Select(row => row.Mod)]);
 
     /// <summary>
-    /// The duplicate warning's "Keep this copy": removes the other copies of the selected mod one by one through the
-    /// removal workflow, which guards, confirms and reports each, then scans again.
+    /// The duplicate warning's "Keep this copy": removes the other copies of the selected mod all at once through the
+    /// removal workflow (one guard check, one confirmation that lists them, one report), then scans again.
     /// </summary>
     [RelayCommand]
     private async Task KeepThisCopyAsync()

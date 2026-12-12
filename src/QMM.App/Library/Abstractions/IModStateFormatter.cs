@@ -5,8 +5,8 @@ using QMM.Core.ModUpdates.Models;
 namespace QMM.App.Library.Abstractions;
 
 /// <summary>
-/// Turns a mod's state into the text the library rows and the Problems panel show: its status, its problems, its load
-/// failure and its Workshop ban.
+/// Turns a mod's state into the text the library rows and the details panel show: its status, its problems (the row's
+/// warnings), its load failure and its Workshop ban.
 /// </summary>
 public interface IModStateFormatter
 {
