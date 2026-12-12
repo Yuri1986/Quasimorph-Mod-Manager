@@ -82,7 +82,7 @@ public class ForAuthorLookups : InactiveSortTestBase
         var library = await InactiveLibrary();
         Builder.Authors.RespondWithLookup = (_, _) => Task.FromException<ModAuthorLookup>(new OperationCanceledException());
         var logger = new FakeLogger<InactiveSortViewModel>();
-        var sort = new InactiveSortViewModel(library, Builder.Settings, new ModRowOrdering(), Builder.Authors, Builder.Dispatcher, logger);
+        var sort = Builder.BuildInactiveSort(library, logger);
         await sort.StartAsync();
         var context = new RecordingSynchronizationContext();
         var previous = SynchronizationContext.Current;

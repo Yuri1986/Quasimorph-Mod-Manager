@@ -7,59 +7,48 @@ using Microsoft.Extensions.Logging;
 
 using QMM.App.Library.Abstractions;
 using QMM.App.Threading.Abstractions;
-using QMM.Core.Authors.Abstractions;
-using QMM.Core.Authors.Models;
 using QMM.Core.Library.Models;
-using QMM.Core.Settings.Abstractions;
-using QMM.Core.Settings.Models;
-using QMM.Core.Storage.Exceptions;
 
 namespace QMM.App.Library.ViewModels;
 
 /// <summary>
 /// The sort menu above the Inactive list (issue #177; spec "Library view"): by name, author, installed date or Workshop
-/// update date, each either way. The choice is kept as <c>inactiveSort</c> in <c>settings.json</c> and applies at the
+/// update date, each either way. The choice is kept through <see cref="IInactiveSortSettings" /> and applies at the
 /// next start; a file that can't be read or written keeps the default or the chosen order for this run. Sorting by
-/// author looks up the authors of the inactive mods (Workshop authors through Steam, together, kept for the run)
-/// and sorts again once they are known. A singleton that lives as long as the main window's library, so its event
-/// subscriptions need no unsubscribing.
+/// author looks up the authors of the inactive mods through <see cref="IModAuthorSortNames" /> (Workshop authors
+/// through Steam, together, kept for the run) and sorts again once they are known. It sorts the list the composition
+/// root gives it (<see cref="ISortableModList" />: the Inactive list). A singleton that lives as long as the main
+/// window's library, so its event subscriptions need no unsubscribing.
 /// </summary>
 public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveListSort
 {
-    private readonly LibraryViewModel _library;
-    private readonly ISettingsStore _settings;
+    private readonly ISortableModList _list;
+    private readonly IInactiveSortSettings _sortSettings;
     private readonly IModRowOrdering _ordering;
-    private readonly IModAuthorResolver _authorResolver;
+    private readonly IModAuthorSortNames _authors;
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<InactiveSortViewModel> _logger;
-
-    // Known authors' names by mod folder, and the folders whose author was answered this run (known or not). A folder
-    // whose lookup failed keeps its fallback name meanwhile and is asked again with the next lookup (when mods come into
-    // the list, or the order is chosen again), not at once.
-    private readonly Dictionary<string, string> _authors = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _askedAuthors = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _failedAuthors = new(StringComparer.Ordinal);
     private bool _authorLookupQueued;
     private bool _started;
 
     public InactiveSortViewModel(
-        LibraryViewModel library,
-        ISettingsStore settings,
+        ISortableModList list,
+        IInactiveSortSettings sortSettings,
         IModRowOrdering ordering,
-        IModAuthorResolver authorResolver,
+        IModAuthorSortNames authors,
         IUiDispatcher dispatcher,
         ILogger<InactiveSortViewModel> logger)
     {
-        ArgumentNullException.ThrowIfNull(library);
-        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(sortSettings);
         ArgumentNullException.ThrowIfNull(ordering);
-        ArgumentNullException.ThrowIfNull(authorResolver);
+        ArgumentNullException.ThrowIfNull(authors);
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(logger);
-        _library = library;
-        _settings = settings;
+        _list = list;
+        _sortSettings = sortSettings;
         _ordering = ordering;
-        _authorResolver = authorResolver;
+        _authors = authors;
         _dispatcher = dispatcher;
         _logger = logger;
 
@@ -111,14 +100,11 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
         }
 
         _started = true;
+        ModSortOrder? saved;
         try
         {
-            var saved = (await _settings.LoadAsync(cancellationToken)).InactiveSort;
-            Order = new ModSortOrder(saved?.Key ?? ModSortOrder.Default.Key, saved?.Direction ?? ModSortOrder.Default.Direction);
-        }
-        catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(exception, "Couldn't read the saved order of the Inactive list; sorting by name");
+            // Null when settings.json can't be read (logged): the order stays as it is.
+            saved = await _sortSettings.LoadAsync(cancellationToken);
         }
         catch
         {
@@ -127,10 +113,15 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
             throw;
         }
 
+        if (saved is not null)
+        {
+            Order = saved;
+        }
+
         ShowOrder();
-        _library.Inactive.Sort = this;
-        _library.Inactive.SetOrdering(Sort);
-        _library.Inactive.Rows.CollectionChanged += OnInactiveRowsChanged;
+        _list.Sort = this;
+        _list.SetOrdering(Sort);
+        _list.Rows.CollectionChanged += OnInactiveRowsChanged;
         QueueAuthorLookup();
     }
 
@@ -147,26 +138,19 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
 
         Order = order;
         ShowOrder();
-        _library.Inactive.SetOrdering(Sort);
-        _failedAuthors.Clear();
+        _list.SetOrdering(Sort);
+        _authors.ForgetFailures();
         QueueAuthorLookup();
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Sorted the Inactive list by {SortKey}, {SortDirection}", order.Key, order.Direction);
         }
 
-        try
-        {
-            await _settings.UpdateAsync(file => file with { InactiveSort = new InactiveListSort { Key = order.Key, Direction = order.Direction } });
-        }
-        catch (Exception exception) when (exception is JsonFileException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(exception, "Couldn't save the order of the Inactive list");
-        }
+        await _sortSettings.SaveAsync(order);
     }
 
     private IReadOnlyList<ModRowViewModel> Sort(IReadOnlyList<ModRowViewModel> rows) =>
-        _ordering.Sort(rows, Order, _authors);
+        _ordering.Sort(rows, Order, _authors.Names);
 
     private void ShowOrder()
     {
@@ -223,59 +207,29 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
             return;
         }
 
-        // Mods not asked about yet; when there are any, the failed ones are asked again with them.
-        var mods = _library.Inactive.Rows
-            .Select(row => row.Mod)
-            .Where(mod => !_askedAuthors.Contains(mod.Folder))
-            .ToList();
-        if (mods.All(mod => _failedAuthors.Contains(mod.Folder)))
+        // Mods not asked about yet, with the failed ones; none when only failed ones are left.
+        var mods = _authors.TakeLookups(_list.Rows.Select(row => row.Mod));
+        if (mods.Count == 0)
         {
             return;
         }
 
-        _failedAuthors.Clear();
-
         IsLookingUpAuthors = true;
         try
         {
-            var lookups = await _authorResolver.ResolveAllAsync(mods);
-            foreach (var (mod, lookup) in mods.Zip(lookups))
-            {
-                Keep(mod.Folder, lookup);
-            }
+            await _authors.LookUpAsync(mods);
         }
         finally
         {
-            // A folder that wasn't answered (the lookup failed as a whole) waits for the next lookup like a failed one.
-            _failedAuthors.UnionWith(mods.Select(mod => mod.Folder).Where(folder => !_askedAuthors.Contains(folder)));
             IsLookingUpAuthors = false;
         }
 
         if (Order.Key == ModSortKey.Author)
         {
-            _library.Inactive.SetOrdering(Sort);
+            _list.SetOrdering(Sort);
         }
 
         // Rows that arrived while the lookup ran.
         QueueAuthorLookup();
-    }
-
-    // The name the details panel shows (an answer, or the fallback of a failed lookup) is the one sorted by; only an
-    // answer marks the folder as asked.
-    private void Keep(string folder, ModAuthorLookup lookup)
-    {
-        if (lookup.Author is { Name: { } name } && !string.IsNullOrWhiteSpace(name))
-        {
-            _authors[folder] = name.Trim();
-        }
-        else
-        {
-            _authors.Remove(folder);
-        }
-
-        if (lookup.Status == ModAuthorLookupStatus.Answered)
-        {
-            _askedAuthors.Add(folder);
-        }
     }
 }

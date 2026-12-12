@@ -277,7 +277,23 @@ public sealed class MainWindowViewModelBuilder
     /// <see cref="Authors" /> and <see cref="Dispatcher" />; <see cref="InactiveSortViewModel.StartAsync" /> attaches it.
     /// </summary>
     public InactiveSortViewModel BuildInactiveSort(LibraryViewModel library) =>
-        new(library, Settings, new ModRowOrdering(), Authors, Dispatcher, NullLogger<InactiveSortViewModel>.Instance);
+        BuildInactiveSort(library, NullLogger<InactiveSortViewModel>.Instance);
+
+    /// <summary>
+    /// Builds the Inactive list's sort menu like <see cref="BuildInactiveSort(LibraryViewModel)" />, logging to
+    /// <paramref name="logger" />.
+    /// </summary>
+    public InactiveSortViewModel BuildInactiveSort(LibraryViewModel library, ILogger<InactiveSortViewModel> logger)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        return new(
+            library.Inactive,
+            new InactiveSortSettings(Settings, NullLogger<InactiveSortSettings>.Instance),
+            new ModRowOrdering(),
+            new ModAuthorSortNames(Authors),
+            Dispatcher,
+            logger);
+    }
 
     /// <summary>
     /// Builds the Mod list ▾ menu over <paramref name="library" />, <see cref="ModLists" /> and the same fakes as

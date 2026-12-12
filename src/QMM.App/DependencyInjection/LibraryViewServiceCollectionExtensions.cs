@@ -25,6 +25,9 @@ public static class LibraryViewServiceCollectionExtensions
         services.AddTransient<IThumbnailLoader, ThumbnailLoader>();
         services.AddTransient<IModRowDecorator, ModRowDecorator>();
         services.AddTransient<IModRowOrdering, ModRowOrdering>();
+        services.AddTransient<IInactiveSortSettings, InactiveSortSettings>();
+        // Transient: the authors' names belong to the one sort menu that takes them.
+        services.AddTransient<IModAuthorSortNames, ModAuthorSortNames>();
         // Transient: the folders selected this run belong to the one library that takes it.
         services.AddTransient<IModRowFactory, ModRowFactory>();
         services.AddTransient<IStagedOrderEditor, StagedOrderEditor>();
@@ -44,6 +47,8 @@ public static class LibraryViewServiceCollectionExtensions
         // requests) and its selection (listens to its two lists), each created through its factory and disposed with it. The narrow interfaces are the
         // same instance, never a second library.
         services.AddSingleton<LibraryViewModel>();
+        // The sort menu sorts the library's Inactive list (issue #177); the library owns the list.
+        services.AddSingleton<ISortableModList>(provider => provider.GetRequiredService<LibraryViewModel>().Inactive);
         services.AddSingleton<InactiveSortViewModel>();
         services.AddSingleton<IInactiveListSort>(provider => provider.GetRequiredService<InactiveSortViewModel>());
         services.AddSingleton<ILibraryState>(provider => provider.GetRequiredService<LibraryViewModel>());
