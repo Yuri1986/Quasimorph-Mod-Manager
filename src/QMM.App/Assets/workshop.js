@@ -412,11 +412,14 @@
       // A broken selector must never break the page.
     } finally {
       // The mutations queued during the draw: its own are skipped, so it doesn't trigger itself, but Steam's (tiles
-      // added meanwhile) still schedule the next draw.
+      // added meanwhile) still schedule the next draw. Its own nodes removed meanwhile were removed by the draw itself.
       var pending = observer ? observer.takeRecords() : [];
       drawing = false;
-      if (pending.length) {
-        onMutations(pending);
+      for (var i = 0; i < pending.length; i++) {
+        if (changesPage(pending[i])) {
+          schedule();
+          break;
+        }
       }
     }
   }
@@ -432,23 +435,47 @@
     }, DEBOUNCE_MS);
   }
 
+  // Whether a mutation added or removed nodes of the page, not only QMM's own.
+  function changesPage(record) {
+    if (isOwn(record.target)) {
+      return false;
+    }
+
+    var nodes = Array.prototype.slice.call(record.addedNodes).concat(Array.prototype.slice.call(record.removedNodes));
+    for (var j = 0; j < nodes.length; j++) {
+      if (!isOwn(nodes[j])) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // Whether a mutation removed one of QMM's own nodes (a badge or the banner) from the page.
+  function removesOwn(record) {
+    if (isOwn(record.target)) {
+      return false;
+    }
+
+    for (var j = 0; j < record.removedNodes.length; j++) {
+      if (isOwn(record.removedNodes[j])) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // Outside a draw, a node QMM added that is now gone was removed by the page (a re-render), so it is drawn again.
   function onMutations(records) {
     if (drawing) {
       return;
     }
 
     for (var i = 0; i < records.length; i++) {
-      var record = records[i];
-      if (isOwn(record.target)) {
-        continue;
-      }
-
-      var nodes = Array.prototype.slice.call(record.addedNodes).concat(Array.prototype.slice.call(record.removedNodes));
-      for (var j = 0; j < nodes.length; j++) {
-        if (!isOwn(nodes[j])) {
-          schedule();
-          return;
-        }
+      if (changesPage(records[i]) || removesOwn(records[i])) {
+        schedule();
+        return;
       }
     }
   }

@@ -153,6 +153,19 @@ public class ForFixturePage : IAsyncDisposable
         await Assertions.Expect(firstTileBadges).ToHaveTextAsync("– Queued");
     }
 
+    [Test]
+    public async Task ABadgeThePageRemoves_IsDrawnAgain()
+    {
+        await _page.LoadAsync(Url, "browse.html");
+        await Assertions.Expect(Badges).ToHaveCountAsync(3);
+
+        // A re-render that drops a node it didn't create, and changes nothing else.
+        await _page.Page.EvaluateAsync("() => document.querySelector('.qmm-badge').remove()");
+
+        await Assertions.Expect(Badges).ToHaveCountAsync(3);
+        await Assertions.Expect(_page.Page.Locator(".JnRpQcV2qgY-").First.Locator(".qmm-badge")).ToHaveCountAsync(1);
+    }
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
