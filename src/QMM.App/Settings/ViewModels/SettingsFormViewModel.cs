@@ -199,8 +199,8 @@ public abstract class SettingsFormViewModel<TResult> : DialogViewModel<TResult>
         }
     }
 
-    // An event handler, so async void; the folder creator never throws (review PA-A3). The editors belong to the form,
-    // so the handler isn't removed.
+    // An event handler, so async void; the folder creator throws nothing but a cancellation (review PA-A3), which no
+    // dialog it shows raises today (they take no token). The editors belong to the form, so the handler isn't removed.
     private async void OnCreateFolderRequested(object? sender, EventArgs e)
     {
         if (sender is FolderSettingViewModel folder)

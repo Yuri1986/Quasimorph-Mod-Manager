@@ -74,6 +74,20 @@ public class ForFormFolderCreator
         await Assert.That(_dialogs.Shown).IsEmpty();
     }
 
+    [Test]
+    public async Task ACancellation_IsPassedOn_NotLogged()
+    {
+        _creator.CreateFolder(_draft, SettingKey.LogFolder)
+            .Returns(new SettingValidationResult(SettingKey.LogFolder, false, "Log folder: access denied", null));
+        var dialogs = Substitute.For<IDialogService>();
+        dialogs.ShowErrorAsync(Arg.Any<string>(), Arg.Any<string>()).ThrowsAsync(new OperationCanceledException());
+
+        await Assert.That(() => new FormFolderCreator(_creator, dialogs, _logger).CreateAsync(_draft, Folder()))
+            .Throws<OperationCanceledException>();
+
+        await Assert.That(_logger.Collector.GetSnapshot().Count(r => r.Level == LogLevel.Error)).IsEqualTo(0);
+    }
+
     private FormFolderCreator Create() => new(_creator, _dialogs, _logger);
 
     private static FolderSettingViewModel Folder() => new(

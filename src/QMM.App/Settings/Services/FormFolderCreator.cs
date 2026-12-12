@@ -45,10 +45,11 @@ public sealed class FormFolderCreator : IFormFolderCreator
                 _logger.LogInformation("Created the {Setting} folder", folder.DisplayName);
             }
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // The form calls this from the button's event, where an exception would go unhandled (review PA-A3).
-            // Logged only: the failure may be the dialog itself, so no second dialog is tried.
+            // Logged only: the failure may be the dialog itself, so no second dialog is tried. A cancellation is passed on,
+            // never turned into a logged failure.
             _logger.LogError(exception, "Creating the {Setting} folder failed", folder.DisplayName);
         }
     }
