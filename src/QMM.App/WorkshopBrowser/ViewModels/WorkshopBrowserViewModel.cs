@@ -32,6 +32,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private readonly IOptionsMonitor<QmmSettings> _settings;
     private readonly IWorkshopPageScriptHost _pageScript;
     private readonly IWorkshopAddresses _addresses;
+    private readonly IWorkshopScriptRunner _runner;
     private readonly ILogger<WorkshopBrowserViewModel> _logger;
     private static readonly WorkshopPage NoPage = new(WorkshopPageMode.Other, null);
 
@@ -47,6 +48,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         IOptionsMonitor<QmmSettings> settings,
         IWorkshopPageScriptHost pageScript,
         IWorkshopAddresses addresses,
+        IWorkshopScriptRunner runner,
         ILogger<WorkshopBrowserViewModel> logger)
     {
         ArgumentNullException.ThrowIfNull(webViews);
@@ -57,6 +59,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(pageScript);
         ArgumentNullException.ThrowIfNull(addresses);
+        ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(logger);
         _webViews = webViews;
         _engineCheck = engineCheck;
@@ -66,6 +69,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         _settings = settings;
         _pageScript = pageScript;
         _addresses = addresses;
+        _runner = runner;
         _logger = logger;
         _actions.IsBusyChanged += OnActionsIsBusyChanged;
         _page = new BrowserPage(this);
@@ -330,19 +334,6 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
     private Task AddToQueueAsync() =>
         Page.ItemId is { } id ? _actions.AddAsync(id, CurrentUrl, _page) : Task.CompletedTask;
 
-    // Page events can't await their work; this awaits it, so a failure is logged here instead of going unobserved.
-    private async void Observe(Task task, string action)
-    {
-        try
-        {
-            await task;
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(exception, "The Workshop browser couldn't {Action}", action);
-        }
-    }
-
     private void SetCurrent(Uri uri)
     {
         CurrentUrl = uri;
@@ -357,19 +348,9 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         CanGoForward = WebView?.CanGoForward ?? false;
     }
 
-    private async Task WatchUrlAsync(IWorkshopWebView webView)
-    {
-        try
-        {
-            await webView.RunScriptAsync(WorkshopBrowserScripts.UrlWatcher);
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or OperationCanceledException or System.Runtime.InteropServices.COMException)
-        {
-            // The page may already be gone; the next completed navigation runs the script again. No caller can cancel
-            // this run (it takes no token), so a cancellation is the engine's own, for a page that went away.
-            _logger.LogDebug(exception, "The URL watcher script didn't run");
-        }
-    }
+    // The page may already be gone; the next completed navigation runs the script again.
+    private Task<bool> WatchUrlAsync(IWorkshopWebView webView) =>
+        _runner.TryRunAsync(webView, WorkshopBrowserScripts.UrlWatcher, "URL watcher script");
 
     private void OnNavigationStarting(object? sender, WorkshopNavigationRequestEventArgs e)
     {
@@ -422,8 +403,8 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
 
         if (e.IsSuccess && sender is IWorkshopWebView webView)
         {
-            Observe(WatchUrlAsync(webView), "watch the page address");
-            Observe(_pageScript.RunAsync(), "run the Workshop page script");
+            _runner.Observe(WatchUrlAsync(webView), "watch the page address");
+            _runner.Observe(_pageScript.RunAsync(), "run the Workshop page script");
         }
     }
 
@@ -444,7 +425,7 @@ public sealed partial class WorkshopBrowserViewModel : ObservableObject, IDispos
         public void ShowPage(Uri url)
         {
             _owner.SetCurrent(url);
-            _owner.Observe(_owner._pageScript.RunAsync(), "run the Workshop page script");
+            _owner._runner.Observe(_owner._pageScript.RunAsync(), "run the Workshop page script");
         }
 
         public void ShowNotice(string? notice) => _owner.Notice = notice;

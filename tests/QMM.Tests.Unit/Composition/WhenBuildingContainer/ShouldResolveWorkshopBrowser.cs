@@ -27,6 +27,7 @@ public class ShouldResolveWorkshopBrowser : ContainerTestBase
         await Assert.That(services.GetRequiredService<IWebViewEngineProbe>()).IsTypeOf<NativeWebViewEngineProbe>();
         await Assert.That(services.GetRequiredService<IWebViewEngineCheck>()).IsTypeOf<WebViewEngineCheck>();
         await Assert.That(services.GetRequiredService<IWorkshopPageActions>()).IsTypeOf<WorkshopPageActions>();
+        await Assert.That(services.GetRequiredService<IWorkshopScriptRunner>()).IsTypeOf<WorkshopScriptRunner>();
         await Assert.That(services.GetRequiredService<IWorkshopBrowserOpener>()).IsTypeOf<WorkshopBrowserOpener>();
         await Assert.That(services.GetRequiredService<IWorkshopPageStateScript>()).IsNotNull();
         await Assert.That(services.GetRequiredService<IWorkshopScriptSource>()).IsTypeOf<FileWorkshopScriptSource>();

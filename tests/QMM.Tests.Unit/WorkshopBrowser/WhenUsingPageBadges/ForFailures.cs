@@ -16,11 +16,11 @@ namespace QMM.Tests.Unit.WorkshopBrowser.WhenUsingPageBadges;
 public class ForFailures
 {
     private readonly WorkshopBrowserViewModelBuilder _builder = new();
-    private readonly FakeLogger<WorkshopPageActions> _logger = new();
+    private readonly FakeLogger<WorkshopScriptRunner> _logger = new();
 
     public ForFailures()
     {
-        _builder.ActionsLogger = _logger;
+        _builder.RunnerLogger = _logger;
     }
 
     private FakeWorkshopWebView WebView => _builder.WebViews.Last;

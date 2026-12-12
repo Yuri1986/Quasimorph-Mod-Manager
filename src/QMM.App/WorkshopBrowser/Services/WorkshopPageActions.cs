@@ -21,6 +21,7 @@ public sealed class WorkshopPageActions : IWorkshopPageActions
     private readonly IWorkshopAddQueue _adds;
     private readonly IDownloadQueue _queue;
     private readonly IPageOpener _pages;
+    private readonly IWorkshopScriptRunner _runner;
     private readonly ILogger<WorkshopPageActions> _logger;
 
     // The required items of the pages seen since the window opened; Forget drops them.
@@ -34,17 +35,20 @@ public sealed class WorkshopPageActions : IWorkshopPageActions
         IWorkshopAddQueue adds,
         IDownloadQueue queue,
         IPageOpener pages,
+        IWorkshopScriptRunner runner,
         ILogger<WorkshopPageActions> logger)
     {
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(adds);
         ArgumentNullException.ThrowIfNull(queue);
         ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(logger);
         _messages = messages;
         _adds = adds;
         _queue = queue;
         _pages = pages;
+        _runner = runner;
         _logger = logger;
     }
 
@@ -91,7 +95,7 @@ public sealed class WorkshopPageActions : IWorkshopPageActions
     public void OpenExternally(Uri uri, IWorkshopBrowserPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
-        Observe(OpenExternallyAsync(uri, page), "open a page in the system browser");
+        _runner.Observe(OpenExternallyAsync(uri, page), "open a page in the system browser");
     }
 
     /// <inheritdoc />
@@ -114,19 +118,6 @@ public sealed class WorkshopPageActions : IWorkshopPageActions
 
         await _queue.RemoveAsync(keys);
         page.ShowNotice(string.Create(CultureInfo.InvariantCulture, $"Removed Workshop item {id} from the queue."));
-    }
-
-    // Page events can't await their work; this awaits it, so a failure is logged here instead of going unobserved.
-    private async void Observe(Task task, string action)
-    {
-        try
-        {
-            await task;
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(exception, "The Workshop browser couldn't {Action}", action);
-        }
     }
 
     private async Task OpenExternallyAsync(Uri uri, IWorkshopBrowserPage page)
@@ -162,10 +153,10 @@ public sealed class WorkshopPageActions : IWorkshopPageActions
         public void ShowPage(Uri url) => _page.ShowPage(url);
 
         public void Add(ulong id, Uri? page) =>
-            _owner.Observe(_owner.AddAsync(id, page, _page), "add a Workshop item to the queue");
+            _owner._runner.Observe(_owner.AddAsync(id, page, _page), "add a Workshop item to the queue");
 
         public void Remove(ulong id) =>
-            _owner.Observe(_owner.RemoveItemAsync(id, _page), "remove a Workshop item from the queue");
+            _owner._runner.Observe(_owner.RemoveItemAsync(id, _page), "remove a Workshop item from the queue");
 
         public void RememberRequired(ulong id, IReadOnlyList<WorkshopRequiredItem> items) => _owner._required[id] = items;
     }

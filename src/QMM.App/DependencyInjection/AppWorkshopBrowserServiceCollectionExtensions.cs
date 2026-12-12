@@ -21,7 +21,8 @@ public static class AppWorkshopBrowserServiceCollectionExtensions
     /// <see cref="WorkshopBrowserViewModel" />, <see cref="IWorkshopBrowserOpener" />, the window's view,
     /// <see cref="IWorkshopPageScriptHost" /> with <c>Assets/workshop.js</c> next to the executable,
     /// <see cref="IInstalledWorkshopItems" />, <see cref="IRequiredItemsOffer" />, <see cref="IRequiredItemsCheck" />,
-    /// <see cref="IWorkshopPageMessageHandler" />, <see cref="IWorkshopAddQueue" /> and <see cref="IWorkshopPageActions" />.
+    /// <see cref="IWorkshopPageMessageHandler" />, <see cref="IWorkshopScriptRunner" />, <see cref="IWorkshopAddQueue" /> and
+    /// <see cref="IWorkshopPageActions" />.
     /// Needs <c>AddQmmWorkshopRequirements</c>,
     /// <c>AddQmmWorkshopBrowser</c>, <c>AddQmmPlatformWorkshopBrowser</c>, <c>AddQmmDialogs</c>,
     /// <c>AddQmmOperationGuard</c>, <c>AddQmmAppQueue</c> and <c>AddQmmLibraryView</c>.
@@ -46,6 +47,7 @@ public static class AppWorkshopBrowserServiceCollectionExtensions
         services.AddTransient<IRequiredItemsOffer, RequiredItemsOffer>();
         services.AddTransient<IRequiredItemsCheck, RequiredItemsCheck>();
         services.AddTransient<IWorkshopPageMessageHandler, WorkshopPageMessageHandler>();
+        services.AddTransient<IWorkshopScriptRunner, WorkshopScriptRunner>();
         // Transient: state that belongs to one owner (the chain of its browser's Adds), so each browser gets its own.
         services.AddTransient<IWorkshopAddQueue, WorkshopAddQueue>();
         // Transient: state that belongs to one owner (its browser's pages' required items, and its own Add queue).

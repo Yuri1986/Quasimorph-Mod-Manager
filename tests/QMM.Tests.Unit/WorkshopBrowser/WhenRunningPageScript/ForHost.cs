@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 using QMM.App.WorkshopBrowser.Services;
@@ -96,5 +97,12 @@ public class ForHost
         new(new WorkshopModSource(id), "Mod", null, DateTimeOffset.UnixEpoch);
 
     private WorkshopPageScriptHost CreateHost() =>
-        new(_source, new WorkshopPageStateScript(), _queue, _installed, new ImmediateUiDispatcher(), _logger);
+        new(
+            _source,
+            new WorkshopPageStateScript(),
+            _queue,
+            _installed,
+            new ImmediateUiDispatcher(),
+            new WorkshopScriptRunner(NullLogger<WorkshopScriptRunner>.Instance),
+            _logger);
 }

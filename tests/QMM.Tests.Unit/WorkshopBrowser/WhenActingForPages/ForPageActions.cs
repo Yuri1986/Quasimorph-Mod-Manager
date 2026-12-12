@@ -29,6 +29,7 @@ public class ForPageActions
     private readonly FakeDownloadQueue _queue = new();
     private readonly RecordingPageOpener _pages = new();
     private readonly FakeLogger<WorkshopPageActions> _logger = new();
+    private readonly FakeLogger<WorkshopScriptRunner> _runnerLogger = new();
     private readonly IWorkshopBrowserPage _page = Substitute.For<IWorkshopBrowserPage>();
 
     [Test]
@@ -127,7 +128,7 @@ public class ForPageActions
 
         actions.Handle("""{"type":"add","id":"3842888790"}""", _page);
 
-        var error = _logger.Collector.GetSnapshot().Single();
+        var error = _runnerLogger.Collector.GetSnapshot().Single();
         await Assert.That(error.Level).IsEqualTo(LogLevel.Error);
         await Assert.That(error.Exception).IsSameReferenceAs(failure);
         await Assert.That(error.Message).IsEqualTo("The Workshop browser couldn't add a Workshop item to the queue");
@@ -156,5 +157,6 @@ public class ForPageActions
             _adds,
             _queue,
             _pages,
+            new WorkshopScriptRunner(_runnerLogger),
             _logger);
 }

@@ -93,9 +93,9 @@ public sealed class WorkshopBrowserViewModelBuilder
     public ILogger<WorkshopBrowserViewModel> Logger { get; set; } = NullLogger<WorkshopBrowserViewModel>.Instance;
 
     /// <summary>
-    /// The page actions' logger (the page's Adds and Removes, and the system browser).
+    /// The script runner's logger (scripts that didn't run, and failures of the work the page's events start).
     /// </summary>
-    public ILogger<WorkshopPageActions> ActionsLogger { get; set; } = NullLogger<WorkshopPageActions>.Instance;
+    public ILogger<WorkshopScriptRunner> RunnerLogger { get; set; } = NullLogger<WorkshopScriptRunner>.Instance;
 
     /// <summary>
     /// The Add to queue runs; when <see langword="null" />, a real <see cref="WorkshopAddQueue" /> over this builder's
@@ -123,6 +123,7 @@ public sealed class WorkshopBrowserViewModelBuilder
                 NullLogger<RequiredItemsCheck>.Instance),
             Queue,
             NullLogger<WorkshopAddQueue>.Instance));
+        var runner = new WorkshopScriptRunner(RunnerLogger);
         return new(
             WebViews,
             new WebViewEngineCheck(Engine, new WebViewEnginePlatform(EngineHint), NullLogger<WebViewEngineCheck>.Instance),
@@ -136,7 +137,8 @@ public sealed class WorkshopBrowserViewModelBuilder
                 StartedAdds,
                 Queue,
                 new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
-                ActionsLogger),
+                runner,
+                NullLogger<WorkshopPageActions>.Instance),
             Settings,
             new WorkshopPageScriptHost(
                 Script,
@@ -144,8 +146,10 @@ public sealed class WorkshopBrowserViewModelBuilder
                 Queue,
                 Installed,
                 new ImmediateUiDispatcher(),
+                runner,
                 NullLogger<WorkshopPageScriptHost>.Instance),
             new WorkshopAddresses(),
+            runner,
             Logger);
     }
 }
