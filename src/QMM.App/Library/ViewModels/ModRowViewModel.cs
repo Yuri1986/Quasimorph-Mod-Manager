@@ -164,11 +164,11 @@ public sealed partial class ModRowViewModel : ObservableObject
     public partial string StatusText { get; private set; } = string.Empty;
 
     /// <summary>
-    /// The details panel's Version: the status, after the installed release's tag for a GitHub mod
+    /// The details panel's Status: the update status, after the installed release's tag for a GitHub mod
     /// ("v1.5.5 · Pinned", "v1.5.5 · Update available: v1.6.0", "Pinned · newer version on the Workshop").
     /// </summary>
     [ObservableProperty]
-    public partial string VersionText { get; private set; } = string.Empty;
+    public partial string DetailsStatusText { get; private set; } = string.Empty;
 
     /// <summary>
     /// Whether the staged load order loads the mod (it is in the Active list).
@@ -323,15 +323,15 @@ public sealed partial class ModRowViewModel : ObservableObject
 
     /// <summary>
     /// Sets the place in the Active list (<see langword="null" /> when the mod is inactive, which also sets the staged
-    /// active state), the update status and the Version text.
+    /// active state), the update status and the details panel's Status text.
     /// </summary>
-    public void SetLoadState(int? loadPosition, ModStatus status, string statusText, string versionText)
+    public void SetLoadState(int? loadPosition, ModStatus status, string statusText, string detailsStatusText)
     {
         IsActive = loadPosition is not null;
         LoadPosition = loadPosition;
         Status = status;
         StatusText = statusText;
-        VersionText = versionText;
+        DetailsStatusText = detailsStatusText;
     }
 
     /// <summary>

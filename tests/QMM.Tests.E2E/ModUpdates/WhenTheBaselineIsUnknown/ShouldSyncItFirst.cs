@@ -53,7 +53,7 @@ public class ShouldSyncItFirst
 
         await qmm.SelectRowAsync($"Library.Mod.{Folder}", TimeSpan.FromSeconds(60));
         await qmm.WaitUntilAsync(
-            async () => (await qmm.ReadTextAsync("Details.Version")).StartsWith("Up to date", StringComparison.Ordinal),
+            async () => (await qmm.ReadTextAsync("Details.Status")).StartsWith("Up to date", StringComparison.Ordinal),
             "the details panel to show the synced mod as up to date");
     }
 }

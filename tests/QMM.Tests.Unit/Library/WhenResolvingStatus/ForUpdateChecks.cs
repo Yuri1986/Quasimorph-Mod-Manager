@@ -38,8 +38,8 @@ public class ForUpdateChecks
     {
         Found("1000001 Mod", new RemoteModVersion(RemoteModVersionKind.Available, Baseline.AddDays(1)));
 
-        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline), null)).IsEqualTo(ModStatus.UpdateAvailable);
-        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline.AddDays(1)), null)).IsEqualTo(ModStatus.UpToDate);
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline))).IsEqualTo(ModStatus.UpdateAvailable);
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline.AddDays(1)))).IsEqualTo(ModStatus.UpToDate);
     }
 
     [Test]
@@ -47,7 +47,7 @@ public class ForUpdateChecks
     {
         Found("1000001 Mod", RemoteModVersion.RemovedFromWorkshop);
 
-        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline), null)).IsEqualTo(ModStatus.RemovedFromWorkshop);
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline))).IsEqualTo(ModStatus.RemovedFromWorkshop);
     }
 
     [Test]
@@ -57,15 +57,15 @@ public class ForUpdateChecks
     {
         Found("1000001 Mod", new RemoteModVersion(RemoteModVersionKind.Banned, Baseline.AddDays(1), BanReason: "Malware"));
 
-        await Assert.That(_resolver.Resolve(WorkshopMod(knownBaseline ? Baseline : null), null))
+        await Assert.That(_resolver.Resolve(WorkshopMod(knownBaseline ? Baseline : null)))
             .IsEqualTo(ModStatus.BannedOnWorkshop);
     }
 
     [Test]
     public async Task APinnedWorkshopMod_IsPinned_BeforeAnyCheck_AndWithAnUnknownBaseline()
     {
-        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true), null)).IsEqualTo(ModStatus.Pinned);
-        await Assert.That(_resolver.Resolve(WorkshopMod(null, pinned: true), null)).IsEqualTo(ModStatus.Pinned);
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true))).IsEqualTo(ModStatus.Pinned);
+        await Assert.That(_resolver.Resolve(WorkshopMod(null, pinned: true))).IsEqualTo(ModStatus.Pinned);
     }
 
     [Test]
@@ -73,8 +73,8 @@ public class ForUpdateChecks
     {
         Found("1000001 Mod", new RemoteModVersion(RemoteModVersionKind.Available, Baseline.AddDays(1)));
 
-        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true), null)).IsEqualTo(ModStatus.PinnedUpdateAvailable);
-        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline.AddDays(1), pinned: true), null)).IsEqualTo(ModStatus.Pinned);
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true))).IsEqualTo(ModStatus.PinnedUpdateAvailable);
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline.AddDays(1), pinned: true))).IsEqualTo(ModStatus.Pinned);
     }
 
     [Test]
@@ -82,7 +82,7 @@ public class ForUpdateChecks
     {
         Found("1000001 Mod", RemoteModVersion.RemovedFromWorkshop);
 
-        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true), null)).IsEqualTo(ModStatus.Pinned);
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true))).IsEqualTo(ModStatus.Pinned);
     }
 
     [Test]
@@ -90,7 +90,7 @@ public class ForUpdateChecks
     {
         Found("1000001 Mod", new RemoteModVersion(RemoteModVersionKind.Banned, Baseline.AddDays(1), BanReason: "Malware"));
 
-        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true), null)).IsEqualTo(ModStatus.BannedOnWorkshop);
+        await Assert.That(_resolver.Resolve(WorkshopMod(Baseline, pinned: true))).IsEqualTo(ModStatus.BannedOnWorkshop);
     }
 
     [Test]
@@ -98,7 +98,7 @@ public class ForUpdateChecks
     {
         Found("Repo", RemoteModVersion.ReleaseMissing);
 
-        await Assert.That(_resolver.Resolve(GitHubMod(), null)).IsEqualTo(ModStatus.ReleaseMissing);
+        await Assert.That(_resolver.Resolve(GitHubMod())).IsEqualTo(ModStatus.ReleaseMissing);
     }
 
     [Test]
@@ -106,13 +106,13 @@ public class ForUpdateChecks
     {
         Found("Repo", new RemoteModVersion(RemoteModVersionKind.Available, Baseline.AddDays(1), "v2"));
 
-        await Assert.That(_resolver.Resolve(GitHubMod(), null)).IsEqualTo(ModStatus.UpdateAvailable);
+        await Assert.That(_resolver.Resolve(GitHubMod())).IsEqualTo(ModStatus.UpdateAvailable);
     }
 
     [Test]
     public async Task APinnedGitHubMod_IsPinned()
     {
-        await Assert.That(_resolver.Resolve(GitHubMod(pinned: true), null)).IsEqualTo(ModStatus.Pinned);
+        await Assert.That(_resolver.Resolve(GitHubMod(pinned: true))).IsEqualTo(ModStatus.Pinned);
     }
 
     [Test]
@@ -120,6 +120,6 @@ public class ForUpdateChecks
     {
         Found("1000001 Mod", new RemoteModVersion(RemoteModVersionKind.Available, Baseline.AddDays(1)));
 
-        await Assert.That(_resolver.Resolve(WorkshopMod(null), null)).IsEqualTo(ModStatus.UnknownBaseline);
+        await Assert.That(_resolver.Resolve(WorkshopMod(null))).IsEqualTo(ModStatus.UnknownBaseline);
     }
 }

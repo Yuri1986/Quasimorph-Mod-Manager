@@ -19,7 +19,7 @@ namespace QMM.Tests.UI.Library.WhenShowingLibrary;
 public class ShouldListEveryMod
 {
     private const string Backpack = "3348894966 Double Backpack Size";
-    private static readonly string[] DetailFields = ["Title", "UniqueModName", "Source", "State", "Version", "Folder", "Needs"];
+    private static readonly string[] DetailFields = ["Title", "UniqueModName", "Source", "State", "Status", "Folder", "Needs"];
 
     private readonly HeadlessSession _session;
 

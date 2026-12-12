@@ -31,12 +31,11 @@ public sealed class ModStateFormatter : IModStateFormatter
         ModStatus.Pinned => "Pinned",
         ModStatus.PinnedUpdateAvailable => "Pinned · newer version on the Workshop",
         ModStatus.NotUpdatable => "Not updatable",
-        ModStatus.Disabled => "Disabled",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, "Unknown mod status."),
     };
 
     /// <inheritdoc />
-    public string FormatVersion(InstalledMod mod, ModStatus status, RemoteModVersion? remote)
+    public string FormatDetailsStatus(InstalledMod mod, ModStatus status, RemoteModVersion? remote)
     {
         ArgumentNullException.ThrowIfNull(mod);
 

@@ -10,11 +10,35 @@ public class ForRows : LibraryViewModelTestBase
     private const string Folder = "1000001 Mod";
     private static readonly DateTimeOffset Baseline = new(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    private LibrarySnapshot Library(DateTimeOffset? baseline)
+    private LibrarySnapshot Library(DateTimeOffset? baseline, ModLoadOrder? loadOrder = null)
     {
         var source = new WorkshopModSource(1000001);
         var mod = Fixture.Mod(Folder, "Mod", source, state: new ModStateEntry(Folder, "Mod", "Mod", source, baseline, FakeClock.DefaultStart));
-        return new LibrarySnapshot([mod], null, []);
+        return new LibrarySnapshot([mod], loadOrder, []);
+    }
+
+    [Test]
+    public async Task AnInactiveMod_ShowsItsUpdateStatus_NotDisabled()
+    {
+        Builder.UpdateStatuses.Apply(LibraryFixture.UpdateCheckFound(Folder, new RemoteModVersion(RemoteModVersionKind.Available, Baseline.AddDays(1))));
+
+        var library = await RefreshedLibrary(Library(Baseline, new ModLoadOrder(["Mod"], ["Mod"])));
+        var row = Row(library, Folder);
+
+        await Assert.That(row.IsActive).IsFalse();
+        await Assert.That(row.StatusText).IsEqualTo("Update available");
+        await Assert.That(row.DetailsStatusText).IsEqualTo("Update available");
+        await Assert.That(row.CanUpdate).IsTrue();
+    }
+
+    [Test]
+    public async Task AnInactiveModWithAnUnknownBaseline_OffersSync()
+    {
+        var library = await RefreshedLibrary(Library(null, new ModLoadOrder(["Mod"], ["Mod"])));
+        var row = Row(library, Folder);
+
+        await Assert.That(row.IsActive).IsFalse();
+        await Assert.That(row.CanSync).IsTrue();
     }
 
     [Test]

@@ -25,7 +25,7 @@ public class ForValidSetup : LibraryViewModelTestBase
         await Assert.That(rows["MCM"].StatusText).IsEqualTo("Not updatable");
         await Assert.That(rows["blvcknwh1te_QM_MCM_IngameMenu"].Dependencies).IsEqualTo("Crynano_ModConfigMenu");
         await Assert.That(rows["ShowHunger"].IsActive).IsFalse();
-        await Assert.That(rows["ShowHunger"].StatusText).IsEqualTo("Disabled");
+        await Assert.That(rows["ShowHunger"].StatusText).IsEqualTo("Not updatable");
         await Assert.That(rows["ShowHunger"].LoadPosition).IsNull();
         await Assert.That(library.Inactive.Rows.Select(row => row.Folder)).IsEquivalentTo(["ShowHunger"]);
         await Assert.That(library.Active.Rows.Select(row => row.Folder)).IsEquivalentTo(

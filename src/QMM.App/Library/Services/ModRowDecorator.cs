@@ -47,11 +47,11 @@ public sealed class ModRowDecorator : IModRowDecorator
         var loadFailures = decoration.LoadFailures;
         foreach (var row in rows)
         {
-            var status = _statusResolver.Resolve(row.Mod, decoration.Staged);
+            var status = _statusResolver.Resolve(row.Mod);
             var place = row.Mod.UniqueModName is { } name && position.TryGetValue(name, out var found) ? found : (int?)null;
             var remote = _updateStatuses.Get(row.Folder);
-            var version = _formatter.FormatVersion(row.Mod, status, remote);
-            row.SetLoadState(place, status, _formatter.FormatStatus(status), version);
+            var detailsStatus = _formatter.FormatDetailsStatus(row.Mod, status, remote);
+            row.SetLoadState(place, status, _formatter.FormatStatus(status), detailsStatus);
             var failure = loadFailures?.Failures.FirstOrDefault(item => IsSameFolder(item.Folder, row.Folder));
             row.SetLoadFailure(failure is null ? null : _formatter.FormatLoadFailure(failure, loadFailures!.LoggedAt));
             row.SetBanWarning(
