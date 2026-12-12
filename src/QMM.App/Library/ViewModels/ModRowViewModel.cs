@@ -5,32 +5,44 @@ using CommunityToolkit.Mvvm.Input;
 
 using QMM.App.Library.Abstractions;
 using QMM.App.Library.Models;
+using QMM.App.ModBackups.Abstractions;
+using QMM.App.ModUpdates.Abstractions;
 using QMM.Core.Library.Models;
 
 namespace QMM.App.Library.ViewModels;
 
 /// <summary>
 /// One installed mod, shown as a row of the Inactive or the Active list and, when selected, in the details panel. Its
-/// active state, load position, status and warnings change in place; its commands go to the library view model through
-/// <see cref="IModRowActions" />.
+/// active state, load position, status and warnings change in place. Its update commands go to
+/// <see cref="IModRowUpdates" /> and its Back up to <see cref="IModBackupWorkflow" />; the load-order commands, Remove and
+/// the choice of rows to back up go to the library view model through <see cref="IModRowActions" />. Created by
+/// <see cref="IModRowFactory" />.
 /// </summary>
 public sealed partial class ModRowViewModel : ObservableObject
 {
-    public ModRowViewModel(InstalledMod mod, string title, string source, IModRowActions actions)
+    public ModRowViewModel(
+        InstalledMod mod,
+        string title,
+        string source,
+        IModRowActions actions,
+        IModRowUpdates updates,
+        IModBackupWorkflow backup)
     {
         ArgumentNullException.ThrowIfNull(mod);
         ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(updates);
+        ArgumentNullException.ThrowIfNull(backup);
         Mod = mod;
         Title = title;
         Source = source;
         ToggleActiveCommand = new AsyncRelayCommand(() => actions.ToggleActiveAsync(this));
         MoveUpCommand = new RelayCommand(() => actions.MoveUp(this));
         MoveDownCommand = new RelayCommand(() => actions.MoveDown(this));
-        UpdateCommand = new AsyncRelayCommand(() => actions.UpdateAsync(this), () => CanUpdate && !AreUpdatesRunning);
-        SyncCommand = new AsyncRelayCommand(() => actions.SyncAsync(this), () => CanSync && !AreUpdatesRunning);
-        PinCommand = new AsyncRelayCommand(() => actions.PinAsync(this), () => CanPin && !AreUpdatesRunning);
-        UnpinCommand = new AsyncRelayCommand(() => actions.UnpinAsync(this), () => CanUnpin && !AreUpdatesRunning);
-        BackUpCommand = new AsyncRelayCommand(() => actions.BackUpAsync(this));
+        UpdateCommand = new AsyncRelayCommand(() => updates.UpdateAsync(Mod), () => CanUpdate && !AreUpdatesRunning);
+        SyncCommand = new AsyncRelayCommand(() => updates.SyncAsync(Mod), () => CanSync && !AreUpdatesRunning);
+        PinCommand = new AsyncRelayCommand(() => updates.PinAsync(Mod), () => CanPin && !AreUpdatesRunning);
+        UnpinCommand = new AsyncRelayCommand(() => updates.UnpinAsync(Mod), () => CanUnpin && !AreUpdatesRunning);
+        BackUpCommand = new AsyncRelayCommand(() => backup.BackUpAsync([.. actions.RowsToBackUp(this).Select(row => row.Mod)]));
         RemoveCommand = new AsyncRelayCommand(() => actions.RemoveAsync(this));
     }
 

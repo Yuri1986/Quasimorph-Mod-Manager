@@ -12,7 +12,6 @@ using QMM.App.Shell.Abstractions;
 using QMM.Core.Authors.Abstractions;
 using QMM.Core.Authors.Models;
 using QMM.Core.Library.Abstractions;
-using QMM.Core.Library.Models;
 
 namespace QMM.App.Library.ViewModels;
 
@@ -225,12 +224,6 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Backs up <paramref name="mods" /> through the backup workflow: one mod to a file, several to a folder. Used by the
-    /// details panel's Back up and by the rows' context menu.
-    /// </summary>
-    public Task BackUpAsync(IReadOnlyList<InstalledMod> mods) => _backup.BackUpAsync(mods);
-
-    /// <summary>
     /// Releases the shown thumbnail and cancels the running loads.
     /// </summary>
     public void Dispose() => Show(null);
@@ -360,7 +353,7 @@ public sealed partial class ModDetailsViewModel : ObservableObject, IDisposable
     /// "Back up...": backs up the selected mods of the list the selection is in (like Remove), or the shown mod.
     /// </summary>
     [RelayCommand(CanExecute = nameof(HasSelectedMod))]
-    private Task BackUpSelectedAsync() => BackUpAsync([.. _host.SelectedRows().Select(row => row.Mod)]);
+    private async Task BackUpSelectedAsync() => await _backup.BackUpAsync([.. _host.SelectedRows().Select(row => row.Mod)]);
 
     /// <summary>
     /// The duplicate warning's "Keep this copy": removes the other copies of the selected mod all at once through the

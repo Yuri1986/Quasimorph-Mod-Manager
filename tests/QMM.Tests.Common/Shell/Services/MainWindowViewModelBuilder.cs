@@ -444,7 +444,7 @@ public sealed class MainWindowViewModelBuilder
             stagedOrder,
             editor,
             RowDecorator ?? BuildRowDecorator(),
-            formatter,
+            new ModRowFactory(formatter, modUpdates, Backup, Clock),
             BuildDetailsFactory(),
             new LibrarySelectionFactory(),
             Guard,
@@ -460,7 +460,6 @@ public sealed class MainWindowViewModelBuilder
             UpdateStatuses,
             BuildScanCoordinatorFactory(tracker),
             modUpdates,
-            Clock,
             Dispatcher);
     }
 
