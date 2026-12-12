@@ -32,8 +32,10 @@ public sealed class VelopackUpdateManager : IVelopackUpdateManager
         }
         catch (Exception exception)
         {
-            // A copy Velopack didn't install may not even have the files Velopack looks for; it is a manual copy.
-            logger.LogDebug(exception, "Velopack couldn't inspect the running copy; treating it as a manual install");
+            // Velopack documents no exceptions for this, so any failure means the copy can't be inspected and is
+            // treated as a manual copy. Logged at Warning: a manual copy normally answers false without throwing, so
+            // a failure here is unexpected (review PA-D5).
+            logger.LogWarning(exception, "Velopack couldn't inspect the running copy; treating it as a manual install");
             IsInstalled = false;
         }
 
