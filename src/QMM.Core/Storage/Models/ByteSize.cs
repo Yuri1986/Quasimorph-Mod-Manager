@@ -50,7 +50,22 @@ public readonly record struct ByteSize(long Bytes)
         ? string.Create(CultureInfo.InvariantCulture, $"{Kilobytes(part.Bytes)} of {Kilobytes(Bytes)} KB")
         : string.Create(CultureInfo.InvariantCulture, $"{Megabytes(part.Bytes)} of {Megabytes(Bytes)} MB");
 
+    /// <summary>
+    /// Whether <see cref="ToApproximateText" /> words this size and <paramref name="other" /> alike, decided on the
+    /// rounded numbers without wording either.
+    /// </summary>
+    public bool HasSameApproximateText(ByteSize other) => Bytes < Megabyte
+        ? other.Bytes < Megabyte && Kilobytes(Bytes) == Kilobytes(other.Bytes)
+        : other.Bytes >= Megabyte && MegabyteTenths(Bytes) == MegabyteTenths(other.Bytes);
+
     private static long Kilobytes(long bytes) => (bytes + Kilobyte - 1) / Kilobyte;
 
-    private static string Megabytes(long bytes) => (bytes / (double)Megabyte).ToString("0.0", CultureInfo.InvariantCulture);
+    // Tenths of a megabyte, rounded half away from zero (like the "0.0" format of the quotient).
+    private static long MegabyteTenths(long bytes) => ((bytes * 20) + Megabyte) / (2 * Megabyte);
+
+    private static string Megabytes(long bytes)
+    {
+        var tenths = MegabyteTenths(bytes);
+        return string.Create(CultureInfo.InvariantCulture, $"{tenths / 10}.{tenths % 10}");
+    }
 }

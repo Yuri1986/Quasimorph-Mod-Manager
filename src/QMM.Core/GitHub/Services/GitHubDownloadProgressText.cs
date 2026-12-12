@@ -7,14 +7,15 @@ namespace QMM.Core.GitHub.Services;
 
 /// <summary>
 /// Turns byte counts into "Downloading owner/repo tag: 40 % (1.2 of 3.0 MB)" steps, reported only when the percentage
-/// changes; without a size from GitHub, "Downloading owner/repo tag: 1.2 MB", reported when that text changes. One per
+/// changes; without a size from GitHub, "Downloading owner/repo tag: 1.2 MB", reported when the rounded size changes.
+/// Whether something changed is decided on the numbers of the last reported step, before any text is made. One per
 /// download, created by <see cref="GitHubDownloadProgressFactory" />.
 /// </summary>
 public sealed class GitHubDownloadProgressText : IProgress<GitHubDownloadProgress>
 {
     private readonly IProgress<string>? _progress;
     private readonly string _label;
-    private string? _last;
+    private GitHubDownloadProgress? _last;
 
     /// <summary>
     /// Creates the steps for one download.
@@ -36,33 +37,29 @@ public sealed class GitHubDownloadProgressText : IProgress<GitHubDownloadProgres
             return;
         }
 
-        string text;
-        if (value.Total is > 0 and var total)
+        if (_last is { } last && IsSameStep(last, value))
         {
-            var percent = Math.Clamp(value.Received * 100 / total, 0, 100);
-            text = string.Create(
-                CultureInfo.InvariantCulture,
-                $"Downloading {_label}: {percent} % ({new ByteSize(total).ToApproximateTextOf(new ByteSize(value.Received))})");
-            if (_last is not null && _last.StartsWith(PercentPrefix(percent), StringComparison.Ordinal))
-            {
-                return;
-            }
-        }
-        else
-        {
-            text = value.Received > 0
-                ? $"Downloading {_label}: {new ByteSize(value.Received).ToApproximateText()}"
-                : $"Downloading {_label}";
-            if (text == _last)
-            {
-                return;
-            }
+            return;
         }
 
-        _last = text;
-        _progress.Report(text);
+        _last = value;
+        _progress.Report(value.Total is > 0 and var total
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"Downloading {_label}: {Percent(value.Received, total)} % ({new ByteSize(total).ToApproximateTextOf(new ByteSize(value.Received))})")
+            : value.Received > 0
+            ? $"Downloading {_label}: {new ByteSize(value.Received).ToApproximateText()}"
+            : $"Downloading {_label}");
     }
 
-    private string PercentPrefix(long percent) =>
-        string.Create(CultureInfo.InvariantCulture, $"Downloading {_label}: {percent} % ");
+    // Whether the step for value would say what the step for last said: the same percentage, or (without a size) the
+    // same rounded size.
+    private static bool IsSameStep(GitHubDownloadProgress last, GitHubDownloadProgress value) =>
+        value.Total is > 0 and var total
+            ? last.Total is > 0 and var lastTotal && Percent(last.Received, lastTotal) == Percent(value.Received, total)
+            : last.Total is not > 0
+            && (last.Received > 0) == (value.Received > 0)
+            && (value.Received <= 0 || new ByteSize(value.Received).HasSameApproximateText(new ByteSize(last.Received)));
+
+    private static long Percent(long received, long total) => Math.Clamp(received * 100 / total, 0, 100);
 }
