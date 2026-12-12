@@ -19,7 +19,7 @@ public sealed class ForLinux : IDisposable
 
     public ForLinux()
     {
-        var paths = new AppDataPaths(new AppDataOptions(Path.Combine(_root, "app-data")), new FixedAppDataLocation(_root), new PathContainment(new FileSystem(), new FixedAppDataLocation(_root)));
+        var paths = new AppDataPaths(new FileSystem(), new AppDataOptions(Path.Combine(_root, "app-data")), new FixedAppDataLocation(_root), new PathContainment(new FileSystem(), new FixedAppDataLocation(_root)));
         _store = new LinuxSecretStore(new FileSystem(), paths, NullLogger<LinuxSecretStore>.Instance);
     }
 
