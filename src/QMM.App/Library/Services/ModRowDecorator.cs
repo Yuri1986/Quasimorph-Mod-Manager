@@ -77,6 +77,9 @@ public sealed class ModRowDecorator : IModRowDecorator
         }
     }
 
+    // A deliberate exception to IAppDataLocation.PathComparison: this matches a Player.log folder name to a row, and
+    // the game writes Player.log as a Windows program (also under Wine or Proton), so it may spell a folder in another
+    // case than the folder on disk, on every OS (like PlayerLogParser, which lists such a folder once).
     private static bool IsSameFolder(string left, string right) =>
         string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }
