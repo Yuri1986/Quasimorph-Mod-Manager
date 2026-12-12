@@ -5,9 +5,10 @@ using QMM.App.Dialogs.Models;
 namespace QMM.App.Dialogs.ViewModels;
 
 /// <summary>
-/// A message, error or confirmation with one or more buttons. Its result is the clicked button's text.
+/// A message, error or confirmation with one or more buttons. Its result is the clicked button's position, counted
+/// from 0 in the order the buttons were given, or <see langword="null" /> when the dialog was closed without a click.
 /// </summary>
-public sealed class MessageDialogViewModel : DialogViewModel<string>
+public sealed class MessageDialogViewModel : DialogViewModel<int?>
 {
     /// <summary>
     /// Creates the dialog. The first button is the default (Enter) and, when there are several, the last one is the
@@ -30,7 +31,7 @@ public sealed class MessageDialogViewModel : DialogViewModel<string>
                 text,
                 IsDefault: index == 0,
                 IsCancel: buttons.Count > 1 && index == buttons.Count - 1,
-                new RelayCommand(() => Close(text)),
+                new RelayCommand(() => Close(index)),
                 $"Dialog.Button{index + 1}")),
         ];
     }
