@@ -221,7 +221,7 @@ public sealed class ModUpdater : IModUpdater
                     _logger.LogDebug("Couldn't update {Mod}: {Error}", item.Title, error);
                 }
 
-                Report(run, item, error ?? string.Empty);
+                RecordFailure(run, item, error ?? string.Empty);
                 break;
         }
     }
@@ -229,10 +229,10 @@ public sealed class ModUpdater : IModUpdater
     private void Fail(RunState run, UpdateItem item, string error)
     {
         _logger.LogWarning("Couldn't update {Mod}: {Error}", item.Title, error);
-        Report(run, item, error);
+        RecordFailure(run, item, error);
     }
 
-    private static void Report(RunState run, UpdateItem item, string error)
+    private static void RecordFailure(RunState run, UpdateItem item, string error)
     {
         run.Failures.Add(new InstallFailure(item.Title, error));
         run.Report(item, ModUpdateItemStage.Failed, error);
