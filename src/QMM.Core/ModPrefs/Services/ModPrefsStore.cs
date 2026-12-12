@@ -155,6 +155,10 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
         {
             throw new ModPrefsUnreadableException(path, "it isn't valid JSON", exception);
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ModPrefsUnreadableException(path, exception.Message, exception);
+        }
 
         return node is not JsonObject document
             ? throw new ModPrefsUnreadableException(path, "it isn't a JSON object")

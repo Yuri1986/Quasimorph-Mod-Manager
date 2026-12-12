@@ -17,7 +17,9 @@ public interface IModPrefsStore
     /// <see langword="null" /> when the Game data folder setting is empty. Empty lists when the folder is set but
     /// <c>modprefs.json</c> doesn't exist, or has no such keys.
     /// </returns>
-    /// <exception cref="ModPrefsUnreadableException">The file isn't a JSON object with string lists.</exception>
+    /// <exception cref="ModPrefsUnreadableException">
+    /// The file can't be read (locked, no permission) or isn't a JSON object with string lists.
+    /// </exception>
     Task<ModLoadOrder?> LoadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
