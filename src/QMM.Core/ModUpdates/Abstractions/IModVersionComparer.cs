@@ -19,7 +19,7 @@ public interface IModVersionComparer
     /// Workshop mod has a newer version when the remote <c>time_updated</c> is newer than the recorded baseline; one
     /// with an unknown baseline never has. A GitHub mod has one when the release's tag differs from the installed one
     /// and it was published later (or the installed release's date is unknown). Archive and manual mods never have.
-    /// The library uses it to show a pinned Workshop mod's newer version greyed.
+    /// The library uses it to name a pinned Workshop mod's newer version in the details panel.
     /// </summary>
     bool IsNewer(InstalledMod mod, RemoteModVersion remote);
 

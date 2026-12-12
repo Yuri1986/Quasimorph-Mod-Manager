@@ -214,18 +214,19 @@
                                         Background="{DynamicResource Qmm.OkBgBrush}" IsVisible="{Binding IsNew}">
                                     <TextBlock Text="New" Foreground="{DynamicResource Qmm.OkBrush}" />
                                 </Border>
-                                <Border Grid.Column="5" Classes="badge" Margin="6,0,0,0" BorderThickness="1"
-                                        BorderBrush="{DynamicResource Qmm.AccentBrush}"
-                                        IsVisible="{Binding CanUpdate}">
-                                    <TextBlock Text="Update" Foreground="{DynamicResource Qmm.AccentTextBrush}" />
-                                </Border>
-                                <!-- A pinned Workshop mod with a newer version: greyed, offers nothing until unpinned. -->
-                                <Border Grid.Column="5" Classes="badge" Margin="6,0,0,0" BorderThickness="1"
-                                        BorderBrush="{DynamicResource Qmm.MutedBrush}"
-                                        IsVisible="{Binding HasPinnedUpdate}"
-                                        ToolTip.Tip="Pinned: a newer version is on the Workshop. Unpin the mod to update it."
-                                        AutomationProperties.AutomationId="Library.Mod.PinnedUpdate">
-                                    <TextBlock Text="Update" Foreground="{DynamicResource Qmm.MutedBrush}" />
+                                <!-- A newer version that "Update" would install, in either list. A pinned mod's newer
+                                     version shows nothing here, only in the details panel's Status row. -->
+                                <Border Grid.Column="5" Classes="badge" Margin="6,0,0,0"
+                                        Background="{DynamicResource Qmm.AccentBrush}"
+                                        IsVisible="{Binding CanUpdate}"
+                                        ToolTip.Tip="A newer version is available but not installed yet. Select the mod and click Update, or use Update all."
+                                        AutomationProperties.AutomationId="Library.Mod.UpdateBadge">
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <theme:LucideIcon Data="{StaticResource Icon.Update}" Width="12" Height="12"
+                                                          VerticalAlignment="Center"
+                                                          Foreground="{DynamicResource Qmm.OnAccentBrush}" />
+                                        <TextBlock Text="Update" Foreground="{DynamicResource Qmm.OnAccentBrush}" />
+                                    </StackPanel>
                                 </Border>
                                 <theme:LucideIcon Grid.Column="6" Data="{StaticResource Icon.Alert}" Width="15"
                                                   Height="15" Margin="6,0,0,0"

@@ -42,8 +42,8 @@ public enum ModStatus
     Pinned,
 
     /// <summary>
-    /// A pinned Workshop mod whose item has a newer version; the library shows it greyed and offers no update until the
-    /// mod is unpinned.
+    /// A pinned Workshop mod whose item has a newer version. Only the details panel's Status names it; the row shows no
+    /// badge and nothing offers an update until the mod is unpinned.
     /// </summary>
     PinnedUpdateAvailable,
 
