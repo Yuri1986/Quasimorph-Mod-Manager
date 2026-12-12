@@ -107,9 +107,22 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         var details = await GetDetailsAsync(entries, run.Warnings, cancellationToken).ConfigureAwait(false);
         var requests = await PlanAsync(entries, details, run).ConfigureAwait(false);
         _activity.Set(run.Downloading.Values.Select(entry => entry.Key), QueueEntryActivity.Downloading);
-        await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
+        try
         {
-            await RecordAsync(run.Downloading[outcome.Id], outcome, run).ConfigureAwait(false);
+            await foreach (var outcome in _itemsInstaller.InstallAsync(requests, progress, cancellationToken).ConfigureAwait(false))
+            {
+                await RecordAsync(run.Downloading[outcome.Id], outcome, run).ConfigureAwait(false);
+                run.Downloading.Remove(outcome.Id);
+            }
+        }
+        finally
+        {
+            // A cancel or an unexpected error ends the run before every outcome is in: the entries left stop showing
+            // as downloading.
+            foreach (var entry in run.Downloading.Values)
+            {
+                _activity.Clear(entry.Key);
+            }
         }
     }
 
@@ -219,7 +232,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
     }
 
     /// <summary>
-    /// What one run has done so far, and the entries being downloaded by Workshop ID.
+    /// What one run has done so far, and the entries being downloaded by Workshop ID (until their outcome is in).
     /// </summary>
     private sealed class RunState
     {
