@@ -10,5 +10,9 @@ public interface IFirstRunWizardOpener
     /// SteamCMD download stopped by the close has been reported, and after Finish the
     /// <see cref="IFirstRunWizardFollowUp" /> (the library scan) has run.
     /// </summary>
-    Task OpenAsync();
+    /// <param name="cancellationToken">
+    /// Passed to the <see cref="IFirstRunWizardFollowUp" />, so the work after Finish stops when QMM exits. The wizard
+    /// itself stays open until the user closes it.
+    /// </param>
+    Task OpenAsync(CancellationToken cancellationToken = default);
 }
