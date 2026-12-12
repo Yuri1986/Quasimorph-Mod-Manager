@@ -15,6 +15,7 @@
 //   {type:"remove", id, url}          the user clicked "– Queued" (takes the item off the queue)
 //   {type:"required", id, url, required:[{id, title}]}   the detail page's "Required items"
 //   {type:"notiles", url}             a browse or hub page shows no item tiles (selectors broken?)
+//   {type:"error", url, error}        a draw failed (QMM logs it); posted once per address and error
 // QMM calls window.qmmSetState({installed:[ids], queued:[ids]}) after each navigation and each queue or library change.
 (function () {
   'use strict';
@@ -85,6 +86,8 @@
   var lastRequired = null;
   var ownRemovalRedraws = 0;
   var ownRemovalRedrawsFor = null;
+  // The address and text of the last error posted, so a draw that keeps failing doesn't flood the log.
+  var errorReportedFor = null;
 
   function post(message) {
     try {
@@ -437,7 +440,8 @@
         }
       }
     } catch (e) {
-      // A broken selector must never break the page.
+      // A broken selector must never break the page, but QMM logs it.
+      reportError(e);
     } finally {
       // The mutations queued during the draw: its own are skipped, so it doesn't trigger itself, but Steam's (tiles
       // added meanwhile) still schedule the next draw. Its own nodes removed meanwhile were removed by the draw itself.
@@ -450,6 +454,15 @@
           break;
         }
       }
+    }
+  }
+
+  function reportError(error) {
+    var description = String((error && error.message) || error);
+    var key = location.href + '\n' + description;
+    if (key !== errorReportedFor) {
+      errorReportedFor = key;
+      post({ type: 'error', url: location.href, error: description });
     }
   }
 

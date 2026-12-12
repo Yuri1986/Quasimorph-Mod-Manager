@@ -70,6 +70,17 @@ public class ForBodies
     }
 
     [Test]
+    public async Task AnErrorMessage_KeepsItsTextUpToTheLimit()
+    {
+        var body = $$"""{"type":"error","url":"https://steamcommunity.com/app/2059170/workshop/","error":"{{new string('e', 600)}}"}""";
+
+        var message = _parser.Parse(body);
+
+        await Assert.That(message!.Type).IsEqualTo(WorkshopPageMessageType.ScriptError);
+        await Assert.That(message.Error).IsEqualTo(new string('e', WorkshopPageMessage.MaxErrorLength));
+    }
+
+    [Test]
     public async Task AnOversizedBody_IsDropped()
     {
         var body = $$"""{"type":"url","padding":"{{new string('x', 70_000)}}"}""";

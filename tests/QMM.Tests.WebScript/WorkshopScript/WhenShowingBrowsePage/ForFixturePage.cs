@@ -160,6 +160,21 @@ public class ForFixturePage : IAsyncDisposable
     }
 
     [Test]
+    public async Task AFailedDraw_IsPostedOnce_ForQmmToLog()
+    {
+        await _page.LoadAsync(Url, "browse.html");
+
+        await _page.Page.EvaluateAsync("() => { Element.prototype.closest = () => { throw new Error('closest broke'); }; }");
+        await _page.SetStateAsync([], []);
+        await _page.SetStateAsync([], [3754620214]);
+
+        var errors = (await _page.MessagesAsync()).Where(message => message.Type == WorkshopPageMessageType.ScriptError).ToList();
+        await Assert.That(errors).Count().IsEqualTo(1);
+        await Assert.That(errors[0].Error).Contains("closest broke");
+        await Assert.That(errors[0].Url).IsEqualTo(new Uri(Url));
+    }
+
+    [Test]
     public async Task ATileThePageReusesForAnotherItem_ShowsOnlyThatItemsBadge()
     {
         await _page.LoadAsync(Url, "browse.html");

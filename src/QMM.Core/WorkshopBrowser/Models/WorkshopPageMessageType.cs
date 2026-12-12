@@ -29,4 +29,9 @@ public enum WorkshopPageMessageType
     /// <c>notiles</c>: a browse or hub page shows no item tiles, so the script's selectors may be broken.
     /// </summary>
     NoTiles,
+
+    /// <summary>
+    /// <c>error</c>: the page script failed while it drew its badges or banner; the page itself keeps working.
+    /// </summary>
+    ScriptError,
 }
