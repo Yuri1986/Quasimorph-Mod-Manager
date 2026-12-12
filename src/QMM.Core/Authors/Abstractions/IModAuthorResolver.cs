@@ -18,4 +18,11 @@ public interface IModAuthorResolver
     /// </summary>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
     Task<ModAuthorLookup> ResolveAsync(InstalledMod mod, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The authors of <paramref name="mods" />, in their order, as <see cref="ResolveAsync" /> finds them, but with one
+    /// details call for all their Workshop items not known yet and one profile read per creator (a few at a time).
+    /// </summary>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
+    Task<IReadOnlyList<ModAuthorLookup>> ResolveAllAsync(IReadOnlyList<InstalledMod> mods, CancellationToken cancellationToken = default);
 }

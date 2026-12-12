@@ -11,6 +11,7 @@ namespace QMM.Tests.Common.Authors.Services;
 public sealed class ScriptedModAuthorResolver : IModAuthorResolver
 {
     private readonly List<InstalledMod> _requests = [];
+    private readonly List<IReadOnlyList<InstalledMod>> _batches = [];
 
     /// <summary>
     /// The answer to a lookup (<see cref="ModAuthorLookupStatus.Answered" />); the default says the author is unknown.
@@ -35,6 +36,39 @@ public sealed class ScriptedModAuthorResolver : IModAuthorResolver
                 return [.. _requests];
             }
         }
+    }
+
+    /// <summary>
+    /// The mods of each <see cref="ResolveAllAsync" /> call, in order.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<InstalledMod>> Batches
+    {
+        get
+        {
+            lock (_requests)
+            {
+                return [.. _batches];
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Each mod is answered by <see cref="ResolveAsync" />, one after the other.</remarks>
+    public async Task<IReadOnlyList<ModAuthorLookup>> ResolveAllAsync(IReadOnlyList<InstalledMod> mods, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mods);
+        lock (_requests)
+        {
+            _batches.Add([.. mods]);
+        }
+
+        var lookups = new List<ModAuthorLookup>();
+        foreach (var mod in mods)
+        {
+            lookups.Add(await ResolveAsync(mod, cancellationToken));
+        }
+
+        return lookups;
     }
 
     /// <inheritdoc />

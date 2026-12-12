@@ -42,6 +42,20 @@ public class ForAuthorLookups : InactiveSortTestBase
     }
 
     [Test]
+    public async Task TheInactiveMods_AreLookedUpTogether()
+    {
+        var library = await InactiveLibrary();
+        var sort = Builder.BuildInactiveSort(library);
+        await sort.StartAsync();
+
+        await sort.ChooseAsync(new ModSortOrder(ModSortKey.Author, SortDirection.Ascending));
+        await WaitUntilAsync(() => !sort.IsLookingUpAuthors && Builder.Authors.Requests.Count == 5);
+
+        await Assert.That(Builder.Authors.Batches.Single().Select(mod => mod.Folder)).IsEquivalentTo(
+            ["Aardvark broken", "Bravo", "Hand made", "200 Mike", "100 Zulu"]);
+    }
+
+    [Test]
     public async Task AStartThatWasCancelled_CanBeRepeated()
     {
         var library = await InactiveLibrary();

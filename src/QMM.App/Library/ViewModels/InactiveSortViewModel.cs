@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Collections.Specialized;
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -21,15 +20,12 @@ namespace QMM.App.Library.ViewModels;
 /// The sort menu above the Inactive list (issue #177; spec "Library view"): by name, author, installed date or Workshop
 /// update date, each either way. The choice is kept as <c>inactiveSort</c> in <c>settings.json</c> and applies at the
 /// next start; a file that can't be read or written keeps the default or the chosen order for this run. Sorting by
-/// author looks up the authors of the inactive mods (Workshop authors through Steam, a few at a time, kept for the run)
+/// author looks up the authors of the inactive mods (Workshop authors through Steam, together, kept for the run)
 /// and sorts again once they are known. A singleton that lives as long as the main window's library, so its event
 /// subscriptions need no unsubscribing.
 /// </summary>
 public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveListSort
 {
-    // How many authors are looked up at the same time.
-    private const int AuthorLookups = 4;
-
     private readonly LibraryViewModel _library;
     private readonly ISettingsStore _settings;
     private readonly IModRowOrdering _ordering;
@@ -232,22 +228,18 @@ public sealed partial class InactiveSortViewModel : ObservableObject, IInactiveL
         _failedAuthors.Clear();
 
         IsLookingUpAuthors = true;
-        var found = new ConcurrentDictionary<string, ModAuthorLookup>(StringComparer.Ordinal);
         try
         {
-            await Parallel.ForEachAsync(
-                mods,
-                new ParallelOptions { MaxDegreeOfParallelism = AuthorLookups },
-                async (mod, cancellationToken) => found[mod.Folder] = await _authorResolver.ResolveAsync(mod, cancellationToken));
+            var lookups = await _authorResolver.ResolveAllAsync(mods);
+            foreach (var (mod, lookup) in mods.Zip(lookups))
+            {
+                Keep(mod.Folder, lookup);
+            }
         }
         finally
         {
-            foreach (var (folder, lookup) in found)
-            {
-                Keep(folder, lookup);
-            }
 
-            // A folder that wasn't answered (the lookups stopped early) waits for the next change like a failed one.
+            // A folder that wasn't answered (the lookup failed as a whole) waits for the next lookup like a failed one.
             _failedAuthors.UnionWith(mods.Select(mod => mod.Folder).Where(folder => !_askedAuthors.Contains(folder)));
             IsLookingUpAuthors = false;
         }
