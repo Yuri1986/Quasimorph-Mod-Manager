@@ -33,4 +33,10 @@ public class ForBackupFile
 
         await Assert.That(JsonSerializer.Deserialize<ModBackupFile>(json, ModBackupFile.SerializerOptions)).IsEqualTo(File);
     }
+
+    [Test]
+    public async Task TheOptions_AreReadOnly()
+    {
+        await Assert.That(ModBackupFile.SerializerOptions.IsReadOnly).IsTrue();
+    }
 }

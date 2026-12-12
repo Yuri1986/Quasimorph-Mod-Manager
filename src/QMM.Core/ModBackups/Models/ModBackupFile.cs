@@ -31,10 +31,18 @@ public sealed record ModBackupFile(string Format, int Version, DateTimeOffset Cr
 
     /// <summary>
     /// The options the file is written and read with: web names, indented, without <see langword="null" /> values.
+    /// Read-only from the start, so no caller can change the format for everyone else.
     /// </summary>
-    public static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web)
+    public static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
+
+    private static JsonSerializerOptions CreateSerializerOptions()
     {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            WriteIndented = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        };
+        options.MakeReadOnly(populateMissingResolver: true);
+        return options;
+    }
 }
