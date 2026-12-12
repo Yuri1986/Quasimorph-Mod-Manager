@@ -34,7 +34,7 @@ public sealed class ImportFixture
         {
             PathComparison = pathComparison ?? (OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal),
         };
-        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location);
+        var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location, new PathContainment(new FileSystem(), location));
         var containment = new PathContainment(fileSystem, location);
         StagingFolder = paths.StagingFolder;
         Staging = new StagingArea(fileSystem, paths, containment, NullLogger<StagingArea>.Instance);

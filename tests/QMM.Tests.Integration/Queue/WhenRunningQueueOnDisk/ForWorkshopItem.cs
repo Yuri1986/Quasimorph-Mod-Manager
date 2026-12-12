@@ -1,3 +1,5 @@
+using System.IO.Abstractions;
+
 using Microsoft.Extensions.Logging.Abstractions;
 
 using NSubstitute;
@@ -38,7 +40,7 @@ public class ForWorkshopItem : OnDiskInstallTestBase
         Pipeline.WriteModPrefs("""{ "Order": [], "Disabled": [] }""");
         Pipeline.Settings.CurrentValue.SteamCmdFolder = steamCmd;
 
-        var paths = new AppDataPaths(new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root));
+        var paths = new AppDataPaths(new AppDataOptions(Path.Combine(root, "app-data")), new FixedAppDataLocation(root), new PathContainment(new FileSystem(), new FixedAppDataLocation(root)));
         using var queue = new DownloadQueue(
             new JsonFileStore<QueueDocument>(FileSystem, Pipeline.Clock, new AtomicFileWriter(FileSystem), new FreePathFinder(FileSystem), [], NullLogger<JsonFileStore<QueueDocument>>.Instance), paths, NullLogger<DownloadQueue>.Instance);
         await queue.AddAsync([new QueueEntry(new WorkshopModSource(Id), "Double Backpack Size", Updated, Updated)]);

@@ -4,6 +4,7 @@ using QMM.Core.AppData.Abstractions;
 using QMM.Core.Logging.Abstractions;
 using QMM.Core.Logging.Models;
 using QMM.Core.Settings.Abstractions;
+using QMM.Core.Storage.Abstractions;
 
 namespace QMM.Core.Logging.Services;
 
@@ -15,18 +16,18 @@ public sealed class LogTargetSelector : ILogTargetSelector
     private readonly IFileSystem _fileSystem;
     private readonly IAppDataPaths _paths;
     private readonly IWriteAccessProbe _probe;
-    private readonly IAppDataLocation _location;
+    private readonly IPathContainment _containment;
 
-    public LogTargetSelector(IFileSystem fileSystem, IAppDataPaths paths, IWriteAccessProbe probe, IAppDataLocation location)
+    public LogTargetSelector(IFileSystem fileSystem, IAppDataPaths paths, IWriteAccessProbe probe, IPathContainment containment)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(probe);
-        ArgumentNullException.ThrowIfNull(location);
+        ArgumentNullException.ThrowIfNull(containment);
         _fileSystem = fileSystem;
         _paths = paths;
         _probe = probe;
-        _location = location;
+        _containment = containment;
     }
 
     /// <inheritdoc />
@@ -36,7 +37,7 @@ public sealed class LogTargetSelector : ILogTargetSelector
         var configured = string.IsNullOrWhiteSpace(configuredFolder) ? fallback : configuredFolder;
         return TryPrepare(configured)
             ? new LogTarget(configured, LogTargetStatus.Configured, null)
-            : !PathsEqual(configured, fallback) && TryPrepare(fallback)
+            : !_containment.IsSame(configured, fallback) && TryPrepare(fallback)
             ? new LogTarget(
                 fallback,
                 LogTargetStatus.Fallback,
@@ -62,10 +63,4 @@ public sealed class LogTargetSelector : ILogTargetSelector
             return false;
         }
     }
-
-    private bool PathsEqual(string first, string second) =>
-        string.Equals(
-            _fileSystem.Path.GetFullPath(first).TrimEnd(_fileSystem.Path.DirectorySeparatorChar),
-            _fileSystem.Path.GetFullPath(second).TrimEnd(_fileSystem.Path.DirectorySeparatorChar),
-            _location.PathComparison);
 }

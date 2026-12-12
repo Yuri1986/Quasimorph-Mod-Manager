@@ -1,5 +1,6 @@
 using QMM.Core.AppData.Abstractions;
 using QMM.Core.AppData.Models;
+using QMM.Core.Storage.Abstractions;
 
 namespace QMM.Core.AppData.Services;
 
@@ -9,10 +10,11 @@ namespace QMM.Core.AppData.Services;
 /// </summary>
 public sealed class AppDataPaths : IAppDataPaths
 {
-    public AppDataPaths(AppDataOptions options, IAppDataLocation location)
+    public AppDataPaths(AppDataOptions options, IAppDataLocation location, IPathContainment containment)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(location);
+        ArgumentNullException.ThrowIfNull(containment);
 
         if (string.IsNullOrWhiteSpace(options.RootOverride))
         {
@@ -22,7 +24,7 @@ public sealed class AppDataPaths : IAppDataPaths
         else
         {
             Root = Path.GetFullPath(options.RootOverride);
-            IsDefaultRoot = IsDefault(Root, location);
+            IsDefaultRoot = IsDefault(Root, location, containment);
         }
     }
 
@@ -68,7 +70,7 @@ public sealed class AppDataPaths : IAppDataPaths
     /// <inheritdoc />
     public string WorkshopScriptFile => Path.Combine(Root, "workshop.js");
 
-    private static bool IsDefault(string root, IAppDataLocation location)
+    private static bool IsDefault(string root, IAppDataLocation location, IPathContainment containment)
     {
         string defaultRoot;
         try
@@ -81,9 +83,6 @@ public sealed class AppDataPaths : IAppDataPaths
             return false;
         }
 
-        return string.Equals(
-            Path.TrimEndingDirectorySeparator(root),
-            Path.TrimEndingDirectorySeparator(Path.GetFullPath(defaultRoot)),
-            location.PathComparison);
+        return containment.IsSame(root, defaultRoot);
     }
 }
