@@ -19,6 +19,7 @@ using QMM.Core.Queue.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Operations.Services;
 using QMM.Tests.Common.Queue.Services;
+using QMM.Tests.Common.Threading.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Unit.Queue.WhenDownloadingQueue;
@@ -120,7 +121,7 @@ public class ForWorkflow
         });
         var steps = new List<string>();
 
-        _ = await _workflow.RunAsync(new SynchronousProgress(steps.Add));
+        _ = await _workflow.RunAsync(new SynchronousProgress<string>(steps.Add));
 
         await Assert.That(steps[0]).IsEqualTo("Starting SteamCMD · 0:00");
         await Assert.That(steps[^1]).IsEqualTo("Starting SteamCMD · 0:42");
@@ -255,14 +256,5 @@ public class ForWorkflow
 
         await Assert.That(busyAtNotice).IsFalse();
         await _gitHubRunner.ReceivedWithAnyArgs(1).RunAsync(default, default);
-    }
-
-    private sealed class SynchronousProgress : IProgress<string>
-    {
-        private readonly Action<string> _report;
-
-        public SynchronousProgress(Action<string> report) => _report = report;
-
-        public void Report(string value) => _report(value);
     }
 }

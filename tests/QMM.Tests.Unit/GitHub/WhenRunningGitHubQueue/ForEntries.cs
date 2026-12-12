@@ -24,6 +24,7 @@ using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Archives.Services;
 using QMM.Tests.Common.GitHub.Services;
 using QMM.Tests.Common.Queue.Services;
+using QMM.Tests.Common.Threading.Services;
 using QMM.Tests.Common.Time.Services;
 
 namespace QMM.Tests.Unit.GitHub.WhenRunningGitHubQueue;
@@ -212,7 +213,7 @@ public class ForEntries
         _queue.With(Entry());
         Release(new GitHubReleaseBuilder().Assets("Mod-1.0.zip"));
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .ThrowsAsync(new ModImportException("No modmanifest.json found in Mod-1.0.zip."));
+            .ThrowsAsync(new ModImportException("No modmanifest.json found in Mod-1.0.zip.", ModImportFailure.NoManifest));
 
         var result = await _runner.RunAsync();
 
@@ -335,7 +336,7 @@ public class ForEntries
             });
         var steps = new List<string>();
 
-        _ = await _runner.RunAsync(new SynchronousProgress(steps.Add));
+        _ = await _runner.RunAsync(new SynchronousProgress<string>(steps.Add));
 
         await Assert.That(steps).Contains("Downloading o/r v1.0: 0 % (0 of 1 KB)");
         await Assert.That(steps).Contains("Downloading o/r v1.0: 50 % (1 of 1 KB)");
@@ -355,7 +356,7 @@ public class ForEntries
             });
         var steps = new List<string>();
 
-        _ = await _runner.RunAsync(new SynchronousProgress(steps.Add));
+        _ = await _runner.RunAsync(new SynchronousProgress<string>(steps.Add));
 
         await Assert.That(steps).Contains("Downloading o/r v1.0: 40 % (1.2 of 3.0 MB)");
     }
@@ -376,21 +377,9 @@ public class ForEntries
             });
         var steps = new List<string>();
 
-        _ = await _runner.RunAsync(new SynchronousProgress(steps.Add));
+        _ = await _runner.RunAsync(new SynchronousProgress<string>(steps.Add));
 
         await Assert.That(steps).Contains("Downloading o/r v1.0");
         await Assert.That(steps.Count(step => step == "Downloading o/r v1.0: 2.5 MB")).IsEqualTo(1);
-    }
-
-    private sealed class SynchronousProgress : IProgress<string>
-    {
-        private readonly Action<string> _report;
-
-        public SynchronousProgress(Action<string> report)
-        {
-            _report = report;
-        }
-
-        public void Report(string value) => _report(value);
     }
 }

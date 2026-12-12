@@ -45,8 +45,10 @@ public sealed class ForDownloadAndCheck : IDisposable
         await Assert.That(window.SteamCmdDownload.IsRunning).IsTrue();
 
         await window.OnWindowClosedAsync();
+        var completedWhenClosed = download.IsCompleted;
         await download;
 
+        await Assert.That(completedWhenClosed).IsTrue();
         var shown = _fixture.Dialogs.Shown.Single();
         await Assert.That(shown.Kind).IsEqualTo(DialogKind.Information);
         await Assert.That(shown.Title).IsEqualTo("SteamCMD download stopped");
@@ -172,19 +174,6 @@ public sealed class ForDownloadAndCheck : IDisposable
         await Assert.That(installed).IsEqualTo(0);
         await Assert.That(folder.Text).IsEqualTo(textBefore);
         await Assert.That(_fixture.Dialogs.Shown).IsEmpty();
-    }
-
-    [Test]
-    public async Task TheClose_CompletesOnlyAfterTheRunEnded_AndTheUserWasTold()
-    {
-        _fixture.SteamCmd.Gate = new TaskCompletionSource();
-        var window = _fixture.CreateSettingsWindow();
-        var download = window.SteamCmdDownload.DownloadCommand.ExecuteAsync(null);
-
-        await window.OnWindowClosedAsync();
-
-        await Assert.That(download.IsCompleted).IsTrue();
-        await Assert.That(_fixture.Dialogs.Shown.Single().Title).IsEqualTo("SteamCMD download stopped");
     }
 
     [Test]

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace QMM.Tests.Unit.SteamCmd;
 
 /// <summary>
@@ -44,4 +46,18 @@ public static class SteamCmdOutputSamples
     [
         "{folder}/linux32/steamcmd: error while loading shared libraries: libstdc++.so.6: cannot open shared object file: No such file or directory",
     ];
+
+    /// <summary>
+    /// The result line of a downloaded item.
+    /// </summary>
+    public static string Success(ulong id) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"Downloading item {id} ...Success. Downloaded item {id} to \"{{folder}}/steamapps/workshop/content/2059170/{id}\" (10 bytes)");
+
+    /// <summary>
+    /// The result line of an item that failed for <paramref name="reason" />.
+    /// </summary>
+    public static string Failure(ulong id, string reason = "Failure") =>
+        string.Create(CultureInfo.InvariantCulture, $"Downloading item {id} ...ERROR! Download item {id} failed ({reason}).");
 }

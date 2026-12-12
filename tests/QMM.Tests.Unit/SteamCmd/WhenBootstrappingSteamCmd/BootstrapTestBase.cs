@@ -3,6 +3,7 @@ using System.Net;
 using QMM.Core.SteamCmd.Models;
 using QMM.Tests.Common.Http.Services;
 using QMM.Tests.Common.SteamCmd.Services;
+using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.Unit.SteamCmd.WhenBootstrappingSteamCmd;
 
@@ -27,20 +28,5 @@ public abstract class BootstrapTestBase : SteamCmdTestBase
         .ToTarGz();
 
     protected Task<SteamCmdBootstrapResult> BootstrapAsync(string? folder = null) =>
-        CreateBootstrapper().BootstrapAsync(folder ?? Folder, new SyncProgress(Reported), CancellationToken.None);
-
-    /// <summary>
-    /// Records reports synchronously (unlike <see cref="Progress{T}" />, which posts them).
-    /// </summary>
-    private sealed class SyncProgress : IProgress<SteamCmdBootstrapProgress>
-    {
-        private readonly List<SteamCmdBootstrapProgress> _target;
-
-        public SyncProgress(List<SteamCmdBootstrapProgress> target)
-        {
-            _target = target;
-        }
-
-        public void Report(SteamCmdBootstrapProgress value) => _target.Add(value);
-    }
+        CreateBootstrapper().BootstrapAsync(folder ?? Folder, new SynchronousProgress<SteamCmdBootstrapProgress>(Reported.Add), CancellationToken.None);
 }

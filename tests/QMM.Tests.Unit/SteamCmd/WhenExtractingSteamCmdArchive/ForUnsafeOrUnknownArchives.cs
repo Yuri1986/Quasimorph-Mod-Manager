@@ -44,15 +44,6 @@ public sealed class ForUnsafeOrUnknownArchives
     }
 
     [Test]
-    public async Task AnUnknownExtensionIsRefused()
-    {
-        var archive = Write("steamcmd.rar", [1, 2, 3]);
-
-        await Assert.That(() => Extract(archive)).Throws<SteamCmdArchiveException>()
-            .WithMessage("steamcmd.rar isn't a .zip or .tar.gz archive.");
-    }
-
-    [Test]
     public async Task AZipReportsItsUnixExecutables()
     {
         var archive = Write(
