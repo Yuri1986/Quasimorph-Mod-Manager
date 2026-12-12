@@ -111,10 +111,35 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
 
     private async Task ApplyOnPoolAsync(DesktopIntegrationState wanted, CancellationToken cancellationToken)
     {
-        var hasIcon = wanted.MenuEntry || wanted.DesktopShortcut ? WriteIcon() : DeleteIcon();
+        var hasIcon = wanted.MenuEntry || wanted.DesktopShortcut;
+        if (hasIcon)
+        {
+            WriteIcon();
+        }
+        else
+        {
+            DeleteIcon();
+        }
+
         var entry = _formatter.Format(TargetPath, hasIcon ? DesktopEntryNames.Id : null);
-        await SetAsync(MenuEntryPath, wanted.MenuEntry, entry, trust: false, cancellationToken).ConfigureAwait(false);
-        await SetAsync(DesktopShortcutPath, wanted.DesktopShortcut, entry, trust: true, cancellationToken).ConfigureAwait(false);
+        if (wanted.MenuEntry)
+        {
+            WriteEntry(MenuEntryPath, entry);
+        }
+        else
+        {
+            RemoveEntry(MenuEntryPath);
+        }
+
+        if (wanted.DesktopShortcut)
+        {
+            await WriteDesktopShortcutAsync(DesktopShortcutPath, entry, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            RemoveEntry(DesktopShortcutPath);
+        }
+
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation(
@@ -178,31 +203,34 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
     private bool PointsElsewhere(string? entry, string target) =>
         entry is not null && _formatter.ReadExec(entry) is { } exec && exec != target;
 
-    private async Task SetAsync(string path, bool wanted, string entry, bool trust, CancellationToken cancellationToken)
+    // Deletes the entry at path when QMM wrote it; a missing entry or someone else's is left alone.
+    private void RemoveEntry(string path)
     {
-        if (!wanted)
+        if (ReadOurEntry(path) is not null)
         {
-            if (ReadOurEntry(path) is not null)
-            {
-                _fileSystem.File.Delete(path);
-            }
-
-            return;
+            _fileSystem.File.Delete(path);
         }
+    }
 
+    // Writes an executable entry, creating its folder.
+    private void WriteEntry(string path, string entry)
+    {
+        _fileSystem.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        _fileSystem.File.WriteAllText(path, entry);
+        _fileSystem.File.SetUnixFileMode(path, EntryMode);
+    }
+
+    // The desktop folder must already exist (QMM doesn't invent one), and the shortcut is marked trusted.
+    private async Task WriteDesktopShortcutAsync(string path, string entry, CancellationToken cancellationToken)
+    {
         var folder = Path.GetDirectoryName(path)!;
-        if (trust && !_fileSystem.Directory.Exists(folder))
+        if (!_fileSystem.Directory.Exists(folder))
         {
             throw new IOException($"There is no desktop folder ({folder}).");
         }
 
-        _fileSystem.Directory.CreateDirectory(folder);
-        _fileSystem.File.WriteAllText(path, entry);
-        _fileSystem.File.SetUnixFileMode(path, EntryMode);
-        if (trust)
-        {
-            await TrustAsync(path, cancellationToken).ConfigureAwait(false);
-        }
+        WriteEntry(path, entry);
+        await TrustAsync(path, cancellationToken).ConfigureAwait(false);
     }
 
     // GNOME's desktop icons launch an entry only once it is trusted; elsewhere gio may be missing, which is fine.
@@ -221,23 +249,20 @@ public sealed class LinuxDesktopIntegration : IDesktopIntegration
         }
     }
 
-    private bool WriteIcon()
+    private void WriteIcon()
     {
         _fileSystem.Directory.CreateDirectory(Path.GetDirectoryName(IconPath)!);
         using var source = _icon.OpenPng();
         using var target = _fileSystem.File.Create(IconPath);
         source.CopyTo(target);
-        return true;
     }
 
-    private bool DeleteIcon()
+    private void DeleteIcon()
     {
         if (_fileSystem.File.Exists(IconPath))
         {
             _fileSystem.File.Delete(IconPath);
         }
-
-        return false;
     }
 
     // user-dirs.dirs holds lines such as XDG_DESKTOP_DIR="$HOME/Desktop" (only $HOME is allowed as a variable).
