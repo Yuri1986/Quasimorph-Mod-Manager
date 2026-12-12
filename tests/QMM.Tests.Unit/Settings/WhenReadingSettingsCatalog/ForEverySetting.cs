@@ -32,6 +32,9 @@ public class ForEverySetting
     {
         await Assert.That(_catalog.All.Where(definition => definition.FormatValue is null).Select(definition => definition.Key))
             .IsEquivalentTo([SettingKey.GitHubToken]);
+        await Assert.That(_catalog.All.Where(definition => definition.Storage != SettingStorage.Settings).Select(definition => definition.Key))
+            .IsEquivalentTo([SettingKey.GitHubToken]);
+        await Assert.That(_catalog.Get(SettingKey.GitHubToken).Storage).IsEqualTo(SettingStorage.GitHubTokenStore);
     }
 
     [Test]
