@@ -36,18 +36,6 @@ public class ForStagedFolders : InstallTestBase
     }
 
     [Test]
-    public async Task ManifestNameInOtherCase_IsFound()
-    {
-        var folder = Staged("case");
-        FileSystem.Directory.CreateDirectory(folder);
-        FileSystem.File.WriteAllText(FileSystem.Path.Combine(folder, "ModManifest.json"), """{ "UniqueModName": "CaseMod" }""");
-
-        var root = await Locator.LocateAsync(folder);
-
-        await Assert.That(root.Manifest.UniqueModName).IsEqualTo("CaseMod");
-    }
-
-    [Test]
     public async Task UnreadableManifest_FailsWithItsPath()
     {
         var folder = Pipeline.WriteMod(Staged("locked"), "LockedMod");

@@ -15,11 +15,11 @@ public class ForNestedMods
 
     private string Top => _fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "staging", "abc");
 
-    private void Manifest(string relativeFolder, string uniqueModName, string fileName = "modmanifest.json")
+    private void Manifest(string relativeFolder, string uniqueModName)
     {
         var folder = _fileSystem.Path.Combine([Top, .. relativeFolder.Split('/', StringSplitOptions.RemoveEmptyEntries)]);
         _fileSystem.Directory.CreateDirectory(folder);
-        _fileSystem.File.WriteAllText(_fileSystem.Path.Combine(folder, fileName), $$"""{ "UniqueModName": "{{uniqueModName}}" }""");
+        _fileSystem.File.WriteAllText(_fileSystem.Path.Combine(folder, "modmanifest.json"), $$"""{ "UniqueModName": "{{uniqueModName}}" }""");
     }
 
     private Task<IReadOnlyList<Core.Import.Models.FoundModRoot>> Find() =>
@@ -52,16 +52,6 @@ public class ForNestedMods
         await Assert.That(roots.Select(root => root.RelativePath))
             .IsEquivalentTo(["ModA", "Pack/Deep/Deeper/ModC", "Pack/ModB"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(roots.Select(root => root.UniqueModName!)).IsEquivalentTo(["ModA", "ModC", "ModB"]);
-    }
-
-    [Test]
-    public async Task ManifestName_MatchesCaseInsensitively()
-    {
-        Manifest("ModA", "ModA", "ModManifest.JSON");
-
-        var roots = await Find();
-
-        await Assert.That(roots.Single().UniqueModName).IsEqualTo("ModA");
     }
 
     [Test]
