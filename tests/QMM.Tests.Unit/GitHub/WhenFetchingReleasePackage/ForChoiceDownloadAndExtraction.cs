@@ -123,4 +123,18 @@ public class ForChoiceDownloadAndExtraction
 
         await Assert.That(outcome.Error).IsEqualTo(GitHubReleasePackageFetcher.NeedsBuildingReason);
     }
+
+    [Test]
+    public async Task AStagingFolderThatCannotBeCreated_IsLoggedOnce_AndFails_WithTheLabel()
+    {
+        _staging.CreateFolder().Throws(new IOException("The disk is full."));
+
+        var outcome = await _fetcher.FetchAndInstallAsync(Source, _release, "ModA", Installed, null, CancellationToken.None);
+
+        await Assert.That(outcome.Status).IsEqualTo(InstallOutcomeStatus.Failed);
+        await Assert.That(outcome.Error).IsEqualTo("ModA: The disk is full.");
+        await Assert.That(_log.Collector.GetSnapshot().Single(record => record.Level >= LogLevel.Warning).Level).IsEqualTo(LogLevel.Error);
+        await _downloader.DidNotReceiveWithAnyArgs().DownloadAsync(default!, default!, default, default);
+        await _staging.DidNotReceiveWithAnyArgs().DeleteFolderAsync(default!);
+    }
 }

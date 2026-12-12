@@ -78,10 +78,11 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
         var target = choice.Target;
         string Labelled(string error) => failureLabel is null ? error : $"{failureLabel}: {error}";
 
-        var downloadFolder = _staging.CreateFolder();
+        string? downloadFolder = null;
         ImportPackage package;
         try
         {
+            downloadFolder = _staging.CreateFolder();
             var file = _fileSystem.Path.Combine(downloadFolder, target.FileName);
             await _downloader.DownloadAsync(target.Url, file, new DownloadProgress(progress, $"{name} {release.TagName}"), cancellationToken).ConfigureAwait(false);
             progress?.Report($"Extracting {target.FileName}");
@@ -100,9 +101,18 @@ public sealed class GitHubReleasePackageFetcher : IGitHubReleasePackageFetcher
                 Labelled(target.IsZipball && noManifest ? NeedsBuildingReason : exception.Message),
                 release.TagName);
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The staging folder couldn't be created (disk full, no access).
+            _logger.LogError(exception, "Couldn't prepare the download of {Repository} {Tag}", name, release.TagName);
+            return GitHubInstallOutcome.Failed(Labelled(exception.Message), release.TagName);
+        }
         finally
         {
-            await _staging.DeleteFolderAsync(downloadFolder).ConfigureAwait(false);
+            if (downloadFolder is not null)
+            {
+                await _staging.DeleteFolderAsync(downloadFolder).ConfigureAwait(false);
+            }
         }
 
         try

@@ -14,14 +14,15 @@ public interface IImportPreparer
     /// mods. The package's source is <c>archive</c> with the file name, its SHA-256 and the import time.
     /// </summary>
     /// <exception cref="ModImportException">The file is a <c>.7z</c>/<c>.rar</c> or another unsupported type, can't
-    /// be extracted safely, or holds no mod. The staging folder is already deleted.</exception>
+    /// be extracted safely, or holds no mod, or the staging folder can't be created or written. The staging folder is
+    /// already deleted.</exception>
     Task<ImportPackage> PrepareArchiveAsync(string archivePath, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Copies <paramref name="folderPath" /> (never moves it) and finds its mods, under the same caps as an archive.
     /// Links inside it are skipped. The package's source is <c>archive</c> with the folder's name and no SHA-256.
     /// </summary>
-    /// <exception cref="ModImportException">The folder doesn't exist, is too big or holds no mod. The staging folder
-    /// is already deleted.</exception>
+    /// <exception cref="ModImportException">The folder doesn't exist, is too big or holds no mod, or the
+    /// staging folder can't be created or written. The staging folder is already deleted.</exception>
     Task<ImportPackage> PrepareFolderAsync(string folderPath, CancellationToken cancellationToken = default);
 }

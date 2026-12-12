@@ -163,10 +163,11 @@ public sealed class ImportPreparer : IImportPreparer
         Func<string, Task<ArchiveModSource>> fill,
         CancellationToken cancellationToken)
     {
-        var staging = _staging.CreateFolder();
+        string? staging = null;
         var prepared = false;
         try
         {
+            staging = _staging.CreateFolder();
             var source = await fill(staging).ConfigureAwait(false);
             var roots = await _rootFinder.FindAsync(staging, cancellationToken).ConfigureAwait(false);
             if (roots.Count == 0)
@@ -194,7 +195,7 @@ public sealed class ImportPreparer : IImportPreparer
         finally
         {
             // The package owns the staging folder once it is returned; on any failure it goes here.
-            if (!prepared)
+            if (!prepared && staging is not null)
             {
                 await _staging.DeleteFolderAsync(staging).ConfigureAwait(false);
             }
