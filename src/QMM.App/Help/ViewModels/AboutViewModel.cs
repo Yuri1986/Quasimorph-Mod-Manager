@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using QMM.App.Dialogs.ViewModels;
 using QMM.App.Shell.Abstractions;
 using QMM.Core;
+using QMM.Core.Library.Abstractions;
 
 namespace QMM.App.Help.ViewModels;
 
@@ -18,12 +19,14 @@ public sealed class AboutViewModel : DialogViewModel<bool>
     /// <summary>
     /// Creates the dialog for <paramref name="version" />.
     /// </summary>
-    public AboutViewModel(string version, IPageOpener pages)
+    public AboutViewModel(string version, IPageOpener pages, IModPageLinks pageLinks)
     {
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(pageLinks);
         _pages = pages;
         Version = version;
+        RepositoryUrl = pageLinks.GitHubRepositoryPage(ProductInfo.UpdateRepositoryOwner, ProductInfo.UpdateRepositoryName);
         OpenRepositoryCommand = new AsyncRelayCommand(OpenRepositoryAsync);
         CloseCommand = new RelayCommand(() => Close(true));
     }
@@ -44,7 +47,7 @@ public sealed class AboutViewModel : DialogViewModel<bool>
     /// <summary>
     /// The repository's address.
     /// </summary>
-    public Uri RepositoryUrl { get; } = new($"https://github.com/{ProductInfo.UpdateRepository}");
+    public Uri RepositoryUrl { get; }
 
     /// <summary>
     /// The license.

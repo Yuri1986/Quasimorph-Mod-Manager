@@ -561,7 +561,7 @@ public sealed class MainWindowViewModelBuilder
             new FileMenuViewModel(Lifetime, SettingsWindow, QmmRemoval),
             new ModsMenuViewModel(Markers, library, import, queue, modUpdates, Browser, Backup),
             new GameMenuViewModel(Markers, Game),
-            new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), SelfUpdate),
+            new HelpMenuViewModel(logPane, Dialogs, new FixedVersionProvider(), new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance), new ModPageLinks(new WorkshopAddresses()), SelfUpdate),
             new SetupBannerViewModel(SettingsWindow),
             new StatusBarViewModel(notes, modUpdates, library, Game, Dialogs, logPane, queue, Markers),
             logPane,

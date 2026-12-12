@@ -34,6 +34,7 @@ public sealed class ModBackupReader : IModBackupReader
     private readonly IPathContainment _containment;
     private readonly IFolderNameSanitizer _sanitizer;
     private readonly IGitHubUrls _gitHubUrls;
+    private readonly IModPageLinks _pageLinks;
     private readonly StringComparison _folderComparison;
     private readonly ILogger<ModBackupReader> _logger;
 
@@ -42,6 +43,7 @@ public sealed class ModBackupReader : IModBackupReader
         IPathContainment containment,
         IFolderNameSanitizer sanitizer,
         IGitHubUrls gitHubUrls,
+        IModPageLinks pageLinks,
         IAppDataLocation location,
         ILogger<ModBackupReader> logger)
     {
@@ -49,12 +51,14 @@ public sealed class ModBackupReader : IModBackupReader
         ArgumentNullException.ThrowIfNull(containment);
         ArgumentNullException.ThrowIfNull(sanitizer);
         ArgumentNullException.ThrowIfNull(gitHubUrls);
+        ArgumentNullException.ThrowIfNull(pageLinks);
         ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _containment = containment;
         _sanitizer = sanitizer;
         _gitHubUrls = gitHubUrls;
+        _pageLinks = pageLinks;
         _folderComparison = location.PathComparison;
         _logger = logger;
     }
@@ -210,14 +214,24 @@ public sealed class ModBackupReader : IModBackupReader
         && !string.IsNullOrWhiteSpace(source.Repo)
         && !string.IsNullOrWhiteSpace(source.AssetPattern)
         && source.Tag is not null
-        && Uri.TryCreate(
-            $"https://github.com/{Uri.EscapeDataString(source.Owner)}/{Uri.EscapeDataString(source.Repo)}",
-            UriKind.Absolute,
-            out var uri)
+        && TryGetRepositoryPage(source) is { } uri
         && _gitHubUrls.TryGetRepository(uri, out var repository)
         && repository.Tag is null
         && string.Equals(repository.Owner, source.Owner, StringComparison.Ordinal)
         && string.Equals(repository.Repository, source.Repo, StringComparison.Ordinal);
+
+    // Names from a damaged file may not even make an address (too long for a URI): then they name no repository.
+    private Uri? TryGetRepositoryPage(GitHubModSource source)
+    {
+        try
+        {
+            return _pageLinks.GitHubRepositoryPage(source.Owner, source.Repo);
+        }
+        catch (UriFormatException)
+        {
+            return null;
+        }
+    }
 
     private ModBackupEntry? Ignore(string path, string reason)
     {

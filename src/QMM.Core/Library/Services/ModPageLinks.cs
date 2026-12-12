@@ -49,12 +49,20 @@ public sealed class ModPageLinks : IModPageLinks
     }
 
     /// <inheritdoc />
+    public Uri GitHubReleasePage(string owner, string repo, string tag)
+    {
+        ArgumentNullException.ThrowIfNull(tag);
+        return new Uri($"{ReleasesPage(owner, repo)}/tag/{string.Join('/', tag.Split('/').Select(Uri.EscapeDataString))}");
+    }
+
+    /// <inheritdoc />
     public Uri GitHubReleasesPage(GitHubModSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var releases = GitHubRepositoryPage(source.Owner, source.Repo).AbsoluteUri + "/releases";
-        return new Uri(source.Pinned
-            ? $"{releases}/tag/{string.Join('/', source.Tag.Split('/').Select(Uri.EscapeDataString))}"
-            : releases);
+        return source.Pinned
+            ? GitHubReleasePage(source.Owner, source.Repo, source.Tag)
+            : new Uri(ReleasesPage(source.Owner, source.Repo));
     }
+
+    private string ReleasesPage(string owner, string repo) => GitHubRepositoryPage(owner, repo).AbsoluteUri + "/releases";
 }

@@ -50,6 +50,13 @@ public class ForEverySource
     }
 
     [Test]
+    public async Task ARelease_HasItsPage_WithTheTagEscaped()
+    {
+        await Assert.That(_links.GitHubReleasePage("owner", "repo", "release/v1 beta").AbsoluteUri)
+            .IsEqualTo("https://github.com/owner/repo/releases/tag/release/v1%20beta");
+    }
+
+    [Test]
     public async Task ARepository_HasItsPage()
     {
         await Assert.That(_links.GitHubRepositoryPage("owner", "repo").AbsoluteUri).IsEqualTo("https://github.com/owner/repo");
