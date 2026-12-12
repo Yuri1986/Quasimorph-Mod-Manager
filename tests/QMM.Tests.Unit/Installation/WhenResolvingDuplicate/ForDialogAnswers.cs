@@ -81,7 +81,8 @@ public class ForDialogAnswers
         await Resolver(dialogs).ResolveAsync(Conflict);
 
         var message = ((MessageDialogViewModel)dialogs.Shown.Single().ViewModel!).Message;
-        await Assert.That(message).Contains("Keep both installs into 3469678797 Mod Configuration Menu anyway; both copies then show a warning in the list.");
+        await Assert.That(message).Contains("Keep both: installs it into 3469678797 Mod Configuration Menu anyway; both copies then show a warning in the list.");
+        await Assert.That(message).Contains("Replace: sends them to the trash.");
         await Assert.That(message).DoesNotContain("Problems panel");
     }
 }

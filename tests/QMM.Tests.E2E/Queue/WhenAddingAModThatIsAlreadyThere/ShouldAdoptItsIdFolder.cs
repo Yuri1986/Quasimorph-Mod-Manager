@@ -42,7 +42,7 @@ public class ShouldAdoptItsIdFolder
         await screens.AddToQueueAsync(Id);
         await qmm.WaitForAsync($"Queue.Entry.{Id}", SteamTimeout);
         await screens.DownloadQueueAsync();
-        var question = await screens.WaitForDialogAsync("Replace sends them to the trash", DownloadTimeout);
+        var question = await screens.WaitForDialogAsync("Replace: sends them to the trash", DownloadTimeout);
         await screens.AnswerDialogAsync("Keep both");
         await qmm.WaitUntilAsync(
             async () => HasModFiles(idFolder) && !await qmm.ExistsAsync($"Queue.Entry.{Id}"),

@@ -57,7 +57,8 @@ public sealed class DialogDuplicateResolver : IDuplicateResolver
         }
 
         message.AppendLine()
-            .Append("Replace sends them to the trash. Keep both installs into ").Append(conflict.TargetFolder)
+            .Append("Replace: sends them to the trash.").AppendLine()
+            .Append("Keep both: installs it into ").Append(conflict.TargetFolder)
             .Append(" anyway; both copies then show a warning in the list.");
         if (conflict.FoldersLosingUpdates.Count > 0)
         {
