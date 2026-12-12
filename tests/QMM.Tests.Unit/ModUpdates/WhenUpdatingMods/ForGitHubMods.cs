@@ -108,7 +108,7 @@ public class ForGitHubMods
         await Assert.That(items.StagesOf("github:owner/Pack"))
             .IsEquivalentTo([ModUpdateItemStage.Waiting, ModUpdateItemStage.Downloading, ModUpdateItemStage.Updated]);
         await Assert.That(items.Reports.Select(report => report.Title).Distinct()).IsEquivalentTo(["ModA, ModB"]);
-        await Assert.That(items.Reports.All(report => report.IsGitHub)).IsTrue();
+        await Assert.That(items.Reports.All(report => report.Kind == ModUpdateItemKind.GitHub)).IsTrue();
     }
 
     [Test]

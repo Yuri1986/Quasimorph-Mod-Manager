@@ -57,7 +57,7 @@ public class ForWorkshopMods : WorkshopUpdaterTestBase
 
         await Assert.That(items.StagesOf($"workshop:{Id}"))
             .IsEquivalentTo([ModUpdateItemStage.Waiting, ModUpdateItemStage.Downloading, ModUpdateItemStage.Updated]);
-        await Assert.That(items.Reports.All(report => !report.IsGitHub)).IsTrue();
+        await Assert.That(items.Reports.All(report => report.Kind == ModUpdateItemKind.Workshop)).IsTrue();
     }
 
     [Test]

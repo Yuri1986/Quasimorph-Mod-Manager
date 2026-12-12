@@ -12,7 +12,7 @@ public interface IGitHubReleaseClient
     /// <summary>
     /// Reads one release of <paramref name="owner" />/<paramref name="repository" />: the one tagged
     /// <paramref name="tag" /> when set (a pinned install), otherwise the newest published one, which is a
-    /// pre-release only when <paramref name="includePrerelease" /> is set. Drafts are never returned.
+    /// pre-release only on <see cref="GitHubReleaseChannel.IncludingPrereleases" />. Drafts are never returned.
     /// </summary>
     /// <returns>The release, or an error with a message for the user (for example "GitHub rate limit reached, try
     /// again after 14:05.").</returns>
@@ -21,7 +21,7 @@ public interface IGitHubReleaseClient
         string owner,
         string repository,
         string? tag,
-        bool includePrerelease,
+        GitHubReleaseChannel channel,
         CancellationToken cancellationToken = default);
 
     /// <summary>

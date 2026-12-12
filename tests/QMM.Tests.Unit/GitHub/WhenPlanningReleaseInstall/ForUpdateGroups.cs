@@ -1,3 +1,4 @@
+using QMM.Core.GitHub.Models;
 using QMM.Core.GitHub.Services;
 using QMM.Core.Import.Models;
 using QMM.Core.Library.Models;
@@ -38,7 +39,7 @@ public class ForUpdateGroups
     [Test]
     public async Task AFirstInstall_PlansEachPickedMod_WithTheRecordedSource_AndNoTitle()
     {
-        var plan = _planner.PlanFirstInstall([Root("ModA"), Root(null, "folder/b")], Recorded, false);
+        var plan = _planner.PlanFirstInstall([Root("ModA"), Root(null, "folder/b")], Recorded, GitHubReleaseShape.ModPack);
 
         await Assert.That(plan.Select(mod => mod.Label)).IsEquivalentTo(["ModA", "folder/b"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(plan.All(mod => mod.Title is null && mod.Mod.Source == Recorded && mod.Mod.TrackedFolder is null)).IsTrue();
@@ -52,7 +53,7 @@ public class ForUpdateGroups
         await Assert.That(planned.Label).IsEqualTo("NewName");
         await Assert.That(planned.Title).IsEqualTo("MyFolder title");
         await Assert.That(planned.Mod.TrackedFolder).IsEqualTo("MyFolder");
-        await Assert.That(planned.Mod.IsOnlyModOfRelease).IsTrue();
+        await Assert.That(planned.Mod.Shape).IsEqualTo(GitHubReleaseShape.SingleMod);
         await Assert.That(planned.Mod.Source).IsEqualTo(Recorded);
     }
 

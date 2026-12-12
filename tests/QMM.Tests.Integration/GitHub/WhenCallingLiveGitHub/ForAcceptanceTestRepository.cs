@@ -34,7 +34,7 @@ public class ForAcceptanceTestRepository
             new GitHubApiOptions(),
             NullLogger<GitHubReleaseClient>.Instance);
 
-        var lookup = await client.GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, includePrerelease: false);
+        var lookup = await client.GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.IsSuccess).IsTrue();
         var selection = new GitHubAssetSelector(new ArchiveExtractorBuilder().Build()).Select(lookup.Release!, null);

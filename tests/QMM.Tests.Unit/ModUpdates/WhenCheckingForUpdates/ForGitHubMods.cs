@@ -42,7 +42,7 @@ public class ForGitHubMods : CheckerTestBase
         var result = await Checker.CheckAsync([GitHubMod("ModA", "Pack"), GitHubMod("ModB", "Pack")]);
 
         await Assert.That(result.Updates.Count).IsEqualTo(2);
-        await GitHub.Received(1).GetReleaseAsync("owner", "Pack", null, false, Arg.Any<CancellationToken>());
+        await GitHub.Received(1).GetReleaseAsync("owner", "Pack", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -78,7 +78,7 @@ public class ForGitHubMods : CheckerTestBase
 
         await Assert.That(result.Errors).IsEquivalentTo(["owner/First: GitHub rate limit reached, try again after 14:05."]);
         await Assert.That(result.Versions).IsEmpty();
-        await GitHub.DidNotReceive().GetReleaseAsync("owner", "Second", null, false, Arg.Any<CancellationToken>());
+        await GitHub.DidNotReceive().GetReleaseAsync("owner", "Second", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
         await RateLimitPrompt.DidNotReceiveWithAnyArgs().WaitForResetAsync(default, default);
     }
 

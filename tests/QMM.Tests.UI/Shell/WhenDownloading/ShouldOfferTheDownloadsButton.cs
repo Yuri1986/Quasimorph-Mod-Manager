@@ -41,7 +41,7 @@ public class ShouldOfferTheDownloadsButton
             var strip = window.GetVisualDescendants().OfType<DownloadQueueView>().Single();
             var before = button.IsEffectivelyVisible;
 
-            builder.UpdateStrip.Report(new ModUpdateItemProgress("workshop:1", "Mod", false, ModUpdateItemStage.Downloading));
+            builder.UpdateStrip.Report(new ModUpdateItemProgress("workshop:1", "Mod", ModUpdateItemKind.Workshop, ModUpdateItemStage.Downloading));
             Dispatcher.UIThread.RunJobs();
             var during = (button.IsEffectivelyVisible, strip.IsEffectivelyVisible, button.Classes.Contains("open"));
             button.Command!.Execute(null);

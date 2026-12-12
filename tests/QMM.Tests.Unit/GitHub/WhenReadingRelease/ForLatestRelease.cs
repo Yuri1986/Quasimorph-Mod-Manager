@@ -12,7 +12,7 @@ public class ForLatestRelease : ReleaseClientTestBase
     {
         Answer(HttpStatusCode.OK, new GitHubReleaseBuilder().Tag("v1.5.2").Assets("Mod-1.5.2.zip").ToJson());
 
-        var lookup = await Client.GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, includePrerelease: false);
+        var lookup = await Client.GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Release!.TagName).IsEqualTo("v1.5.2");
         await Assert.That(lookup.Release.Assets.Single().Name).IsEqualTo("Mod-1.5.2.zip");
@@ -30,7 +30,7 @@ public class ForLatestRelease : ReleaseClientTestBase
         Token.Token = "secret-token";
         Answer(HttpStatusCode.OK, new GitHubReleaseBuilder().ToJson());
 
-        _ = await Client.GetReleaseAsync("o", "r", null, false);
+        _ = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         var authorization = Handler.Requests.Single().Headers.Authorization!;
         await Assert.That(authorization.Scheme).IsEqualTo("Bearer");
@@ -42,7 +42,7 @@ public class ForLatestRelease : ReleaseClientTestBase
     {
         Answer(HttpStatusCode.NotFound, """{"message":"Not Found"}""");
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, false);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Kind).IsEqualTo(GitHubApiErrorKind.NotFound);
         await Assert.That(lookup.Error.Message).IsEqualTo("o/r has no published release, or the repository doesn't exist.");
@@ -54,7 +54,7 @@ public class ForLatestRelease : ReleaseClientTestBase
         Token.Token = "bad";
         Answer(HttpStatusCode.Unauthorized);
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, false);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Kind).IsEqualTo(GitHubApiErrorKind.Unauthorized);
         await Assert.That(lookup.Error.Message).Contains("Settings");
@@ -65,7 +65,7 @@ public class ForLatestRelease : ReleaseClientTestBase
     {
         Answer(HttpStatusCode.OK, "not json");
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, false);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Kind).IsEqualTo(GitHubApiErrorKind.InvalidResponse);
     }
@@ -75,7 +75,7 @@ public class ForLatestRelease : ReleaseClientTestBase
     {
         Answer(_ => throw new HttpRequestException("No route to host"));
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, false);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Kind).IsEqualTo(GitHubApiErrorKind.Network);
         await Assert.That(lookup.Error.Message).IsEqualTo("Couldn't reach GitHub: No route to host");

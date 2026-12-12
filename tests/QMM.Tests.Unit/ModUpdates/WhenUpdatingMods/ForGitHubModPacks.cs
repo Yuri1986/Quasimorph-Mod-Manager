@@ -64,9 +64,9 @@ public class ForGitHubModPacks
             installer,
             NullLogger<ModUpdater>.Instance);
         _staging.CreateFolder().Returns(_ => Path.Combine(Root, $"download{++_stagingCount}"));
-        _client.GetReleaseAsync("o", "pack", null, false, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
+        _client.GetReleaseAsync("o", "pack", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
             new GitHubReleaseBuilder().Repository("o/pack").Tag("1.2").PublishedAt(StablePublished).Assets("Pack-stable.zip").Build()));
-        _client.GetReleaseAsync("o", "pack", null, true, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
+        _client.GetReleaseAsync("o", "pack", null, GitHubReleaseChannel.IncludingPrereleases, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
             new GitHubReleaseBuilder().Repository("o/pack").Tag("1.3-beta").PublishedAt(BetaPublished).Prerelease()
                 .Assets("Pack-beta.zip").Build()));
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -107,7 +107,7 @@ public class ForGitHubModPacks
 
     private void SplitReleaseHas(params string[] assets)
     {
-        _client.GetReleaseAsync("o", "split", null, false, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
+        _client.GetReleaseAsync("o", "split", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
             new GitHubReleaseBuilder().Repository("o/split").Tag("1.2").PublishedAt(StablePublished).Assets(assets).Build()));
     }
 
@@ -132,7 +132,7 @@ public class ForGitHubModPacks
             .IsEqualTo(new GitHubModSource("o", "pack", "Pack-beta.zip", "1.3-beta", BetaPublished, true));
         await Assert.That(InstalledFrom("Pack-stable.zip", "ModB").Source)
             .IsEqualTo(new GitHubModSource("o", "pack", "Pack-stable.zip", "1.2", StablePublished, false));
-        await Assert.That(_installed.All(source => !source.IsOnlyModOfRelease)).IsTrue();
+        await Assert.That(_installed.All(source => source.Shape == GitHubReleaseShape.ModPack)).IsTrue();
         await Assert.That(_installed.Select(source => source.TrackedFolder ?? string.Empty)).IsEquivalentTo(["ModA", "ModB"]);
         await Assert.That(_choices.ModQuestions).IsEmpty();
     }
@@ -162,7 +162,7 @@ public class ForGitHubModPacks
         await Assert.That(_installed.Select(source => Path.GetFileName(source.SourceFolder))).IsEquivalentTo(["ModA"]);
         await Assert.That(_installed.Single().Source)
             .IsEqualTo(new GitHubModSource("o", "pack", "Pack-stable.zip", "1.2", StablePublished, false));
-        await Assert.That(_installed.Single().IsOnlyModOfRelease).IsFalse();
+        await Assert.That(_installed.Single().Shape).IsEqualTo(GitHubReleaseShape.ModPack);
     }
 
     [Test]
@@ -199,8 +199,8 @@ public class ForGitHubModPacks
             .IsEqualTo(new GitHubModSource("o", "split", "ModA.zip", "1.2", StablePublished, false));
         await Assert.That(InstalledFrom("ModB.zip", "ModB").Source)
             .IsEqualTo(new GitHubModSource("o", "split", "ModB.zip", "1.2", StablePublished, false));
-        await Assert.That(_installed.All(source => !source.IsOnlyModOfRelease)).IsTrue();
-        await _client.Received(1).GetReleaseAsync("o", "split", null, false, Arg.Any<CancellationToken>());
+        await Assert.That(_installed.All(source => source.Shape == GitHubReleaseShape.ModPack)).IsTrue();
+        await _client.Received(1).GetReleaseAsync("o", "split", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
     }
 
     [Test]

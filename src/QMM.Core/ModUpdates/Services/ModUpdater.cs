@@ -87,15 +87,15 @@ public sealed class ModUpdater : IModUpdater
     }
 
     private static UpdateItem WorkshopItem(InstalledMod mod) =>
-        new(((WorkshopModSource)mod.Source).Key, mod.DisplayTitle(), IsGitHub: false);
+        new(((WorkshopModSource)mod.Source).Key, mod.DisplayTitle(), ModUpdateItemKind.Workshop);
 
-    private static UpdateItem WorkshopItem(ulong id, string title) => new(new WorkshopModSource(id).Key, title, IsGitHub: false);
+    private static UpdateItem WorkshopItem(ulong id, string title) => new(new WorkshopModSource(id).Key, title, ModUpdateItemKind.Workshop);
 
     // The same repository with and without pre-releases is two groups, so the second one gets its own tile.
     private static UpdateItem GitHubItem(IEnumerable<InstalledMod> repository)
     {
         var source = (GitHubModSource)repository.First().Source;
-        return new UpdateItem(source.ReleaseKey, string.Join(", ", repository.Select(mod => mod.DisplayTitle())), IsGitHub: true);
+        return new UpdateItem(source.ReleaseKey, string.Join(", ", repository.Select(mod => mod.DisplayTitle())), ModUpdateItemKind.GitHub);
     }
 
     private async Task UpdateWorkshopAsync(
@@ -241,7 +241,7 @@ public sealed class ModUpdater : IModUpdater
     /// <summary>
     /// One tile of the update dialog: a Workshop item or a GitHub update group.
     /// </summary>
-    private sealed record UpdateItem(string Key, string Title, bool IsGitHub);
+    private sealed record UpdateItem(string Key, string Title, ModUpdateItemKind Kind);
 
     /// <summary>
     /// What one run has done so far.
@@ -256,7 +256,7 @@ public sealed class ModUpdater : IModUpdater
         }
 
         public void Report(UpdateItem item, ModUpdateItemStage stage, string? error = null) =>
-            _items?.Report(new ModUpdateItemProgress(item.Key, item.Title, item.IsGitHub, stage, error));
+            _items?.Report(new ModUpdateItemProgress(item.Key, item.Title, item.Kind, stage, error));
 
         public List<string> Updated { get; } = [];
 

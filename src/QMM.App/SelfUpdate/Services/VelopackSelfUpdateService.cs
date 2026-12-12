@@ -4,6 +4,7 @@ using QMM.App.SelfUpdate.Abstractions;
 using QMM.App.SelfUpdate.Models;
 using QMM.Core;
 using QMM.Core.GitHub.Abstractions;
+using QMM.Core.GitHub.Models;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.SelfUpdate.Abstractions;
 using QMM.Core.SelfUpdate.Models;
@@ -146,7 +147,7 @@ public sealed class VelopackSelfUpdateService : ISelfUpdateService
             ProductInfo.UpdateRepositoryOwner,
             ProductInfo.UpdateRepositoryName,
             tag,
-            includePrerelease: true,
+            GitHubReleaseChannel.IncludingPrereleases,
             cancellationToken);
         if (lookup.IsSuccess)
         {

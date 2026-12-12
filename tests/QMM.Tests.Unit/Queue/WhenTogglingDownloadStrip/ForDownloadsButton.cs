@@ -8,7 +8,7 @@ public class ForDownloadsButton
     private readonly MainWindowViewModelBuilder _builder = new();
 
     private void StartUpdate() =>
-        _builder.UpdateStrip.Report(new ModUpdateItemProgress("workshop:1", "Mod", false, ModUpdateItemStage.Downloading));
+        _builder.UpdateStrip.Report(new ModUpdateItemProgress("workshop:1", "Mod", ModUpdateItemKind.Workshop, ModUpdateItemStage.Downloading));
 
     [Test]
     public async Task ItShowsOnlyWhileDownloading()

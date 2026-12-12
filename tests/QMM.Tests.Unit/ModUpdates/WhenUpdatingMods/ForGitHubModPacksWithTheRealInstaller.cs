@@ -58,9 +58,9 @@ public class ForGitHubModPacksWithTheRealInstaller : InstallTestBase
             installer,
             NullLogger<ModUpdater>.Instance);
         _staging.CreateFolder().Returns(_ => FileSystem.Path.Combine(Pipeline.StagingFolder, $"download{++_stagingCount}"));
-        _client.GetReleaseAsync("o", "pack", null, false, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
+        _client.GetReleaseAsync("o", "pack", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
             new GitHubReleaseBuilder().Repository("o/pack").Tag("1.2").PublishedAt(StablePublished).Assets("Pack-stable.zip").Build()));
-        _client.GetReleaseAsync("o", "pack", null, true, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
+        _client.GetReleaseAsync("o", "pack", null, GitHubReleaseChannel.IncludingPrereleases, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
             new GitHubReleaseBuilder().Repository("o/pack").Tag("1.3-beta").PublishedAt(BetaPublished).Prerelease()
                 .Assets("Pack-beta.zip").Build()));
         _preparer.PrepareArchiveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>

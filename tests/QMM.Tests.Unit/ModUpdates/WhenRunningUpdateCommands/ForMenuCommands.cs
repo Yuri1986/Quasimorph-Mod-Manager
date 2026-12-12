@@ -60,7 +60,7 @@ public class ForMenuCommands : WorkflowTestBase
             .Returns(call =>
             {
                 var items = call.Arg<IProgress<ModUpdateItemProgress>?>()!;
-                items.Report(new ModUpdateItemProgress("workshop:1000001", "Mod", false, ModUpdateItemStage.Failed, "Broken"));
+                items.Report(new ModUpdateItemProgress("workshop:1000001", "Mod", ModUpdateItemKind.Workshop, ModUpdateItemStage.Failed, "Broken"));
                 tilesDuringRun = Strip.Tiles.Count;
                 return new ModUpdateResult([], [new InstallFailure("Mod", "Broken")], [], []);
             });

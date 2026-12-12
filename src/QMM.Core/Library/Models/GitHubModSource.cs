@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 
+using QMM.Core.GitHub.Models;
+
 namespace QMM.Core.Library.Models;
 
 /// <summary>
@@ -50,6 +52,14 @@ public sealed record GitHubModSource(
     /// and repository names.
     /// </summary>
     public static readonly StringComparer KeyComparer = StringComparer.OrdinalIgnoreCase;
+
+    /// <summary>
+    /// The releases updates consider: <see cref="GitHubReleaseChannel.IncludingPrereleases" /> when
+    /// <see cref="IncludePrerelease" /> is set.
+    /// </summary>
+    [JsonIgnore]
+    public GitHubReleaseChannel ReleaseChannel =>
+        IncludePrerelease ? GitHubReleaseChannel.IncludingPrereleases : GitHubReleaseChannel.Stable;
 
     /// <summary>
     /// Mods whose keys are equal (by <see cref="KeyComparer" />) get the same release from an update check or an

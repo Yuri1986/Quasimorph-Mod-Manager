@@ -195,7 +195,7 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
             source.Owner,
             source.Repo,
             source.Pinned ? source.Tag : null,
-            source.IncludePrerelease,
+            source.ReleaseChannel,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -207,11 +207,11 @@ public sealed class GitHubReleaseInstaller : IGitHubReleaseInstaller
         CancellationToken cancellationToken)
     {
         var selected = await _choices.SelectModsAsync(package).ConfigureAwait(false);
-        var isOnlyModOfRelease = package.Roots.Count == 1;
+        var shape = package.Roots.Count == 1 ? GitHubReleaseShape.SingleMod : GitHubReleaseShape.ModPack;
         return selected.Count == 0
             ? GitHubInstallOutcome.Cancelled(recorded.Tag)
             : await InstallRootsAsync(
-                new RootsToInstall(recorded, _planner.PlanFirstInstall(selected, recorded, isOnlyModOfRelease)),
+                new RootsToInstall(recorded, _planner.PlanFirstInstall(selected, recorded, shape)),
                 progress,
                 cancellationToken).ConfigureAwait(false);
     }

@@ -34,7 +34,7 @@ public class ForRepositories
         GitHub: new GitHubRepositoryReference(owner, repository, tag));
 
     private void Release(GitHubReleaseBuilder release) =>
-        _client.GetReleaseAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        _client.GetReleaseAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<GitHubReleaseChannel>(), Arg.Any<CancellationToken>())
             .Returns(GitHubReleaseLookup.Found(release.Build()));
 
     [Test]
@@ -52,7 +52,7 @@ public class ForRepositories
         await Assert.That(entry.AssetName).IsEqualTo("QM_SortToTabs_1.5.2.zip");
         await Assert.That(entry.AddedAt).IsEqualTo(FakeClock.DefaultStart);
         await Assert.That(entry.Key).IsEqualTo("GITHUB:NBKREDSPY/QM_SORTTOTABS");
-        await _client.Received(1).GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, false, Arg.Any<CancellationToken>());
+        await _client.Received(1).GetReleaseAsync("NBKRedSpy", "QM_SortToTabs", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -63,7 +63,7 @@ public class ForRepositories
         var result = await _resolver.ResolveAsync([Input("o", "r", "v1.4.0")]);
 
         await Assert.That(((GitHubModSource)result.Entries.Single().Source).Pinned).IsTrue();
-        await _client.Received(1).GetReleaseAsync("o", "r", "v1.4.0", false, Arg.Any<CancellationToken>());
+        await _client.Received(1).GetReleaseAsync("o", "r", "v1.4.0", GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -116,7 +116,7 @@ public class ForRepositories
     [Test]
     public async Task AGitHubError_RejectsTheRepository_WithItsMessage()
     {
-        _client.GetReleaseAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        _client.GetReleaseAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<GitHubReleaseChannel>(), Arg.Any<CancellationToken>())
             .Returns(GitHubReleaseLookup.Failed(new GitHubApiError(GitHubApiErrorKind.RateLimited, "GitHub rate limit reached, try again after 14:05.")));
 
         var result = await _resolver.ResolveAsync([Input("o", "r")]);

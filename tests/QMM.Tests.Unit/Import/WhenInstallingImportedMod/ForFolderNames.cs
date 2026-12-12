@@ -77,7 +77,7 @@ public class ForFolderNames : InstallTestBase
         var staged = Pipeline.WriteMod(
             FileSystem.Path.Combine(Pipeline.StagingFolder, "pack", "NBKRedSpy_ShowHunger"), "NBKRedSpy_ShowHunger");
         var packMod = new GitHubReleaseModSource(
-            staged, gitHub with { Tag = "v1.1" }, IsOnlyModOfRelease: false, Pipeline.Location.PathComparison);
+            staged, gitHub with { Tag = "v1.1" }, GitHubReleaseShape.ModPack, Pipeline.Location.PathComparison);
 
         var result = await Pipeline.Installer.InstallAsync(packMod);
 

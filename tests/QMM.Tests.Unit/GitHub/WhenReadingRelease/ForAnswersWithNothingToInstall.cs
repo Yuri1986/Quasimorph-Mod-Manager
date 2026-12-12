@@ -18,7 +18,7 @@ public class ForAnswersWithNothingToInstall : ReleaseClientTestBase
     {
         Answer(HttpStatusCode.OK, new GitHubReleaseBuilder().Tag("v2").Draft().ToJson());
 
-        var lookup = await Client.GetReleaseAsync("o", "r", "v2", includePrerelease: false);
+        var lookup = await Client.GetReleaseAsync("o", "r", "v2", GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.Error!.Kind).IsEqualTo(GitHubApiErrorKind.NotFound);
         await Assert.That(Warnings()).IsEqualTo(1);
@@ -29,7 +29,7 @@ public class ForAnswersWithNothingToInstall : ReleaseClientTestBase
     {
         Answer(HttpStatusCode.OK, "[]");
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, includePrerelease: true);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.IncludingPrereleases);
 
         await Assert.That(lookup.Error!.Message).IsEqualTo("o/r has no published release.");
         await Assert.That(Warnings()).IsEqualTo(1);
@@ -40,7 +40,7 @@ public class ForAnswersWithNothingToInstall : ReleaseClientTestBase
     {
         Answer(HttpStatusCode.OK, "null");
 
-        var lookup = await Client.GetReleaseAsync("o", "r", null, includePrerelease: false);
+        var lookup = await Client.GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable);
 
         await Assert.That(lookup.IsSuccess).IsFalse();
         await Assert.That(Warnings()).IsEqualTo(1);

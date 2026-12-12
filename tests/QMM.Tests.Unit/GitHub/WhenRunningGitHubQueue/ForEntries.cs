@@ -77,7 +77,7 @@ public class ForEntries
         AssetName: "Mod-1.0.zip");
 
     private void Release(GitHubReleaseBuilder release) =>
-        _client.GetReleaseAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        _client.GetReleaseAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<GitHubReleaseChannel>(), Arg.Any<CancellationToken>())
             .Returns(GitHubReleaseLookup.Found(release.Repository("o/r").Build()));
 
     private static FoundModRoot Root_(string name) => new(
@@ -106,7 +106,7 @@ public class ForEntries
         await Assert.That(_queue.Entries).IsEmpty();
         var source = (GitHubReleaseModSource)_installed.Single();
         await Assert.That(source.Source).IsEqualTo(new GitHubModSource("o", "r", "Mod-*.zip", "v2.0", published, false, false));
-        await Assert.That(source.IsOnlyModOfRelease).IsTrue();
+        await Assert.That(source.Shape).IsEqualTo(GitHubReleaseShape.SingleMod);
         await _downloader.Received(1).DownloadAsync(
             new Uri("https://github.com/o/r/releases/download/v2.0/Mod-2.0.zip"),
             Path.Combine(Root, "download1", "Mod-2.0.zip"),
@@ -124,7 +124,7 @@ public class ForEntries
 
         _ = await _runner.RunAsync();
 
-        await _client.Received(1).GetReleaseAsync("o", "r", "v1.0", false, Arg.Any<CancellationToken>());
+        await _client.Received(1).GetReleaseAsync("o", "r", "v1.0", GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
         await Assert.That(((GitHubReleaseModSource)_installed.Single()).Source.Pinned).IsTrue();
     }
 
@@ -136,7 +136,7 @@ public class ForEntries
 
         _ = await _runner.RunAsync();
 
-        await _client.Received(1).GetReleaseAsync("o", "r", null, false, Arg.Any<CancellationToken>());
+        await _client.Received(1).GetReleaseAsync("o", "r", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -216,9 +216,9 @@ public class ForEntries
     {
         var other = new QueueEntry(new GitHubModSource("o2", "r2", "Mod-*.zip", "v1", Published, false), "r2", Published, FakeClock.DefaultStart);
         _queue.With(Entry(), other);
-        _client.GetReleaseAsync("o", "r", Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        _client.GetReleaseAsync("o", "r", Arg.Any<string?>(), Arg.Any<GitHubReleaseChannel>(), Arg.Any<CancellationToken>())
             .Returns(GitHubReleaseLookup.Failed(new GitHubApiError(GitHubApiErrorKind.RateLimited, "GitHub rate limit reached, try again after 14:05.")));
-        _client.GetReleaseAsync("o2", "r2", Arg.Any<string?>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        _client.GetReleaseAsync("o2", "r2", Arg.Any<string?>(), Arg.Any<GitHubReleaseChannel>(), Arg.Any<CancellationToken>())
             .Returns(GitHubReleaseLookup.Found(new GitHubReleaseBuilder().Repository("o2/r2").Assets("Mod-1.0.zip").Build()));
 
         var result = await _runner.RunAsync();
@@ -254,7 +254,7 @@ public class ForEntries
 
         await Assert.That(result.Installed).IsEquivalentTo(["ModA", "ModC"]);
         await Assert.That(_choices.ModQuestions.Count).IsEqualTo(1);
-        await Assert.That(_installed.Cast<GitHubReleaseModSource>().All(source => !source.IsOnlyModOfRelease)).IsTrue();
+        await Assert.That(_installed.Cast<GitHubReleaseModSource>().All(source => source.Shape == GitHubReleaseShape.ModPack)).IsTrue();
     }
 
     [Test]

@@ -44,8 +44,8 @@ public class ShouldShowEachUpdateInTheStrip
             var strip = window.GetVisualDescendants().OfType<DownloadQueueView>().Single();
             var before = strip.IsEffectivelyVisible;
 
-            builder.UpdateStrip.Report(new ModUpdateItemProgress("workshop:1", "Double Backpack Size", false, ModUpdateItemStage.Downloading));
-            builder.UpdateStrip.Report(new ModUpdateItemProgress("github:owner/Pack", "Sort To Tabs", true, ModUpdateItemStage.Waiting));
+            builder.UpdateStrip.Report(new ModUpdateItemProgress("workshop:1", "Double Backpack Size", ModUpdateItemKind.Workshop, ModUpdateItemStage.Downloading));
+            builder.UpdateStrip.Report(new ModUpdateItemProgress("github:owner/Pack", "Sort To Tabs", ModUpdateItemKind.GitHub, ModUpdateItemStage.Waiting));
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             var controls = window.GetVisualDescendants().OfType<Control>().ToList();

@@ -163,7 +163,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
             var source = (GitHubModSource)repository.First().Source;
             var name = source.FullName;
             Task<GitHubReleaseLookup> LookUpAsync() =>
-                _gitHub.GetReleaseAsync(source.Owner, source.Repo, null, source.IncludePrerelease, cancellationToken);
+                _gitHub.GetReleaseAsync(source.Owner, source.Repo, null, source.ReleaseChannel, cancellationToken);
 
             var lookup = await LookUpAsync().ConfigureAwait(false);
             while (lookup is { IsSuccess: false, Error: { Kind: GitHubApiErrorKind.RateLimited, ResetAt: { } resetAt } }

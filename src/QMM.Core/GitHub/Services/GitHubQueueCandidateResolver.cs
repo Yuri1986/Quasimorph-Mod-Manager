@@ -80,7 +80,7 @@ public sealed class GitHubQueueCandidateResolver : IGitHubQueueCandidateResolver
     private async Task<Resolution> ResolveOneAsync(GitHubRepositoryReference reference, CancellationToken cancellationToken)
     {
         var name = reference.FullName;
-        var lookup = await _client.GetReleaseAsync(reference.Owner, reference.Repository, reference.Tag, includePrerelease: false, cancellationToken).ConfigureAwait(false);
+        var lookup = await _client.GetReleaseAsync(reference.Owner, reference.Repository, reference.Tag, GitHubReleaseChannel.Stable, cancellationToken).ConfigureAwait(false);
         if (!lookup.IsSuccess)
         {
             return new Resolution(null, lookup.Error.Message);
