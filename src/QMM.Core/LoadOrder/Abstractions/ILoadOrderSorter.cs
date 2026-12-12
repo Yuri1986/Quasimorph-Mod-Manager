@@ -12,7 +12,7 @@ public interface ILoadOrderSorter
     /// <summary>
     /// Sorts <paramref name="order" /> by the dependencies of the installed <paramref name="mods" />. Installed mods
     /// missing from <paramref name="order" /> are appended first, in the order given. Dependencies on names that
-    /// aren't in the list are ignored (the Problems panel reports them).
+    /// aren't in the list are ignored (the library's warnings report them).
     /// </summary>
     LoadOrderSortResult Sort(IReadOnlyList<string> order, IReadOnlyList<InstalledMod> mods);
 }

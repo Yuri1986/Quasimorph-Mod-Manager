@@ -11,7 +11,7 @@ public enum DuplicateResolution
     Replace,
 
     /// <summary>
-    /// Install anyway and leave the conflict in the Problems panel.
+    /// Install anyway and leave the conflict as a warning on both copies.
     /// </summary>
     KeepBoth,
 

@@ -3,7 +3,7 @@ using QMM.Core.Library.Models;
 namespace QMM.Core.Library.Abstractions;
 
 /// <summary>
-/// Finds the problems the library's Problems panel shows.
+/// Finds the problems the library shows as warnings on the mods' rows and in the details panel.
 /// </summary>
 public interface IModProblemDetector
 {

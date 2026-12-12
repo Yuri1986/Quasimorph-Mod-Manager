@@ -1,7 +1,7 @@
 namespace QMM.Core.Library.Models;
 
 /// <summary>
-/// The kinds of problem the Problems panel shows.
+/// The kinds of problem a scan finds, shown as warnings on the library rows and in the details panel.
 /// </summary>
 public enum ModProblemKind
 {

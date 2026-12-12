@@ -5,7 +5,7 @@ namespace QMM.Core.Library.Models;
 /// </summary>
 /// <param name="Mods">One entry per folder in the mods folder, sorted by folder name.</param>
 /// <param name="LoadOrder">The game's load order, or <see langword="null" /> when it can't be read (for example when the game data folder isn't set).</param>
-/// <param name="Problems">The problems the Problems panel shows.</param>
+/// <param name="Problems">The problems among the mods, shown as warnings on their rows and in the details panel.</param>
 public sealed record LibrarySnapshot(
     IReadOnlyList<InstalledMod> Mods,
     ModLoadOrder? LoadOrder,
