@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 using QMM.App.ModLists.Services;
+using QMM.Core.Library.Services;
 using QMM.Core.ModLists.Abstractions;
 using QMM.Core.ModLists.Models;
 using QMM.Tests.Common.Dialogs.Services;
@@ -15,7 +16,7 @@ public class ForModListFileTransfer
     private readonly ScriptedFilePicker _picker = new();
     private readonly RecordingDialogService _dialogs = new();
 
-    private ModListFileTransfer Transfer() => new(_files, _picker, _dialogs, NullLogger<ModListFileTransfer>.Instance);
+    private ModListFileTransfer Transfer() => new(_files, _picker, _dialogs, new FolderNameSanitizer(), NullLogger<ModListFileTransfer>.Instance);
 
     [Test]
     public async Task ACancelledImportReadsNothing()
@@ -39,6 +40,14 @@ public class ForModListFileTransfer
 
         await Assert.That(composed).IsFalse();
         await Assert.That(_dialogs.Shown).IsEmpty();
+    }
+
+    [Test]
+    public async Task CharactersWindowsRejectsAreReplacedByUnderscores_InTheSuggestedFileName()
+    {
+        await Transfer().ExportAsync(" A: b/c? \t. ", () => new ModList("A", []));
+
+        await Assert.That(_picker.SuggestedNames.Single()).IsEqualTo("A_ b_c_ _..json");
     }
 
     [Test]

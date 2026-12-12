@@ -298,6 +298,7 @@ public sealed class MainWindowViewModelBuilder
             new ModListFiles(FileSystem, new AtomicFileWriter(FileSystem), new GitHubUrls()),
             FilePicker,
             Dialogs,
+            new FolderNameSanitizer(),
             NullLogger<ModListFileTransfer>.Instance),
         new MissingModsOffer(
             new ModListComposer(),

@@ -28,4 +28,17 @@ public class ForNames
     {
         await Assert.That(_sanitizer.Sanitize(name)).IsEqualTo(expected);
     }
+
+    [Test]
+    [Arguments("Mod: Extra", '_', "Mod_ Extra")]
+    [Arguments("<What?> *Now*", '_', "_What__ _Now_")]
+    [Arguments("A/B\\C|D\"E", '-', "A-B-C-D-E")]
+    [Arguments("Tab\tand\nnewline", '_', "Tab_and_newline")]
+    [Arguments("  Spaces and dots.. ", '_', "  Spaces and dots.. ")]
+    [Arguments("CON", '_', "CON")]
+    [Arguments("", '_', "")]
+    public async Task ReplacingInvalidCharacters_ReplacesEachAndNothingElse(string name, char replacement, string expected)
+    {
+        await Assert.That(_sanitizer.ReplaceInvalidCharacters(name, replacement)).IsEqualTo(expected);
+    }
 }
