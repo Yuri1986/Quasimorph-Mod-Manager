@@ -86,9 +86,9 @@ public sealed partial class WorkshopUrls : IWorkshopUrls
 
     private static bool IsId(string name) => string.Equals(name, "id", StringComparison.OrdinalIgnoreCase);
 
-    [GeneratedRegex("^[0-9]+$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex("^[0-9]+\\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Digits();
 
-    [GeneratedRegex("^[0-9]{6,12}$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex("^[0-9]{6,12}\\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex PageId();
 }
