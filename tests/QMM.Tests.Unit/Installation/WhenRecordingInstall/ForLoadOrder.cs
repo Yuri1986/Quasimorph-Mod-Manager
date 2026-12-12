@@ -27,6 +27,7 @@ public class ForLoadOrder : InstallBookkeeperTestBase
 
     [Test]
     [Arguments(TargetFolderReason.New, true)]
+    [Arguments(TargetFolderReason.ReinstalledInPlace, true)]
     [Arguments(TargetFolderReason.Tracked, false)]
     [Arguments(TargetFolderReason.AdoptedByFolderName, false)]
     [Arguments(TargetFolderReason.AdoptedByUniqueModName, false)]

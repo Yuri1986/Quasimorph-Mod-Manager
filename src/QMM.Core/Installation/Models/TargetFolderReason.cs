@@ -24,4 +24,10 @@ public enum TargetFolderReason
     /// A new folder.
     /// </summary>
     New,
+
+    /// <summary>
+    /// The folder the new folder's name gives already holds the same mod (by <c>UniqueModName</c>), untracked: the mod
+    /// is reinstalled in place, keeping its user files.
+    /// </summary>
+    ReinstalledInPlace,
 }

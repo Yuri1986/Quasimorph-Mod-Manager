@@ -116,8 +116,10 @@ public sealed class InstallBookkeeper : IInstallBookkeeper
         {
             // A new mod joins the load order inactive (issue #133): the game never loads it before the user activates
             // it. A mod already in Order (a reinstall) keeps its place and its state, and an update or sync of a folder
-            // already there that brings a new UniqueModName joins active, as the folder's mod was loaded before.
-            var inactive = reason == TargetFolderReason.New;
+            // already there that brings a new UniqueModName joins active, as the folder's mod was loaded before. A
+            // reinstall in place by the new folder's name (install path step 3.3) is treated like a new folder: its
+            // name is normally in Order already.
+            var inactive = reason is TargetFolderReason.New or TargetFolderReason.ReinstalledInPlace;
             var update = await _modPrefs.UpdateAsync(
                 prefs => prefs.Order.Contains(uniqueModName, StringComparer.Ordinal)
                     ? prefs

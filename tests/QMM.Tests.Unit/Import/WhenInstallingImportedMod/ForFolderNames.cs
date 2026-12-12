@@ -23,6 +23,7 @@ public class ForFolderNames : InstallTestBase
         var result = await Pipeline.Installer.InstallAsync(Stage("NBKRedSpy_ShowHunger"));
 
         await Assert.That(result.Folder).IsEqualTo("NBKRedSpy_ShowHunger");
+        await Assert.That(LoggedTargetReason()).IsEqualTo(nameof(TargetFolderReason.New));
         await Assert.That((await Pipeline.StateStore.LoadAsync())[result.Folder].Source).IsEqualTo(Archive);
         await Assert.That(Pipeline.DuplicateResolver.Conflicts).IsEmpty();
     }
@@ -36,6 +37,7 @@ public class ForFolderNames : InstallTestBase
         var result = await Pipeline.Installer.InstallAsync(Stage("NBKRedSpy_ShowHunger"));
 
         await Assert.That(result.Folder).IsEqualTo("NBKRedSpy_ShowHunger-3");
+        await Assert.That(LoggedTargetReason()).IsEqualTo(nameof(TargetFolderReason.New));
     }
 
     [Test]
@@ -46,6 +48,7 @@ public class ForFolderNames : InstallTestBase
         var result = await Pipeline.Installer.InstallAsync(Stage("NBKRedSpy_ShowHunger"));
 
         await Assert.That(result.Folder).IsEqualTo("NBKRedSpy_ShowHunger");
+        await Assert.That(LoggedTargetReason()).IsEqualTo(nameof(TargetFolderReason.ReinstalledInPlace));
         await Assert.That(Pipeline.DuplicateResolver.Conflicts).IsEmpty();
     }
 
@@ -82,6 +85,7 @@ public class ForFolderNames : InstallTestBase
         var result = await Pipeline.Installer.InstallAsync(packMod);
 
         await Assert.That(result.Folder).IsEqualTo("NBKRedSpy_ShowHunger");
+        await Assert.That(LoggedTargetReason()).IsEqualTo(nameof(TargetFolderReason.ReinstalledInPlace));
         await Assert.That(Pipeline.DuplicateResolver.Conflicts).IsEmpty();
     }
 
