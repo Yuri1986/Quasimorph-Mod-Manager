@@ -439,10 +439,15 @@
     }, DEBOUNCE_MS);
   }
 
-  // Whether a mutation added or removed nodes of the page, not only QMM's own.
+  // Whether a mutation added or removed nodes of the page, not only QMM's own, or pointed one of the page's links
+  // elsewhere (a recycling list reuses a tile for another item in place).
   function changesPage(record) {
     if (isOwn(record.target)) {
       return false;
+    }
+
+    if (record.type === 'attributes') {
+      return true;
     }
 
     var nodes = Array.prototype.slice.call(record.addedNodes).concat(Array.prototype.slice.call(record.removedNodes));
@@ -525,7 +530,7 @@
   function start() {
     draw();
     observer = new MutationObserver(onMutations);
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
     scheduleTileCheck();
   }
 

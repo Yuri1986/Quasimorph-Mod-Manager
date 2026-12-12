@@ -154,6 +154,31 @@ public class ForFixturePage : IAsyncDisposable
     }
 
     [Test]
+    public async Task ATileWhoseLinkThePageRewritesInPlace_IsDrawnAgain_WithoutAStateChange()
+    {
+        await _page.LoadAsync(Url, "browse.html");
+        await Assertions.Expect(Badges).ToHaveCountAsync(3);
+
+        // A recycling list points the first tile's links at another item, changing only their href attributes.
+        await _page.Page.EvaluateAsync("""
+            () => {
+              const tile = document.querySelectorAll('.JnRpQcV2qgY-')[0];
+              for (const link of tile.querySelectorAll('a[href*="filedetails"]')) {
+                link.setAttribute('href', 'https://steamcommunity.com/sharedfiles/filedetails/?id=3900000002');
+              }
+            }
+            """);
+
+        var firstTileBadges = _page.Page.Locator(".JnRpQcV2qgY-").First.Locator(".qmm-badge");
+        await Assertions.Expect(firstTileBadges).ToHaveAttributeAsync("data-qmm-id", "3900000002");
+        await Assertions.Expect(firstTileBadges).ToHaveCountAsync(1);
+        await firstTileBadges.ClickAsync();
+        var message = (await _page.MessagesAsync()).Single();
+        await Assert.That(message.Type).IsEqualTo(WorkshopPageMessageType.Add);
+        await Assert.That(message.Id).IsEqualTo(3900000002UL);
+    }
+
+    [Test]
     public async Task ABadgeThePageRemoves_IsDrawnAgain()
     {
         await _page.LoadAsync(Url, "browse.html");
