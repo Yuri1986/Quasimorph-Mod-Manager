@@ -6,7 +6,6 @@ using Microsoft.Extensions.Logging.Testing;
 using QMM.Core.Http.Services;
 using QMM.Core.Processes.Models;
 using QMM.Core.Settings.Models;
-using QMM.Core.Settings.Services;
 using QMM.Core.SteamCmd.Models;
 using QMM.Core.SteamCmd.Services;
 using QMM.Core.Storage.Services;

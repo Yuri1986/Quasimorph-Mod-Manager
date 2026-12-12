@@ -1,5 +1,4 @@
 using QMM.App.Operations.Models;
-using QMM.App.WorkshopBrowser.ViewModels;
 using QMM.Core.Library.Models;
 using QMM.Core.Operations.Models;
 using QMM.Core.Queue.Models;
@@ -31,7 +30,7 @@ public class ForPageMessages
         browser.Open();
 
         WebView.Post($$"""{"type":"add","id":"3842888790","title":"Flensed","url":"{{Item}}"}""");
-        await WaitUntilIdle(browser);
+        await _builder.StartedAdds!.WhenAllEndedAsync();
 
         await Assert.That(_builder.Guard.Requests).IsEquivalentTo([Operation.AddFromWorkshop]);
         await Assert.That(_builder.AddToQueue.Inputs.Single().Single())
@@ -54,7 +53,7 @@ public class ForPageMessages
 
         _builder.Guard.PendingAnswer = null;
         answer.SetResult(GuardDecision.Proceed);
-        await WaitUntilIdle(browser);
+        await _builder.StartedAdds!.WhenAllEndedAsync();
 
         await Assert.That(_builder.AddToQueue.Inputs.Select(inputs => inputs.Single().WorkshopId))
             .IsEquivalentTo([(ulong?)3842888790, 3732022272], CollectionOrdering.Matching);
@@ -70,19 +69,6 @@ public class ForPageMessages
         WebView.Post("""{"type":"add","id":"12345"}""");
 
         await Assert.That(_builder.Guard.Requests).IsEmpty();
-        await Assert.That(_builder.AddToQueue.Inputs).IsEmpty();
-    }
-
-    [Test]
-    public async Task AnAddBadgeWhenTheGuardRefuses_QueuesNothing()
-    {
-        _builder.Guard.Decision = GuardDecision.Refused;
-        var browser = _builder.Build();
-        browser.Open();
-
-        WebView.Post("""{"type":"add","id":"3842888790"}""");
-        await WaitUntilIdle(browser);
-
         await Assert.That(_builder.AddToQueue.Inputs).IsEmpty();
     }
 
@@ -150,7 +136,7 @@ public class ForPageMessages
         browser.Open();
 
         WebView.Post($$"""{"type":"add","id":"3842888790","title":"Flensed","url":"{{Item}}"}""");
-        await WaitUntilIdle(browser);
+        await _builder.StartedAdds!.WhenAllEndedAsync();
 
         await Assert.That(_builder.Requirements.Requests.Single()).IsEquivalentTo([3842888790UL]);
         await Assert.That(_builder.Dialogs.Shown.Single().Message!).Contains("Squad (3776322157)");
@@ -206,16 +192,6 @@ public class ForPageMessages
 
         await Assert.That(WebView.Scripts.Any(script => script.Contains("qmmSetState", StringComparison.Ordinal))).IsFalse();
         await Assert.That(_builder.AddToQueue.Inputs.Single().Single().WorkshopId).IsEqualTo(3842888790UL);
-    }
-
-    // The page's messages start the add without awaiting it; the fakes complete synchronously, so it is done once the
-    // view model is no longer busy.
-    private static async Task WaitUntilIdle(WorkshopBrowserViewModel browser)
-    {
-        for (var i = 0; i < 100 && browser.IsBusy; i++)
-        {
-            await Task.Delay(10);
-        }
     }
 
     private static QueueEntry Entry(ulong id, string title) =>

@@ -1,4 +1,5 @@
 using QMM.App.Operations.Models;
+using QMM.App.WorkshopBrowser.Services;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
 using QMM.Tests.Common.WorkshopBrowser.Services;
@@ -34,6 +35,8 @@ public class ShouldLetAnAddInFlightKeepItsRequiredItems
         answer.SetResult(GuardDecision.Proceed);
         await adding;
 
-        await Assert.That(_builder.Dialogs.Shown).IsNotEmpty();
+        var offer = _builder.Dialogs.Shown.Single();
+        await Assert.That(offer.Title).IsEqualTo(RequiredItemsOffer.Title);
+        await Assert.That(offer.Message).Contains("Squad (3776322157)");
     }
 }

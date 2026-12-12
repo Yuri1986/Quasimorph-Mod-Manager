@@ -1,6 +1,6 @@
 using QMM.Core.WorkshopBrowser.Services;
 
-namespace QMM.Tests.Unit.WorkshopBrowser.WhenReadingBundledScript;
+namespace QMM.Tests.WebScript.WorkshopScript.WhenReadingBundledScript;
 
 /// <summary>
 /// Spec "In-page badges": the shipped <c>Assets/workshop.js</c> carries a version line, so an <c>&lt;AppData&gt;</c>

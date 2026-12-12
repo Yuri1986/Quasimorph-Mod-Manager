@@ -3,8 +3,6 @@ using NSubstitute;
 using QMM.Core.Installation.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Models;
-using QMM.Core.Queue.Services;
-using QMM.Core.WorkshopApi.Models;
 using QMM.Tests.Common.Threading.Services;
 
 namespace QMM.Tests.Unit.Queue.WhenRunningQueue;

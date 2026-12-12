@@ -99,10 +99,26 @@ public sealed class WorkshopBrowserViewModelBuilder
     public IWorkshopAddQueue? Adds { get; set; }
 
     /// <summary>
+    /// The Adds of the view model built last, recorded so a test can wait for the ones the page's messages start.
+    /// </summary>
+    public RecordingWorkshopAddQueue? StartedAdds { get; private set; }
+
+    /// <summary>
     /// Builds the view model.
     /// </summary>
-    public WorkshopBrowserViewModel Build() =>
-        new(
+    public WorkshopBrowserViewModel Build()
+    {
+        StartedAdds = new RecordingWorkshopAddQueue(Adds ?? new WorkshopAddQueue(
+            Guard,
+            AddToQueue,
+            new RequiredItemsCheck(
+                Requirements,
+                new RequiredItemsOffer(Installed, Queue, Dialogs, AddToQueue),
+                new OperationTracker(),
+                NullLogger<RequiredItemsCheck>.Instance),
+            Queue,
+            NullLogger<WorkshopAddQueue>.Instance));
+        return new(
             WebViews,
             Engine,
             new WebViewEnginePlatform(EngineHint),
@@ -112,16 +128,7 @@ public sealed class WorkshopBrowserViewModelBuilder
                 new WorkshopPageMessageParser(new WorkshopUrls(new QueryStringReader())),
                 new WorkshopNavigationPolicy(new WorkshopUrls(new QueryStringReader())),
                 NullLogger<WorkshopPageMessageHandler>.Instance),
-            Adds ?? new WorkshopAddQueue(
-                Guard,
-                AddToQueue,
-                new RequiredItemsCheck(
-                    Requirements,
-                    new RequiredItemsOffer(Installed, Queue, Dialogs, AddToQueue),
-                    new OperationTracker(),
-                    NullLogger<RequiredItemsCheck>.Instance),
-                Queue,
-                NullLogger<WorkshopAddQueue>.Instance),
+            StartedAdds,
             new PageOpener(Shell, Dialogs, NullLogger<PageOpener>.Instance),
             Settings,
             new WorkshopPageScriptHost(
@@ -134,4 +141,5 @@ public sealed class WorkshopBrowserViewModelBuilder
             Queue,
             new WorkshopAddresses(),
             Logger);
+    }
 }
