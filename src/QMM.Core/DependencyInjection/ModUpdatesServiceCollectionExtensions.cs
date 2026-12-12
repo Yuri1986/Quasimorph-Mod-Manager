@@ -15,7 +15,7 @@ public static class ModUpdatesServiceCollectionExtensions
     /// <summary>
     /// Adds <see cref="IModVersionComparer" />, <see cref="IModUpdateChecker" /> with one
     /// <see cref="IModSourceUpdateChecker" /> per updatable source kind, <see cref="IModUpdateStatusCache" /> and
-    /// <see cref="IModUpdater" />.
+    /// <see cref="IModUpdater" /> with one <see cref="IModSourceUpdater" /> per updatable source kind.
     /// </summary>
     public static IServiceCollection AddQmmModUpdates(this IServiceCollection services)
     {
@@ -24,6 +24,9 @@ public static class ModUpdatesServiceCollectionExtensions
         services.AddTransient<IModSourceUpdateChecker, WorkshopUpdateChecker>();
         services.AddTransient<IModSourceUpdateChecker, GitHubUpdateChecker>();
         services.AddTransient<IModUpdateChecker, ModUpdateChecker>();
+        // One updater per updatable source kind, asked in this order.
+        services.AddTransient<IModSourceUpdater, WorkshopModUpdater>();
+        services.AddTransient<IModSourceUpdater, GitHubModUpdater>();
         services.AddTransient<IModUpdater, ModUpdater>();
         // Singleton: shared state (the newest versions the last check found).
         services.AddSingleton<IModUpdateStatusCache, ModUpdateStatusCache>();

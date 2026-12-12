@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Testing;
 
 using NSubstitute;
@@ -27,10 +28,14 @@ public class ForGitHubMods
     public ForGitHubMods()
     {
         _updater = new ModUpdater(
-            Substitute.For<IWorkshopApiClient>(),
-            new WorkshopInstallPlanner(),
-            Substitute.For<IWorkshopItemsInstaller>(),
-            _gitHub,
+            [
+                new WorkshopModUpdater(
+                    Substitute.For<IWorkshopApiClient>(),
+                    new WorkshopInstallPlanner(),
+                    Substitute.For<IWorkshopItemsInstaller>(),
+                    NullLogger<WorkshopModUpdater>.Instance),
+                new GitHubModUpdater(_gitHub),
+            ],
             _log);
         _gitHub.UpdateAsync(Arg.Any<IReadOnlyList<InstalledMod>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
             .Returns(new GitHubInstallOutcome(InstallOutcomeStatus.Installed, ["Mod"], null, ["a warning"], "v2", []));

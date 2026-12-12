@@ -180,10 +180,14 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
         await Assert.That(check.Errors).IsEmpty();
 
         var result = await new ModUpdater(
-            Substitute.For<IWorkshopApiClient>(),
-            new WorkshopInstallPlanner(),
-            Substitute.For<IWorkshopItemsInstaller>(),
-            CreateInstaller(),
+            [
+                new WorkshopModUpdater(
+                    Substitute.For<IWorkshopApiClient>(),
+                    new WorkshopInstallPlanner(),
+                    Substitute.For<IWorkshopItemsInstaller>(),
+                    NullLogger<WorkshopModUpdater>.Instance),
+                new GitHubModUpdater(CreateInstaller()),
+            ],
             NullLogger<ModUpdater>.Instance).UpdateAsync([update.Mod]);
 
         await Assert.That(result.Failures).IsEmpty();

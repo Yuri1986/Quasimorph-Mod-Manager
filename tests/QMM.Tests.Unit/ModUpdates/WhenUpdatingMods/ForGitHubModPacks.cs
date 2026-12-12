@@ -58,10 +58,14 @@ public class ForGitHubModPacks
             Installer = _installer,
         }.Build();
         _updater = new ModUpdater(
-            Substitute.For<IWorkshopApiClient>(),
-            new WorkshopInstallPlanner(),
-            Substitute.For<IWorkshopItemsInstaller>(),
-            installer,
+            [
+                new WorkshopModUpdater(
+                    Substitute.For<IWorkshopApiClient>(),
+                    new WorkshopInstallPlanner(),
+                    Substitute.For<IWorkshopItemsInstaller>(),
+                    NullLogger<WorkshopModUpdater>.Instance),
+                new GitHubModUpdater(installer),
+            ],
             NullLogger<ModUpdater>.Instance);
         _staging.CreateFolder().Returns(_ => Path.Combine(Root, $"download{++_stagingCount}"));
         _client.GetReleaseAsync("o", "pack", null, GitHubReleaseChannel.Stable, Arg.Any<CancellationToken>()).Returns(GitHubReleaseLookup.Found(
