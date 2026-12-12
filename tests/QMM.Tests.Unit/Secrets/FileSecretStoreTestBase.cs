@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Testing;
 using NSubstitute;
 
 using QMM.Core.AppData.Abstractions;
+using QMM.Core.Storage.Services;
 using QMM.Tests.Common.Storage.Services;
 
 namespace QMM.Tests.Unit.Secrets;
@@ -31,5 +32,14 @@ public abstract class FileSecretStoreTestBase
 
     protected string SecretFile { get; }
 
-    protected string TempFile => SecretFile + ".tmp";
+    /// <summary>
+    /// The secret's temporary files (<c>&lt;file&gt;.qmm-tmp-&lt;random&gt;</c>) that exist now.
+    /// </summary>
+    protected IReadOnlyList<string> TemporaryFiles()
+    {
+        var folder = FileSystem.Path.GetDirectoryName(SecretFile)!;
+        return FileSystem.Directory.Exists(folder)
+            ? [.. FileSystem.Directory.EnumerateFiles(folder, SecretName + AtomicFileWriter.TemporarySuffix + "*")]
+            : [];
+    }
 }

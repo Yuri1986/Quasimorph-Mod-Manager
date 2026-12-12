@@ -36,7 +36,7 @@ public sealed class ForLinux : IDisposable
         await Assert.That(File.GetUnixFileMode(SecretFile)).IsEqualTo(LinuxSecretStore.FileMode);
         await Assert.That(File.GetUnixFileMode(Path.GetDirectoryName(SecretFile)!)).IsEqualTo(LinuxSecretStore.FolderMode);
         await Assert.That(_store.Get("github-token")).IsEqualTo("ghp_secret");
-        await Assert.That(File.Exists(SecretFile + ".tmp")).IsFalse();
+        await Assert.That(Directory.EnumerateFiles(Path.GetDirectoryName(SecretFile)!, "*" + AtomicFileWriter.TemporarySuffix + "*")).IsEmpty();
     }
 
     [Test]
