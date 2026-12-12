@@ -41,10 +41,16 @@ public interface IModListSession
     ModList? Find(string name);
 
     /// <summary>
-    /// Adds <paramref name="list" />, or replaces the list with its name, optionally making it current, and saves. Reads
-    /// the file first if that hasn't happened yet.
+    /// Adds <paramref name="list" />, or replaces the list with its name, and saves; the current list stays as it is.
+    /// Reads the file first if that hasn't happened yet.
     /// </summary>
-    Task PutAsync(ModList list, bool makeCurrent, CancellationToken cancellationToken = default);
+    Task PutAsync(ModList list, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds <paramref name="list" />, or replaces the list with its name, makes it current and saves. Reads the file
+    /// first if that hasn't happened yet.
+    /// </summary>
+    Task PutAsCurrentAsync(ModList list, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Makes the list named <paramref name="name" /> current and saves.

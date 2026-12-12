@@ -93,7 +93,21 @@ public sealed class ModListSession : IModListSession, IDisposable
         _document.Lists.FirstOrDefault(list => string.Equals(list.Name, name, StringComparison.OrdinalIgnoreCase));
 
     /// <inheritdoc />
-    public async Task PutAsync(ModList list, bool makeCurrent, CancellationToken cancellationToken = default)
+    public async Task PutAsync(ModList list, CancellationToken cancellationToken = default)
+    {
+        var lists = await ListsWithAsync(list, cancellationToken);
+        await SaveAsync(new ModListsDocument(_document.Current, lists), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task PutAsCurrentAsync(ModList list, CancellationToken cancellationToken = default)
+    {
+        var lists = await ListsWithAsync(list, cancellationToken);
+        await SaveAsync(new ModListsDocument(list.Name, lists), cancellationToken);
+    }
+
+    // The lists with list added, or in place of the list with its name.
+    private async Task<List<ModList>> ListsWithAsync(ModList list, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(list);
 
@@ -110,7 +124,7 @@ public sealed class ModListSession : IModListSession, IDisposable
             lists[index] = list;
         }
 
-        await SaveAsync(new ModListsDocument(makeCurrent ? list.Name : _document.Current, lists), cancellationToken);
+        return lists;
     }
 
     /// <inheritdoc />

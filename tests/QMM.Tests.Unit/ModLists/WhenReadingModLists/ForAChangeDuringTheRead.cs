@@ -33,7 +33,7 @@ public class ForAChangeDuringTheRead
         using var session = new ModListSession(_store, NullLogger<ModListSession>.Instance);
 
         var startupRead = session.LoadAsync();
-        var put = session.PutAsync(new ModList("Default", []), makeCurrent: true);
+        var put = session.PutAsCurrentAsync(new ModList("Default", []));
         _firstRead.SetResult(new ModListsLoadResult(ModListsDocument.Empty, ModListsLoadStatus.Corrupt, CorruptProblem));
         await Task.WhenAll(startupRead, put);
 
@@ -48,7 +48,7 @@ public class ForAChangeDuringTheRead
         using var session = new ModListSession(_store, NullLogger<ModListSession>.Instance);
 
         var startupRead = session.LoadAsync();
-        var put = session.PutAsync(new ModList("Default", []), makeCurrent: true);
+        var put = session.PutAsCurrentAsync(new ModList("Default", []));
         _firstRead.SetResult(new ModListsLoadResult(new ModListsDocument("Saved", [new ModList("Saved", [])]), ModListsLoadStatus.Loaded, null));
         await Task.WhenAll(startupRead, put);
 
@@ -63,7 +63,7 @@ public class ForAChangeDuringTheRead
         using var cancellation = new CancellationTokenSource();
 
         var cancelledRead = session.LoadAsync(cancellation.Token);
-        var put = session.PutAsync(new ModList("Default", []), makeCurrent: true);
+        var put = session.PutAsCurrentAsync(new ModList("Default", []));
         await cancellation.CancelAsync();
         await Assert.That(() => cancelledRead).Throws<OperationCanceledException>();
         _firstRead.SetResult(new ModListsLoadResult(new ModListsDocument("Saved", [new ModList("Saved", [])]), ModListsLoadStatus.Loaded, null));

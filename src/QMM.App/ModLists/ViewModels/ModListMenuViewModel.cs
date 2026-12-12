@@ -231,7 +231,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
 
                 return _savingAs is { } saved && IsSameList(saved, list)
                     ? Task.CompletedTask
-                    : _session.PutAsync(list, makeCurrent: true);
+                    : _session.PutAsCurrentAsync(list);
             });
         }
         catch (Exception exception)
@@ -334,7 +334,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         }
 
         var list = new ModList(name, []);
-        await PersistAsync(() => _session.PutAsync(list, makeCurrent: true));
+        await PersistAsync(() => _session.PutAsCurrentAsync(list));
         await ApplyAsync(list);
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -350,7 +350,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         }
 
         var copy = list with { Name = _composer.UniqueName(list.Name + CopySuffix, _session.Lists) };
-        await PersistAsync(() => _session.PutAsync(copy, makeCurrent: true));
+        await PersistAsync(() => _session.PutAsCurrentAsync(copy));
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Copied the mod list {ModList} to {Copy}", list.Name, copy.Name);
@@ -419,7 +419,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         }
 
         var list = Compose(name);
-        if (await PersistAsync(() => _session.PutAsync(list, makeCurrent: true)))
+        if (await PersistAsync(() => _session.PutAsCurrentAsync(list)))
         {
             await SaveChangesForAsync(list);
         }
@@ -456,7 +456,7 @@ public sealed partial class ModListMenuViewModel : ObservableObject, IDisposable
         }
 
         var list = imported with { Name = _composer.UniqueName(imported.Name, _session.Lists) };
-        if (await PersistAsync(() => _session.PutAsync(list, makeCurrent: false)) && await ResolveChangesAsync(list.Name))
+        if (await PersistAsync(() => _session.PutAsync(list)) && await ResolveChangesAsync(list.Name))
         {
             await LoadListAsync(list);
         }

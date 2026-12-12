@@ -32,8 +32,8 @@ public class ShouldWriteOneAtATime
         });
         using var session = new ModListSession(store, NullLogger<ModListSession>.Instance);
 
-        var first = session.PutAsync(new ModList("A", []), makeCurrent: true);
-        var second = session.PutAsync(new ModList("B", []), makeCurrent: true);
+        var first = session.PutAsCurrentAsync(new ModList("A", []));
+        var second = session.PutAsCurrentAsync(new ModList("B", []));
 
         // The lists apply at once; only the file waits.
         await Assert.That(session.Current).IsEqualTo("B");
@@ -54,8 +54,8 @@ public class ShouldWriteOneAtATime
             ++calls == 1 ? Task.FromException(new IOException("disk full")) : Task.CompletedTask);
         using var session = new ModListSession(store, NullLogger<ModListSession>.Instance);
 
-        await Assert.That(() => session.PutAsync(new ModList("A", []), makeCurrent: true)).Throws<IOException>();
-        await session.PutAsync(new ModList("B", []), makeCurrent: true);
+        await Assert.That(() => session.PutAsCurrentAsync(new ModList("A", []))).Throws<IOException>();
+        await session.PutAsCurrentAsync(new ModList("B", []));
 
         await Assert.That(calls).IsEqualTo(2);
     }
