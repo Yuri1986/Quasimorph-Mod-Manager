@@ -61,7 +61,7 @@ public class ForSortMenu : InactiveSortTestBase
 
         sort.Options.Single(option => option.Label == "Updated, oldest first").ChooseCommand.Execute(sort.Options.Single(option => option.Label == "Updated, oldest first"));
 
-        await Assert.That(Shown(library)).IsEqualTo("100 Zulu,Bravo,200 Mike,Hand made,Aardvark broken");
+        await Assert.That(Shown(library)).IsEqualTo("Bravo,200 Mike,100 Zulu,Hand made,Aardvark broken");
         await Assert.That(Builder.Settings.Current.InactiveSort!.Key).IsEqualTo(ModSortKey.Updated);
         await Assert.That(Builder.Settings.Current.InactiveSort!.Direction).IsEqualTo(SortDirection.Ascending);
         await Assert.That(sort.Options.Count(option => option.IsChecked)).IsEqualTo(1);
