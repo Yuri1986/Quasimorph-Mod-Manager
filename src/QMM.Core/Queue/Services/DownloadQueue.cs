@@ -11,8 +11,9 @@ namespace QMM.Core.Queue.Services;
 /// <summary>
 /// <see cref="IDownloadQueue" /> on <see cref="IJsonFileStore{T}" />. A lock serializes the changes and their saves.
 /// A save that fails is logged, becomes the <see cref="Problem" /> until a save works, and the change is kept for this
-/// run. A file that couldn't be read (written by a newer QMM, or locked) is never saved over during this run. A read
-/// that didn't end (cancelled) is repeated by the next load or change. Singleton: it holds the entries and owns the
+/// run. A file that couldn't be read (written by a newer QMM, or locked) is never saved over during this run. A file
+/// that holds entries without a source is copied aside under the backup name of a corrupt file, and its usable
+/// entries are saved at once. A read that didn't end (cancelled) is repeated by the next load or change. Singleton: it holds the entries and owns the
 /// lock (a disposable).
 /// </summary>
 public sealed class DownloadQueue : IDownloadQueue, IDisposable
@@ -190,7 +191,14 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         try
         {
             var document = await _store.LoadAsync(_paths.QueueFile, cancellationToken).ConfigureAwait(false);
-            Volatile.Write(ref _entries, [.. (document?.Entries ?? []).Where(entry => entry?.Source is not null)]);
+            var all = document?.Entries ?? [];
+            var usable = all.Where(entry => entry?.Source is not null).ToList();
+            Volatile.Write(ref _entries, usable);
+            var dropped = all.Count - usable.Count;
+            if (dropped > 0)
+            {
+                await KeepUsableEntriesAsync(dropped).ConfigureAwait(false);
+            }
         }
         catch (JsonFileCorruptException exception)
         {
@@ -212,6 +220,39 @@ public sealed class DownloadQueue : IDownloadQueue, IDisposable
         }
 
         _loaded = true;
+    }
+
+    // Saving the usable entries deletes the others from the file, so the original is copied aside first, under the
+    // name a corrupt file gets, and the usable entries are saved at once: the next start reads them without a note.
+    // Without the copy the file is left alone for the run, like a locked one.
+    private async Task KeepUsableEntriesAsync(int dropped)
+    {
+        string backupPath;
+        try
+        {
+            backupPath = _store.CopyAside(_paths.QueueFile);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(
+                exception,
+                "queue.json has {DroppedCount} entries without a source, and it couldn't be copied aside; they are left out, and the queue isn't saved during this run",
+                dropped);
+            _readOnly = true;
+            Volatile.Write(
+                ref _loadProblem,
+                $"{dropped} entries of the download queue couldn't be read and are left out. The file couldn't be copied aside ({exception.Message}), so the download queue isn't saved during this run.");
+            return;
+        }
+
+        _logger.LogWarning(
+            "queue.json has {DroppedCount} entries without a source; they are left out, and the original file was copied to {BackupPath}",
+            dropped,
+            backupPath);
+        Volatile.Write(
+            ref _loadProblem,
+            $"{dropped} entries of the download queue couldn't be read and are left out. The original file was copied to {backupPath}.");
+        await SaveAsync().ConfigureAwait(false);
     }
 
     private async Task SaveAsync()

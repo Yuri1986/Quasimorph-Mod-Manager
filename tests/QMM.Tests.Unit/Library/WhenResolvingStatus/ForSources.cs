@@ -1,6 +1,7 @@
 using QMM.Core.Library.Models;
 using QMM.Core.Library.Services;
 using QMM.Core.ModUpdates.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -9,7 +10,7 @@ namespace QMM.Tests.Unit.Library.WhenResolvingStatus;
 public class ForSources
 {
     private readonly LibraryFixture _fixture = new();
-    private readonly ModUpdateStatusCache _updates = new();
+    private readonly ModUpdateStatusCache _updates = new(new FixedAppDataLocation(Path.GetTempPath()));
     private readonly ModStatusResolver _resolver;
 
     public ForSources()

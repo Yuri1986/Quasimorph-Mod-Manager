@@ -4,6 +4,7 @@ using QMM.Core.Installation.Models;
 using QMM.Core.Library.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.Queue.Abstractions;
+using QMM.Core.Queue.Exceptions;
 using QMM.Core.Queue.Models;
 using QMM.Core.Workshop.Abstractions;
 using QMM.Core.Workshop.Models;
@@ -20,7 +21,8 @@ namespace QMM.Core.Queue.Services;
 /// the details call fails, the items are still downloaded and installed as <c>"&lt;id&gt;"</c> with an unknown
 /// baseline. An item that fails doesn't stop the others. An item installed and pinned (<see cref="WorkshopModSource.Pinned" />
 /// in <c>state.json</c>) isn't downloaded: it leaves the queue with a warning, and its copy stays as it is. The items handed to SteamCMD show as downloading
-/// (<see cref="IQueueActivity" />) until each one's outcome is recorded.
+/// (<see cref="IQueueActivity" />) until each one's outcome is recorded. A cancel by the caller's token throws
+/// <see cref="QueueRunCancelledException" /> with what the run did before it.
 /// </summary>
 public sealed class DownloadQueueRunner : IDownloadQueueRunner
 {
@@ -62,18 +64,42 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
     /// <inheritdoc />
     public async Task<QueueRunResult> RunAsync(IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
-        await _queue.LoadAsync(cancellationToken).ConfigureAwait(false);
-        var entries = _queue.Entries.Where(entry => entry.WorkshopId is not null).ToList();
-        if (entries.Count == 0)
+        var run = new RunState();
+        try
         {
-            return QueueRunResult.Empty;
+            await _queue.LoadAsync(cancellationToken).ConfigureAwait(false);
+            var entries = _queue.Entries.Where(entry => entry.WorkshopId is not null).ToList();
+            if (entries.Count == 0)
+            {
+                return QueueRunResult.Empty;
+            }
+
+            await RunEntriesAsync(entries, run, progress, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
+        {
+            // What was installed before the cancel (and its warnings) travels with the cancel; the rest stays queued.
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("The download queue was cancelled after installing {Count} item(s)", run.Installed.Count);
+            }
+
+            throw new QueueRunCancelledException(run.ToResult(), exception);
         }
 
-        var run = new RunState();
+        return run.ToResult();
+    }
+
+    private async Task RunEntriesAsync(
+        List<QueueEntry> entries,
+        RunState run,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
         entries = await SkipPinnedAsync(entries, run.Warnings, cancellationToken).ConfigureAwait(false);
         if (entries.Count == 0)
         {
-            return new QueueRunResult(run.Installed, run.Failures, run.Cancelled, run.Warnings);
+            return;
         }
 
         // Step 6 needs time_updated from the same answer as the check, so the details are read again now.
@@ -85,8 +111,6 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         {
             await RecordAsync(run.Downloading[outcome.Id], outcome, run).ConfigureAwait(false);
         }
-
-        return new QueueRunResult(run.Installed, run.Failures, run.Cancelled, run.Warnings);
     }
 
     // A pinned mod keeps its copy: its entry leaves the queue with a warning, and the others go on.
@@ -208,5 +232,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
         public List<string> Cancelled { get; } = [];
 
         public List<string> Warnings { get; } = [];
+
+        public QueueRunResult ToResult() => new(Installed, Failures, Cancelled, Warnings);
     }
 }

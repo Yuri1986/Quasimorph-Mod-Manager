@@ -169,6 +169,7 @@ public sealed class ForAcceptanceTests : OnDiskInstallTestBase
             new ModVersionComparer(),
             Substitute.For<IGitHubRateLimitPrompt>(),
             new WorkshopAddresses(),
+            Pipeline.Location,
             NullLogger<ModUpdateChecker>.Instance).CheckAsync(mods);
 
         var update = check.Updates.Single();

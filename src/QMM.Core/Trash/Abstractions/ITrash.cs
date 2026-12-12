@@ -14,8 +14,9 @@ public interface ITrash
     /// </summary>
     /// <param name="path">An existing folder or file.</param>
     /// <param name="cancellationToken">Checked between steps; a step that has started runs to its end.</param>
-    /// <returns>Where the item went, and why the system trash failed if it did.</returns>
+    /// <returns>Where the item went, why the system trash failed if it did, and a warning when the fallback copied the
+    /// item but left part of the original in place.</returns>
     /// <exception cref="FileNotFoundException">Nothing exists at <paramref name="path" />.</exception>
-    /// <exception cref="TrashFailedException">Both the system trash and the fallback failed.</exception>
+    /// <exception cref="TrashFailedException">Both the system trash and the fallback failed; nothing was deleted.</exception>
     Task<TrashResult> MoveToTrashAsync(string path, CancellationToken cancellationToken);
 }

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 
 using QMM.Core.Logging.Abstractions;
 using QMM.Core.Settings.Models;
+using QMM.Core.Settings.Services;
 
 namespace QMM.Core.Logging.Services;
 
@@ -44,7 +45,7 @@ public sealed class LoggingStartup : ILoggingStartup
             _writer.Write();
             if (_session.Target.Folder is { } folder)
             {
-                _cleaner.Clean(folder, _session.StartedAt, _settings.CurrentValue.LogRetentionDays);
+                Clean(folder);
             }
         }
 #pragma warning disable CA1031 // Logging must never stop QMM from starting (spec "Logging", Fallback).
@@ -53,5 +54,23 @@ public sealed class LoggingStartup : ILoggingStartup
         {
             _logger.LogError(exception, "Logging startup failed");
         }
+    }
+
+    // An invalid retention (only possible by editing settings.json) could put the cutoff at or after now and delete
+    // every earlier log file, so it deletes nothing.
+    private void Clean(string folder)
+    {
+        var retentionDays = _settings.CurrentValue.LogRetentionDays;
+        if (retentionDays is < LogRetentionDaysValidator.Minimum or > LogRetentionDaysValidator.Maximum)
+        {
+            _logger.LogWarning(
+                "Kept old log files: the log retention of {RetentionDays} days isn't between {Minimum} and {Maximum}",
+                retentionDays,
+                LogRetentionDaysValidator.Minimum,
+                LogRetentionDaysValidator.Maximum);
+            return;
+        }
+
+        _cleaner.Clean(folder, _session.StartedAt, retentionDays);
     }
 }

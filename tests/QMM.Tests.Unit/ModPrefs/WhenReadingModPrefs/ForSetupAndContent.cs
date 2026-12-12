@@ -40,6 +40,8 @@ public class ForSetupAndContent : InstallTestBase
     [Arguments("[1, 2]")]
     [Arguments("""{ "Order": "A" }""")]
     [Arguments("""{ "Order": [1] }""")]
+    [Arguments("""{ "Order": ["A"], "Order": ["B"] }""")]
+    [Arguments("""{ "Disabled": [], "Disabled": [] }""")]
     public async Task UnusableFile_Throws_WithThePath(string json)
     {
         Pipeline.WriteModPrefs(json);

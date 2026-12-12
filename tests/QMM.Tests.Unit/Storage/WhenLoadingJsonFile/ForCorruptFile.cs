@@ -11,6 +11,8 @@ public class ForCorruptFile : JsonFileStoreTestBase
     [Arguments("""{"schemaVersion":"one","name":"Mod"}""", "it has no valid schemaVersion")]
     [Arguments("""{"schemaVersion":0,"name":"Mod"}""", "it has no valid schemaVersion")]
     [Arguments("""{"schemaVersion":1,"name":"Mod","count":"many"}""", "its content doesn't match the expected shape")]
+    [Arguments("""{"schemaVersion":1,"schemaVersion":1,"name":"Mod"}""", "it isn't valid JSON")]
+    [Arguments("""{"schemaVersion":1,"name":"Mod","name":"Other"}""", "it isn't valid JSON")]
     public async Task MovesItAside_AndReportsWhy(string content, string reason)
     {
         WriteFile(content);

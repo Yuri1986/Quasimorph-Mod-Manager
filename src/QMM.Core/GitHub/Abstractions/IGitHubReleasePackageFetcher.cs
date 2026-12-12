@@ -14,8 +14,8 @@ public interface IGitHubReleasePackageFetcher
     /// <summary>
     /// Chooses, downloads and extracts the file, then hands the package and the source to record (the chosen file's
     /// asset pattern, the release's tag and date) to <paramref name="installMods" /> and returns its outcome. A
-    /// cancelled choice is <see cref="GitHubInstallOutcome.Cancelled" />; a failed download or extraction is logged and
-    /// is <see cref="GitHubInstallOutcome.Failed" />, its error starting with "<paramref name="failureLabel" />: " when
+    /// cancelled choice is <see cref="GitHubInstallOutcome.Cancelled" />; a staging folder that can't be created, a failed download or
+    /// a failed extraction is logged and is <see cref="GitHubInstallOutcome.Failed" />, its error starting with "<paramref name="failureLabel" />: " when
     /// one is given (one of several files of an update).
     /// </summary>
     /// <param name="source">The source whose asset pattern picks the file, and whose

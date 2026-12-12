@@ -149,11 +149,21 @@ public sealed class ModPrefsStore : IModPrefsStore, IDisposable
             var text = await _fileSystem.File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
             node = JsonNode.Parse(
                 text,
-                documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                documentOptions: new JsonDocumentOptions
+                {
+                    AllowTrailingCommas = true,
+                    CommentHandling = JsonCommentHandling.Skip,
+                    // A repeated key would otherwise only fail at the first lookup, with an ArgumentException.
+                    AllowDuplicateProperties = false,
+                });
         }
         catch (JsonException exception)
         {
             throw new ModPrefsUnreadableException(path, "it isn't valid JSON", exception);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ModPrefsUnreadableException(path, exception.Message, exception);
         }
 
         return node is not JsonObject document

@@ -1,3 +1,4 @@
+using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Models;
 
 namespace QMM.Core.SteamCmd.Abstractions;
@@ -15,7 +16,10 @@ public interface ISteamCmdClient
     /// <param name="progress">Told which items a run downloads, when there is more than one run.</param>
     /// <param name="cancellationToken">Kills SteamCMD; later runs don't start.</param>
     /// <returns>One result per distinct ID, in the order given.</returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken" /> was cancelled.</exception>
+    /// <exception cref="SteamCmdDownloadCancelledException">
+    /// <paramref name="cancellationToken" /> was cancelled: an <see cref="OperationCanceledException" /> that names the
+    /// items already downloaded, whose copies the caller deletes.
+    /// </exception>
     Task<SteamCmdDownloadResult> DownloadAsync(
         IEnumerable<ulong> ids,
         IProgress<string>? progress,

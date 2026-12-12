@@ -53,6 +53,14 @@ public sealed class ArchiveEntryPathResolver : IArchiveEntryPathResolver
             : throw Unsafe(entryName, "points outside the extraction folder");
     }
 
+    /// <inheritdoc />
+    public bool IsExtractedAsItself(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        // The characters Resolve refuses (':', NUL) or reads as separators ('/', '\').
+        return name is not ("" or "." or "..") && name.IndexOfAny(['/', '\\', ':', '\0']) < 0;
+    }
+
     private static ArchiveExtractionException Unsafe(string entryName, string reason) =>
         new($"The archive was rejected: its entry \"{entryName}\" {reason}.");
 }

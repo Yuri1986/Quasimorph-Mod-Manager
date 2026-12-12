@@ -13,6 +13,7 @@ using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.ModUpdates.Models;
 using QMM.Core.ModUpdates.Services;
 using QMM.Core.Operations.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Operations.Services;
@@ -59,7 +60,7 @@ public abstract class WorkflowTestBase
 
     protected IModUpdateChecker Checker { get; } = Substitute.For<IModUpdateChecker>();
 
-    protected ModUpdateStatusCache Statuses { get; } = new();
+    protected ModUpdateStatusCache Statuses { get; } = new(new FixedAppDataLocation(Path.GetTempPath()));
 
     protected IModUpdater Updater { get; } = Substitute.For<IModUpdater>();
 

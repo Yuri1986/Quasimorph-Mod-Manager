@@ -1,3 +1,6 @@
+using System.IO.Compression;
+using System.Text;
+
 using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Services;
 using QMM.Tests.Common.Import.Services;
@@ -44,6 +47,16 @@ public sealed class ForUnsafeOrUnknownArchives
     }
 
     [Test]
+    public async Task ASymbolicLinkWithAnEmptyTargetIsRefused()
+    {
+        // CS-A1: an empty link name used to fail with an ArgumentOutOfRangeException instead of the archive's own error.
+        // TarWriter refuses an empty link name, so the header is written by hand.
+        var archive = Write("steamcmd.tar.gz", TarGzWithEmptySymbolicLink("link"));
+
+        await Assert.That(() => Extract(archive)).Throws<SteamCmdArchiveException>();
+    }
+
+    [Test]
     public async Task AZipReportsItsUnixExecutables()
     {
         var archive = Write(
@@ -56,6 +69,31 @@ public sealed class ForUnsafeOrUnknownArchives
 
         await Assert.That(_fileSystem.File.ReadAllText(_fileSystem.Path.Combine(destination, "steamcmd.exe"))).IsEqualTo("MZ");
         await Assert.That(executables).IsEquivalentTo([_fileSystem.Path.Combine(destination, "tool.sh")]);
+    }
+
+    // One ustar symbolic-link header with an empty link name, then the two empty blocks that end a tar.
+    private static byte[] TarGzWithEmptySymbolicLink(string name)
+    {
+        var tar = new byte[512 * 3];
+        Encoding.ASCII.GetBytes(name).CopyTo(tar, 0);
+        Encoding.ASCII.GetBytes("0000777\0").CopyTo(tar, 100);
+        Encoding.ASCII.GetBytes("0000000\0").CopyTo(tar, 108);
+        Encoding.ASCII.GetBytes("0000000\0").CopyTo(tar, 116);
+        Encoding.ASCII.GetBytes("00000000000\0").CopyTo(tar, 124);
+        Encoding.ASCII.GetBytes("00000000000\0").CopyTo(tar, 136);
+        Encoding.ASCII.GetBytes("        ").CopyTo(tar, 148);
+        tar[156] = (byte)'2';
+        Encoding.ASCII.GetBytes("ustar\0" + "00").CopyTo(tar, 257);
+        var checksum = tar.Take(512).Sum(value => value);
+        Encoding.ASCII.GetBytes(Convert.ToString(checksum, 8).PadLeft(6, '0') + "\0 ").CopyTo(tar, 148);
+
+        using var output = new MemoryStream();
+        using (var gzip = new GZipStream(output, CompressionLevel.Fastest))
+        {
+            gzip.Write(tar);
+        }
+
+        return output.ToArray();
     }
 
     private string Write(string name, byte[] content)

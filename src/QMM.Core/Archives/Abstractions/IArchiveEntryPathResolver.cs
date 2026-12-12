@@ -16,4 +16,11 @@ public interface IArchiveEntryPathResolver
     /// contains <c>:</c> (a Windows drive or alternate data stream) or a NUL, or resolves outside the
     /// destination.</exception>
     string Resolve(string destinationFolder, string entryName);
+
+    /// <summary>
+    /// Whether <paramref name="name" />, written as one segment of an entry name, is extracted by
+    /// <see cref="Resolve" /> under that same name: it isn't empty, <c>.</c> or <c>..</c>, and contains no separator
+    /// (<c>/</c> or <c>\</c>), no <c>:</c> and no NUL.
+    /// </summary>
+    bool IsExtractedAsItself(string name);
 }

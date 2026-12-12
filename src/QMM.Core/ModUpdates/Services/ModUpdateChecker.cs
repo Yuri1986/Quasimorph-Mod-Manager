@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.GitHub.Abstractions;
 using QMM.Core.GitHub.Models;
 using QMM.Core.Library.Models;
@@ -24,6 +25,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
     private readonly IModVersionComparer _comparer;
     private readonly IGitHubRateLimitPrompt _rateLimitPrompt;
     private readonly IWorkshopAddresses _addresses;
+    private readonly IAppDataLocation _location;
     private readonly ILogger<ModUpdateChecker> _logger;
 
     public ModUpdateChecker(
@@ -32,6 +34,7 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         IModVersionComparer comparer,
         IGitHubRateLimitPrompt rateLimitPrompt,
         IWorkshopAddresses addresses,
+        IAppDataLocation location,
         ILogger<ModUpdateChecker> logger)
     {
         ArgumentNullException.ThrowIfNull(workshop);
@@ -39,12 +42,14 @@ public sealed class ModUpdateChecker : IModUpdateChecker
         ArgumentNullException.ThrowIfNull(comparer);
         ArgumentNullException.ThrowIfNull(rateLimitPrompt);
         ArgumentNullException.ThrowIfNull(addresses);
+        ArgumentNullException.ThrowIfNull(location);
         ArgumentNullException.ThrowIfNull(logger);
         _workshop = workshop;
         _gitHub = gitHub;
         _comparer = comparer;
         _rateLimitPrompt = rateLimitPrompt;
         _addresses = addresses;
+        _location = location;
         _logger = logger;
     }
 
@@ -55,10 +60,12 @@ public sealed class ModUpdateChecker : IModUpdateChecker
     {
         ArgumentNullException.ThrowIfNull(mods);
 
-        var versions = new Dictionary<string, RemoteModVersion>(StringComparer.OrdinalIgnoreCase);
-        var titles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // Keyed by folder name, so compared like every other folder path on this OS.
+        var folders = StringComparer.FromComparison(_location.PathComparison);
+        var versions = new Dictionary<string, RemoteModVersion>(folders);
+        var titles = new Dictionary<string, string>(folders);
         var errors = new List<string>();
-        var answered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var answered = new HashSet<string>(folders);
         await CheckWorkshopAsync(mods, versions, titles, errors, answered, cancellationToken).ConfigureAwait(false);
         await CheckGitHubAsync(mods, versions, errors, answered, cancellationToken).ConfigureAwait(false);
 

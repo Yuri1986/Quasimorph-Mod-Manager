@@ -8,7 +8,7 @@ public class ForFile : TrashTestBase
         var file = FileSystem.Path.Combine(ModsFolder, "notes.txt");
         FileSystem.File.WriteAllText(file, "notes");
 
-        var newPath = await Fallback.MoveToFallbackAsync(file, CancellationToken.None);
+        var newPath = (await Fallback.MoveToFallbackAsync(file, CancellationToken.None)).Path;
 
         await Assert.That(FileSystem.File.ReadAllText(newPath)).IsEqualTo("notes");
         await Assert.That(FileSystem.File.Exists(file)).IsFalse();
@@ -22,7 +22,7 @@ public class ForFile : TrashTestBase
         FileSystem.File.WriteAllText(file, "notes");
         FileSystem.MoveFault = (_, _) => new IOException("Not the same device.");
 
-        var newPath = await Fallback.MoveToFallbackAsync(file, CancellationToken.None);
+        var newPath = (await Fallback.MoveToFallbackAsync(file, CancellationToken.None)).Path;
 
         await Assert.That(FileSystem.File.ReadAllText(newPath)).IsEqualTo("notes");
         await Assert.That(FileSystem.File.Exists(file)).IsFalse();

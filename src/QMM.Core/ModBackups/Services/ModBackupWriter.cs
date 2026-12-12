@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging;
 
+using QMM.Core.Archives.Abstractions;
 using QMM.Core.Library.Models;
 using QMM.Core.ModBackups.Abstractions;
 using QMM.Core.ModBackups.Exceptions;
@@ -31,6 +32,7 @@ public sealed class ModBackupWriter : IModBackupWriter
     private readonly IAtomicFileWriter _writer;
     private readonly IPathContainment _containment;
     private readonly IClock _clock;
+    private readonly IArchiveEntryPathResolver _entryNames;
     private readonly ILogger<ModBackupWriter> _logger;
 
     public ModBackupWriter(
@@ -38,17 +40,20 @@ public sealed class ModBackupWriter : IModBackupWriter
         IAtomicFileWriter writer,
         IPathContainment containment,
         IClock clock,
+        IArchiveEntryPathResolver entryNames,
         ILogger<ModBackupWriter> logger)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(containment);
         ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(entryNames);
         ArgumentNullException.ThrowIfNull(logger);
         _fileSystem = fileSystem;
         _writer = writer;
         _containment = containment;
         _clock = clock;
+        _entryNames = entryNames;
         _logger = logger;
     }
 
@@ -72,6 +77,7 @@ public sealed class ModBackupWriter : IModBackupWriter
             throw new ModBackupException($"{mod.Folder} has no valid modmanifest.json, so it can't be backed up.");
         }
 
+        EnsureRestorable(mod.Folder, mod.Folder);
         var fullPath = _fileSystem.Path.GetFullPath(path);
         if (_containment.IsInside(mod.FolderPath, fullPath))
         {
@@ -148,6 +154,7 @@ public sealed class ModBackupWriter : IModBackupWriter
                 continue;
             }
 
+            EnsureRestorable(info.Name, file);
             var entry = zip.CreateEntry(entryPath + "/" + info.Name, CompressionLevel.Optimal);
             var lastWrite = new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero);
             if (lastWrite >= EarliestZipTime && lastWrite <= LatestZipTime)
@@ -166,8 +173,20 @@ public sealed class ModBackupWriter : IModBackupWriter
             var info = _fileSystem.DirectoryInfo.New(subfolder);
             if (!IsLink(info))
             {
+                EnsureRestorable(info.Name, subfolder);
                 AddFolder(zip, subfolder, entryPath + "/" + info.Name, cancellationToken);
             }
+        }
+    }
+
+    // A zip made on Linux must open on Windows: a name that the extractor refuses or splits fails the backup now, rather
+    // than the restore later.
+    private void EnsureRestorable(string name, string path)
+    {
+        if (!_entryNames.IsExtractedAsItself(name))
+        {
+            throw new ModBackupException(
+                $"{path} can't be backed up: QMM can't restore a name with ':' or '\\' in it. Rename it, then try again.");
         }
     }
 

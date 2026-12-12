@@ -1,3 +1,4 @@
+using QMM.Core.SteamCmd.Exceptions;
 using QMM.Core.SteamCmd.Models;
 using QMM.Tests.Common.Threading.Services;
 
@@ -127,6 +128,33 @@ public sealed class ForManyItems : SteamCmdTestBase
         await Assert.That(() => CreateClient(SmallRuns).DownloadAsync(ids, progress, cancellation.Token))
             .Throws<OperationCanceledException>();
         await Assert.That(Runner.Requests.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task CancellingALaterRun_ReportsTheItemsEarlierRunsDownloaded()
+    {
+        // CS-A2: the copies of the first run stay in SteamCMD's folder unless the caller learns about them.
+        var ids = Ids(5);
+        EnqueueRun(0, Success(ids[0]), Failure(ids[1]), Success(ids[2]));
+        EnqueueRun(0, Failure(ids[1]));
+        EnqueueRun(0, [.. ids[3..].Select(Success)]);
+        using var cancellation = new CancellationTokenSource();
+        var progress = new SynchronousProgress<string>(report =>
+        {
+            if (report.StartsWith("Downloading Workshop items 4", StringComparison.Ordinal))
+            {
+                cancellation.Cancel();
+            }
+        });
+
+        var exception = await Assert.That(() => CreateClient(SmallRuns).DownloadAsync(ids, progress, cancellation.Token))
+            .Throws<SteamCmdDownloadCancelledException>();
+
+        await Assert.That(exception!.Downloaded.Select(item => item.Id)).IsEquivalentTo(
+            [ids[0], ids[2]],
+            TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(exception.Downloaded.All(item => item.Path is not null)).IsTrue();
+        await Assert.That(exception.CancellationToken).IsEqualTo(cancellation.Token);
     }
 
     [Test]

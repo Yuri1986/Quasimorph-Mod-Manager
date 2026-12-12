@@ -2,6 +2,8 @@ using NSubstitute;
 
 using QMM.Core.Installation.Abstractions;
 using QMM.Core.Installation.Models;
+using QMM.Core.SteamCmd.Exceptions;
+using QMM.Core.SteamCmd.Models;
 
 namespace QMM.Tests.Unit.Workshop.WhenInstallingWorkshopItems;
 
@@ -19,6 +21,21 @@ public class ForCancellation : WorkshopItemsInstallerTestBase
         {
             await source.Received(1).CleanUpAsync(Arg.Any<CancellationToken>());
         }
+    }
+
+    [Test]
+    public async Task ACancelledDownload_DeletesTheCopiesOfTheItemsAlreadyDownloaded()
+    {
+        // CS-A2: SteamCMD downloaded item 1 in an earlier run before the cancel; nothing was installed yet.
+        SteamCmd.DownloadAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<IProgress<string>?>(), Arg.Any<CancellationToken>())
+            .Returns<Task<SteamCmdDownloadResult>>(_ => throw new SteamCmdDownloadCancelledException(
+                [new SteamCmdItemResult(1, "content-1", null)],
+                new OperationCanceledException()));
+
+        await Assert.That(() => InstallAllAsync(Request(1), Request(2))).Throws<OperationCanceledException>();
+        await Assert.That(Sources.Keys).IsEquivalentTo([1UL]);
+        await Sources[1].Received(1).CleanUpAsync(Arg.Any<CancellationToken>());
+        await Installer.DidNotReceive().InstallAsync(Arg.Any<IModSource>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

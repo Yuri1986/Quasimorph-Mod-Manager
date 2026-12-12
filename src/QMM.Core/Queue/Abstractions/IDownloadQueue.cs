@@ -19,7 +19,8 @@ public interface IDownloadQueue
     IReadOnlyList<QueueEntry> Entries { get; }
 
     /// <summary>
-    /// Why <c>queue.json</c> couldn't be used (moved aside as corrupt, written by a newer QMM, or unreadable), or why
+    /// Why <c>queue.json</c> couldn't be used (moved aside as corrupt, written by a newer QMM, or unreadable) or was
+    /// used only in part (entries left out, and where the original was copied), or why
     /// the last save failed, or <see langword="null" />. A failed save's problem goes away when a later save works.
     /// Safe to read from any thread.
     /// </summary>
@@ -28,8 +29,9 @@ public interface IDownloadQueue
     /// <summary>
     /// Reads <c>queue.json</c> once; later calls do nothing. A missing file is an empty queue. A corrupt file is moved
     /// aside and the queue starts empty. A file written by a newer QMM, or one that can't be read (locked, no
-    /// permission), is left alone, and the queue isn't saved during this run. A cancelled read is repeated by the next
-    /// call or change.
+    /// permission), is left alone, and the queue isn't saved during this run. A file with entries that can't be used
+    /// (no source) is copied aside under the same name a corrupt file gets, and its usable entries load and are saved
+    /// at once. A cancelled read is repeated by the next call or change.
     /// </summary>
     Task LoadAsync(CancellationToken cancellationToken = default);
 

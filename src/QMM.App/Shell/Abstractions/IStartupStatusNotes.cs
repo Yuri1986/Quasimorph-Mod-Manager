@@ -1,7 +1,7 @@
 namespace QMM.App.Shell.Abstractions;
 
 /// <summary>
-/// Puts the problems found while starting (an unusable <c>settings.json</c>, a log folder fallback) in the status bar.
+/// Puts the problems found while starting (an unusable <c>settings.json</c>, an ignored setting override, a log folder fallback) in the status bar.
 /// </summary>
 public interface IStartupStatusNotes
 {

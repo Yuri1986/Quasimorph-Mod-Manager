@@ -1,5 +1,6 @@
 using QMM.Core.ModUpdates.Models;
 using QMM.Core.ModUpdates.Services;
+using QMM.Tests.Common.AppData.Services;
 
 namespace QMM.Tests.Unit.ModUpdates.WhenRememberingCheckResults;
 
@@ -7,7 +8,7 @@ public class ForStatusCache
 {
     private const string Folder = "1000001 Mod";
 
-    private readonly ModUpdateStatusCache _cache = new();
+    private readonly ModUpdateStatusCache _cache = new(new FixedAppDataLocation(Path.GetTempPath()));
     private int _changes;
 
     public ForStatusCache()
@@ -51,5 +52,35 @@ public class ForStatusCache
 
         await Assert.That(_cache.Get(Folder)).IsNull();
         await Assert.That(_changes - before).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task OnACaseSensitiveFileSystem_FoldersDifferingInCase_KeepTheirOwnVersions()
+    {
+        var cache = new ModUpdateStatusCache(new FixedAppDataLocation(Path.GetTempPath()) { PathComparison = StringComparison.Ordinal });
+        cache.Apply(new ModUpdateCheckResult(
+            [],
+            new Dictionary<string, RemoteModVersion>(StringComparer.Ordinal)
+            {
+                ["Mod"] = new(RemoteModVersionKind.Banned),
+                ["mod"] = RemoteModVersion.ReleaseMissing,
+            },
+            [],
+            new HashSet<string>(["Mod", "mod"], StringComparer.Ordinal)));
+
+        cache.Remove("mod");
+
+        await Assert.That(cache.Get("Mod")!.Kind).IsEqualTo(RemoteModVersionKind.Banned);
+        await Assert.That(cache.Get("mod")).IsNull();
+    }
+
+    [Test]
+    public async Task OnACaseInsensitiveFileSystem_AFolderIsFoundInAnyCase()
+    {
+        var cache = new ModUpdateStatusCache(
+            new FixedAppDataLocation(Path.GetTempPath()) { PathComparison = StringComparison.OrdinalIgnoreCase });
+        cache.Apply(Result(Banned(), Folder));
+
+        await Assert.That(cache.Get(Folder.ToUpperInvariant())!.Kind).IsEqualTo(RemoteModVersionKind.Banned);
     }
 }

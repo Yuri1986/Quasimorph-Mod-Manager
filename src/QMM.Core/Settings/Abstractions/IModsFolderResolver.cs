@@ -10,7 +10,7 @@ public interface IModsFolderResolver
     /// <summary>
     /// Returns the Mods folder setting when set; otherwise the game folder's <c>mods</c> subfolder, matched
     /// case-insensitively (<c>&lt;game&gt;/mods</c> when none exists yet); <see langword="null" /> when neither
-    /// folder is set.
+    /// folder is set. Never throws for a game folder that can't be listed; that gives <c>&lt;game&gt;/mods</c>.
     /// </summary>
     string? Resolve(QmmSettings settings);
 

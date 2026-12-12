@@ -12,6 +12,7 @@ using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.ModUpdates.Models;
 using QMM.Core.ModUpdates.Services;
 using QMM.Core.Operations.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Threading.Services;
@@ -32,7 +33,7 @@ public class ForPinWorkflow
 
     private readonly IModPinning _pinning = Substitute.For<IModPinning>();
     private readonly IModUpdateChecker _checker = Substitute.For<IModUpdateChecker>();
-    private readonly ModUpdateStatusCache _statuses = new();
+    private readonly ModUpdateStatusCache _statuses = new(new FixedAppDataLocation(Path.GetTempPath()));
     private readonly RecordingDialogService _dialogs = new();
     private readonly LibraryRefreshRequests _refresh = new();
     private readonly InstalledMod _mod;

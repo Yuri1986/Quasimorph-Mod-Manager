@@ -41,12 +41,7 @@ public sealed class ModsFolderResolver : IModsFolderResolver
             || _fileSystem.Directory.Exists(exact)
             || !_fileSystem.Directory.Exists(gameFolder)
             ? exact
-            : _fileSystem.Directory.EnumerateDirectories(gameFolder)
-            .FirstOrDefault(folder => string.Equals(
-                _fileSystem.Path.GetFileName(folder),
-                ModsFolderName,
-                StringComparison.OrdinalIgnoreCase))
-            ?? exact;
+            : FindIgnoringCase(gameFolder) ?? exact;
     }
 
     /// <inheritdoc />
@@ -56,5 +51,22 @@ public sealed class ModsFolderResolver : IModsFolderResolver
         return string.IsNullOrWhiteSpace(modsFolder) || !_fileSystem.Directory.Exists(modsFolder)
             ? throw new DirectoryNotFoundException($"The mods folder {modsFolder} doesn't exist.")
             : modsFolder;
+    }
+
+    // A game folder that can't be listed gives no match, so callers get the exact path and report it as missing.
+    private string? FindIgnoringCase(string gameFolder)
+    {
+        try
+        {
+            return _fileSystem.Directory.EnumerateDirectories(gameFolder)
+                .FirstOrDefault(folder => string.Equals(
+                    _fileSystem.Path.GetFileName(folder),
+                    ModsFolderName,
+                    StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 }

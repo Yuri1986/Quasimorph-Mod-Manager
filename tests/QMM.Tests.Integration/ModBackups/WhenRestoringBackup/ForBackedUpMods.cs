@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using QMM.Core.Archives.Services;
 using QMM.Core.Import.Models;
 using QMM.Core.Library.Models;
 using QMM.Core.ModBackups.Services;
@@ -26,6 +27,7 @@ public class ForBackedUpMods : OnDiskInstallTestBase
         new AtomicFileWriter(FileSystem),
         new PathContainment(FileSystem, Pipeline.Location),
         Pipeline.Clock,
+        new ArchiveEntryPathResolver(FileSystem, new PathContainment(FileSystem, Pipeline.Location)),
         NullLogger<ModBackupWriter>.Instance);
 
     private async Task<InstalledMod> ScanAsync(string folder) =>
