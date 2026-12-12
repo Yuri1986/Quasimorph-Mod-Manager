@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 
+using QMM.App.Threading.Abstractions;
 using QMM.App.Threading.Services;
 using QMM.Tests.Common.Threading.Services;
 
@@ -10,7 +11,7 @@ public class ShouldShowHowLongTheWorkRuns
     private readonly FakeTimeProvider _time = new();
     private readonly List<string> _shown = [];
 
-    private ElapsedProgress Start() => new ElapsedProgressFactory(_time).Start(new SynchronousProgress<string>(_shown.Add));
+    private IElapsedProgress Start() => new ElapsedProgressFactory(_time).Start(new SynchronousProgress<string>(_shown.Add));
 
     [Test]
     public async Task EachStep_CarriesTheTimeSinceTheStart()

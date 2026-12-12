@@ -16,5 +16,5 @@ public sealed class ElapsedProgressFactory : IElapsedProgressFactory
     }
 
     /// <inheritdoc />
-    public ElapsedProgress Start(IProgress<string> inner) => new(inner, _time);
+    public IElapsedProgress Start(IProgress<string> inner) => new ElapsedProgress(inner, _time);
 }
