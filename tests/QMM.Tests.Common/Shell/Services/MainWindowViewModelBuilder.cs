@@ -31,6 +31,7 @@ using QMM.Core.Operations.Services;
 using QMM.Core.Queue.Services;
 using QMM.Core.Storage.Services;
 using QMM.Core.Workshop.Services;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Authors.Services;
 using QMM.Tests.Common.Dialogs.Services;
 using QMM.Tests.Common.Game.Services;
@@ -219,7 +220,7 @@ public sealed class MainWindowViewModelBuilder
     /// The newest versions the last update check found, which the library's statuses follow. Empty until a test
     /// applies a check result.
     /// </summary>
-    public ModUpdateStatusCache UpdateStatuses { get; } = new();
+    public ModUpdateStatusCache UpdateStatuses { get; } = new(new FixedAppDataLocation(Path.GetTempPath()));
 
     /// <summary>
     /// The requests to scan the library again, raised by updates.

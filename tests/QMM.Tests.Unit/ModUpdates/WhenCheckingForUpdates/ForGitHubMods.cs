@@ -22,6 +22,19 @@ public class ForGitHubMods : CheckerTestBase
     }
 
     [Test]
+    public async Task OnACaseSensitiveFileSystem_FoldersDifferingInCase_KeepTheirOwnVersions()
+    {
+        Release("Upper", "v2", Baseline.AddDays(2));
+        Release("Lower", "v3", Baseline.AddDays(3));
+
+        var result = await Checker.CheckAsync([GitHubMod("Mod", "Upper"), GitHubMod("mod", "Lower")]);
+
+        await Assert.That(result.Versions["Mod"].Tag).IsEqualTo("v2");
+        await Assert.That(result.Versions["mod"].Tag).IsEqualTo("v3");
+        await Assert.That(result.Updates.Count).IsEqualTo(2);
+    }
+
+    [Test]
     public async Task AModPack_AsksForItsRepositoryOnce()
     {
         Release("Pack", "v2", Baseline.AddDays(2));

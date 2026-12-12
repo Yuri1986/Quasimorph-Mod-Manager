@@ -9,6 +9,7 @@ using QMM.Core.ModUpdates.Services;
 using QMM.Core.Workshop.Services;
 using QMM.Core.WorkshopApi.Abstractions;
 using QMM.Core.WorkshopApi.Models;
+using QMM.Tests.Common.AppData.Services;
 using QMM.Tests.Common.Library.Services;
 using QMM.Tests.Common.Time.Services;
 
@@ -23,7 +24,7 @@ public abstract class CheckerTestBase
 
     protected CheckerTestBase()
     {
-        Checker = new ModUpdateChecker(Workshop, GitHub, new ModVersionComparer(), RateLimitPrompt, new WorkshopAddresses(), NullLogger<ModUpdateChecker>.Instance);
+        Checker = new ModUpdateChecker(Workshop, GitHub, new ModVersionComparer(), RateLimitPrompt, new WorkshopAddresses(), Location, NullLogger<ModUpdateChecker>.Instance);
         Workshop.GetDetailsAsync(Arg.Any<IEnumerable<ulong>>(), Arg.Any<CancellationToken>()).Returns(call =>
             ApiError is { } error
                 ? new WorkshopApiResult<IReadOnlyList<WorkshopItemLookup>>(error)
@@ -39,6 +40,11 @@ public abstract class CheckerTestBase
     }
 
     protected LibraryFixture Fixture { get; } = new();
+
+    /// <summary>
+    /// Compares folder names ordinally, as on Linux.
+    /// </summary>
+    protected FixedAppDataLocation Location { get; } = new(Path.GetTempPath()) { PathComparison = StringComparison.Ordinal };
 
     protected IWorkshopApiClient Workshop { get; } = Substitute.For<IWorkshopApiClient>();
 

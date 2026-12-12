@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 
+using QMM.Core.AppData.Abstractions;
 using QMM.Core.ModUpdates.Abstractions;
 using QMM.Core.ModUpdates.Models;
 
@@ -10,7 +11,13 @@ namespace QMM.Core.ModUpdates.Services;
 /// </summary>
 public sealed class ModUpdateStatusCache : IModUpdateStatusCache
 {
-    private readonly ConcurrentDictionary<string, RemoteModVersion> _versions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, RemoteModVersion> _versions;
+
+    public ModUpdateStatusCache(IAppDataLocation location)
+    {
+        ArgumentNullException.ThrowIfNull(location);
+        _versions = new ConcurrentDictionary<string, RemoteModVersion>(StringComparer.FromComparison(location.PathComparison));
+    }
 
     /// <inheritdoc />
     public event EventHandler? Changed;

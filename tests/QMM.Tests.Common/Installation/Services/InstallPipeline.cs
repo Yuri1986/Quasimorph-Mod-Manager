@@ -52,6 +52,7 @@ public sealed class InstallPipeline : IDisposable
             PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal,
         };
         var paths = new AppDataPaths(new AppDataOptions(fileSystem.Path.Combine(root, "app-data")), location);
+        UpdateStatuses = new ModUpdateStatusCache(location);
         SystemTrash = new FakeSystemTrash("test trash", fileSystem);
         var folderCopier = new FolderCopier(fileSystem, new LimitedStreamCopier(fileSystem), NullLogger<FolderCopier>.Instance);
         var trash = new TrashWithFallback([SystemTrash], new AppDataTrashFallback(fileSystem, Clock, paths, new FreePathFinder(fileSystem), folderCopier, NullLogger<AppDataTrashFallback>.Instance), fileSystem);
@@ -96,7 +97,7 @@ public sealed class InstallPipeline : IDisposable
     /// <summary>
     /// The update statuses the remover forgets a removed mod in.
     /// </summary>
-    public ModUpdateStatusCache UpdateStatuses { get; } = new();
+    public ModUpdateStatusCache UpdateStatuses { get; }
 
     public ScriptedDuplicateResolver DuplicateResolver { get; } = new();
 

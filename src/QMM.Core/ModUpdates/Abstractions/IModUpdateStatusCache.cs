@@ -3,7 +3,8 @@ using QMM.Core.ModUpdates.Models;
 namespace QMM.Core.ModUpdates.Abstractions;
 
 /// <summary>
-/// The newest versions the last update check found, by folder name (case-insensitive), so the library can show
+/// The newest versions the last update check found, by folder name (compared by
+/// <see cref="QMM.Core.AppData.Abstractions.IAppDataLocation.PathComparison" />), so the library can show
 /// "Update available", "Removed from Workshop" and "Release missing" between checks. Kept in memory only: the next
 /// start checks again. Thread-safe.
 /// </summary>
