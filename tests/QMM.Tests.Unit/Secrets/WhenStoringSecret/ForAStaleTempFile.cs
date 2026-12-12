@@ -31,4 +31,15 @@ public sealed class ForAStaleTempFile : FileSecretStoreTestBase
         await Assert.That(written).StartsWith(SecretFile + AtomicFileWriter.TemporarySuffix);
         await Assert.That(written.Length).IsEqualTo((SecretFile + AtomicFileWriter.TemporarySuffix).Length + 32);
     }
+
+    [Test]
+    public async Task AFolderThatCantBeListed_DoesntStopTheWrite()
+    {
+        // Looking for leftovers is best effort.
+        FileSystem.EnumerateFilesFault = _ => new IOException("The folder is busy.");
+
+        Store.Set(SecretName, "new value");
+
+        await Assert.That(Store.Get(SecretName)).IsEqualTo("new value");
+    }
 }

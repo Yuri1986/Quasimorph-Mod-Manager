@@ -78,7 +78,7 @@ public abstract class FileSecretStoreBase : ISecretStore
         }
         catch
         {
-            DeleteQuietly(temp);
+            DeleteAfterFailedWrite(temp);
             throw;
         }
 
@@ -124,12 +124,40 @@ public abstract class FileSecretStoreBase : ISecretStore
     protected virtual bool IsReadFailure(Exception exception) =>
         exception is IOException or UnauthorizedAccessException;
 
-    // Temporary files of this secret that a write cut off (a crash) left behind.
+    // Temporary files of this secret that a write cut off (a crash) left behind. Best effort: a folder that can't be
+    // listed just now never stops the write, and the next write tries again.
     private void DeleteLeftoverTemporaryFiles(string folder, string fileName)
     {
-        foreach (var leftover in FileSystem.Directory.EnumerateFiles(folder, fileName + AtomicFileWriter.TemporarySuffix + "*"))
+        try
         {
-            DeleteQuietly(leftover);
+            foreach (var leftover in FileSystem.Directory.EnumerateFiles(folder, fileName + AtomicFileWriter.TemporarySuffix + "*"))
+            {
+                DeleteQuietly(leftover);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug(exception, "Couldn't look for leftover temporary secret files in {Folder}", folder);
+            }
+        }
+    }
+
+    // The temporary file of a write that failed. Whatever the delete throws, the write's own error is the one the
+    // caller sees, so nothing from here may replace it.
+    private void DeleteAfterFailedWrite(string temp)
+    {
+        try
+        {
+            DeleteQuietly(temp);
+        }
+        catch (Exception exception)
+        {
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug(exception, "Couldn't delete the temporary secret file {TemporaryFile} of a failed write", temp);
+            }
         }
     }
 

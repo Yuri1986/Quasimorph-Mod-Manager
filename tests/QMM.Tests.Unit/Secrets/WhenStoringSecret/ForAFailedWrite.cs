@@ -27,4 +27,15 @@ public sealed class ForAFailedWrite : FileSecretStoreTestBase
         // Only the secret itself is left in the folder.
         await Assert.That(FileSystem.Directory.EnumerateFiles(FileSystem.Path.GetDirectoryName(SecretFile)!)).IsEquivalentTo([SecretFile]);
     }
+
+    [Test]
+    public async Task ThrowsTheWritesOwnError_WhenItsTemporaryFileCantBeDeletedEither()
+    {
+        Store.FailWrites = true;
+        FileSystem.DeleteFault = _ => new InvalidOperationException("The temporary file can't be deleted.");
+
+        var thrown = await Assert.That(() => Store.Set(SecretName, "new value")).Throws<IOException>();
+
+        await Assert.That(thrown!.Message).IsEqualTo("There is not enough space on the disk.");
+    }
 }
