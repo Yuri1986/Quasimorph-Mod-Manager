@@ -62,6 +62,7 @@ public class ForFolderNames : InstallTestBase
         var conflict = Pipeline.DuplicateResolver.Conflicts.Single();
         await Assert.That(conflict.TargetFolder).IsEqualTo("NBKRedSpy_ShowHunger-2");
         await Assert.That(conflict.FoldersLosingUpdates).IsEquivalentTo(["NBKRedSpy_ShowHunger"]);
+        await Assert.That(conflict.Source).IsEqualTo(Archive);
         await Assert.That(result.Folder).IsEqualTo("NBKRedSpy_ShowHunger-2");
         await Assert.That((await Pipeline.StateStore.LoadAsync())["NBKRedSpy_ShowHunger"].Source).IsEqualTo(gitHub);
     }

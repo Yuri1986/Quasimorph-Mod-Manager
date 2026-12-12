@@ -1,14 +1,19 @@
 using QMM.App.Dialogs.ViewModels;
 using QMM.App.Installation.Services;
 using QMM.Core.Installation.Models;
+using QMM.Core.Library.Models;
 using QMM.Tests.Common.Dialogs.Services;
+using QMM.Tests.Common.Shell.Services;
 
 namespace QMM.Tests.Unit.Installation.WhenResolvingDuplicate;
 
 public class ForDialogAnswers
 {
     private static readonly DuplicateConflict Conflict = new(
-        "Crynano_ModConfigMenu", "Mod Configuration Menu", "3469678797 Mod Configuration Menu", ["MCM"], []);
+        "Crynano_ModConfigMenu", "Mod Configuration Menu", new WorkshopModSource(3469678797), "3469678797 Mod Configuration Menu", ["MCM"], []);
+
+    private static DialogDuplicateResolver Resolver(RecordingDialogService dialogs) =>
+        new(dialogs, MainWindowViewModelBuilder.BuildLabelFormatter());
 
     [Test]
     [Arguments(DialogDuplicateResolver.ReplaceButton, DuplicateResolution.Replace)]
@@ -19,7 +24,7 @@ public class ForDialogAnswers
     {
         var dialogs = new RecordingDialogService().Answer(clicked);
 
-        var resolution = await new DialogDuplicateResolver(dialogs).ResolveAsync(Conflict);
+        var resolution = await Resolver(dialogs).ResolveAsync(Conflict);
 
         await Assert.That(resolution).IsEqualTo(expected);
     }
@@ -29,11 +34,12 @@ public class ForDialogAnswers
     {
         var dialogs = new RecordingDialogService();
 
-        await new DialogDuplicateResolver(dialogs).ResolveAsync(Conflict);
+        await Resolver(dialogs).ResolveAsync(Conflict);
 
         var dialog = (MessageDialogViewModel)dialogs.Shown.Single().ViewModel!;
         await Assert.That(dialog.Message).Contains("Crynano_ModConfigMenu");
         await Assert.That(dialog.Message).Contains("• MCM");
+        await Assert.That(dialog.Message).Contains("Mod Configuration Menu (Workshop 3469678797) has the UniqueModName");
         await Assert.That(dialog.Buttons.Select(button => button.Text))
             .IsEquivalentTo([DialogDuplicateResolver.ReplaceButton, DialogDuplicateResolver.KeepBothButton, DialogDuplicateResolver.CancelButton]);
     }
@@ -43,7 +49,7 @@ public class ForDialogAnswers
     {
         var dialogs = new RecordingDialogService();
 
-        await new DialogDuplicateResolver(dialogs).ResolveAsync(Conflict);
+        await Resolver(dialogs).ResolveAsync(Conflict);
 
         await Assert.That(((MessageDialogViewModel)dialogs.Shown.Single().ViewModel!).Message).DoesNotContain("automatically");
     }
@@ -53,12 +59,29 @@ public class ForDialogAnswers
     {
         var dialogs = new RecordingDialogService();
         var conflict = new DuplicateConflict(
-            "NBKRedSpy_ShowHunger", "NBKRedSpy_ShowHunger", "NBKRedSpy_ShowHunger", ["3100000000 Show Hunger"], ["3100000000 Show Hunger"]);
+            "NBKRedSpy_ShowHunger",
+            "NBKRedSpy_ShowHunger",
+            new ArchiveModSource("ShowHunger.zip", "00", DateTimeOffset.UnixEpoch),
+            "NBKRedSpy_ShowHunger",
+            ["3100000000 Show Hunger"],
+            ["3100000000 Show Hunger"]);
 
-        await new DialogDuplicateResolver(dialogs).ResolveAsync(conflict);
+        await Resolver(dialogs).ResolveAsync(conflict);
 
         var message = ((MessageDialogViewModel)dialogs.Shown.Single().ViewModel!).Message;
         await Assert.That(message).Contains("QMM updates 3100000000 Show Hunger automatically");
-        await Assert.That(message).Contains("switches the mod's source to this archive, which can't be updated");
+        await Assert.That(message).Contains("switches the mod's source to Archive ShowHunger.zip, which QMM can't update");
+    }
+
+    [Test]
+    public async Task KeepBoth_IsSaidToLeaveAWarningOnBothCopies()
+    {
+        var dialogs = new RecordingDialogService();
+
+        await Resolver(dialogs).ResolveAsync(Conflict);
+
+        var message = ((MessageDialogViewModel)dialogs.Shown.Single().ViewModel!).Message;
+        await Assert.That(message).Contains("Keep both installs into 3469678797 Mod Configuration Menu anyway; both copies then show a warning in the list.");
+        await Assert.That(message).DoesNotContain("Problems panel");
     }
 }

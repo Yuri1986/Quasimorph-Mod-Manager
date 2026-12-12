@@ -1,3 +1,5 @@
+using QMM.Core.Library.Models;
+
 namespace QMM.Core.Installation.Models;
 
 /// <summary>
@@ -5,6 +7,7 @@ namespace QMM.Core.Installation.Models;
 /// </summary>
 /// <param name="UniqueModName">The shared name.</param>
 /// <param name="Title">The title of the mod being installed.</param>
+/// <param name="Source">Where the mod being installed comes from (the install request's source).</param>
 /// <param name="TargetFolder">The folder it installs into.</param>
 /// <param name="OtherFolders">The other folders with that name.</param>
 /// <param name="FoldersLosingUpdates">The other folders whose source QMM can update (Workshop, GitHub) when the new
@@ -12,6 +15,7 @@ namespace QMM.Core.Installation.Models;
 public sealed record DuplicateConflict(
     string UniqueModName,
     string Title,
+    ModSource Source,
     string TargetFolder,
     IReadOnlyList<string> OtherFolders,
     IReadOnlyList<string> FoldersLosingUpdates);
