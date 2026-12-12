@@ -162,6 +162,22 @@ public class ForStopButton
     }
 
     [Test]
+    public async Task ACancelThatIsntTheStop_Propagates_AndIsntReportedAsStopped()
+    {
+        // Only the panel's own Stop ends a run as stopped; any other OperationCanceledException is an error.
+        _builder.DownloadQueue.Failure = new OperationCanceledException();
+        var panel = await LoadedPanel();
+        var scansBefore = _builder.LibraryLoader.LoadCount;
+
+        await Assert.That(() => panel.DownloadCommand.ExecuteAsync(null)).Throws<OperationCanceledException>();
+
+        await Assert.That(panel.Notice).IsNotEqualTo(DownloadQueueViewModel.StoppedNotice);
+        await Assert.That(_builder.LibraryLoader.LoadCount).IsEqualTo(scansBefore);
+        await Assert.That(panel.IsRunning).IsFalse();
+        await Assert.That(panel.IsBusy).IsFalse();
+    }
+
+    [Test]
     public async Task TheTokenSource_IsDisposed_AfterAStoppedRun()
     {
         var (panel, run, _) = await RunningPanel();
