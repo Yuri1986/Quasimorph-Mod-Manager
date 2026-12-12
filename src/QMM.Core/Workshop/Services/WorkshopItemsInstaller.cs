@@ -19,11 +19,6 @@ namespace QMM.Core.Workshop.Services;
 /// </summary>
 public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
 {
-    /// <summary>
-    /// The error recorded when SteamCMD gave no reason.
-    /// </summary>
-    public const string NoDownloadReason = "SteamCMD didn't download it.";
-
     private readonly ISteamCmdClient _steamCmd;
     private readonly IWorkshopModSourceFactory _sources;
     private readonly IModInstaller _installer;
@@ -95,7 +90,7 @@ public sealed class WorkshopItemsInstaller : IWorkshopItemsInstaller
                     yield return Failed(
                         request,
                         title,
-                        item is SteamCmdItemFailed failed ? failed.Error : download.Problem?.FullText ?? NoDownloadReason);
+                        item is SteamCmdItemFailed failed ? failed.Error : download.Problem?.FullText ?? WorkshopInstallOutcome.NoDownloadReason);
                     continue;
                 }
 

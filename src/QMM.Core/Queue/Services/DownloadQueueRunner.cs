@@ -199,7 +199,7 @@ public sealed class DownloadQueueRunner : IDownloadQueueRunner
                 run.Cancelled.Add(outcome.Title);
                 break;
             default:
-                var error = outcome.Error ?? WorkshopItemsInstaller.NoDownloadReason;
+                var error = outcome.Error ?? WorkshopInstallOutcome.NoDownloadReason;
                 // The Workshop items installer logged the failure where it happened.
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
