@@ -43,6 +43,7 @@ public class ShouldCopyRenameAndDelete
         await qmm.ClickAsync("ModListName.Confirm");
         await qmm.WaitGoneAsync("ModListName.Name");
         await WaitForCurrentAsync(qmm, RenamedName);
+        await WaitForFileAsync(qmm, game.ModListsFile, text => !text.Contains(CopyName, StringComparison.Ordinal), "modlists.json to hold the renamed list");
         var renamed = File.ReadAllText(game.ModListsFile);
         await Assert.That(renamed).Contains(RenamedName);
         await Assert.That(renamed).DoesNotContain(CopyName);
@@ -51,6 +52,7 @@ public class ShouldCopyRenameAndDelete
         await qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("Dialog.Button1") == "Delete", "the delete confirmation");
         await qmm.ClickAsync("Dialog.Button1");
         await WaitForCurrentAsync(qmm, "Default");
+        await WaitForFileAsync(qmm, game.ModListsFile, text => !text.Contains(RenamedName, StringComparison.Ordinal), "modlists.json to drop the deleted list");
         var lists = File.ReadAllText(game.ModListsFile);
         await Assert.That(lists).DoesNotContain(RenamedName).Because("the deleted list is gone");
         await Assert.That(lists).Contains(ListName).Because("deleting the copy leaves the original");
@@ -58,4 +60,9 @@ public class ShouldCopyRenameAndDelete
 
     private static Task WaitForCurrentAsync(IQmmDriver qmm, string name) =>
         qmm.WaitUntilAsync(async () => await qmm.ReadTextAsync("TopBar.ModList.Name") == name, $"the top bar to show {name}");
+
+    // QMM shows a list change in the top bar before it writes modlists.json (the write replaces the file in one move),
+    // so the file is read once it has caught up, not as soon as the top bar changes.
+    private static Task WaitForFileAsync(IQmmDriver qmm, string path, Func<string, bool> condition, string description) =>
+        qmm.WaitUntilAsync(() => Task.FromResult(condition(File.ReadAllText(path))), description);
 }
