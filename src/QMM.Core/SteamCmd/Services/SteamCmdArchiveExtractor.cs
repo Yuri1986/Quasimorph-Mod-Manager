@@ -9,8 +9,10 @@ namespace QMM.Core.SteamCmd.Services;
 /// <summary>
 /// <see cref="ISteamCmdArchiveExtractor" /> on <see cref="ISteamCmdArchiveReader" />, writing through
 /// <see cref="IFileSystem" />. Every entry must stay inside the destination folder; a symbolic link is created only
-/// when its target does too. Unix execute bits in the archive are reported, not applied, so the caller marks those
-/// files through the OS.
+/// when its target does too. Both are checked by their names, which match the disk only while no name goes through a
+/// link: so an entry whose path passes through a link created earlier in the same archive is refused, and so is a link
+/// whose target passes through one on its way (its last part may be a link, which stays inside). Unix execute bits in
+/// the archive are reported, not applied, so the caller marks those files through the OS.
 /// </summary>
 public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
 {
@@ -41,9 +43,14 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
         _fileSystem.Directory.CreateDirectory(root);
         // The reader reports a damaged or cut-short archive as SteamCmdArchiveException.
         var executables = new List<string>();
+
+        // Compared ignoring case on every OS on purpose: on a file system that ignores case, "D/L" goes through the link
+        // "d/l", and refusing an archive whose names differ only in case costs nothing (Valve's has none).
+        var links = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         await foreach (var entry in _reader.ReadAsync(archivePath, cancellationToken).ConfigureAwait(false))
         {
             var target = ResolveInside(root, entry.Name);
+            RefuseThroughLink(root, target, links, entry.Name);
             switch (entry.Kind)
             {
                 case SteamCmdArchiveEntryKind.Directory:
@@ -58,7 +65,8 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
 
                     break;
                 case SteamCmdArchiveEntryKind.SymbolicLink:
-                    CreateSymbolicLink(root, target, entry.LinkName);
+                    CreateSymbolicLink(root, target, entry.LinkName, links);
+                    _ = links.Add(target);
                     break;
                 case SteamCmdArchiveEntryKind.Metadata:
                     break;
@@ -80,7 +88,8 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
             await entry.ReadContentAsync(content => content.CopyToAsync(output, cancellationToken)).ConfigureAwait(false);
         }
     }
-    private void CreateSymbolicLink(string root, string target, string linkName)
+
+    private void CreateSymbolicLink(string root, string target, string linkName, HashSet<string> links)
     {
         var parent = _fileSystem.Path.GetDirectoryName(target)!;
         if (_fileSystem.Path.IsPathRooted(linkName))
@@ -88,6 +97,7 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
             throw Escapes(linkName);
         }
 
+        RefuseTargetThroughLink(root, parent, linkName, links);
         _ = ResolveInside(root, _fileSystem.Path.GetRelativePath(root, _fileSystem.Path.Combine(parent, linkName)));
         _fileSystem.Directory.CreateDirectory(parent);
         if (_fileSystem.File.Exists(target))
@@ -98,6 +108,42 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
         _fileSystem.File.CreateSymbolicLink(target, linkName);
     }
 
+    // The entry itself and each folder above it, up to the destination folder, must not be a link this archive made.
+    private void RefuseThroughLink(string root, string target, HashSet<string> links, string entryName)
+    {
+        for (var path = target; path.Length > root.Length; path = _fileSystem.Path.GetDirectoryName(path)!)
+        {
+            if (links.Contains(path))
+            {
+                throw Escapes(entryName);
+            }
+        }
+    }
+
+    // Walks the target's parts from the link's folder as the OS does: a part followed by more parts must not leave the
+    // destination folder or be a link this archive made, because ".." after a link leads to the parent of where the link
+    // points.
+    private void RefuseTargetThroughLink(string root, string parent, string linkName, HashSet<string> links)
+    {
+        var parts = linkName.Split(
+            [_fileSystem.Path.DirectorySeparatorChar, _fileSystem.Path.AltDirectorySeparatorChar],
+            StringSplitOptions.RemoveEmptyEntries);
+        var path = parent;
+        foreach (var part in parts[..^1])
+        {
+            if (part == ".")
+            {
+                continue;
+            }
+
+            path = part == ".." ? _fileSystem.Path.GetDirectoryName(path) ?? path : _fileSystem.Path.Combine(path, part);
+            if (links.Contains(path) || IsOutside(root, path))
+            {
+                throw Escapes(linkName);
+            }
+        }
+    }
+
     private string ResolveInside(string root, string entryName)
     {
         if (string.IsNullOrEmpty(entryName) || _fileSystem.Path.IsPathRooted(entryName))
@@ -106,11 +152,14 @@ public sealed class SteamCmdArchiveExtractor : ISteamCmdArchiveExtractor
         }
 
         var full = _fileSystem.Path.GetFullPath(_fileSystem.Path.Combine(root, entryName));
-        var relative = _fileSystem.Path.GetRelativePath(root, full);
+        return IsOutside(root, full) ? throw Escapes(entryName) : full;
+    }
+
+    private bool IsOutside(string root, string fullPath)
+    {
+        var relative = _fileSystem.Path.GetRelativePath(root, fullPath);
         return relative == ".." || relative.StartsWith(".." + _fileSystem.Path.DirectorySeparatorChar, StringComparison.Ordinal)
-            || _fileSystem.Path.IsPathRooted(relative)
-            ? throw Escapes(entryName)
-            : full;
+            || _fileSystem.Path.IsPathRooted(relative);
     }
 
     private static SteamCmdArchiveException Escapes(string entryName) =>
