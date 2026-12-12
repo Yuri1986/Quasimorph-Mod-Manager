@@ -9,7 +9,7 @@ public class ForItemStatuses
     [Test]
     public async Task AnOkItemWithDetails_IsInstallable()
     {
-        var lookup = new WorkshopItemLookup(1, WorkshopItemStatus.Ok, Details, 2059170);
+        var lookup = new WorkshopItemLookup(1, WorkshopItemStatus.Ok, Details);
 
         await Assert.That(lookup.InstallableDetails).IsEqualTo(Details);
     }
@@ -19,7 +19,7 @@ public class ForItemStatuses
     [Arguments(WorkshopItemStatus.WrongApp)]
     public async Task ARejectedItem_IsNotInstallableEvenWithDetails(WorkshopItemStatus status)
     {
-        var lookup = new WorkshopItemLookup(1, status, Details, 42);
+        var lookup = new WorkshopItemLookup(1, status, Details);
 
         await Assert.That(lookup.InstallableDetails).IsNull();
     }
@@ -27,7 +27,7 @@ public class ForItemStatuses
     [Test]
     public async Task ARejectedItem_GivesItsRejectionReason()
     {
-        var lookup = new WorkshopItemLookup(1, WorkshopItemStatus.WrongApp, null, 42);
+        var lookup = new WorkshopItemLookup(1, WorkshopItemStatus.WrongApp, null);
 
         await Assert.That(lookup.RejectionOrUnavailableReason).IsEqualTo(WorkshopItemLookup.WrongAppReason);
     }
