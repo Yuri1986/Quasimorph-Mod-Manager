@@ -14,24 +14,13 @@ public class ForUninstallEntry
     private static readonly ApplicationFolder RunningFromInstall = new(Path.Combine(InstallFolder, "current"));
 
     [Test]
-    public async Task TheQuotedUninstallerIsReturnedWithoutQuotes()
-    {
-        var uninstaller = Path.Combine(InstallFolder, "unins000.exe");
-        var registry = new FakeCurrentUserRegistry()
-            .With(Key, "InstallLocation", InstallFolder)
-            .With(Key, "UninstallString", $"\"{uninstaller}\"");
-
-        var found = new WindowsInstalledCopy(registry, RunningFromInstall).Find();
-
-        await Assert.That(found).IsEqualTo(new InstalledCopyInfo(InstallFolder, uninstaller));
-    }
-
-    [Test]
-    public async Task AnEntryWithoutUninstaller_IsFoundWithNone()
+    public async Task AnEntryForTheRunningCopy_IsFoundWithItsFolder()
     {
         var registry = new FakeCurrentUserRegistry().With(Key, "InstallLocation", InstallFolder);
 
-        await Assert.That(new WindowsInstalledCopy(registry, RunningFromInstall).Find()!.UninstallerPath).IsNull();
+        var found = new WindowsInstalledCopy(registry, RunningFromInstall).Find();
+
+        await Assert.That(found).IsEqualTo(new InstalledCopyInfo(InstallFolder));
     }
 
     [Test]

@@ -25,13 +25,7 @@ public sealed class WindowsInstalledCopy : IInstalledCopy
     public InstalledCopyInfo? Find()
     {
         var installLocation = _registry.GetString(WindowsUninstallEntry.Key, "InstallLocation");
-        if (string.IsNullOrWhiteSpace(installLocation) || !IsRunningFrom(installLocation))
-        {
-            return null;
-        }
-
-        var uninstaller = _registry.GetString(WindowsUninstallEntry.Key, "UninstallString")?.Trim().Trim('"');
-        return new InstalledCopyInfo(installLocation, string.IsNullOrWhiteSpace(uninstaller) ? null : uninstaller);
+        return string.IsNullOrWhiteSpace(installLocation) || !IsRunningFrom(installLocation) ? null : new InstalledCopyInfo(installLocation);
     }
 
     // The executable runs from <install folder>\current, so its parent is the folder the installer recorded.
