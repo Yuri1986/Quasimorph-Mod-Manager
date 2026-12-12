@@ -11,12 +11,12 @@ name: Release
 #    created with the workflow's token doesn't start other workflows.
 # 5. Pruning (scripts/ci/prune-releases.sh, ADR 0013): a stable release deletes the releases and tags of every release
 #    candidate and developer build below it. A release candidate deletes nothing: the history stays until then.
-# Stable versions (1.2.3), release candidates (1.2.3-rc.1) and developer builds (1.2.3-dev.1) are released here;
-# developer builds also come from the nightly run (nightly.yml), and any other suffix is refused.
+# Only stable versions (1.2.3) and release candidates (1.2.3-rc.1) are released here; developer builds (-dev.N) are
+# published by the nightly run only (nightly.yml, Jerzy 2026-12-12), and any other suffix is refused.
 # Two ways to start it (docs/releasing.md):
-# - Actions -> Release -> Run workflow on main, with the version X.Y.Z (for example 1.0.0) and the kind (stable, rc or
-#   dev). The workflow works out the number itself from the existing tags and releases (scripts/ci/versions.sh
-#   next-release): rc.N+1 or dev.N+1 for that X.Y.Z, so nobody has to remember it (Jerzy, 2026-12-12). It fails when
+# - Actions -> Release -> Run workflow on main, with the version X.Y.Z (for example 1.0.0) and the kind (stable or
+#   rc). The workflow works out the number itself from the existing tags and releases (scripts/ci/versions.sh
+#   next-release): rc.N+1 for that X.Y.Z, so nobody has to remember it (Jerzy, 2026-12-12). It fails when
 #   the stable release X.Y.Z already exists or X.Y.Z is below the newest stable release. Nothing is tagged until every
 #   check has passed: the release step then creates the tag v<version> on the commit that was tested. A tag created
 #   with the workflow's token doesn't start this workflow again.
@@ -28,19 +28,18 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version X.Y.Z, without the v or a suffix (for example 1.2.0). The kind below adds -rc.N or -dev.N"
+        description: "Version X.Y.Z, without the v or a suffix (for example 1.2.0). The kind below adds -rc.N"
         required: true
         type: string
       # One choice rather than a checkbox per kind, so two kinds can't be ticked at once.
       kind:
-        description: "Kind: stable (X.Y.Z), rc (next X.Y.Z-rc.N) or dev (next X.Y.Z-dev.N)"
+        description: "Kind: stable (X.Y.Z) or rc (the next X.Y.Z-rc.N)"
         required: true
         type: choice
         default: rc
         options:
           - rc
           - stable
-          - dev
       release_description:
         description: "Release description (optional): the summary on top of the release notes. Empty: no summary"
         required: false
@@ -88,8 +87,9 @@ jobs:
             tag="v$version"
           else
             version="${GITHUB_REF_NAME#v}"
-            if ! scripts/ci/versions.sh kind "$version" > /dev/null; then
-              echo "::error::'$version' is neither X.Y.Z, X.Y.Z-rc.N nor X.Y.Z-dev.N"
+            kind=$(scripts/ci/versions.sh kind "$version" || true)
+            if [ "$kind" != stable ] && [ "$kind" != rc ]; then
+              echo "::error::'$version' is neither X.Y.Z nor X.Y.Z-rc.N; developer builds (-dev.N) come from nightly.yml"
               exit 1
             fi
             tag="v$version"
@@ -158,7 +158,7 @@ jobs:
           # A pushed tag already exists; a manual run creates the tag here, on the commit the checks ran on.
           tag_option="--verify-tag"
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            # The number was worked out before the tests; a nightly developer build may have taken it meanwhile.
+            # The number was worked out before the tests; never attach this release to a tag someone created meanwhile.
             if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
               echo "::error::The tag $TAG was created while this run was testing; run the release again for the next number"
               exit 1

@@ -15,18 +15,19 @@ Everything before the tag can be repeated as often as needed.
 | --- | --- | --- | --- |
 | Stable | `vX.Y.Z` | by hand (Actions → Release) | X: major changes, possibly incompatible with cooperating apps; Y: new or changed features, backward compatible; Z: fixes only, backward compatible |
 | Release candidate | `vX.Y.Z-rc.N` | by hand (Actions → Release) | a candidate for `X.Y.Z`: stable enough to run, may still have bugs |
-| Developer build | `vX.Y.Z-dev.N` | automatically, by the nightly run when the app in `main` changed and passed every test (`nightly.yml`); also by hand (Actions → Release, kind `dev`) | the newest code towards `X.Y.Z`; may still have bugs |
+| Developer build | `vX.Y.Z-dev.N` | automatically, by the nightly run when the app in `main` changed and passed every test (`nightly.yml`) | the newest code towards `X.Y.Z`; may still have bugs |
 
 - The first public release is `1.0.0`, QMM's first major release (Jerzy, 2026-11-30); there is no `0.x` series.
 - SemVer orders `1.0.0-dev.N < 1.0.0-rc.N < 1.0.0`, and identifiers compare numerically, so `rc.10` comes after `rc.9`.
 - The stable release is built again from `main`; nothing is "promoted" from the RC.
 - Release candidates and developer builds are GitHub **pre-releases** with the same files as a stable release. The
   Release workflow refuses any other suffix.
-- **Nobody types `rc.N` or `dev.N`** (Jerzy, 2026-12-12). The Release workflow takes the version as `X.Y.Z` and the
-  kind as a choice (`stable`, `rc` or `dev`), and works out the number from the existing tags and releases
+- **Nobody types `rc.N`** (Jerzy, 2026-12-12). The Release workflow takes the version as `X.Y.Z` and the kind as a
+  choice (`stable` or `rc`), and works out the number from the existing tags and releases
   (`scripts/ci/versions.sh next-release`): `rc` gives `X.Y.Z-rc.N` with `N` one above the highest RC of `X.Y.Z` (or
-  `1`), `dev` likewise, `stable` gives `X.Y.Z`. It fails before any test runs when the stable release `X.Y.Z`
-  already exists (its RCs and developer builds are closed then) or when `X.Y.Z` is below the newest stable release.
+  `1`), `stable` gives `X.Y.Z`. It fails before any test runs when the stable release `X.Y.Z` already exists (its
+  RCs are closed then) or when `X.Y.Z` is below the newest stable release. Developer builds come only from the
+  nightly run.
   The run's "Version" job prints the computed version; the release title and tag show it too.
 - **A developer build's version** is the version the next release is meant to have: the open RC's (an RC, or an
   earlier developer build, above the newest stable release; developer builds never go down), otherwise the newest stable release with the patch number + 1; `N` counts up. Nobody has to set anything after a
@@ -120,8 +121,7 @@ of any kind):
    the `main` commit (Live, E2E on both systems, Docker), then builds the assets with the computed version and runs their
    package tests (install, start, self-update to a local higher build, uninstall, distros), and only then creates the
    release with its release notes (see "Release notes"), creating the tag (for example `v1.0.0-rc.1`) on the tested commit. Nothing is tagged if a check
-   fails, so a failed run can simply be run again and gets the same number. If a nightly developer build took the
-   same tag meanwhile (kind `dev` only), the release step stops before publishing; run it again. An `-rc.N` version becomes a pre-release, one without a suffix a
+   fails, so a failed run can simply be run again and gets the same number. An `-rc.N` version becomes a pre-release, one without a suffix a
    stable release. Expect 20 to 40 minutes, mostly the E2E jobs. Pushing the tag from a clone
    (`git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`) starts the same workflow.
 5. **Post-release verification** runs by itself after that (`post-release.yml`): it downloads the published files,
