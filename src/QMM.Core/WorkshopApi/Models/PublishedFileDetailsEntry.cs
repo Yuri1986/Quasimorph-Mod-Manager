@@ -1,7 +1,5 @@
 using System.Text.Json.Serialization;
 
-using QMM.Core.WorkshopApi.Services;
-
 namespace QMM.Core.WorkshopApi.Models;
 
 /// <summary>
@@ -47,10 +45,9 @@ public sealed class PublishedFileDetailsEntry
 
     /// <summary>
     /// Whether Steam banned the item (<c>banned: 1</c>). A banned item still answers <c>result: 1</c>, unlike a deleted
-    /// one (<c>result: 9</c>).
+    /// one (<c>result: 9</c>). Steam sends it as <c>0</c>/<c>1</c>; the transport reads every flag leniently.
     /// </summary>
     [JsonPropertyName("banned")]
-    [JsonConverter(typeof(SteamFlagJsonConverter))]
     public bool Banned { get; init; }
 
     /// <summary>
