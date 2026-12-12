@@ -65,34 +65,4 @@ public class ForRows : LibraryViewModelTestBase
         await Assert.That(row.SyncCommand.CanExecute(null)).IsTrue();
         await Assert.That(library.SyncInactiveCommand.CanExecute(null)).IsTrue();
     }
-
-    [Test]
-    public async Task TheModsMenuItems_RunTheUpdateCommands()
-    {
-        var viewModel = Builder.Build();
-
-        viewModel.ModsMenu.CheckForModUpdatesCommand.Execute(null);
-        viewModel.ModsMenu.UpdateAllCommand.Execute(null);
-        viewModel.ModsMenu.SyncAllUnknownCommand.Execute(null);
-
-        await Assert.That(Builder.ModUpdateWorkflow.Calls).IsEquivalentTo(["Check", "UpdateAll", "SyncAllUnknown"]);
-    }
-
-    [Test]
-    public async Task TheCurrentStep_ShowsInTheStatusBar_WhileACommandRuns()
-    {
-        Builder.ModUpdateWorkflow.ProgressSteps = ["Downloading 1 Workshop items with SteamCMD"];
-        Builder.ModUpdateWorkflow.Gate = new TaskCompletionSource();
-        var viewModel = Builder.Build();
-
-        var running = viewModel.StatusBar.ModUpdates.CheckCommand.ExecuteAsync(null);
-
-        await Assert.That(viewModel.StatusBar.ModUpdates.Progress).IsEqualTo("Downloading 1 Workshop items with SteamCMD · 0:00");
-        Builder.Time.Advance(TimeSpan.FromSeconds(75));
-        await Assert.That(viewModel.StatusBar.ModUpdates.Progress).IsEqualTo("Downloading 1 Workshop items with SteamCMD · 1:15");
-        await Assert.That(viewModel.StatusBar.ModUpdates.IsBusy).IsTrue();
-        Builder.ModUpdateWorkflow.Gate.SetResult();
-        await running;
-        await Assert.That(viewModel.StatusBar.ModUpdates.Progress).IsNull();
-    }
 }

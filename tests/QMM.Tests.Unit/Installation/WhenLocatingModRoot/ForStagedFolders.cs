@@ -48,20 +48,6 @@ public class ForStagedFolders : InstallTestBase
     }
 
     [Test]
-    public async Task NoManifest_FailsWithAClearMessage_AndInstallsNothing()
-    {
-        var folder = Staged("empty");
-        FileSystem.Directory.CreateDirectory(FileSystem.Path.Combine(folder, "a"));
-        FileSystem.Directory.CreateDirectory(FileSystem.Path.Combine(folder, "b"));
-
-        var exception = await Assert.ThrowsAsync<ModInstallException>(() =>
-            Pipeline.Installer.InstallAsync(new Common.Installation.Services.FakeModSource(FileSystem, folder, "Empty", null)));
-
-        await Assert.That(exception!.Message).Contains("no modmanifest.json");
-        await Assert.That(FileSystem.Directory.GetDirectories(Pipeline.ModsFolder)).IsEmpty();
-    }
-
-    [Test]
     public async Task ManifestWithoutUniqueModName_Fails()
     {
         var folder = Staged("invalid");

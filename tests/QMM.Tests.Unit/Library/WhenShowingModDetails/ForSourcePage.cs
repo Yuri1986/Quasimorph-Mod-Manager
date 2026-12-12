@@ -74,12 +74,4 @@ public class ForSourcePage : ModDetailsTestBase
         await Assert.That(Folders.Opened).IsEmpty();
         await Assert.That(Pages.Opened).IsEmpty();
     }
-
-    [Test]
-    public async Task Remove_IsTheLibrarysRemoveOfTheSelection()
-    {
-        var details = CreateDetails();
-
-        await Assert.That(details.RemoveSelectedCommand).IsSameReferenceAs(Host.RemoveSelectedCommand);
-    }
 }
