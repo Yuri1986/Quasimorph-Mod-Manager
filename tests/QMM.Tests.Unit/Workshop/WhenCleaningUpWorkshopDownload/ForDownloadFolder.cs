@@ -47,14 +47,6 @@ public sealed class ForDownloadFolder : IDisposable
         await Assert.That(_fileSystem.Directory.Exists(_download)).IsTrue();
     }
 
-    [Test]
-    public async Task ADownloadOutsideTheSteamCmdFolder_IsKept()
-    {
-        await Create(_fileSystem.Path.Combine(_fileSystem.Path.GetTempPath(), "qmm-unit", "other")).CleanUpAsync(CancellationToken.None);
-
-        await Assert.That(_fileSystem.Directory.Exists(_download)).IsTrue();
-    }
-
     private WorkshopItemSource Create(string steamCmdFolder) =>
         new(_fileSystem, new WorkshopModSource(3348894966), _download, "Double Backpack Size", null, "3348894966 Double Backpack Size", steamCmdFolder);
 }

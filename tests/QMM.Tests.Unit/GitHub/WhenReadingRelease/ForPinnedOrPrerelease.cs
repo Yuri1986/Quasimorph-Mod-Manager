@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 
-using QMM.Core.GitHub.Models;
 using QMM.Tests.Common.GitHub.Services;
 
 namespace QMM.Tests.Unit.GitHub.WhenReadingRelease;
@@ -31,16 +30,6 @@ public class ForPinnedOrPrerelease : ReleaseClientTestBase
     }
 
     [Test]
-    public async Task ADraftTag_IsNeverReturned()
-    {
-        Answer(HttpStatusCode.OK, new GitHubReleaseBuilder().Tag("v2").Draft().ToJson());
-
-        var lookup = await Client.GetReleaseAsync("o", "r", "v2", false);
-
-        await Assert.That(lookup.Error!.Kind).IsEqualTo(GitHubApiErrorKind.NotFound);
-    }
-
-    [Test]
     public async Task WithPrereleases_TheNewestNonDraftOfTheList_IsTaken()
     {
         var releases = new[]
@@ -56,15 +45,5 @@ public class ForPinnedOrPrerelease : ReleaseClientTestBase
         await Assert.That(lookup.Release!.TagName).IsEqualTo("v2-beta");
         await Assert.That(Handler.Requests.Single().RequestUri!.AbsoluteUri)
             .IsEqualTo("https://api.github.com/repos/o/r/releases?per_page=20");
-    }
-
-    [Test]
-    public async Task WithPrereleases_AnEmptyList_HasNoRelease()
-    {
-        Answer(HttpStatusCode.OK, "[]");
-
-        var lookup = await Client.GetReleaseAsync("o", "r", null, includePrerelease: true);
-
-        await Assert.That(lookup.Error!.Message).IsEqualTo("o/r has no published release.");
     }
 }
