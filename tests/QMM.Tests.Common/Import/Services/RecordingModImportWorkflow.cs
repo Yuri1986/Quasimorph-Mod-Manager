@@ -3,7 +3,7 @@ using QMM.App.Import.Abstractions;
 namespace QMM.Tests.Common.Import.Services;
 
 /// <summary>
-/// An <see cref="IModImportWorkflow" /> that records each request as <c>archive:&lt;path&gt;</c> or
+/// An <see cref="IModImportWorkflow" /> that records each requested path as <c>archive:&lt;path&gt;</c> or
 /// <c>folder:&lt;path&gt;</c> or <c>dropped:&lt;path&gt;</c> and answers <see cref="Result" />.
 /// </summary>
 public sealed class RecordingModImportWorkflow : IModImportWorkflow
@@ -20,10 +20,16 @@ public sealed class RecordingModImportWorkflow : IModImportWorkflow
     /// </summary>
     public IReadOnlyList<string> Requests => _requests;
 
+    /// <summary>
+    /// How many times the workflow was called (several paths in one call count once).
+    /// </summary>
+    public int Calls { get; private set; }
+
     /// <inheritdoc />
-    public Task<bool> ImportArchiveAsync(string archivePath, CancellationToken cancellationToken = default)
+    public Task<bool> ImportArchivesAsync(IReadOnlyList<string> archivePaths, CancellationToken cancellationToken = default)
     {
-        _requests.Add($"archive:{archivePath}");
+        _requests.AddRange(archivePaths.Select(path => $"archive:{path}"));
+        Calls++;
         return Task.FromResult(Result);
     }
 
@@ -31,13 +37,15 @@ public sealed class RecordingModImportWorkflow : IModImportWorkflow
     public Task<bool> ImportFolderAsync(string folderPath, CancellationToken cancellationToken = default)
     {
         _requests.Add($"folder:{folderPath}");
+        Calls++;
         return Task.FromResult(Result);
     }
 
     /// <inheritdoc />
-    public Task<bool> ImportDroppedAsync(string path, CancellationToken cancellationToken = default)
+    public Task<bool> ImportDroppedAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
     {
-        _requests.Add($"dropped:{path}");
+        _requests.AddRange(paths.Select(path => $"dropped:{path}"));
+        Calls++;
         return Task.FromResult(Result);
     }
 }

@@ -18,8 +18,8 @@ namespace QMM.App.Import.Services;
 
 /// <summary>
 /// <see cref="IModImportWorkflow" /> on the operation guard, the trust notice, <see cref="IImportPreparer" />, the mod
-/// picker and <see cref="IModInstaller" />. A mod that fails doesn't stop the others; the failures and the installer's
-/// warnings are shown together at the end,
+/// picker and <see cref="IModInstaller" />. An archive or a mod that fails doesn't stop the others; the failures and
+/// the installer's warnings are shown together at the end,
 /// through <see cref="IImportOutcomeReporter" />. The staging folder is deleted on success, failure and cancellation.
 /// </summary>
 public sealed class ModImportWorkflow : IModImportWorkflow
@@ -66,46 +66,49 @@ public sealed class ModImportWorkflow : IModImportWorkflow
     }
 
     /// <inheritdoc />
-    public Task<bool> ImportArchiveAsync(string archivePath, CancellationToken cancellationToken = default)
+    public Task<bool> ImportArchivesAsync(IReadOnlyList<string> archivePaths, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(archivePath);
-        return RunAsync(Path.GetFileName(archivePath), token => _preparer.PrepareArchiveAsync(archivePath, token), cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public Task<bool> ImportFolderAsync(string folderPath, CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(folderPath);
+        ArgumentNullException.ThrowIfNull(archivePaths);
         return RunAsync(
-            Path.GetFileName(Path.TrimEndingDirectorySeparator(folderPath)),
-            token => _preparer.PrepareFolderAsync(folderPath, token),
+            [.. archivePaths.Select(path => Item(path, token => _preparer.PrepareArchiveAsync(path, token)))],
             cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task<bool> ImportDroppedAsync(string path, CancellationToken cancellationToken = default)
+    public Task<bool> ImportFolderAsync(string folderPath, CancellationToken cancellationToken = default) =>
+        RunAsync([Item(folderPath, token => _preparer.PrepareFolderAsync(folderPath, token))], cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool> ImportDroppedAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        return RunAsync([.. paths.Select(path => Item(path, token => _preparer.PrepareAsync(path, token)))], cancellationToken);
+    }
+
+    private static PendingImport Item(string path, Func<CancellationToken, Task<ImportPackage>> prepare)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return RunAsync(
-            Path.GetFileName(Path.TrimEndingDirectorySeparator(path)),
-            token => _preparer.PrepareAsync(path, token),
-            cancellationToken);
+        return new PendingImport(Path.GetFileName(Path.TrimEndingDirectorySeparator(path)), prepare);
     }
 
-    private async Task<bool> RunAsync(
-        string name,
-        Func<CancellationToken, Task<ImportPackage>> prepare,
-        CancellationToken cancellationToken)
+    // The guard and the trust notice ask once for the whole set; each item reports nothing until the last is done.
+    private async Task<bool> RunAsync(IReadOnlyList<PendingImport> items, CancellationToken cancellationToken)
     {
-        if (await _guard.EnsureAsync(Operation.Install, cancellationToken) != GuardDecision.Proceed
+        if (items.Count == 0
+            || await _guard.EnsureAsync(Operation.Install, cancellationToken) != GuardDecision.Proceed
             || !await _trustNotice.AcknowledgeAsync(cancellationToken))
         {
             return false;
         }
 
-        var outcome = await ImportOneAsync(name, prepare, cancellationToken);
-        await _reporter.ReportAsync(outcome);
-        return outcome is ImportFinished { Installed.Count: > 0 };
+        var outcomes = new List<ImportOutcome>(items.Count);
+        foreach (var item in items)
+        {
+            outcomes.Add(await ImportOneAsync(item.Name, item.Prepare, cancellationToken));
+        }
+
+        await _reporter.ReportAsync(outcomes);
+        return outcomes.Any(outcome => outcome is ImportFinished { Installed.Count: > 0 });
     }
 
     private async Task<ImportOutcome> ImportOneAsync(
@@ -183,4 +186,6 @@ public sealed class ModImportWorkflow : IModImportWorkflow
 
         return new ImportFinished(name, selected.Count, installed, failures, warnings);
     }
+
+    private sealed record PendingImport(string Name, Func<CancellationToken, Task<ImportPackage>> Prepare);
 }

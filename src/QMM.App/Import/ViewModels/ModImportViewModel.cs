@@ -42,7 +42,8 @@ public sealed partial class ModImportViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Mods → Add from archive: picks a <c>.zip</c>, <c>.tar.gz</c> or <c>.tgz</c> and imports it.
+    /// Mods → Add from archive: picks one or more <c>.zip</c>, <c>.tar.gz</c> or <c>.tgz</c> files and imports them one
+    /// after another, with one summary at the end.
     /// </summary>
     public IAsyncRelayCommand AddFromArchiveCommand { get; }
 
@@ -52,7 +53,8 @@ public sealed partial class ModImportViewModel : ObservableObject
     public IAsyncRelayCommand AddFolderCommand { get; }
 
     /// <summary>
-    /// Imports dropped paths in order: a folder like Add folder, anything else like Add from archive.
+    /// Imports dropped paths in order: a folder like Add folder, anything else like Add from archive, with one summary
+    /// at the end.
     /// </summary>
     public IAsyncRelayCommand<IReadOnlyList<string>> ImportDroppedCommand { get; }
 
@@ -64,15 +66,17 @@ public sealed partial class ModImportViewModel : ObservableObject
     public partial bool IsBusy { get; private set; }
 
     private Task AddFromArchiveAsync() => PickAndImportAsync(
-        () => _pickers.PickFileAsync("Add mods from an archive", ArchiveFilters),
-        path => _workflow.ImportArchiveAsync(path));
+        () => _pickers.PickFilesAsync("Add mods from archives", ArchiveFilters),
+        paths => _workflow.ImportArchivesAsync(paths));
 
     private Task AddFolderAsync() => PickAndImportAsync(
-        () => _pickers.PickFolderAsync("Add a mod folder"),
-        path => _workflow.ImportFolderAsync(path));
+        async () => await _pickers.PickFolderAsync("Add a mod folder") is { } folder ? [folder] : [],
+        paths => _workflow.ImportFolderAsync(paths[0]));
 
-    // Busy from the picker on: a second command can't open another picker whose path would then be dropped.
-    private async Task PickAndImportAsync(Func<Task<string?>> pick, Func<string, Task<bool>> import)
+    // Busy from the picker on: a second command can't open another picker whose paths would then be dropped.
+    private async Task PickAndImportAsync(
+        Func<Task<IReadOnlyList<string>>> pick,
+        Func<IReadOnlyList<string>, Task<bool>> import)
     {
         if (IsBusy)
         {
@@ -82,9 +86,9 @@ public sealed partial class ModImportViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            if (await pick() is { } path)
+            if (await pick() is { Count: > 0 } paths)
             {
-                await ImportAsync([path], import);
+                await ImportAsync(paths, import);
             }
         }
         finally
@@ -103,7 +107,8 @@ public sealed partial class ModImportViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            await ImportAsync(paths, path => _workflow.ImportDroppedAsync(path));
+            // A dropped path's kind is the workflow's to find out, off the UI thread.
+            await ImportAsync(paths, dropped => _workflow.ImportDroppedAsync(dropped));
         }
         finally
         {
@@ -111,16 +116,9 @@ public sealed partial class ModImportViewModel : ObservableObject
         }
     }
 
-    // The picker's kind is known; a dropped path's kind is the workflow's to find out, off the UI thread.
-    private async Task ImportAsync(IReadOnlyList<string> paths, Func<string, Task<bool>> import)
+    private async Task ImportAsync(IReadOnlyList<string> paths, Func<IReadOnlyList<string>, Task<bool>> import)
     {
-        var installed = false;
-        foreach (var path in paths)
-        {
-            installed |= await import(path);
-        }
-
-        if (installed)
+        if (await import(paths))
         {
             await _library.RefreshAsync();
         }

@@ -5,11 +5,23 @@ A mod you downloaded yourself, as a `.zip`, `.tar.gz` or `.tgz` file or as an un
 
 | You have | Use |
 | --- | --- |
-| `.zip`, `.tar.gz`, `.tgz` | **From archive...**, or drop the file on the main window |
+| `.zip`, `.tar.gz`, `.tgz` | **From archive...**, or drop the files on the main window |
 | An unpacked mod folder | **From folder...**, or drop the folder on the main window |
 | `.7z`, `.rar` or another format | unpack it with your archive tool first, then **From folder...** |
 
-You can drop several files and folders at once; QMM imports them one after another. **From folder** copies the folder and leaves the original where it is.
+**From folder** copies the folder and leaves the original where it is.
+
+## Several archives at once
+
+In the **From archive...** dialog you can select several files (Ctrl+click or Shift+click), or drop several files and folders on the main window. QMM asks about the game and shows the trust notice once, then imports them one after another. A mod pack among them still shows its list of mods.
+
+If one archive fails, QMM carries on with the next. After the last one, a single summary lists:
+
+- each archive and the mods installed from it,
+- each archive or mod that failed, with the reason,
+- archives that installed nothing, because you chose no mod or cancelled the question about a copy you already have.
+
+The installed mods go to **Inactive**, like any other import.
 
 ## What QMM looks for
 

@@ -8,8 +8,9 @@ namespace QMM.App.Import.Abstractions;
 public interface IImportOutcomeReporter
 {
     /// <summary>
-    /// Shows the outcome of importing one archive, folder or dropped path: the error when it couldn't be read, nothing
-    /// when no mod was chosen, and the failures and warnings of its mods otherwise.
+    /// Shows what importing the archives, the folder or the dropped paths did, after the last one. For one: the error
+    /// when it couldn't be read, nothing when no mod was chosen, and the failures and warnings of its mods otherwise.
+    /// For several: one summary naming what was installed from each, which failed and why, and which installed nothing.
     /// </summary>
-    Task ReportAsync(ImportOutcome outcome);
+    Task ReportAsync(IReadOnlyList<ImportOutcome> outcomes);
 }

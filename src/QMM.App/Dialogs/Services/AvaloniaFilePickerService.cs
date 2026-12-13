@@ -39,23 +39,38 @@ public sealed class AvaloniaFilePickerService : IFilePickerService
     /// <inheritdoc />
     public async Task<string?> PickFileAsync(string title, IReadOnlyList<FilePickerFilter> filters)
     {
+        var files = await OpenAsync(title, filters, FileCount.One);
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> PickFilesAsync(string title, IReadOnlyList<FilePickerFilter> filters)
+    {
+        var files = await OpenAsync(title, filters, FileCount.Several);
+        return [.. files.Select(file => file.TryGetLocalPath()).OfType<string>()];
+    }
+
+    private async Task<IReadOnlyList<IStorageFile>> OpenAsync(
+        string title,
+        IReadOnlyList<FilePickerFilter> filters,
+        FileCount selection)
+    {
         ArgumentNullException.ThrowIfNull(filters);
         if (_owners.GetOwner()?.StorageProvider is not { CanOpen: true } provider)
         {
-            return null;
+            return [];
         }
 
         var options = new FilePickerOpenOptions
         {
             Title = title,
-            AllowMultiple = false,
+            AllowMultiple = selection == FileCount.Several,
             FileTypeFilter = filters.Count == 0
                 ? null
                 : [.. filters.Select(f => new FilePickerFileType(f.Name) { Patterns = f.Patterns })],
         };
 
-        var files = await provider.OpenFilePickerAsync(options);
-        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+        return await provider.OpenFilePickerAsync(options);
     }
 
     /// <inheritdoc />
@@ -77,5 +92,11 @@ public sealed class AvaloniaFilePickerService : IFilePickerService
             ShowOverwritePrompt = true,
         });
         return file?.TryGetLocalPath();
+    }
+
+    private enum FileCount
+    {
+        One,
+        Several,
     }
 }
