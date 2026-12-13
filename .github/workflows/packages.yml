@@ -314,7 +314,7 @@ jobs:
           echo "UPDATE_FEED=$RUNNER_TEMP/feed" >> "$GITHUB_ENV"
           ls -l "$RUNNER_TEMP/feed"
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         if: inputs.update
         with:
           node-version: 22
