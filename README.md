@@ -7,8 +7,6 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
 [![License: MIT](https://img.shields.io/github/license/Yuri1986/Quasimorph-Mod-Manager)](LICENSE)
 
-![QMM's main window](docs/wiki/images/S01.png)
-
 QMM is a mod manager for [Quasimorph](https://store.steampowered.com/app/2059170/Quasimorph/) on Windows and Linux, made for copies of the game outside Steam, such as the GOG version.
 
 What it does:
