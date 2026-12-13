@@ -76,6 +76,7 @@ jobs:
           scripts/tests/scheduled-watchdog.test.sh
           scripts/tests/moderation.test.sh
           scripts/tests/check-wiki-links.test.sh
+          scripts/tests/apt-update.test.sh
 
       # The wiki's source (docs/wiki) is published by wiki.yml; a broken page or image link fails here first.
       - name: Wiki link check
@@ -97,7 +98,7 @@ jobs:
       - name: Install Linux test packages
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
+          sudo scripts/ci/apt-update.sh
           sudo apt-get install -y --no-install-recommends \
             xvfb xauth libwebkit2gtk-4.1-0 lib32gcc-s1 libx11-6 libice6 libsm6 libfontconfig1 fonts-dejavu-core
 

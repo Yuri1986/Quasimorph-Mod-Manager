@@ -118,7 +118,7 @@ jobs:
       # the archive scenario answers.
       - name: Install the Linux setup
         run: |
-          sudo apt-get update
+          sudo scripts/ci/apt-update.sh
           sudo apt-get install -y --no-install-recommends xvfb xauth libfontconfig1 libice6 libsm6 at-spi2-core dbus \
             libwebkit2gtk-4.1-0 libglib2.0-bin lib32gcc-s1 wine64 gcc-mingw-w64-x86-64 xdg-desktop-portal-gtk
 
