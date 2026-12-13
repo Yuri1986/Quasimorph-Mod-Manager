@@ -39,6 +39,10 @@ public class ShouldQueueTheItem
             PageTimeout);
         // A slow start page can still redirect after the address shows, replacing the typed address; type it again
         // every 15 s until the mod's page is the one showing.
+        // Each read through the driver can take a second, and the page can change between two reads. Once, the
+        // address read still showed the start page, the mod's page loaded, and the next read found Add to queue
+        // enabled, so the wait ended on an old address (Release run 49172935570). So a pass ends the wait only when
+        // it sees the mod's address, then an enabled Add to queue, then the mod's address again.
         var address = string.Empty;
         TimeSpan? typedAt = null;
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -46,15 +50,25 @@ public class ShouldQueueTheItem
             async () =>
             {
                 address = await qmm.ReadTextAsync("WorkshopBrowser.Address");
-                if (!address.Contains(KnownWorkshopMod.Id, StringComparison.Ordinal) && (typedAt is null || stopwatch.Elapsed - typedAt > TimeSpan.FromSeconds(15)))
+                if (!address.Contains(KnownWorkshopMod.Id, StringComparison.Ordinal))
                 {
-                    await qmm.TypeAsync("WorkshopBrowser.Address", KnownWorkshopMod.Page);
-                    await qmm.PressEnterAsync("WorkshopBrowser.Address");
-                    typedAt = stopwatch.Elapsed;
+                    if (typedAt is null || stopwatch.Elapsed - typedAt > TimeSpan.FromSeconds(15))
+                    {
+                        await qmm.TypeAsync("WorkshopBrowser.Address", KnownWorkshopMod.Page);
+                        await qmm.PressEnterAsync("WorkshopBrowser.Address");
+                        typedAt = stopwatch.Elapsed;
+                    }
+
                     return false;
                 }
 
-                return await qmm.IsEnabledAsync("WorkshopBrowser.AddToQueue");
+                if (!await qmm.IsEnabledAsync("WorkshopBrowser.AddToQueue"))
+                {
+                    return false;
+                }
+
+                address = await qmm.ReadTextAsync("WorkshopBrowser.Address");
+                return address.Contains(KnownWorkshopMod.Id, StringComparison.Ordinal);
             },
             "the mod's page to load and enable Add to queue",
             PageTimeout * 2);

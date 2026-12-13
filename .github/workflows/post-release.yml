@@ -184,7 +184,9 @@ jobs:
           global-json-file: global.json
 
       - name: Install Xvfb and FUSE
-        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libfontconfig1 libice6 libsm6 fuse3
+        run: |
+          sudo scripts/ci/apt-update.sh
+          sudo apt-get install -y xvfb xauth libfontconfig1 libice6 libsm6 fuse3
 
       - name: Download
         run: |

@@ -35,6 +35,14 @@ on:
         description: Run the release dry run with its package tests (release.yml builds the real assets instead).
         type: boolean
         default: true
+      steam_blocking:
+        description: Whether a failed E2E flow that needs the real Steam fails the suite (false only for a release).
+        type: boolean
+        default: true
+    outputs:
+      steam-failed:
+        description: true when an E2E flow that needs Steam failed without failing the suite (steam_blocking false).
+        value: ${{ jobs.e2e.outputs.steam-windows == 'failure' || jobs.e2e.outputs.steam-linux == 'failure' }}
 
 concurrency:
   group: full-suite-${{ github.workflow }}-${{ github.ref }}
@@ -103,6 +111,9 @@ jobs:
     needs: scope
     if: needs.scope.outputs.e2e == 'true'
     uses: ./.github/workflows/e2e.yml
+    with:
+      # Null on a pull request or a manual run, so only a caller's explicit false lets Steam failures pass.
+      steam_blocking: ${{ inputs.steam_blocking != false }}
 
   linux-docker:
     name: Linux Docker

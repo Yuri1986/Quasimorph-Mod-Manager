@@ -7,8 +7,24 @@ name: E2E
 # system's only flows.
 # Reusable only: the full suite (full-suite.yml) calls it nightly, on demand, on every pull request that changes more
 # than docs (ADR 0015), and before a release.
+# The flows that need the real Steam carry [Category("Steam")] and run in a step of their own. With steam_blocking
+# false (the release, Jerzy 2026-12-13) a failure there doesn't fail the job: the steam-windows and steam-linux outputs
+# say "failure" instead, and the caller warns. A Steam outage or a slow Steam then can't stop a release, while every
+# other run still fails on it.
 on:
   workflow_call:
+    inputs:
+      steam_blocking:
+        description: Whether a failed flow that needs the real Steam fails the job.
+        type: boolean
+        default: true
+    outputs:
+      steam-windows:
+        description: The outcome of the Windows flows that need Steam (success, failure, skipped).
+        value: ${{ jobs.windows.outputs.steam }}
+      steam-linux:
+        description: The outcome of the Linux flows that need Steam (success, failure, skipped).
+        value: ${{ jobs.linux.outputs.steam }}
 
 permissions:
   contents: read
@@ -23,6 +39,8 @@ jobs:
     runs-on: windows-latest
     # Two flows bootstrap SteamCMD and download from the real Workshop (F24), so allow for a slow Steam.
     timeout-minutes: 90
+    outputs:
+      steam: ${{ steps.steam.outcome }}
     env:
       QMM_E2E_APP: ${{ github.workspace }}\publish\QMM.exe
       QMM_E2E_APPIUM_URL: http://127.0.0.1:4723
@@ -73,14 +91,20 @@ jobs:
           throw 'Appium did not start within 2 minutes'
 
       # The shared scenarios (plan 132, the same code the Linux job runs over AT-SPI) and the Windows-only WebView2
-      # flows (plan 130) run one at a time: they share one desktop. Flows that need Steam also carry
-      # [Category("Steam")], so a Steam outage shows up as those failing while the offline flows stay green. The
-      # package flows have their own job.
-      - name: E2E tests (explicit)
-        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=PostRelease)&(Category!=Linux)]" --minimum-expected-tests 39
+      # flows (plan 130) run one at a time: they share one desktop. The package flows have their own job. The flows
+      # that need Steam run in the next step, so a Steam outage shows up there while these stay green.
+      - name: E2E tests without Steam
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=PostRelease)&(Category!=Linux)&(Category!=Steam)]" --minimum-expected-tests 28
+
+      # Also after a failure above, so one run shows both. Fails the job unless the caller passed steam_blocking false.
+      - name: E2E tests that need Steam
+        id: steam
+        if: success() || failure()
+        continue-on-error: ${{ !inputs.steam_blocking }}
+        run: dotnet run --project tests/QMM.Tests.E2E -- --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=PostRelease)&(Category!=Linux)&(Category=Steam)]" --minimum-expected-tests 11
 
       - name: Show the Appium errors
-        if: failure()
+        if: failure() || steps.steam.outcome == 'failure'
         shell: pwsh
         # Artifacts are not readable everywhere the results are; the driver's errors and gestures say most.
         run: |
@@ -103,6 +127,8 @@ jobs:
     name: E2E on Linux (AT-SPI, Wine, Heroic)
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    outputs:
+      steam: ${{ steps.steam.outcome }}
     env:
       WINEDEBUG: -all
       WINEPREFIX: ${{ github.workspace }}/../wineprefix
@@ -118,7 +144,7 @@ jobs:
       # the archive scenario answers.
       - name: Install the Linux setup
         run: |
-          sudo apt-get update
+          sudo scripts/ci/apt-update.sh
           sudo apt-get install -y --no-install-recommends xvfb xauth libfontconfig1 libice6 libsm6 at-spi2-core dbus \
             libwebkit2gtk-4.1-0 libglib2.0-bin lib32gcc-s1 wine64 gcc-mingw-w64-x86-64 xdg-desktop-portal-gtk
 
@@ -155,14 +181,26 @@ jobs:
       - name: Build the flows
         run: dotnet build tests/QMM.Tests.E2E
 
-      # One flow at a time on one screen. Flows that need Steam also carry [Category("Steam")].
-      - name: E2E scenarios on Linux
+      # One flow at a time on one screen. The flows that need Steam run in the next step, as on Windows.
+      - name: E2E scenarios on Linux without Steam
         run: |
           xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- bash -c '
             /usr/libexec/at-spi-bus-launcher --launch-immediately &
             sleep 2
             dotnet run --project tests/QMM.Tests.E2E --no-build -- \
-              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=PostRelease)&(Category!=Windows)]" --minimum-expected-tests 38 \
+              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=PostRelease)&(Category!=Windows)&(Category!=Steam)]" --minimum-expected-tests 31 \
+              --report-trx --results-directory "$RUNNER_TEMP/results"'
+
+      - name: E2E scenarios on Linux that need Steam
+        id: steam
+        if: success() || failure()
+        continue-on-error: ${{ !inputs.steam_blocking }}
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" dbus-run-session -- bash -c '
+            /usr/libexec/at-spi-bus-launcher --launch-immediately &
+            sleep 2
+            dotnet run --project tests/QMM.Tests.E2E --no-build -- \
+              --treenode-filter "/*/*/*/*[(Category=E2E)&(Category!=Package)&(Category!=PostRelease)&(Category!=Windows)&(Category=Steam)]" --minimum-expected-tests 7 \
               --report-trx --results-directory "$RUNNER_TEMP/results"'
 
       - name: Upload the test results
