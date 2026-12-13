@@ -1,0 +1,6 @@
+# Code owners: GitHub asks them to review every pull request that touches their paths.
+#
+# Code-owner review is deliberately NOT required by the main ruleset (ADR 0022). Claude opens pull requests under the
+# owner's account, and GitHub doesn't let an author approve their own pull request, so a required code-owner review
+# would block auto-merge. The file is here for when collaborators join; then decide whether to require it.
+* @Yuri1986

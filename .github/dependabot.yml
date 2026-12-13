@@ -1,0 +1,53 @@
+# Version updates (ADR 0022). Security updates are switched on in the repository settings and ignore this file's
+# schedule and grouping. Every Dependabot pull request runs the required checks like any other: Build and the full
+# suite (E2E; package versions also run the release dry run and the Docker image, ADR 0015). It merges like any other
+# pull request too, and a merged NuGet bump publishes a developer build the next night (ADR 0013).
+#
+# Not handled here, on purpose: the .NET SDK (global.json and the Docker test image's SDK tag move together, by hand)
+# and Velopack (in step with VPK_VERSION in packages.yml, ADR 0007).
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Etc/UTC
+    # New versions wait a few days, so a broken or withdrawn release is usually gone before it reaches a pull request.
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: Velopack
+      # The .NET packages follow the SDK's major version (10 for .NET 10); moving to the next .NET is its own change.
+      - dependency-name: Microsoft.Extensions.*
+        update-types: [version-update:semver-major]
+      - dependency-name: System.*
+        update-types: [version-update:semver-major]
+    # A dependency goes to the first group it matches. Families that must keep one version move together, majors
+    # included; everything else shares one weekly pull request for minor and patch versions, and each other major
+    # version gets a pull request of its own, so one breaking change doesn't hold back the rest.
+    groups:
+      avalonia:
+        patterns: [Avalonia*]
+      tunit:
+        patterns: [TUnit*, Microsoft.Playwright]
+      testableio:
+        patterns: [TestableIO.*]
+      nuget:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 5
+    groups:
+      actions:
+        patterns: ["*"]

@@ -20,7 +20,7 @@ The full suite's pull request trigger depends on the type of change:
 
 | Pull request changes | Runs beyond `build.yml` |
 | --- | --- |
-| Only docs: `**.md`, `docs/**`, `claude-working-directory/**`, `.claude/**`, `.github/ISSUE_TEMPLATE/**`, `.lycheeignore`, `LICENSE` | nothing (the full suite starts, skips its test jobs and passes) |
+| Only docs: `**.md`, `docs/**`, `claude-working-directory/**`, `.claude/**`, `.github/ISSUE_TEMPLATE/**`, `.lycheeignore`, `LICENSE`, `.github/CODEOWNERS`, `.github/dependabot.yml` (ADR 0022) | nothing (the full suite starts, skips its test jobs and passes) |
 | Anything else (code under `src/`, tests, workflows, scripts, build files) | E2E on Windows and Linux (`e2e.yml`) |
 | Also packaging, installer, release scripts, self-update, platform code, the Docker image, the SDK pin or package versions | E2E, the release dry run with its package tests (`packages.yml`) and the Docker image (`linux-docker.yml`) |
 
