@@ -31,8 +31,7 @@ public abstract class ImportWorkflowTestBase : InstallTestBase
             new DialogModRootSelector(Dialogs),
             Pipeline.Installer,
             Import.Staging,
-            Dialogs,
-            new BatchResultReporter(Dialogs),
+            new ImportOutcomeReporter(Dialogs, new BatchResultReporter(Dialogs)),
             NullLogger<ModImportWorkflow>.Instance);
     }
 

@@ -15,7 +15,7 @@ public class ForDroppedPaths : ImportWorkflowTestBase
         FileSystem.Directory.CreateDirectory(folder);
         FileSystem.File.WriteAllText(FileSystem.Path.Combine(folder, "modmanifest.json"), """{ "UniqueModName": "NBKRedSpy_ShowHunger" }""");
 
-        var installed = await Workflow.ImportDroppedAsync(folder);
+        var installed = await Workflow.ImportDroppedAsync([folder]);
 
         await Assert.That(installed).IsTrue();
         await Assert.That(FileSystem.Directory.Exists(folder)).IsTrue();
@@ -29,7 +29,7 @@ public class ForDroppedPaths : ImportWorkflowTestBase
     {
         var path = Import.WriteArchive("ShowHunger.zip", new TestArchive().Mod("ShowHunger", "NBKRedSpy_ShowHunger").ToZip());
 
-        var installed = await Workflow.ImportDroppedAsync(path);
+        var installed = await Workflow.ImportDroppedAsync([path]);
 
         await Assert.That(installed).IsTrue();
         var source = (ArchiveModSource)(await Pipeline.StateStore.LoadAsync())["NBKRedSpy_ShowHunger"].Source!;

@@ -14,14 +14,16 @@ namespace QMM.App.DependencyInjection;
 public static class AppImportServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IModImportWorkflow" />, <see cref="ITrustNotice" />, <see cref="IModRootSelector" />, the picker's
-    /// view and <see cref="ModImportViewModel" />. Needs <c>AddQmmImport</c>, <c>AddQmmInstallation</c>,
-    /// <c>AddQmmAppInstallation</c>, <c>AddQmmDialogs</c>, <c>AddQmmOperationGuard</c> and <c>AddQmmLibraryView</c>.
+    /// Adds <see cref="IModImportWorkflow" />, <see cref="IImportOutcomeReporter" />, <see cref="ITrustNotice" />,
+    /// <see cref="IModRootSelector" />, the picker's view and <see cref="ModImportViewModel" />. Needs
+    /// <c>AddQmmImport</c>, <c>AddQmmInstallation</c>, <c>AddQmmAppInstallation</c>, <c>AddQmmDialogs</c>,
+    /// <c>AddQmmOperationGuard</c> and <c>AddQmmLibraryView</c>.
     /// </summary>
     public static IServiceCollection AddQmmAppImport(this IServiceCollection services)
     {
         services.AddTransient<ITrustNotice, SettingsTrustNotice>();
         services.AddTransient<IModRootSelector, DialogModRootSelector>();
+        services.AddTransient<IImportOutcomeReporter, ImportOutcomeReporter>();
         services.AddTransient<IModImportWorkflow, ModImportWorkflow>();
         // Singleton: the busy state is shared by the Mods menu and the main window's drop target.
         services.AddSingleton<ModImportViewModel>();

@@ -17,7 +17,7 @@ QMM refuses to change mods while Quasimorph is running, because the game holds i
 4. New mods appear in **Inactive** with a **New** badge. They don't load until you activate them.
 
 ![The download queue with six mods, before Download and install](images/S18.png)
-Files you downloaded yourself go through **Add mod ▾ → From archive...** or **From folder...** (see [Archives and folders](https://github.com/Yuri1986/Quasimorph-Mod-Manager/wiki/Archives-and-folders)).
+Files you downloaded yourself go through **Add mod ▾ → From archive...** (you can select several archives at once) or **From folder...** (see [Archives and folders](https://github.com/Yuri1986/Quasimorph-Mod-Manager/wiki/Archives-and-folders)).
 
 ## 4. Remove mods you don't want
 

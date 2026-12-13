@@ -24,7 +24,7 @@ public class ForMissingOrUnknownPaths : ImportWorkflowTestBase
         await BuildViewModel().AddFolderCommand.ExecuteAsync(null);
 
         var error = Dialogs.Shown.Single();
-        await Assert.That(error.Title).IsEqualTo(ModImportWorkflow.ErrorTitle);
+        await Assert.That(error.Title).IsEqualTo(ImportOutcomeReporter.ErrorTitle);
         await Assert.That(error.Message).IsEqualTo($"{folder} doesn't exist.");
     }
 
@@ -36,7 +36,7 @@ public class ForMissingOrUnknownPaths : ImportWorkflowTestBase
         await BuildViewModel().ImportDroppedCommand.ExecuteAsync([path]);
 
         var error = Dialogs.Shown.Single();
-        await Assert.That(error.Title).IsEqualTo(ModImportWorkflow.ErrorTitle);
+        await Assert.That(error.Title).IsEqualTo(ImportOutcomeReporter.ErrorTitle);
         await Assert.That(error.Message).IsEqualTo("readme.txt isn't a .zip, .tar.gz or .tgz archive.");
     }
 
@@ -48,7 +48,7 @@ public class ForMissingOrUnknownPaths : ImportWorkflowTestBase
         await BuildViewModel().ImportDroppedCommand.ExecuteAsync([path]);
 
         var error = Dialogs.Shown.Single();
-        await Assert.That(error.Title).IsEqualTo(ModImportWorkflow.ErrorTitle);
+        await Assert.That(error.Title).IsEqualTo(ImportOutcomeReporter.ErrorTitle);
         await Assert.That(error.Message).IsEqualTo("ShowHunger isn't a .zip, .tar.gz or .tgz archive.");
     }
 

@@ -9,6 +9,7 @@ namespace QMM.Tests.Common.Dialogs.Services;
 public sealed class ScriptedFilePicker : IFilePickerService
 {
     private readonly Queue<string?> _answers = new();
+    private readonly Queue<IReadOnlyList<string>> _fileLists = new();
 
     /// <summary>
     /// Queues the path the next picker returns.
@@ -25,6 +26,25 @@ public sealed class ScriptedFilePicker : IFilePickerService
     /// <inheritdoc />
     public Task<string?> PickFileAsync(string title, IReadOnlyList<FilePickerFilter> filters) =>
         Task.FromResult(Next());
+
+    /// <inheritdoc />
+    /// <remarks>Returns the next answer as a one-file list, or nothing when it is <see langword="null" />, unless
+    /// <see cref="AnswerFiles" /> queued a list.</remarks>
+    public Task<IReadOnlyList<string>> PickFilesAsync(string title, IReadOnlyList<FilePickerFilter> filters)
+    {
+        return _fileLists.Count > 0
+            ? Task.FromResult(_fileLists.Dequeue())
+            : Task.FromResult<IReadOnlyList<string>>(Next() is { } path ? [path] : []);
+    }
+
+    /// <summary>
+    /// Queues the paths the next multi-file picker returns.
+    /// </summary>
+    public ScriptedFilePicker AnswerFiles(params IReadOnlyList<string> paths)
+    {
+        _fileLists.Enqueue(paths);
+        return this;
+    }
 
     /// <inheritdoc />
     public Task<string?> SaveFileAsync(string title, string suggestedName, IReadOnlyList<FilePickerFilter> filters)

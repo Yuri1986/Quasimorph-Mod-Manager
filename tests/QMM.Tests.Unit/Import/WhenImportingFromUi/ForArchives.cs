@@ -19,7 +19,7 @@ public class ForArchives : ImportWorkflowTestBase
     {
         var path = Import.WriteArchive("ShowHunger.zip", new TestArchive().Mod("ShowHunger", "NBKRedSpy_ShowHunger").ToZip());
 
-        var installed = await Workflow.ImportArchiveAsync(path);
+        var installed = await Workflow.ImportArchivesAsync([path]);
 
         await Assert.That(installed).IsTrue();
         await Assert.That(Guard.Requests).IsEquivalentTo([Operation.Install]);
@@ -40,7 +40,7 @@ public class ForArchives : ImportWorkflowTestBase
             return picker.Result;
         });
 
-        var installed = await Workflow.ImportArchiveAsync(path);
+        var installed = await Workflow.ImportArchivesAsync([path]);
 
         await Assert.That(installed).IsTrue();
         var picker = (ModRootPickerViewModel)Dialogs.Shown.Single().ViewModel!;
@@ -55,7 +55,7 @@ public class ForArchives : ImportWorkflowTestBase
     {
         var path = Import.WriteArchive("Pack.zip", new TestArchive().Mod("ModA", "ModA").Mod("ModB", "ModB").ToZip());
 
-        var installed = await Workflow.ImportArchiveAsync(path);
+        var installed = await Workflow.ImportArchivesAsync([path]);
 
         await Assert.That(installed).IsFalse();
         await Assert.That(FileSystem.Directory.EnumerateDirectories(Pipeline.ModsFolder)).IsEmpty();
@@ -67,11 +67,11 @@ public class ForArchives : ImportWorkflowTestBase
     {
         var path = Import.WriteArchive("NotAMod.zip", new TestArchive().File("readme.txt", "hi").ToZip());
 
-        var installed = await Workflow.ImportArchiveAsync(path);
+        var installed = await Workflow.ImportArchivesAsync([path]);
 
         await Assert.That(installed).IsFalse();
         var error = Dialogs.Shown.Single();
-        await Assert.That(error.Title).IsEqualTo(ModImportWorkflow.ErrorTitle);
+        await Assert.That(error.Title).IsEqualTo(ImportOutcomeReporter.ErrorTitle);
         await Assert.That(error.Message).IsEqualTo("No modmanifest.json found in NotAMod.zip.");
         await Assert.That(Import.StagingLeftovers()).IsEmpty();
     }
@@ -83,7 +83,7 @@ public class ForArchives : ImportWorkflowTestBase
         var busyAtDialog = true;
         Dialogs.Showing = _ => busyAtDialog = Tracker.IsBusy;
 
-        _ = await Workflow.ImportArchiveAsync(path);
+        _ = await Workflow.ImportArchivesAsync([path]);
 
         await Assert.That(Dialogs.Shown).Count().IsEqualTo(1);
         await Assert.That(busyAtDialog).IsFalse();
@@ -95,7 +95,7 @@ public class ForArchives : ImportWorkflowTestBase
         Guard.Decision = GuardDecision.Refused;
         var path = Import.WriteArchive("ShowHunger.zip", new TestArchive().Mod("", "NBKRedSpy_ShowHunger").ToZip());
 
-        var installed = await Workflow.ImportArchiveAsync(path);
+        var installed = await Workflow.ImportArchivesAsync([path]);
 
         await Assert.That(installed).IsFalse();
         await TrustNotice.DidNotReceive().AcknowledgeAsync(Arg.Any<CancellationToken>());
@@ -108,7 +108,7 @@ public class ForArchives : ImportWorkflowTestBase
         TrustNotice.AcknowledgeAsync(Arg.Any<CancellationToken>()).Returns(false);
         var path = Import.WriteArchive("ShowHunger.zip", new TestArchive().Mod("", "NBKRedSpy_ShowHunger").ToZip());
 
-        var installed = await Workflow.ImportArchiveAsync(path);
+        var installed = await Workflow.ImportArchivesAsync([path]);
 
         await Assert.That(installed).IsFalse();
         await Assert.That(FileSystem.Directory.EnumerateDirectories(Pipeline.ModsFolder)).IsEmpty();
@@ -121,10 +121,10 @@ public class ForArchives : ImportWorkflowTestBase
         Pipeline.Settings.CurrentValue.GameDataFolder = null;
         var path = Import.WriteArchive("ShowHunger.zip", new TestArchive().Mod("", "NBKRedSpy_ShowHunger").ToZip());
 
-        await Workflow.ImportArchiveAsync(path);
+        await Workflow.ImportArchivesAsync([path]);
 
         var summary = Dialogs.Shown.Single();
-        await Assert.That(summary.Title).IsEqualTo(ModImportWorkflow.SummaryTitle);
+        await Assert.That(summary.Title).IsEqualTo(ImportOutcomeReporter.SummaryTitle);
         await Assert.That(summary.Message).Contains("isn't in the game's load order");
     }
 }
