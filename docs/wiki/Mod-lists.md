@@ -57,6 +57,8 @@ A ⚠ on a row, counted under the Active list, means one of:
 
 If the Active list has changes that aren't applied yet when you pick, import or create a list, QMM asks **"Apply your changes first?"**: **Apply and switch** writes them to the current list and the game first, **Discard and switch** drops them, and **Cancel** changes nothing.
 
+If nothing is waiting to be applied but the mods active in the game aren't the ones the current list holds (for example right after installing QMM, when Default is still empty), QMM asks **"Save the active mods first?"**: **Save and switch** stores them in the current list first, **Switch without saving** leaves the list as it is, and **Cancel** changes nothing. Picking the current list itself offers **Save to list** (keep the active mods and store them) or **Load list** (go back to the list as it was saved).
+
 ## Lists with mods you don't have
 
 When a list names mods that aren't installed, for example one a friend exported, QMM first applies the mods you have, then lists the missing ones and offers **Queue for download** for those it can get from the Workshop or GitHub. Mods that were installed by hand can't be downloaded and are marked so. Once the queued mods are installed, they join the end of the Active list, staged until you apply.

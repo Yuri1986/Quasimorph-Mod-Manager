@@ -21,4 +21,18 @@ public interface ICurrentListSync
     /// content, so it isn't written twice.
     /// </summary>
     Task SaveForNewListAsync(ModList list);
+
+    /// <summary>
+    /// Whether the load order written to the game, with nothing staged, holds other mods or another order than the
+    /// stored current list (its missing mods not counted): for example a clean install with mods active and the empty
+    /// "Default", or mods changed outside QMM. <see langword="false" /> while changes are staged (Save brings the list
+    /// in step then) or the load order isn't known.
+    /// </summary>
+    bool IsCurrentListOutOfStep { get; }
+
+    /// <summary>
+    /// Stores the load order written to the game in the current list, keeping its missing mods at their places, as
+    /// Apply to game would. Returns whether the lists file was written (a failure is shown).
+    /// </summary>
+    Task<bool> StoreAppliedOrderAsync();
 }

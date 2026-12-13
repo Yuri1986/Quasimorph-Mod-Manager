@@ -131,7 +131,7 @@ public class ForTheLoadedList : ModListMenuTestBase
         await new ModListFiles(Builder.FileSystem, new AtomicFileWriter(Builder.FileSystem), new GitHubUrls())
             .ExportAsync(path, new ModList("Shared", [Installed, Gone]));
         Builder.FilePicker.Answer(path);
-        Builder.Dialogs.Answer(MissingModsChoice.RemoveFromList);
+        Builder.Dialogs.Answer(OutOfStepListChoice.LoadWithoutSaving).Answer(MissingModsChoice.RemoveFromList);
 
         await menu.ImportCommand.ExecuteAsync(null);
 

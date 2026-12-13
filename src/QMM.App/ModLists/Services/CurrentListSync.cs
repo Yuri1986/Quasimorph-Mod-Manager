@@ -102,12 +102,7 @@ public sealed class CurrentListSync : ICurrentListSync, IDisposable
 
             await _saves.TrySaveAsync(() =>
             {
-                var list = _composer.Compose(_session.CurrentName, _library.SavedActiveNames, _library.InstalledMods);
-                if (_session.CurrentList is { } stored)
-                {
-                    list = _composer.KeepMissing(list, stored, _tracker.MissingNames);
-                }
-
+                var list = ComposeApplied();
                 return _savingAs is { } saved && IsSameList(saved, list)
                     ? Task.CompletedTask
                     : _session.PutAsCurrentAsync(list);
@@ -117,6 +112,42 @@ public sealed class CurrentListSync : ICurrentListSync, IDisposable
         {
             _logger.LogError(exception, "Couldn't update the current mod list after saving the load order");
         }
+    }
+
+    /// <inheritdoc />
+    public bool IsCurrentListOutOfStep
+    {
+        get
+        {
+            if (!_library.IsLoadOrderKnown || _library.HasChanges)
+            {
+                return false;
+            }
+
+            var missing = new HashSet<string>(_tracker.MissingNames, StringComparer.Ordinal);
+            var stored = _session.CurrentList?.Mods.Select(entry => entry.UniqueModName).Where(name => !missing.Contains(name)) ?? [];
+            return !stored.SequenceEqual(_library.SavedActiveNames, StringComparer.Ordinal);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> StoreAppliedOrderAsync()
+    {
+        var list = ComposeApplied();
+        var stored = await _saves.TrySaveAsync(() => _session.PutAsCurrentAsync(list));
+        if (stored && _logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Stored the mods active in the game in the mod list {ModList}", list.Name);
+        }
+
+        return stored;
+    }
+
+    // The current list as the load order written to the game makes it, with the stored list's missing mods kept.
+    private ModList ComposeApplied()
+    {
+        var list = _composer.Compose(_session.CurrentName, _library.SavedActiveNames, _library.InstalledMods);
+        return _session.CurrentList is { } stored ? _composer.KeepMissing(list, stored, _tracker.MissingNames) : list;
     }
 
     private bool IsSameList(ModList saved, ModList list) =>
