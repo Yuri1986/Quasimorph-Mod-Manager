@@ -71,7 +71,7 @@ public class ForArchives : ImportWorkflowTestBase
 
         await Assert.That(installed).IsFalse();
         var error = Dialogs.Shown.Single();
-        await Assert.That(error.Title).IsEqualTo(ModImportWorkflow.ErrorTitle);
+        await Assert.That(error.Title).IsEqualTo(ImportOutcomeReporter.ErrorTitle);
         await Assert.That(error.Message).IsEqualTo("No modmanifest.json found in NotAMod.zip.");
         await Assert.That(Import.StagingLeftovers()).IsEmpty();
     }
@@ -124,7 +124,7 @@ public class ForArchives : ImportWorkflowTestBase
         await Workflow.ImportArchiveAsync(path);
 
         var summary = Dialogs.Shown.Single();
-        await Assert.That(summary.Title).IsEqualTo(ModImportWorkflow.SummaryTitle);
+        await Assert.That(summary.Title).IsEqualTo(ImportOutcomeReporter.SummaryTitle);
         await Assert.That(summary.Message).Contains("isn't in the game's load order");
     }
 }

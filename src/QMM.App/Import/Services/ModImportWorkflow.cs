@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 
-using QMM.App.Dialogs.Abstractions;
 using QMM.App.Dialogs.Models;
 using QMM.App.Import.Abstractions;
+using QMM.App.Import.Models;
 using QMM.App.Operations.Abstractions;
 using QMM.App.Operations.Models;
 using QMM.Core.Import.Abstractions;
@@ -19,20 +19,11 @@ namespace QMM.App.Import.Services;
 /// <summary>
 /// <see cref="IModImportWorkflow" /> on the operation guard, the trust notice, <see cref="IImportPreparer" />, the mod
 /// picker and <see cref="IModInstaller" />. A mod that fails doesn't stop the others; the failures and the installer's
-/// warnings are shown together at the end. The staging folder is deleted on success, failure and cancellation.
+/// warnings are shown together at the end,
+/// through <see cref="IImportOutcomeReporter" />. The staging folder is deleted on success, failure and cancellation.
 /// </summary>
 public sealed class ModImportWorkflow : IModImportWorkflow
 {
-    /// <summary>
-    /// The title of the error shown when nothing could be imported.
-    /// </summary>
-    public const string ErrorTitle = "Can't import mods";
-
-    /// <summary>
-    /// The title of the summary shown when some mods failed or the installer has warnings.
-    /// </summary>
-    public const string SummaryTitle = "Import finished";
-
     private readonly IOperationGuard _guard;
     private readonly ITrustNotice _trustNotice;
     private readonly IOperationTracker _tracker;
@@ -40,8 +31,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
     private readonly IModRootSelector _selector;
     private readonly IModInstaller _installer;
     private readonly IStagingArea _staging;
-    private readonly IDialogService _dialogs;
-    private readonly IBatchResultReporter _reporter;
+    private readonly IImportOutcomeReporter _reporter;
     private readonly ILogger<ModImportWorkflow> _logger;
 
     public ModImportWorkflow(
@@ -52,8 +42,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         IModRootSelector selector,
         IModInstaller installer,
         IStagingArea staging,
-        IDialogService dialogs,
-        IBatchResultReporter reporter,
+        IImportOutcomeReporter reporter,
         ILogger<ModImportWorkflow> logger)
     {
         ArgumentNullException.ThrowIfNull(guard);
@@ -63,7 +52,6 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         ArgumentNullException.ThrowIfNull(selector);
         ArgumentNullException.ThrowIfNull(installer);
         ArgumentNullException.ThrowIfNull(staging);
-        ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(logger);
         _guard = guard;
@@ -73,7 +61,6 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         _selector = selector;
         _installer = installer;
         _staging = staging;
-        _dialogs = dialogs;
         _reporter = reporter;
         _logger = logger;
     }
@@ -116,6 +103,16 @@ public sealed class ModImportWorkflow : IModImportWorkflow
             return false;
         }
 
+        var outcome = await ImportOneAsync(name, prepare, cancellationToken);
+        await _reporter.ReportAsync(outcome);
+        return outcome is ImportFinished { Installed.Count: > 0 };
+    }
+
+    private async Task<ImportOutcome> ImportOneAsync(
+        string name,
+        Func<CancellationToken, Task<ImportPackage>> prepare,
+        CancellationToken cancellationToken)
+    {
         ImportPackage package;
         try
         {
@@ -126,10 +123,9 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         }
         catch (ModImportException exception)
         {
-            // Shown after the tracked step ended, so the busy indicator doesn't run while the error waits for the user.
+            // Reported after the tracked step ended, so the busy indicator doesn't run while the error waits for the user.
             _logger.LogError(exception, "Couldn't import {ImportName}", name);
-            await _dialogs.ShowErrorAsync(ErrorTitle, exception.Message);
-            return false;
+            return new ImportFailed(name, exception.Message);
         }
 
         try
@@ -142,10 +138,10 @@ public sealed class ModImportWorkflow : IModImportWorkflow
                     _logger.LogInformation("Cancelled importing {ImportName}: no mod selected", name);
                 }
 
-                return false;
+                return new ImportSkipped(name);
             }
 
-            return await InstallAsync(package, selected, cancellationToken);
+            return await InstallAsync(name, package, selected, cancellationToken);
         }
         finally
         {
@@ -153,12 +149,13 @@ public sealed class ModImportWorkflow : IModImportWorkflow
         }
     }
 
-    private async Task<bool> InstallAsync(
+    private async Task<ImportFinished> InstallAsync(
+        string name,
         ImportPackage package,
         IReadOnlyList<FoundModRoot> selected,
         CancellationToken cancellationToken)
     {
-        var installed = 0;
+        var installed = new List<string>();
         var failures = new List<BatchFailure>();
         var warnings = new List<string>();
         foreach (var root in selected)
@@ -172,7 +169,7 @@ public sealed class ModImportWorkflow : IModImportWorkflow
                     var result = await _installer.InstallAsync(package.SourceFor(root), cancellationToken);
                     if (result.Status == ModInstallStatus.Installed)
                     {
-                        installed++;
+                        installed.Add(label);
                         warnings.AddRange(result.Warnings);
                     }
                 }
@@ -184,14 +181,6 @@ public sealed class ModImportWorkflow : IModImportWorkflow
             }
         }
 
-        await _reporter.ReportAsync(new BatchReport(
-            installed,
-            $"Installed {installed} of {selected.Count} mods. These failed:",
-            ErrorTitle,
-            SummaryTitle,
-            failures,
-            warnings));
-
-        return installed > 0;
+        return new ImportFinished(name, selected.Count, installed, failures, warnings);
     }
 }
