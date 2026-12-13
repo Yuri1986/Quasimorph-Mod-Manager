@@ -115,7 +115,8 @@ The setting "QMM update channel" replaces "Include QMM pre-releases":
   CodeQL and the link check stay on `main`, whose code and docs the Security tab and repository page show (since
   2026-12-07 CodeQL also scans a release's tag, and Health fails while a fix on `main` is not released yet; since
   2026-12-08 that is the newest stable release or release candidate, not a developer build). The
-  reusable workflows take a `ref` input for this.
+  reusable workflows took a `ref` input for this, which no caller used; it was removed on 2026-12-13 because CodeQL
+  flagged checking out a caller-chosen ref as possible cache poisoning (code scanning alert 1).
 - Post-release verification updates from the previous release of the same kind (`scripts/ci/previous-release.sh`).
 
 ### Release files

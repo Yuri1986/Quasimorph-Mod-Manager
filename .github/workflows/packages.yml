@@ -23,10 +23,6 @@ on:
         description: Also start the Linux assets in bare containers of other distros.
         type: boolean
         default: true
-      ref:
-        description: The commit, branch or tag to test; empty for the commit that started the run.
-        type: string
-        default: ""
 
 permissions:
   contents: read
@@ -84,8 +80,6 @@ jobs:
       RID: ${{ matrix.rid }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -250,8 +244,6 @@ jobs:
       QMM_E2E_AUTOMATION_NAME: NovaWindows
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@v8
         with:
@@ -408,8 +400,6 @@ jobs:
       RID: linux-x64
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@v8
         with:
@@ -550,7 +540,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
           sparse-checkout: scripts/package-tests
 
       - uses: actions/download-artifact@v8
@@ -583,8 +572,6 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@v8
         with:
