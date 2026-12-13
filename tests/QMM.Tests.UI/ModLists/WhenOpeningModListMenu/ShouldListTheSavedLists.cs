@@ -4,9 +4,9 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 using QMM.App.ModLists.Models;
-using QMM.App.ModLists.Models;
 using QMM.Core.ModLists.Models;
 using QMM.Tests.Common.Headless.Services;
+using QMM.Tests.Common.Shell.Services;
 using QMM.Tests.UI.Support.Services;
 
 namespace QMM.Tests.UI.ModLists.WhenOpeningModListMenu;
