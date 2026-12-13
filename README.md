@@ -57,4 +57,5 @@ scripts/cleanup.sh   # or scripts/cleanup.ps1: dotnet format, required before ev
 - **Windows warning:** QMM isn't code-signed, so SmartScreen may say "Windows protected your PC". Click **More info**, then **Run anyway**. Download QMM only from the Releases page.
 - **Mods** run code with the game's permissions. Install only mods you trust.
 - **SteamCMD:** QMM doesn't include SteamCMD. When you click "Download SteamCMD", QMM downloads it from Valve's own server into a folder on your computer. SteamCMD is Valve's software under Valve's terms; QMM never redistributes it.
+- **Made with AI help:** QMM's code, tests and documentation, this README and the wiki included, were written with the help of AI (Anthropic's Claude, through Claude Code), under the maintainer's direction. Every change goes through pull requests and automated tests on Windows and Linux before it is released.
 - **License:** [MIT](https://github.com/Yuri1986/Quasimorph-Mod-Manager/blob/main/LICENSE). QMM is a fan project, not made or endorsed by the game's developers or by Valve.
