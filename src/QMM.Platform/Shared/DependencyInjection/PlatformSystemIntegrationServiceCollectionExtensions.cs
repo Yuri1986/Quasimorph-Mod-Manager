@@ -21,8 +21,9 @@ public static class PlatformSystemIntegrationServiceCollectionExtensions
     /// <summary>
     /// Adds the running OS's system trashes (in the order they are tried), game-process detector and
     /// <see cref="ShellOpener" />: <c>explorer</c> on Windows, which returns exit code 1 even after opening a window (so
-    /// its exit code is ignored), and <c>xdg-open</c> on Linux. The opener is a singleton instance (constant values);
-    /// the rest is transient.
+    /// its exit code is ignored), and <c>xdg-open</c> on Linux; and <see cref="UrlOpener" />: <c>rundll32
+    /// url.dll,FileProtocolHandler</c> on Windows (explorer can't open an address with <c>=</c> in it) and <c>xdg-open</c>
+    /// on Linux. The openers are singleton instances (constant values); the rest is transient.
     /// </summary>
     /// <exception cref="PlatformNotSupportedException">The OS isn't Windows or Linux.</exception>
     public static IServiceCollection AddQmmPlatformSystemIntegration(this IServiceCollection services)
@@ -37,6 +38,9 @@ public static class PlatformSystemIntegrationServiceCollectionExtensions
             [typeof(WindowsRecycleBin)],
             [typeof(GioTrash), typeof(FreedesktopHomeTrash)],
             ServiceLifetime.Transient);
+        services.AddPerOs(
+            windows: new UrlOpener("rundll32", "url.dll,FileProtocolHandler", ExitCodeIsReliable: false),
+            linux: new UrlOpener("xdg-open", LeadingArgument: null, ExitCodeIsReliable: true));
         return services.AddPerOs(
             windows: new ShellOpener("explorer", ExitCodeIsReliable: false),
             linux: new ShellOpener("xdg-open", ExitCodeIsReliable: true));

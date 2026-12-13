@@ -28,8 +28,14 @@ public abstract class ShellLauncherTestBase
     protected FakeTimeProvider Time { get; } = new();
 
     protected ShellLauncher Linux =>
-        new(new ShellOpener("xdg-open", ExitCodeIsReliable: true), new EarlyExitWatcher(Starter, Time), FileSystem, ShellLauncherOptions.Default);
+        new(
+            new ShellOpener("xdg-open", ExitCodeIsReliable: true),
+            new UrlOpener("xdg-open", LeadingArgument: null, ExitCodeIsReliable: true),
+            new EarlyExitWatcher(Starter, Time), FileSystem, ShellLauncherOptions.Default);
 
     protected ShellLauncher Windows =>
-        new(new ShellOpener("explorer", ExitCodeIsReliable: false), new EarlyExitWatcher(Starter, Time), FileSystem, ShellLauncherOptions.Default);
+        new(
+            new ShellOpener("explorer", ExitCodeIsReliable: false),
+            new UrlOpener("rundll32", "url.dll,FileProtocolHandler", ExitCodeIsReliable: false),
+            new EarlyExitWatcher(Starter, Time), FileSystem, ShellLauncherOptions.Default);
 }

@@ -57,5 +57,8 @@ public class ForOpenerLeavingABackgroundProcess : ProcessTestBase
     }
 
     private static ShellLauncher CreateLauncher(ShellOpener opener) =>
-        new(opener, new EarlyExitWatcher(new SystemProcessStarter(), TimeProvider.System), new FileSystem(), LongWait);
+        new(
+            opener,
+            new UrlOpener(opener.FileName, LeadingArgument: null, opener.ExitCodeIsReliable),
+            new EarlyExitWatcher(new SystemProcessStarter(), TimeProvider.System), new FileSystem(), LongWait);
 }
