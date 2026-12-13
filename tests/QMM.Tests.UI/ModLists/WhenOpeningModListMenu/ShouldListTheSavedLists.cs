@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
+using QMM.App.ModLists.Models;
 using QMM.Core.ModLists.Models;
 using QMM.Tests.Common.Headless.Services;
 using QMM.Tests.Common.Shell.Services;
@@ -33,6 +34,8 @@ public class ShouldListTheSavedLists
             builder.ModLists.Document = new ModListsDocument(
                 "Default",
                 [new ModList("Default", [new("DoubleBackpackSize")]), new ModList("Hunger", [new("ShowHunger")])]);
+            // "Default" doesn't hold every mod active in the game, so loading another list asks first.
+            builder.Dialogs.Answer(OutOfStepListChoice.LoadWithoutSaving);
             var library = await LibraryWindow.ShowAsync(builder);
             await library.ViewModel.TopBar.ModLists.LoadAsync();
             LibraryWindow.Settle(library.Window);

@@ -160,7 +160,7 @@ public sealed class ModListSwitchWorkflow : IModListSwitchWorkflow
     {
         if (!_library.HasChanges)
         {
-            return true;
+            return !_sync.IsCurrentListOutOfStep || await ResolveOutOfStepAsync(nextList);
         }
 
         var count = _library.ChangeCount;
@@ -179,6 +179,34 @@ public sealed class ModListSwitchWorkflow : IModListSwitchWorkflow
         {
             ListSwitchChoice.ApplyAndSwitch => await _libraryCommands.SaveChangesAsync(),
             ListSwitchChoice.DiscardAndSwitch => true,
+            _ => false,
+        };
+    }
+
+    // Nothing is staged, but the mods active in the game aren't what the current list holds (a clean install's empty
+    // "Default", mods changed outside QMM): they are stored in the current list, or left out of it, as the user chooses,
+    // so loading a list never drops them unasked. Reloading the current list itself either keeps them (stored, no load)
+    // or loads the list as it was saved. Returns whether to go on.
+    private async Task<bool> ResolveOutOfStepAsync(string nextList)
+    {
+        var current = CurrentName;
+        var reload = ModList.NameComparer.Equals(current, nextList);
+        var message = reload
+            ? $"The mods active in the game differ from “{current}”. Save them to “{current}”, or load “{current}” as it was saved, replacing them?"
+            : $"The mods active in the game aren't stored in “{current}”. Save them to “{current}” before switching to “{nextList}”, or switch without saving them?";
+        var choice = await _dialogs.ChooseAsync(
+            DialogKind.Question,
+            "Save the active mods first?",
+            message,
+            [
+                new DialogChoice<OutOfStepListChoice>(reload ? "Save to list" : "Save and switch", OutOfStepListChoice.SaveToList),
+                new DialogChoice<OutOfStepListChoice>(reload ? "Load list" : "Switch without saving", OutOfStepListChoice.LoadWithoutSaving),
+                new DialogChoice<OutOfStepListChoice>("Cancel", OutOfStepListChoice.Cancel),
+            ]);
+        return choice switch
+        {
+            OutOfStepListChoice.SaveToList => await _sync.StoreAppliedOrderAsync() && !reload,
+            OutOfStepListChoice.LoadWithoutSaving => true,
             _ => false,
         };
     }
@@ -259,7 +287,7 @@ public sealed class ModListSwitchWorkflow : IModListSwitchWorkflow
             _logger.LogInformation("Deleted the mod list {ModList}", list.Name);
         }
 
-        // Without a saved "Default" the Active list stays as it is, and the next Apply to game creates "Default" from it.
+        // "Default" is current now (also when the lists file couldn't be written), and loading it applies it to the game.
         if (_session.CurrentList is { } fallback)
         {
             await LoadListAsync(fallback);

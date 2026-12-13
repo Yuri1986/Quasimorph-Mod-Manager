@@ -14,7 +14,10 @@ public class ShouldWriteOneAtATime
     {
         var store = Substitute.For<IModListStore>();
         store.LoadAsync(Arg.Any<CancellationToken>())
-            .Returns(new ModListsLoadResult(ModListsDocument.Empty, ModListsLoadStatus.Missing, null));
+            .Returns(new ModListsLoadResult(
+                new ModListsDocument("Default", [new ModList("Default", [])]),
+                ModListsLoadStatus.Loaded,
+                null));
         return store;
     }
 

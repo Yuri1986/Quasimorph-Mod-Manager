@@ -36,6 +36,10 @@ public class ShouldLoadItAndOfferTheMissingMods
 
         await screens.ClickModListMenuAsync("ModList.Import");
         await qmm.ChooseFileAsync(file);
+
+        // A clean install: the three active mods aren't in the empty "Default" yet, so QMM asks to save them there first.
+        await screens.WaitForDialogAsync("aren't stored in");
+        await screens.AnswerDialogAsync("Save and switch");
         var message = await screens.WaitForDialogAsync("isn't installed");
         await screens.AnswerDialogAsync("Not now");
 
@@ -46,7 +50,9 @@ public class ShouldLoadItAndOfferTheMissingMods
         var prefs = game.ReadModPrefs();
         await Assert.That(string.Join(", ", prefs.Order.Take(2))).IsEqualTo("QMM_E2E_Third, QMM_E2E_First");
         await Assert.That(prefs.Disabled).IsEquivalentTo(["QMM_E2E_Second"]);
-        await Assert.That(File.ReadAllText(game.ModListsFile)).Contains(ListName);
+        var lists = File.ReadAllText(game.ModListsFile);
+        await Assert.That(lists).Contains(ListName);
+        await Assert.That(lists).Contains("QMM_E2E_Second").Because("Save and switch stored the active mods in Default");
         await Assert.That(File.ReadAllText(file)).IsEqualTo(original).Because("importing never changes the file");
     }
 

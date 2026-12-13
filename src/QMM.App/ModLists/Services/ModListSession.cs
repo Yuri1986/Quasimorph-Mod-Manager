@@ -13,6 +13,8 @@ namespace QMM.App.ModLists.Services;
 /// nobody awaited can't overlap the next one; it is disposable for that lock. When the file was written by a newer QMM
 /// or couldn't be read, changes apply for this run but are never written, so the file isn't overwritten. The file is
 /// read by one load at a time: a change made while the first read runs waits for that read instead of starting another.
+/// "Default" always exists once the file was read: when the file has none (a clean install, or lists saved before QMM
+/// created it), an empty "Default" is added at the read, made current when no list is, and saved.
 /// </summary>
 public sealed class ModListSession : IModListSession, IDisposable
 {
@@ -87,11 +89,49 @@ public sealed class ModListSession : IModListSession, IDisposable
     private async Task LoadCoreAsync(CancellationToken cancellationToken)
     {
         var result = await _store.LoadAsync(cancellationToken);
-        _document = result.Document;
+        var withDefault = WithDefault(result.Document);
+        _document = withDefault ?? result.Document;
         Problem = result.Problem;
         _readOnly = result.Status is ModListsLoadStatus.TooNew or ModListsLoadStatus.Unreadable;
         _loaded = true;
         Changed?.Invoke(this, EventArgs.Empty);
+        if (withDefault is not null && !_readOnly)
+        {
+            await SaveDefaultAsync(cancellationToken);
+        }
+    }
+
+    // The created "Default" stays for this run when it can't be written; the next change writes it with the others.
+    private async Task SaveDefaultAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await WriteAsync(_document, cancellationToken);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Created the empty mod list {ModList}", ModListNames.Default);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning(exception, "Couldn't save the new mod list {ModList}; the next change saves it", ModListNames.Default);
+        }
+    }
+
+    // document with an empty "Default" added when it has none, and "Default" current when no stored list is; null when
+    // nothing is missing.
+    private ModListsDocument? WithDefault(ModListsDocument document)
+    {
+        var fallback = document.Lists.FirstOrDefault(list => IsProtected(list.Name));
+        var hasCurrent = document.Lists.Any(list => list.IsNamed(document.Current));
+        if (fallback is not null && hasCurrent)
+        {
+            return null;
+        }
+
+        fallback ??= new ModList(ModListNames.Default, []);
+        IReadOnlyList<ModList> lists = document.Lists.Contains(fallback) ? document.Lists : [.. document.Lists, fallback];
+        return new ModListsDocument(hasCurrent ? document.Current : fallback.Name, lists);
     }
 
     /// <inheritdoc />
@@ -167,9 +207,8 @@ public sealed class ModListSession : IModListSession, IDisposable
         await LoadAsync(cancellationToken);
         var list = Changeable(name);
         var lists = _document.Lists.Where(item => !ReferenceEquals(item, list)).ToList();
-        var current = IsCurrent(list)
-            ? lists.FirstOrDefault(item => IsProtected(item.Name))?.Name
-            : _document.Current;
+        // The read added "Default" if it was missing, and it can't be renamed or deleted, so it is always there.
+        var current = IsCurrent(list) ? lists.First(item => IsProtected(item.Name)).Name : _document.Current;
         await SaveAsync(new ModListsDocument(current, lists), cancellationToken);
     }
 
@@ -201,6 +240,11 @@ public sealed class ModListSession : IModListSession, IDisposable
             return;
         }
 
+        await WriteAsync(document, cancellationToken);
+    }
+
+    private async Task WriteAsync(ModListsDocument document, CancellationToken cancellationToken)
+    {
         await _writeLock.WaitAsync(cancellationToken);
         try
         {

@@ -24,7 +24,8 @@ public class ForAFileThatCouldntBeUsed
         using var session = new ModListSession(_store, _logger);
 
         await session.LoadAsync();
-        await session.PutAsCurrentAsync(new ModList("Default", []));
+        await Assert.That(session.CurrentList!.Name).IsEqualTo("Default");
+        await session.PutAsCurrentAsync(new ModList("Minimal", []));
         await session.SetCurrentAsync("Default");
 
         await Assert.That(session.Problem).IsEqualTo("The mod lists couldn't be read.");
@@ -54,10 +55,15 @@ public class ForAFileThatCouldntBeUsed
         using var session = new ModListSession(_store, _logger);
 
         await session.LoadAsync();
-        await session.PutAsCurrentAsync(new ModList("Default", []));
 
+        // The read starts again with an empty "Default", and saves it.
         await Assert.That(session.Problem).IsEqualTo("The mod lists couldn't be read and start empty.");
         await Assert.That(_store.SaveCount).IsEqualTo(1);
+        await Assert.That(_store.Document.Current).IsEqualTo("Default");
+
+        await session.PutAsCurrentAsync(new ModList("Minimal", []));
+
+        await Assert.That(_store.SaveCount).IsEqualTo(2);
     }
 
     [Test]
@@ -69,5 +75,21 @@ public class ForAFileThatCouldntBeUsed
         await session.PutAsCurrentAsync(new ModList("Default", []));
 
         await Assert.That(_store.Document.Lists.Select(list => list.Name)).IsEquivalentTo(["Minimal", "Default"]);
+    }
+
+    [Test]
+    public async Task AFailedWriteOfTheNewDefault_IsLoggedAsAWarning_AndDefaultStaysForThisRun()
+    {
+        _store.Failure = new IOException("disk full");
+        using var session = new ModListSession(_store, _logger);
+
+        await session.LoadAsync();
+
+        await Assert.That(session.Current).IsEqualTo("Default");
+        await Assert.That(session.CurrentList).IsNotNull();
+        var records = _logger.Collector.GetSnapshot();
+        await Assert.That(records.Count).IsEqualTo(1);
+        await Assert.That(records[0].Level).IsEqualTo(LogLevel.Warning);
+        await Assert.That(records[0].Exception).IsTypeOf<IOException>();
     }
 }

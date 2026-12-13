@@ -42,7 +42,7 @@ A ⚠ on a row, counted under the Active list, means one of:
 
 ## Named mod lists
 
-**Mod list ▾** in the top bar shows your saved lists, with the current one ticked. The first Apply to game creates a list called **Default**; after that, every Apply to game also stores the Active list in the current list.
+**Mod list ▾** in the top bar shows your saved lists, with the current one ticked. A fresh install starts with an empty list called **Default**, which is current; every Apply to game stores the Active list in the current list, so the first one fills Default. Default can't be renamed or deleted, and deleting any other list switches back to it.
 
 | Command | What it does |
 | --- | --- |
@@ -56,6 +56,8 @@ A ⚠ on a row, counted under the Active list, means one of:
 | **Import from file…** | adds a list from such a file and loads it, like picking it |
 
 If the Active list has changes that aren't applied yet when you pick, import or create a list, QMM asks **"Apply your changes first?"**: **Apply and switch** writes them to the current list and the game first, **Discard and switch** drops them, and **Cancel** changes nothing.
+
+If nothing is waiting to be applied but the mods active in the game aren't the ones the current list holds (for example right after installing QMM, when Default is still empty), QMM asks **"Save the active mods first?"**: **Save and switch** stores them in the current list first, **Switch without saving** leaves the list as it is, and **Cancel** changes nothing. Picking the current list itself offers **Save to list** (keep the active mods and store them) or **Load list** (go back to the list as it was saved).
 
 ## Lists with mods you don't have
 

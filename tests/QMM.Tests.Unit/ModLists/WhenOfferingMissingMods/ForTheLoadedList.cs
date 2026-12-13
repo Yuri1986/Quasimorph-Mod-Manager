@@ -131,11 +131,11 @@ public class ForTheLoadedList : ModListMenuTestBase
         await new ModListFiles(Builder.FileSystem, new AtomicFileWriter(Builder.FileSystem), new GitHubUrls())
             .ExportAsync(path, new ModList("Shared", [Installed, Gone]));
         Builder.FilePicker.Answer(path);
-        Builder.Dialogs.Answer(MissingModsChoice.RemoveFromList);
+        Builder.Dialogs.Answer(OutOfStepListChoice.LoadWithoutSaving).Answer(MissingModsChoice.RemoveFromList);
 
         await menu.ImportCommand.ExecuteAsync(null);
 
-        await Assert.That(menu.Lists.Single().CountText).IsEqualTo("1 mod");
+        await Assert.That(menu.Lists.Single(list => list.Name == "Shared").CountText).IsEqualTo("1 mod");
         await Assert.That(Builder.ModLists.SaveCount).IsEqualTo(0);
         await Assert.That(Builder.Dialogs.Shown.Any(dialog => dialog.Kind == DialogKind.Error)).IsFalse();
     }

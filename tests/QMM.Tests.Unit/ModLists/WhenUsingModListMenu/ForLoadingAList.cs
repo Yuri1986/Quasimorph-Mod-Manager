@@ -56,6 +56,7 @@ public class ForLoadingAList : ModListMenuTestBase
         session.CurrentList.Returns(shared);
         Library = await RefreshedLibrary(Fixture.ExistingInstall());
         var menu = Builder.BuildModLists(Library, session);
+        Builder.Dialogs.Answer(OutOfStepListChoice.LoadWithoutSaving);
 
         await menu.LoadListCommand.ExecuteAsync(menu.Lists[0]);
 

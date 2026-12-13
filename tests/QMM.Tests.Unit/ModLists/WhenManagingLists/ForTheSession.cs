@@ -68,7 +68,7 @@ public class ForTheSession
         using var session = Session("A", "A", "B");
 
         await Assert.That(() => session.RenameAsync("A", "b")).Throws<ArgumentException>();
-        await Assert.That(session.Lists.Select(list => list.Name)).IsEquivalentTo(["A", "B"]);
+        await Assert.That(session.Lists.Select(list => list.Name)).IsEquivalentTo(["A", "B", "Default"]);
     }
 
     [Test]
@@ -83,13 +83,40 @@ public class ForTheSession
     }
 
     [Test]
-    public async Task Delete_OfTheCurrentList_WithoutDefault_LeavesNoListCurrent()
+    public async Task Delete_OfTheCurrentList_InAFileWithoutDefault_MakesTheEmptyDefaultCurrent()
     {
         using var session = Session("A", "A", "B");
 
         await session.DeleteAsync("A");
 
-        await Assert.That(session.Current).IsNull();
+        await Assert.That(session.Lists.Select(list => list.Name)).IsEquivalentTo(["B", "Default"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(session.Current).IsEqualTo("Default");
+        await Assert.That(session.CurrentList!.Mods).IsEmpty();
+    }
+
+    [Test]
+    public async Task TheRead_OfAFileWithoutDefault_AddsAnEmptyDefault_KeepsTheCurrentList_AndSaves()
+    {
+        using var session = Session("A", "A", "B");
+
+        await session.LoadAsync();
+
+        await Assert.That(session.Lists.Select(list => list.Name)).IsEquivalentTo(["A", "B", "Default"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(session.Find("Default")!.Mods).IsEmpty();
+        await Assert.That(session.Current).IsEqualTo("A");
+        await _store.Received(1).SaveAsync(
+            Arg.Is<ModListsDocument>(document => document.Current == "A" && document.Lists.Count == 3),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task TheRead_OfAFileWithDefault_SavesNothing()
+    {
+        using var session = Session("A", "A", "Default");
+
+        await session.LoadAsync();
+
+        await _store.DidNotReceive().SaveAsync(Arg.Any<ModListsDocument>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
