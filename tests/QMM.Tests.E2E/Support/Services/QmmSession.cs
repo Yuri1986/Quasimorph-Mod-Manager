@@ -22,7 +22,7 @@ public sealed partial class QmmSession : IDisposable
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
 
-    private readonly WindowsDriver _driver;
+    private readonly WincoreDriver _driver;
     private readonly string? _appDataFolder;
 
     public QmmSession(E2ESettings settings, string appDataFolder)
@@ -56,7 +56,7 @@ public sealed partial class QmmSession : IDisposable
         options.AddAdditionalAppiumOption("newCommandTimeout", 600);
         options.AddAdditionalAppiumOption("appArguments", string.Join(' ', arguments.Select(argument => $"\"{argument}\"")));
 
-        _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
+        _driver = new WincoreDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
         _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
         FitOnScreen();
         ProcessIds = [.. ProcessIdsOf(processName).Except(runningBefore)];
@@ -78,7 +78,7 @@ public sealed partial class QmmSession : IDisposable
         var options = new AppiumOptions { PlatformName = "Windows", AutomationName = settings.AutomationName };
         options.AddAdditionalAppiumOption("newCommandTimeout", 600);
         options.AddAdditionalAppiumOption("appTopLevelWindow", process.MainWindowHandle.ToInt64().ToString(CultureInfo.InvariantCulture));
-        _driver = new WindowsDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
+        _driver = new WincoreDriver(settings.AppiumUrl, options, TimeSpan.FromMinutes(3));
         _driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
         FitOnScreen();
         ProcessIds = [process.Id];

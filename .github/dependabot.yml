@@ -25,6 +25,13 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: System.*
         update-types: [version-update:semver-major]
+      # Its major version tracks the .NET major and needs Microsoft.Extensions.Logging of that major, which would
+      # bring the next .NET's packages in past the rule above.
+      - dependency-name: Serilog.Extensions.Logging
+        update-types: [version-update:semver-major]
+      # Follows the version Avalonia is built against (Avalonia.FreeDesktop); a newer one would be forced into the
+      # app through direct references. Moves by hand with Avalonia.
+      - dependency-name: Tmds.DBus.Protocol
     # A dependency goes to the first group it matches. Families that must keep one version move together, majors
     # included; everything else shares one weekly pull request for minor and patch versions, and each other major
     # version gets a pull request of its own, so one breaking change doesn't hold back the rest.
