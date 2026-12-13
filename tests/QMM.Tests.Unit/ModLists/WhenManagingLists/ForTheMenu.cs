@@ -85,12 +85,12 @@ public class ForTheMenu : ModListMenuTestBase
     }
 
     [Test]
-    public async Task BeforeTheFirstSave_OnlyNewIsAvailable()
+    public async Task OnAFirstStart_TheEmptyDefault_CanBeCopied_ButNotRenamedOrDeleted()
     {
         var menu = await Menu();
 
         await Assert.That(menu.NewCommand.CanExecute(null)).IsTrue();
-        await Assert.That(menu.CopyCommand.CanExecute(null)).IsFalse();
+        await Assert.That(menu.CopyCommand.CanExecute(null)).IsTrue();
         await Assert.That(menu.RenameCommand.CanExecute(null)).IsFalse();
         await Assert.That(menu.DeleteCommand.CanExecute(null)).IsFalse();
     }
@@ -197,23 +197,21 @@ public class ForTheMenu : ModListMenuTestBase
     }
 
     [Test]
-    public async Task Delete_WithoutASavedDefault_LeavesTheActiveList_AndTheNextSaveCreatesDefault()
+    public async Task Delete_WithListsSavedBeforeDefaultExisted_LoadsTheEmptyDefaultCreatedAtTheRead()
     {
         var menu = await Menu(List("Hunger", "ShowHunger"));
+        await Assert.That(menu.Lists.Select(list => list.Name)).IsEquivalentTo(["Hunger", "Default"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(menu.CurrentName).IsEqualTo("Hunger");
         Builder.Dialogs.Answer(true);
 
         await menu.DeleteCommand.ExecuteAsync(null);
 
-        await Assert.That(menu.HasLists).IsFalse();
+        await Assert.That(menu.Lists.Single().Name).IsEqualTo("Default");
         await Assert.That(menu.CurrentName).IsEqualTo("Default");
-        await Assert.That(Builder.ModLists.Document.Current).IsNull();
-        await Assert.That(Library.HasChanges).IsFalse();
-
-        await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
-        await Library.SaveCommand.ExecuteAsync(null);
-
         await Assert.That(Builder.ModLists.Document.Current).IsEqualTo("Default");
-        await Assert.That(StoredNames("Default")).Contains("ShowHunger");
+        await Assert.That(StoredNames("Default")).IsEmpty();
+        await Assert.That(Library.ActiveNames).IsEmpty();
+        await Assert.That(Library.HasChanges).IsFalse();
     }
 
     [Test]

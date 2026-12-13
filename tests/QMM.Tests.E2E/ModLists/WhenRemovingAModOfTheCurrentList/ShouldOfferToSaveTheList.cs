@@ -28,7 +28,7 @@ public class ShouldOfferToSaveTheList
         var screens = new QmmScreens(qmm);
         await screens.WaitForLibraryAsync(2);
 
-        // The first Save creates the list "Default"; the second brings both mods into it.
+        // The first Save fills the empty list "Default" that QMM created at the start; the second brings both mods into it.
         await qmm.SelectRowAsync("Library.Mod.E2E Stay");
         await qmm.ClickAsync("Library.Deactivate");
         await screens.SaveAsync();

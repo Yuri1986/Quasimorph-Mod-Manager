@@ -42,7 +42,7 @@ A ⚠ on a row, counted under the Active list, means one of:
 
 ## Named mod lists
 
-**Mod list ▾** in the top bar shows your saved lists, with the current one ticked. The first Apply to game creates a list called **Default**; after that, every Apply to game also stores the Active list in the current list.
+**Mod list ▾** in the top bar shows your saved lists, with the current one ticked. A fresh install starts with an empty list called **Default**, which is current; every Apply to game stores the Active list in the current list, so the first one fills Default. Default can't be renamed or deleted, and deleting any other list switches back to it.
 
 | Command | What it does |
 | --- | --- |

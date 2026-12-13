@@ -19,17 +19,18 @@ public interface IModListSession
     IReadOnlyList<ModList> Lists { get; }
 
     /// <summary>
-    /// The name of the list Save writes to, or <see langword="null" /> before the first one.
+    /// The name of the list Save writes to, or <see langword="null" /> before the file was read. Once it was read, a list
+    /// is always current ("Default" when no other is).
     /// </summary>
     string? Current { get; }
 
     /// <summary>
-    /// The name of the current list, or "Default" before the first one.
+    /// The name of the current list, or "Default" before the file was read.
     /// </summary>
     string CurrentName { get; }
 
     /// <summary>
-    /// The stored current list, or <see langword="null" /> before the first one or when no list has its name.
+    /// The stored current list, or <see langword="null" /> before the file was read.
     /// </summary>
     ModList? CurrentList { get; }
 
@@ -41,7 +42,8 @@ public interface IModListSession
 
     /// <summary>
     /// Reads the file once; a call made while the read runs waits for it, later calls do nothing. A read that failed or
-    /// was cancelled is repeated by the next call.
+    /// was cancelled is repeated by the next call. When the file has no "Default" list (a clean install), an empty one is
+    /// added and saved; when no stored list is current, "Default" becomes current.
     /// </summary>
     Task LoadAsync(CancellationToken cancellationToken = default);
 
@@ -81,8 +83,9 @@ public interface IModListSession
     Task RenameAsync(string name, string newName, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes the list named <paramref name="name" /> and saves. When it was current, "Default" becomes current if it
-    /// exists, otherwise no list is. A protected or missing list is refused with an <see cref="ArgumentException" />.
+    /// Deletes the list named <paramref name="name" /> and saves. When it was current, "Default" (always there
+    /// once the file was read) becomes current. A protected or missing list is refused with an
+    /// <see cref="ArgumentException" />.
     /// Reads the file first if that hasn't happened yet.
     /// </summary>
     Task DeleteAsync(string name, CancellationToken cancellationToken = default);

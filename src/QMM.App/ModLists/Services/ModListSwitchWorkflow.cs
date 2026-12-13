@@ -259,7 +259,7 @@ public sealed class ModListSwitchWorkflow : IModListSwitchWorkflow
             _logger.LogInformation("Deleted the mod list {ModList}", list.Name);
         }
 
-        // Without a saved "Default" the Active list stays as it is, and the next Apply to game creates "Default" from it.
+        // "Default" is current now (also when the lists file couldn't be written), and loading it applies it to the game.
         if (_session.CurrentList is { } fallback)
         {
             await LoadListAsync(fallback);

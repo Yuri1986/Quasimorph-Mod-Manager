@@ -8,7 +8,8 @@ namespace QMM.Tests.E2E.ModLists.WhenManagingLists;
 /// <summary>
 /// Scenario S10, list management (spec "Mod lists", issue 141): Mod list ▾ → Copy current list adds "&lt;name&gt;_Copy"
 /// and makes it current, Rename current list… renames it, and Delete current list… removes it after the confirmation
-/// and falls back to "Default". Each step shows in the top bar and in <c>modlists.json</c>. No network.
+/// and falls back to "Default", the empty list a clean install starts with. Each step shows in the top bar and in
+/// <c>modlists.json</c>. No network.
 /// </summary>
 [NotInParallel(E2ETestGroup.Desktop)]
 public class ShouldCopyRenameAndDelete
@@ -30,6 +31,10 @@ public class ShouldCopyRenameAndDelete
         var qmm = await machine.StartQmmAsync();
         var screens = new QmmScreens(qmm);
         await screens.WaitForLibraryAsync(2);
+        await WaitForCurrentAsync(qmm, "Default");
+        await qmm.WaitUntilAsync(
+            () => Task.FromResult(File.Exists(game.ModListsFile) && File.ReadAllText(game.ModListsFile).Contains("\"Default\"", StringComparison.Ordinal)),
+            "the clean install to save the empty list Default");
         await screens.ClickModListMenuAsync("ModList.SaveAs");
         await qmm.TypeAsync("ModListName.Name", ListName);
         await qmm.ClickAsync("ModListName.Confirm");

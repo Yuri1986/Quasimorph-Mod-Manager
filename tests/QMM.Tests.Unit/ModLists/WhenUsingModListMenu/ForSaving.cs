@@ -12,17 +12,20 @@ using QMM.Core.ModLists.Models;
 namespace QMM.Tests.Unit.ModLists.WhenUsingModListMenu;
 
 /// <summary>
-/// Spec "Mod lists": Save writes the current list too (creating "Default" the first time), and Save current as new
+/// Spec "Mod lists": Save writes the current list too (the empty "Default" of a first start the first time), and Save current as new
 /// list... names the Active list, makes it current and saves it to the game.
 /// </summary>
 public class ForSaving : ModListMenuTestBase
 {
     [Test]
-    public async Task TheFirstSave_CreatesDefault()
+    public async Task AFirstStart_CreatesAnEmptyDefault_WhichTheFirstSaveFills()
     {
         var menu = await Menu();
-        await Assert.That(menu.HasLists).IsFalse();
+        await Assert.That(menu.HasLists).IsTrue();
         await Assert.That(menu.CurrentName).IsEqualTo("Default");
+        await Assert.That(Builder.ModLists.Document.Current).IsEqualTo("Default");
+        await Assert.That(StoredNames("Default")).IsEmpty();
+        await Assert.That(menu.Lists.Single().CountText).IsEqualTo("0 mods");
 
         await Row(Library, "ShowHunger").ToggleActiveCommand.ExecuteAsync(null);
         await Library.SaveCommand.ExecuteAsync(null);

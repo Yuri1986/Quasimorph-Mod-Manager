@@ -135,7 +135,7 @@ public class ForTheLoadedList : ModListMenuTestBase
 
         await menu.ImportCommand.ExecuteAsync(null);
 
-        await Assert.That(menu.Lists.Single().CountText).IsEqualTo("1 mod");
+        await Assert.That(menu.Lists.Single(list => list.Name == "Shared").CountText).IsEqualTo("1 mod");
         await Assert.That(Builder.ModLists.SaveCount).IsEqualTo(0);
         await Assert.That(Builder.Dialogs.Shown.Any(dialog => dialog.Kind == DialogKind.Error)).IsFalse();
     }

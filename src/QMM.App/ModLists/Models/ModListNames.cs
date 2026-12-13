@@ -6,7 +6,7 @@ namespace QMM.App.ModLists.Models;
 public static class ModListNames
 {
     /// <summary>
-    /// The name of the first list, which the first Save creates; also the file name when a list's name leaves none.
+    /// The name of the list QMM creates empty when there is none and falls back to after a delete; also the file name when a list's name leaves none.
     /// </summary>
     public const string Default = "Default";
 }
