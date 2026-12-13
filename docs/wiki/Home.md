@@ -37,3 +37,7 @@ QMM is made for copies outside Steam, such as the GOG version. It also works wit
 Mods run code with the game's permissions. Install only mods from authors and sources you trust, and download QMM only from the [Releases page](https://github.com/Yuri1986/Quasimorph-Mod-Manager/releases) of this repository.
 
 QMM is free and open source under the MIT License. It is a fan project, not made or endorsed by the game's developers or by Valve.
+
+## Made with AI help
+
+QMM's code, tests and documentation, these wiki pages included, were written with the help of AI (Anthropic's Claude, through Claude Code), under the maintainer's direction. Every change goes through pull requests and automated tests on Windows and Linux before it is released.
