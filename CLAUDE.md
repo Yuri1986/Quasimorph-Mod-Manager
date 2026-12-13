@@ -74,6 +74,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 │                                   (on demand), watchdog.yml (ADR 0017), moderation.yml (ADR 0020),
 │                                   wiki.yml (docs/wiki to the GitHub wiki); reusable: e2e.yml,
 │                                   packages.yml, linux-docker.yml
+├─ .github/                         also CODEOWNERS, pull_request_template.md, dependabot.yml (ADR 0022), ISSUE_TEMPLATE/
 ├─ CLAUDE.md                        short: engineering rules + pointer to docs/spec.md
 ├─ .mcp.json                        project MCP servers: CodeGraph (ADR 0018)
 ├─ QMM.slnx  QMM.slnx.DotSettings
