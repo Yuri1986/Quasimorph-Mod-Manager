@@ -90,7 +90,10 @@ public sealed class ImportOutcomeReporter : IImportOutcomeReporter
             }
         }
 
-        var sections = new List<string> { Section($"Installed mods from {installed.Count} of {outcomes.Count}", installed) };
+        var lead = installed.Count == outcomes.Count
+            ? $"All mods installed from all {outcomes.Count} archives"
+            : $"Installed mods from {installed.Count} of {outcomes.Count}";
+        var sections = new List<string> { Section(lead, installed) };
         if (failed.Count > 0)
         {
             sections.Add(Section("Failed", failed));

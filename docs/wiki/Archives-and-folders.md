@@ -15,7 +15,7 @@ A mod you downloaded yourself, as a `.zip`, `.tar.gz` or `.tgz` file or as an un
 
 In the **From archive...** dialog you can select several files (Ctrl+click or Shift+click), or drop several files and folders on the main window. QMM asks about the game and shows the trust notice once, then imports them one after another. A mod pack among them still shows its list of mods.
 
-If one archive fails, QMM carries on with the next. After the last one, a single summary lists:
+If one archive fails, QMM carries on with the next. After the last one, a single summary lists the outcome. When everything worked it says **All mods installed** and lists every archive with its mods. Otherwise it lists:
 
 - each archive and the mods installed from it,
 - each archive or mod that failed, with the reason,

@@ -66,7 +66,7 @@ public class ForOneSummaryAtTheEnd : ImportWorkflowTestBase
     }
 
     [Test]
-    public async Task AllInstalled_IsStillSummed_UpAsAMessage()
+    public async Task AllInstalled_SaysSo_AndListsEveryMod()
     {
         var first = Import.WriteArchive("ModA.zip", new TestArchive().Mod("", "ModA").ToZip());
         var second = Import.WriteArchive("Pack.zip", new TestArchive().Mod("ModB", "ModB").Mod("ModC", "ModC").ToZip());
@@ -82,7 +82,7 @@ public class ForOneSummaryAtTheEnd : ImportWorkflowTestBase
         await Assert.That(summary.Kind).IsEqualTo(DialogKind.Information);
         await Assert.That(summary.Title).IsEqualTo(ImportOutcomeReporter.SummaryTitle);
         await Assert.That(summary.Message).IsEqualTo(Lines(
-            "Installed mods from 2 of 2:",
+            "All mods installed from all 2 archives:",
             "ModA.zip: ModA",
             "Pack.zip: ModB, ModC"));
     }
