@@ -18,7 +18,9 @@ public class ForOpenerStillRunning
     {
         var opener = _starter.EnqueueRunning();
         var launcher = new ShellLauncher(
-            new ShellOpener("xdg-open", ExitCodeIsReliable: true), new EarlyExitWatcher(_starter, _time), new FakeFileSystem(), ShellLauncherOptions.Default);
+            new ShellOpener("xdg-open", ExitCodeIsReliable: true),
+            new UrlOpener("xdg-open", LeadingArgument: null, ExitCodeIsReliable: true),
+            new EarlyExitWatcher(_starter, _time), new FakeFileSystem(), ShellLauncherOptions.Default);
 
         var open = launcher.OpenUrlAsync(new Uri("https://example.com/"), CancellationToken.None);
         await Assert.That(open.IsCompleted).IsFalse();
@@ -35,7 +37,9 @@ public class ForOpenerStillRunning
     {
         var opener = _starter.EnqueueRunning();
         var launcher = new ShellLauncher(
-            new ShellOpener("xdg-open", ExitCodeIsReliable: true), new EarlyExitWatcher(_starter, _time), new FakeFileSystem(), ShellLauncherOptions.Default);
+            new ShellOpener("xdg-open", ExitCodeIsReliable: true),
+            new UrlOpener("xdg-open", LeadingArgument: null, ExitCodeIsReliable: true),
+            new EarlyExitWatcher(_starter, _time), new FakeFileSystem(), ShellLauncherOptions.Default);
 
         var open = launcher.OpenUrlAsync(new Uri("https://example.com/"), CancellationToken.None);
         opener.Exit(0);

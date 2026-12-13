@@ -12,7 +12,8 @@ using QMM.Core.Shell.Models;
 namespace QMM.Core.Shell.Services;
 
 /// <summary>
-/// <see cref="IShellLauncher" /> that runs the OS's <see cref="ShellOpener" /> with the folder, URL or file as its argument.
+/// <see cref="IShellLauncher" /> that runs the OS's <see cref="ShellOpener" /> with the folder or file as its argument,
+/// and the OS's <see cref="UrlOpener" /> with the address.
 /// </summary>
 public sealed class ShellLauncher : IShellLauncher
 {
@@ -24,21 +25,25 @@ public sealed class ShellLauncher : IShellLauncher
     private static readonly string[] LogExtensions = [".log", ".txt"];
 
     private readonly ShellOpener _opener;
+    private readonly UrlOpener _urlOpener;
     private readonly IEarlyExitWatcher _watcher;
     private readonly IFileSystem _fileSystem;
     private readonly ShellLauncherOptions _options;
 
     public ShellLauncher(
         ShellOpener opener,
+        UrlOpener urlOpener,
         IEarlyExitWatcher watcher,
         IFileSystem fileSystem,
         ShellLauncherOptions options)
     {
         ArgumentNullException.ThrowIfNull(opener);
+        ArgumentNullException.ThrowIfNull(urlOpener);
         ArgumentNullException.ThrowIfNull(watcher);
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(options);
         _opener = opener;
+        _urlOpener = urlOpener;
         _watcher = watcher;
         _fileSystem = fileSystem;
         _options = options;
@@ -50,7 +55,7 @@ public sealed class ShellLauncher : IShellLauncher
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var fullPath = _fileSystem.Path.GetFullPath(path);
         return _fileSystem.Directory.Exists(fullPath)
-            ? OpenAsync(fullPath, cancellationToken)
+            ? OpenPathAsync(fullPath, cancellationToken)
             : throw new DirectoryNotFoundException($"The folder {fullPath} doesn't exist.");
     }
 
@@ -59,7 +64,7 @@ public sealed class ShellLauncher : IShellLauncher
     {
         ArgumentNullException.ThrowIfNull(url);
         return url.IsAbsoluteUri && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp || IsSteamPage(url))
-            ? OpenAsync(url.AbsoluteUri, cancellationToken)
+            ? OpenAddressAsync(url.AbsoluteUri, cancellationToken)
             : throw new ArgumentException($"Only http, https and Steam page addresses can be opened, not {url}.", nameof(url));
     }
 
@@ -72,7 +77,7 @@ public sealed class ShellLauncher : IShellLauncher
         return !LogExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase)
             ? throw new ArgumentException($"Only .log and .txt files can be opened, not {fullPath}.", nameof(path))
             : _fileSystem.File.Exists(fullPath)
-            ? OpenAsync(fullPath, cancellationToken)
+            ? OpenPathAsync(fullPath, cancellationToken)
             : throw new FileNotFoundException($"The file {fullPath} doesn't exist.", fullPath);
     }
 
@@ -82,16 +87,30 @@ public sealed class ShellLauncher : IShellLauncher
         && url.OriginalString.Length > SteamPagePrefix.Length
         && url.OriginalString[SteamPagePrefix.Length..].All(char.IsAsciiDigit);
 
-    private async Task OpenAsync(string target, CancellationToken cancellationToken)
+    private Task OpenPathAsync(string path, CancellationToken cancellationToken) =>
+        OpenAsync(new ProcessRequest(_opener.FileName, [path]), path, _opener.ExitCodeIsReliable, cancellationToken);
+
+    private Task OpenAddressAsync(string address, CancellationToken cancellationToken)
     {
-        var request = new ProcessRequest(_opener.FileName, [target]);
+        var request = _urlOpener.LeadingArgument is { } leading
+            ? new ProcessRequest(_urlOpener.FileName, [leading, address])
+            : new ProcessRequest(_urlOpener.FileName, [address]);
+        return OpenAsync(request, address, _urlOpener.ExitCodeIsReliable, cancellationToken);
+    }
+
+    private async Task OpenAsync(
+        ProcessRequest request,
+        string target,
+        bool exitCodeIsReliable,
+        CancellationToken cancellationToken)
+    {
         try
         {
             // The opener is started detached: cancelling doesn't kill it (its tree may be the browser), and a browser it
             // starts doesn't inherit QMM's pipes.
             var exitCode = await _watcher.StartAndWatchAsync(request, _options.ExitWait, cancellationToken)
                 .ConfigureAwait(false);
-            if (_opener.ExitCodeIsReliable && exitCode is { } code && code != 0)
+            if (exitCodeIsReliable && exitCode is { } code && code != 0)
             {
                 throw new ShellLaunchException(string.Create(
                     CultureInfo.InvariantCulture,

@@ -19,6 +19,8 @@ public class ShouldRegisterTheOsValues : ContainerTestBase
         using var services = Build();
 
         await Assert.That(services.GetRequiredService<ShellOpener>()).IsEqualTo(new ShellOpener("explorer", ExitCodeIsReliable: false));
+        await Assert.That(services.GetRequiredService<UrlOpener>())
+            .IsEqualTo(new UrlOpener("rundll32", "url.dll,FileProtocolHandler", ExitCodeIsReliable: false));
         await Assert.That(services.GetRequiredService<GameExecutable>()).IsEqualTo(new GameExecutable("Quasimorph.exe"));
         var steamCmd = services.GetRequiredService<SteamCmdPlatform>();
         await Assert.That(steamCmd.ExecutableName).IsEqualTo("steamcmd.exe");
@@ -34,6 +36,8 @@ public class ShouldRegisterTheOsValues : ContainerTestBase
         using var services = Build();
 
         await Assert.That(services.GetRequiredService<ShellOpener>()).IsEqualTo(new ShellOpener("xdg-open", ExitCodeIsReliable: true));
+        await Assert.That(services.GetRequiredService<UrlOpener>())
+            .IsEqualTo(new UrlOpener("xdg-open", LeadingArgument: null, ExitCodeIsReliable: true));
         await Assert.That(services.GetRequiredService<GameExecutable>()).IsEqualTo(new GameExecutable("Quasimorph.x86_64"));
         var steamCmd = services.GetRequiredService<SteamCmdPlatform>();
         await Assert.That(steamCmd.ExecutableName).IsEqualTo("steamcmd.sh");
@@ -48,6 +52,7 @@ public class ShouldRegisterTheOsValues : ContainerTestBase
         using var services = Build();
 
         await Assert.That(services.GetRequiredService<ShellOpener>()).IsSameReferenceAs(services.GetRequiredService<ShellOpener>());
+        await Assert.That(services.GetRequiredService<UrlOpener>()).IsSameReferenceAs(services.GetRequiredService<UrlOpener>());
         await Assert.That(services.GetRequiredService<SteamCmdPlatform>())
             .IsSameReferenceAs(services.GetRequiredService<SteamCmdPlatform>());
     }
