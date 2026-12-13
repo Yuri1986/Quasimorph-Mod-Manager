@@ -3,7 +3,9 @@ name: Release
 # Group 3 of the CI groups (plan 131, ADR 0011). A pushed tag v*.*.* publishes a GitHub Release with the Velopack
 # installers and update packages (ADR 0007) and the plain archives, in this order:
 # 1. The full suite (full-suite.yml) on the tag commit itself, Windows and Linux, so a release never relies on last
-#    night's run, which may be older than the tag.
+#    night's run, which may be older than the tag. The E2E flows that need the real Steam don't block it (Jerzy,
+#    2026-12-13): a Steam outage isn't a QMM bug. When only they fail, the release is still published, with a warning
+#    and an issue; the nightly run and the daily Steam markup check stay strict.
 # 2. The real assets with the tag's version (packages.yml): build, smoke tests, install, start, self-update to a
 #    local higher build, uninstall, distro containers, names and checksums.
 # 3. The release, created here and never by hand (docs/releasing.md); a tag with a "-" is a pre-release.
@@ -105,6 +107,7 @@ jobs:
       live: true
       # The real assets are built and package-tested below; a dry run as well would only repeat it.
       packages: false
+      steam_blocking: false
 
   packages:
     name: Packages
@@ -119,6 +122,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
       TAG: ${{ needs.version.outputs.tag }}
@@ -167,6 +171,17 @@ jobs:
           fi
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" "$tag_option" \
             --title "QMM $VERSION" --notes-file notes.md $prerelease
+
+      # The full suite let failed E2E flows that need Steam pass (steam_blocking false). Say so where it is seen.
+      - name: Report E2E flows that need Steam
+        if: needs.full-suite.outputs.steam-failed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "::warning::Released $TAG, but E2E flows that need Steam failed; Steam may have been slow or down. See the E2E jobs."
+          scripts/ci/report-issue.sh failure "Release $TAG: E2E flows that need Steam failed" \
+            "The release was published: these flows don't block a release (release.yml). Check the E2E jobs' \"that need Steam\" step in $RUN_URL, then run the full suite again; if they fail again, it is not Steam."
 
   post-release:
     name: Post-release verification

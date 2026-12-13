@@ -121,7 +121,11 @@ of any kind):
    the `main` commit (Live, E2E on both systems, Docker), then builds the assets with the computed version and runs their
    package tests (install, start, self-update to a local higher build, uninstall, distros), and only then creates the
    release with its release notes (see "Release notes"), creating the tag (for example `v1.0.0-rc.1`) on the tested commit. Nothing is tagged if a check
-   fails, so a failed run can simply be run again and gets the same number. An `-rc.N` version becomes a pre-release, one without a suffix a
+   fails, so a failed run can simply be run again and gets the same number. One exception: the E2E flows that need the
+   real Steam (`[Category("Steam")]`) don't block a release (Jerzy, 2026-12-13), because a slow or unavailable Steam isn't
+   a QMM bug. When only they fail, the release is published anyway, with a warning in the run and an issue "Release
+   <tag>: E2E flows that need Steam failed". Run the full suite again; if they fail again, the cause isn't Steam. The
+   nightly run stays strict. An `-rc.N` version becomes a pre-release, one without a suffix a
    stable release. Expect 20 to 40 minutes, mostly the E2E jobs. Pushing the tag from a clone
    (`git tag v1.0.0-rc.1 origin/main && git push origin v1.0.0-rc.1`) starts the same workflow.
 5. **Post-release verification** runs by itself after that (`post-release.yml`): it downloads the published files,

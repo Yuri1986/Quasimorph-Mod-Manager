@@ -33,3 +33,11 @@ runs with the other script tests in build.yml.
 The same change also fixes the vpk tools step in packages.yml. There, `if …; then sudo apt-get update && sudo apt-get
 install …; fi` ignored a failed update under `bash -e`, so the step skipped installing squashfs-tools and zstd without
 any error. It now runs the two commands on separate lines, so a failure stops the step.
+
+## 3. Steam doesn't block a release (Jerzy, 2026-12-13)
+
+A test that checks the real Workshop needs the real Steam, so it can't be made immune to a Steam outage. Instead,
+e2e.yml runs the flows marked `[Category("Steam")]` (11 on Windows, 7 on Linux) in a separate step. With the new input
+`steam_blocking: false`, which only release.yml passes through full-suite.yml, a failure in that step doesn't fail the
+job. The release is then published with a warning, and `scripts/ci/report-issue.sh` opens an issue. Pull requests, the
+nightly run and manual full-suite runs keep `steam_blocking` true, so they still fail on Steam.
