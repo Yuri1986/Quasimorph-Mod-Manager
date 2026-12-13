@@ -9,6 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Tmds.DBus.Protocol" />
     <PackageReference Include="TUnit.Core" />
     <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="TestableIO.System.IO.Abstractions.TestingHelpers" />
