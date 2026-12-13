@@ -4,10 +4,10 @@
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup Label="App">
-    <PackageVersion Include="Avalonia" Version="12.2.0" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.2.0" />
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.0" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+    <PackageVersion Include="Avalonia" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
     <!-- 12.x only: 11.x needs a paid Avalonia Accelerate licence. 12.1.2 is the latest 12.x release. -->
     <PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.2" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
@@ -25,8 +25,8 @@
     <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
     <!-- MIT. Core references only the interfaces; Platform registers the real file system (ADR 0006). -->
-    <PackageVersion Include="TestableIO.System.IO.Abstractions" Version="23.1.0" />
-    <PackageVersion Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.0" />
+    <PackageVersion Include="TestableIO.System.IO.Abstractions" Version="23.1.1" />
+    <PackageVersion Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.1" />
     <!-- MIT. CRC-32 check of the downloaded SteamCMD zip (SteamCmdArchiveVerifier); the BCL zip reader doesn't check it. -->
     <PackageVersion Include="System.IO.Hashing" Version="10.0.15" />
     <!-- MIT. DPAPI for the GitHub token on Windows (F17, WindowsSecretStore). -->
@@ -40,22 +40,22 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
   <ItemGroup Label="Tests">
-    <PackageVersion Include="Avalonia.Headless" Version="12.2.0" />
-    <PackageVersion Include="TUnit" Version="1.88.0" />
-    <PackageVersion Include="TUnit.Core" Version="1.88.0" />
-    <PackageVersion Include="TUnit.Playwright" Version="1.88.0" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageVersion Include="TUnit" Version="1.90.6" />
+    <PackageVersion Include="TUnit.Core" Version="1.90.6" />
+    <PackageVersion Include="TUnit.Playwright" Version="1.90.6" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="TestableIO.System.IO.Abstractions.TestingHelpers" Version="23.1.0" />
+    <PackageVersion Include="TestableIO.System.IO.Abstractions.TestingHelpers" Version="23.1.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <!-- MIT. FakeLogger for asserting on log entries (CLAUDE.md "Logging"). -->
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="10.11.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
     <!-- Apache-2.0. Appium client for the E2E tests (ADR 0005); brings Selenium.WebDriver (Apache-2.0). -->
-    <PackageVersion Include="Appium.WebDriver" Version="9.0.0" />
+    <PackageVersion Include="Appium.WebDriver" Version="9.1.0" />
     <!-- MIT. D-Bus client for the Linux E2E driver over AT-SPI2 (plan 130); the version Avalonia 12 uses. -->
-    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
+    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
     <!-- Apache-2.0. Connects to QMM's WebView2 over CDP in the Windows E2E flows (plan 130, issues 22 and 23); the
          version TUnit.Playwright brings. -->
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
   </ItemGroup>
 </Project>
