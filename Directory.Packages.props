@@ -11,26 +11,26 @@
     <!-- 12.x only: 11.x needs a paid Avalonia Accelerate licence. 12.1.2 is the latest 12.x release. -->
     <PackageVersion Include="Avalonia.Controls.WebView" Version="12.1.2" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <!-- Apache-2.0. Serilog behind ILogger<T> (CLAUDE.md "Logging"); configured in AddQmmPlatformLogging. -->
     <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
     <!-- MIT. Core references only the interfaces; Platform registers the real file system (ADR 0006). -->
     <PackageVersion Include="TestableIO.System.IO.Abstractions" Version="23.1.1" />
     <PackageVersion Include="TestableIO.System.IO.Abstractions.Wrappers" Version="23.1.1" />
     <!-- MIT. CRC-32 check of the downloaded SteamCMD zip (SteamCmdArchiveVerifier); the BCL zip reader doesn't check it. -->
-    <PackageVersion Include="System.IO.Hashing" Version="10.0.15" />
+    <PackageVersion Include="System.IO.Hashing" Version="10.0.16" />
     <!-- MIT. DPAPI for the GitHub token on Windows (F17, WindowsSecretStore). -->
-    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
     <!-- MIT. Install and self-update (ADR 0007); keep in step with the vpk version in release.yml. -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
   </ItemGroup>
