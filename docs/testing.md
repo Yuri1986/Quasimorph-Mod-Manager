@@ -18,6 +18,11 @@ dotnet test --solution QMM.slnx --treenode-filter "/*/*/*/*[(Category!=Live)&(Ca
   (`QMM_SKIP_WEBKIT=1` skips the WebKit runs where WebKit can't be installed).
 - On Linux without a desktop, prefix the test command with `xvfb-run -a`.
 - Linux tests in Docker (also on Windows with Docker Desktop): `scripts/test-linux.sh` or `scripts/test-linux.ps1`.
+- Live tests (`Category=Live`) call the real Steam and GitHub. The GitHub release lookup is anonymous unless
+  `QMM_TEST_GITHUB_TOKEN` holds a token; CI sets it to the built-in Actions token, so a runner's shared anonymous
+  limit (60 requests an hour per IP) can't fail it. Locally a token is optional: a fine-grained token with public
+  repositories read-only access is enough. Keep it in an environment variable or your OS secret store, never in a
+  committed file.
 
 ### End-to-end scenarios
 

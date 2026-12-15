@@ -103,7 +103,12 @@ jobs:
         run: dotnet build QMM.slnx
       # AllowNoTests: projects without Live tests select nothing, which is fine here. The Steam markup tests run in
       # the daily health group (health.yml).
+      # QMM_TEST_GITHUB_TOKEN: the built-in Actions token (this workflow's contents: read), so the Live GitHub release
+      # lookup gets the authenticated limit instead of the anonymous 60 an hour that the runner's shared IP may have
+      # used up (issue 220). Only this step sees it; QMM's own anonymous path is covered by the unit tests.
       - name: Live tests
+        env:
+          QMM_TEST_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet test --solution QMM.slnx --no-build --treenode-filter "/*/*/*/*[(Category=Live)&(Category!=SteamMarkup)]" -p:AllowNoTests=true
 
   e2e:
