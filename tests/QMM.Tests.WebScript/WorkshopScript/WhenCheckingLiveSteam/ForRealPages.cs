@@ -27,14 +27,21 @@ public class ForRealPages : IAsyncDisposable
 
     private static readonly TimeSpan PageTimeout = TimeSpan.FromSeconds(20);
 
-    private static readonly TimeSpan[] RateLimitWaits = [TimeSpan.Zero, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(90)];
+    private static readonly TimeSpan ErrorPageWait = TimeSpan.FromSeconds(5);
+
+    private static readonly TimeSpan[] RefusalWaits = [TimeSpan.Zero, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(90)];
+
+    // The texts of Steam's error pages, in its new page frame, which has none of the pages' markup: a burst of requests
+    // gets "You've made too many requests recently", a passing fault "Sorry! An error was encountered while processing
+    // your request." (issue 222, on the hub).
+    private static readonly string[] RefusalTexts = ["too many requests", "error was encountered while processing your request"];
 
     private readonly WorkshopScriptPage _page = new("chromium");
 
     [Test]
     public async Task TheBrowsePage_GetsOneBadgePerTile()
     {
-        await _page.LoadAsync(WorkshopBrowserAddresses.BrowseAll.AbsoluteUri, fixture: null);
+        await LoadLiveAsync(WorkshopBrowserAddresses.BrowseAll.AbsoluteUri);
 
         await Assertions.Expect(_page.Page.Locator(".qmm-badge").First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
         await Assert.That(await _page.Page.EvaluateAsync<int>(NestedTilesScript)).IsEqualTo(0);
@@ -43,33 +50,55 @@ public class ForRealPages : IAsyncDisposable
     [Test]
     public async Task TheHub_GetsOneBadgePerTile()
     {
-        await _page.LoadAsync(SteamPages.Hub.AbsoluteUri, fixture: null);
+        await LoadLiveAsync(SteamPages.Hub.AbsoluteUri);
 
         await Assertions.Expect(_page.Page.Locator(".qmm-badge").First).ToBeVisibleAsync(new() { Timeout = (float)PageTimeout.TotalMilliseconds });
         await Assert.That(await _page.Page.EvaluateAsync<int>(NestedTilesScript)).IsEqualTo(0);
     }
 
-    // Steam answers too many requests in a row with an error page ("You've made too many requests recently") in its
-    // new page frame, which has none of the detail page's markup. That says nothing about the markup, so the check
-    // waits and retries, and skips rather than fails (which would open an issue) when Steam still refuses.
     [Test]
     public async Task ADetailPage_HidesSubscribe_AndReportsItsRequiredItems()
     {
-        var rateLimited = true;
-        for (var attempt = 0; attempt < RateLimitWaits.Length && rateLimited; attempt++)
-        {
-            await Task.Delay(RateLimitWaits[attempt]);
-            await _page.DisposeAsync();
-            await _page.LoadAsync(ItemWithRequiredItems, fixture: null);
-            rateLimited = await _page.Page.GetByText("too many requests", new() { Exact = false }).CountAsync() > 0;
-        }
+        await LoadLiveAsync(ItemWithRequiredItems);
 
-        Skip.When(rateLimited, "Steam answered with its \"too many requests\" page every time.");
         var message = await _page.WaitForMessageAsync(WorkshopPageMessageType.RequiredItems, PageTimeout);
         await Assertions.Expect(_page.Page.Locator("#qmm-banner")).ToBeVisibleAsync();
         await Assertions.Expect(_page.Page.Locator(".game_area_purchase_game, #SubscribeItemBtn").First).ToBeHiddenAsync();
         await Assert.That(message!.RequiredItems!.Select(item => item.Id))
             .IsEquivalentTo([3732022272UL, 3776322157UL, 3782563603UL]);
+    }
+
+    // An error page says nothing about the markup, so every check waits and retries, and skips rather than fails
+    // (which would open an issue) when Steam still answers with one.
+    private async Task LoadLiveAsync(string url)
+    {
+        var refused = true;
+        for (var attempt = 0; attempt < RefusalWaits.Length && refused; attempt++)
+        {
+            await Task.Delay(RefusalWaits[attempt]);
+            await _page.DisposeAsync();
+            await _page.LoadAsync(url, fixture: null);
+            refused = await ShowsSteamErrorPageAsync();
+        }
+
+        Skip.When(refused, $"Steam answered {url} with an error page every time.");
+    }
+
+    // The hub draws its content after the page has loaded, so an error page there can show up late: give it a moment.
+    private async Task<bool> ShowsSteamErrorPageAsync()
+    {
+        var errorPage = RefusalTexts
+            .Select(text => _page.Page.GetByText(text, new() { Exact = false }))
+            .Aggregate((either, other) => either.Or(other));
+        try
+        {
+            await errorPage.First.WaitForAsync(new() { Timeout = (float)ErrorPageWait.TotalMilliseconds });
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
     }
 
     /// <inheritdoc />
