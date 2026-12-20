@@ -284,8 +284,9 @@ jobs:
   # CLAUDE.md "UI testing" layer 3: the Workshop script's assertions against the real Steam pages. A scheduled failure
   # opens one issue (or comments on the open one), so a Steam markup change is noticed before users report missing
   # badges. The log also prints the markup the script depends on (WhenRefreshingFixtures), to compare the fixtures.
-  # When Steam rate-limits the runner, the detail page check skips instead of failing; three scheduled skips in a row
-  # open a separate issue (issue 20), so a throttled runner can't hide a markup change day after day. The streak is
+  # A green scheduled run (no check skipped) closes that issue. When Steam answers a page with an error page (it
+  # rate-limits the runner, or a passing fault, issue 222), that check skips instead of failing; three scheduled skips
+  # in a row open a separate issue (issue 20), so a refusing Steam can't hide a markup change day after day. The streak is
   # read from earlier runs' step results through the Actions API, so it needs no cache, variable or extra token.
   steam-markup-check:
     name: Steam markup check
@@ -298,8 +299,9 @@ jobs:
       issues: write
     env:
       MARKUP_JOB: Steam markup check
-      SKIP_STEP: Rate limited (detail page check skipped)
-      SKIP_ISSUE_TITLE: "Steam markup check skipped 3 runs in a row: Steam rate-limits the runner"
+      MARKUP_ISSUE_TITLE: "Steam Workshop markup changed: the page script's checks failed"
+      SKIP_STEP: Steam refused (a page check skipped)
+      SKIP_ISSUE_TITLE: "Steam markup check skipped 3 runs in a row: Steam refuses the runner"
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
@@ -338,19 +340,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          title="Steam Workshop markup changed: the page script's checks failed"
           body="The Steam markup check failed: $RUN_URL
 
           Assets/workshop.js may need new selectors (badges, Subscribe hiding or Required items). The toolbar Add to queue keeps working. Compare the live pages with the fixtures in tests/QMM.Tests.WebScript/Fixtures/."
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Failed again: $RUN_URL"
-          else
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
-          fi
+          scripts/ci/report-issue.sh failure "$MARKUP_ISSUE_TITLE" "$body"
 
-      # The detail page test skips (TRX outcome NotExecuted) when Steam keeps answering "too many requests".
-      - name: Check for a rate-limit skip
+      # A page check skips (TRX outcome NotExecuted) when Steam keeps answering with an error page.
+      - name: Check for a skipped page check
         id: skip
         if: always() && steps.markup.outcome == 'success'
         shell: python3 {0}
@@ -360,16 +356,15 @@ jobs:
               result.get("outcome") == "NotExecuted"
               for path in glob.glob("TestResults/**/*.trx", recursive=True)
               for result in ET.parse(path).iter()
-              if result.tag.endswith("UnitTestResult")
-              and "ADetailPage_HidesSubscribe_AndReportsItsRequiredItems" in result.get("testName", ""))
-          print(f"Detail page check skipped: {skipped}")
+              if result.tag.endswith("UnitTestResult"))
+          print(f"A page check skipped: {skipped}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               output.write(f"skipped={'true' if skipped else 'false'}\n")
 
       # Later runs count the streak from this step's result, so keep its name in SKIP_STEP.
-      - name: Rate limited (detail page check skipped)
+      - name: Steam refused (a page check skipped)
         if: steps.skip.outputs.skipped == 'true'
-        run: echo "::warning::Steam answered the detail page with its 'too many requests' page every time; the check was skipped."
+        run: echo "::warning::Steam answered a page with an error page every time; that check was skipped (the test log names the page)."
 
       # Scheduled runs only. Counts this skip plus the skips of the previous scheduled runs of this job, newest first,
       # until one ran without skipping. Runs where the job didn't run don't count; a failed or older run (without
@@ -396,18 +391,17 @@ jobs:
           done
           echo "Scheduled skips in a row: $streak"
           if [ "$streak" -ge 3 ]; then
-            body="The Steam markup check skipped its detail page test 3 times in a row, because Steam answered with its \"too many requests\" page every time. The latest run: $RUN_URL
+            body="The Steam markup check skipped a page test 3 runs in a row, because Steam answered with an error page (\"too many requests\" or \"An error was encountered\") every time. The latest run: $RUN_URL
 
-          While the runner stays throttled, a Steam markup change to the detail page (Subscribe button, Required items) goes unnoticed. Run it by hand (Actions, Health, Run workflow) or check the page in the app. This issue closes itself after the next scheduled run that isn't rate limited."
+          While Steam keeps refusing, a Steam markup change to that page (badges, Subscribe button, Required items) goes unnoticed. Run it by hand (Actions, Health, Run workflow) or check the page in the app. This issue closes itself after the next scheduled run that skips nothing."
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$SKIP_ISSUE_TITLE" --body "$body"
           fi
 
-      - name: Close the skip issue
+      # Only a run that checked every page closes the issues: a skipped page may be the one that changed.
+      - name: Close the issues
         if: steps.skip.outputs.skipped == 'false' && inputs.scheduled
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$SKIP_ISSUE_TITLE\" in:title" --json number --jq '.[0].number')
-          if [ -n "$existing" ]; then
-            gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "The check ran without a rate limit: $RUN_URL"
-          fi
+          scripts/ci/report-issue.sh success "$MARKUP_ISSUE_TITLE" ""
+          scripts/ci/report-issue.sh success "$SKIP_ISSUE_TITLE" ""
