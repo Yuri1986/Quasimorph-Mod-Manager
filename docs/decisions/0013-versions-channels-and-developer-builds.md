@@ -106,7 +106,10 @@ The setting "QMM update channel" replaces "Include QMM pre-releases":
   release, not with the previous night, so an app change is never lost behind a later docs-only night. An allowlist,
   not a blocklist: a new kind of file publishes nothing until it is added, which is the cheaper mistake. A manual
   run's `force_release` input publishes a developer build anyway (for example to try the self-update). Dependabot
-  bumps of package versions do publish.
+  bumps of package versions publish, except (amended 2026-12-30, Jerzy) when only the `Tests` group of
+  `Directory.Packages.props` changed: v1.0.2-dev.1 was a developer build of v1.0.1's app with a newer TUnit. The
+  `Analyzers` group still counts. `scripts/tests/app-changed.test.sh` fails when a project in `src` uses a package
+  from the `Tests` group.
   `build.yml` runs on pushes to `main` again for a quick signal.
 - **Release (`release.yml`)**: as before, plus a final step that prunes (`scripts/ci/prune-releases.sh`) after
   post-release verification. For a stable release it deletes the release and tag of every release candidate and
