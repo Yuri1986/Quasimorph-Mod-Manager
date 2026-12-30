@@ -71,8 +71,8 @@ the preferred kinds is published at all:
 
 Nothing to do: the nightly run makes them. When `main` has changes since its newest release, it runs the full suite
 on `main`'s commit (Live, E2E on both systems, Docker). Only when what QMM ships changed since the newest published
-release of any kind, developer build, RC or stable (`src/`, the build settings, `Directory.Packages.props`, `global.json`, the solution, the
-installer script or `packages.yml`; `scripts/ci/app-changed.sh`) does it build the files with the next developer
+release of any kind, developer build, RC or stable (`src/`, the build settings, `Directory.Packages.props` outside its
+`Tests` group, `global.json`, the solution, the installer script or `packages.yml`; `scripts/ci/app-changed.sh`) does it build the files with the next developer
 version and run all their package tests; changes to docs, Markdown, tests or CI alone are tested but publish
 nothing. An RC or stable release counts like a developer build: when a developer build was tested during the day and
 its fixes went out as an RC or stable release, the next night makes no developer build unless more app changes were
@@ -95,7 +95,7 @@ of any kind):
   notes list everything since the start of the project (`1.0.0-rc.1`).
 - "What's Changed" lists only the pull requests that changed what QMM ships, by the same allowlist that decides
   whether the nightly run publishes a developer build (`scripts/ci/app-changed.sh`: `src/`, build settings, package
-  versions, SDK pin, solution, installer script, `packages.yml`). Changes to tests, CI, docs and other infrastructure
+  versions except the tests' own, SDK pin, solution, installer script, `packages.yml`). Changes to tests, CI, docs and other infrastructure
   are left out of every kind of release. The base tag comes from `scripts/ci/versions.sh notes-base`.
 - On top goes a "Summary" when the Release workflow's optional input **Release description** is filled. There is no
   summary written by AI: GitHub Models, the only free way to run one from Actions, was retired on 2026-07-30

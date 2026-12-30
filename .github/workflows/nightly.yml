@@ -7,7 +7,7 @@ name: Nightly
 #    changed since its newest release of any kind (scripts/ci/latest-release.sh).
 # 2. A developer build is made only when what QMM ships changed since the newest published release of any kind
 #    (developer build, release candidate or stable release; latest-release.sh): app code, build settings, package
-#    versions, the installer script or packages.yml (scripts/ci/app-changed.sh). So when a release candidate or stable
+#    versions except those only the tests use, the installer script or packages.yml (scripts/ci/app-changed.sh). So when a release candidate or stable
 #    release was published after the last developer build, for example with the fixes from that build's test, and
 #    nothing the app ships has changed since, no developer build follows it (Jerzy, 2026-12-11). Then the real assets of the next developer
 #    version are package-tested (packages.yml: install, start, self-update to a local higher build, uninstall, distro
@@ -78,7 +78,8 @@ jobs:
       version: ${{ steps.check.outputs.version }}
       tag: ${{ steps.check.outputs.tag }}
     steps:
-      # The whole history and tags, without file contents, so the app-change check can diff against a release's tag.
+      # The whole history and tags, without file contents (git fetches the few the app-change check
+      # reads), so that check can diff against a release's tag.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -118,7 +119,7 @@ jobs:
             publish=true
           elif [ "$released" != "$GITHUB_SHA" ]; then
             changed=$(git diff --name-only "$tag" "$GITHUB_SHA")
-            app=$(printf '%s\n' "$changed" | scripts/ci/app-changed.sh)
+            app=$(printf '%s\n' "$changed" | scripts/ci/app-changed.sh "$tag" "$GITHUB_SHA")
             echo "Changed since $tag: $(printf '%s\n' "$changed" | grep -c . || true) files; $app"
             if [ "$app" = "app=true" ]; then publish=true; fi
           fi

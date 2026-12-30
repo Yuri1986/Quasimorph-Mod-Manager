@@ -39,7 +39,9 @@ fi
 lines=""
 while read -r sha subject; do
   [ -z "$sha" ] && continue
-  app="$(git diff-tree --root --no-commit-id --name-only -r "$sha" | "$here/app-changed.sh")"
+  # The first commit of the project has no parent; it is compared with the empty tree.
+  parent="$(git rev-parse --quiet --verify "$sha^" || git hash-object -t tree /dev/null)"
+  app="$(git diff-tree --root --no-commit-id --name-only -r "$sha" | "$here/app-changed.sh" "$parent" "$sha")"
   [ "$app" = "app=true" ] || continue
   pr="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" \
     --jq '[.[] | select(.merged_at != null)][0] // empty | "\(.title)\t@\(.user.login)\t\(.html_url)"' 2>/dev/null || true)"
