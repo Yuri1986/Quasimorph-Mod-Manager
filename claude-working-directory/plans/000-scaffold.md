@@ -1,6 +1,6 @@
 # 000 — Scaffold plan
 
-2026-11-29 · status: **approved by Jerzy (2026-11-29) with these changes**, implemented on `scaffold/initial`:
+2026-11-29 · status: **approved by the maintainer (2026-11-29) with these changes**, implemented on `scaffold/initial`:
 
 - §3.1: ReSharper CLT dropped. Cleanup is `dotnet format` only; CLAUDE.md updated; no `.config/dotnet-tools.json`.
 - §3.2: SDK 10.0.404 also installed in the cloud container (copied from the official image), not only Docker.
@@ -88,7 +88,7 @@ developer PC**. Results describe this environment only. Nothing was run on a loc
 | `QMM.slnx.DotSettings` | team-shared Rider settings; starts minimal, gains entries only for ReSharper/format conflicts (each reported) |
 | `.config/dotnet-tools.json` | `jetbrains.resharper.globaltools` 2026.3.0.2 |
 | `README.md` | what QMM is, build/test/cleanup commands, link to CLAUDE.md and docs/spec.md |
-| `LICENSE` | existing MIT, kept (confirmed by Jerzy) |
+| `LICENSE` | existing MIT, kept (confirmed by the maintainer) |
 
 ### src
 | Project | SDK / type | References | Packages |

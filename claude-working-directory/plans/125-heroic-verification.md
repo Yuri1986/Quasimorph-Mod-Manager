@@ -24,7 +24,7 @@ Linux machine with Heroic, and fix F04's detectors and fixtures to match.
   It runs in CI (Linux Docker job, before the image build).
 - Plan index: fix F04's status typo (`☐☑` → `☑`).
 
-## Step 2: fix (after Jerzy's output)
+## Step 2: fix (after the maintainer's output)
 
 - Update `HeroicGogLibrary`, `LinuxGameLocator`, `LinuxGameDataLocator` and their fixtures to the real file names,
   keys and prefix layout; add tests for any case the real data shows (for example the default-prefix fallback).
@@ -33,6 +33,6 @@ Linux machine with Heroic, and fix F04's detectors and fixtures to match.
 
 ## Change of plan (2026-11-29)
 
-Jerzy has no Linux machine with Heroic. Step 2 instead checks F04 against ludusavi 0.31.0's Heroic reader, which
+The maintainer has no Linux machine with Heroic. Step 2 instead checks F04 against ludusavi 0.31.0's Heroic reader, which
 parses real Heroic installs, and leaves the real-machine run (spec test 15) open for whenever a machine is available
 (for example Heroic under WSL2 on Windows).

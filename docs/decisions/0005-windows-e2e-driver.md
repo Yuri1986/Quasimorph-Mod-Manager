@@ -1,7 +1,7 @@
 # 0005 — Windows E2E driver: Appium 3 with NovaWindows
 
 - Date: 2026-11-29
-- Status: proposed in F23 (`plans/123-e2e-spike.md`); accepted when Jerzy merges it. The macOS (Mac2) follow-up is
+- Status: proposed in F23 (`plans/123-e2e-spike.md`); accepted when the maintainer merges it. The macOS (Mac2) follow-up is
   dropped: macOS isn't a target (ADR 0009)
 - Amended by: ADR 0011 (CI workflow groups), which moved these jobs into `e2e.yml`, `packages.yml` and the full suite
 

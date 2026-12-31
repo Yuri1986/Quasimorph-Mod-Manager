@@ -28,7 +28,7 @@ The cloud proxy blocks `steamcommunity.com`, and the web fetcher returns page te
 item 3842888790: a "Required items" heading, "This item requires all of the following other items", and links to
 `/workshop/filedetails/?id=` for three items. The script tries known container selectors first, then the heading text
 (bounded to three ancestor levels so "More from this author" isn't taken). The weekly live job checks it against that
-item. Jerzy was asked for the saved HTML of that page to confirm the class names.
+item. The maintainer was asked for the saved HTML of that page to confirm the class names.
 
 ## Tests
 

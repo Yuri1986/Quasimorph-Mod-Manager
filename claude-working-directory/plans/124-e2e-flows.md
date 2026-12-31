@@ -1,6 +1,6 @@
 # 124 — E2E flows (F24)
 
-2026-11-29 · requested by Jerzy · brief: `plans/001-features.md`, F24 · driver: ADR 0005 (NovaWindows)
+2026-11-29 · requested by the maintainer · brief: `plans/001-features.md`, F24 · driver: ADR 0005 (NovaWindows)
 
 ## Goal
 

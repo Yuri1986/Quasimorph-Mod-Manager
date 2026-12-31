@@ -11,7 +11,7 @@ be needed for tools that can't read `.slnx`.
 ## Decision
 
 The repository has one solution, `QMM.slnx`, with solution folders `src` and `tests`. No `.sln` is added without
-Jerzy's approval. Rider's team-shared settings live next to it in `QMM.slnx.DotSettings`.
+the maintainer's approval. Rider's team-shared settings live next to it in `QMM.slnx.DotSettings`.
 
 ## Consequences
 

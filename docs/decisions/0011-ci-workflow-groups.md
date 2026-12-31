@@ -1,7 +1,7 @@
 # 0011 — CI workflow groups
 
 - Date: 2026-12-05
-- Status: groups approved by Jerzy on 2026-12-05 (plan 131); accepted when Jerzy merges it
+- Status: groups approved by the maintainer on 2026-12-05 (plan 131); accepted when the maintainer merges it
 - Amends: ADR 0005, 0008 and 0010 (where their jobs live)
 - Amended by: ADR 0013 (group 2, Nightly, also publishes the developer build; groups 2 and 4 test the newest
   published release); ADR 0015 (group 6's pull request trigger depends on the type of change); ADR 0017 (group 4
@@ -15,7 +15,7 @@ nightly run called the release workflow for its package dry run, and the Windows
 while its Linux twin had a file of its own. A release didn't run E2E on the tagged commit, nothing reported a red
 nightly run, nothing scanned for vulnerable packages, and nothing checked the files users download after a release.
 
-Requirements (Jerzy): every group covers Windows and Linux, and nothing costs money (public repository,
+Requirements (maintainer): every group covers Windows and Linux, and nothing costs money (public repository,
 GitHub-hosted runners, free and open-source tools only).
 
 ## Decision

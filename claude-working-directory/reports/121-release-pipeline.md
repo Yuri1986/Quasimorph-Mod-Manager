@@ -6,7 +6,7 @@
 
 The release workflow builds, packages and smoke-tests all four RIDs and checks the asset names and checksums.
 The dry run on PR #8 (Release run 2, version `0.0.0-dryrun.2`) passed on every job. No tag was pushed and no
-release was created; the acceptance step (a real test tag) waits for Jerzy's go-ahead.
+release was created; the acceptance step (a real test tag) waits for the maintainer's go-ahead.
 
 ## What the dry run found
 

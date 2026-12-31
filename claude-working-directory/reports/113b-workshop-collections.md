@@ -27,7 +27,7 @@ in this container (unrelated; CI installs it).
 
 ## Open points
 
-- The question names the collection by ID, not by title: the title needs one more details call. Cheap to add if Jerzy
+- The question names the collection by ID, not by title: the title needs one more details call. Cheap to add if the maintainer
   wants it (one batched `GetPublishedFileDetails` for the collection IDs).
 - Collections of another game: the collection itself isn't app-checked, but each child is, so its items are rejected as
   "isn't a Quasimorph item".

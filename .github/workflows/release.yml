@@ -3,7 +3,7 @@ name: Release
 # Group 3 of the CI groups (plan 131, ADR 0011). A pushed tag v*.*.* publishes a GitHub Release with the Velopack
 # installers and update packages (ADR 0007) and the plain archives, in this order:
 # 1. The full suite (full-suite.yml) on the tag commit itself, Windows and Linux, so a release never relies on last
-#    night's run, which may be older than the tag. The E2E flows that need the real Steam don't block it (Jerzy,
+#    night's run, which may be older than the tag. The E2E flows that need the real Steam don't block it (maintainer,
 #    2026-12-13): a Steam outage isn't a QMM bug. When only they fail, the release is still published, with a warning
 #    and an issue; the nightly run and the daily Steam markup check stay strict.
 # 2. The real assets with the tag's version (packages.yml): build, smoke tests, install, start, self-update to a
@@ -14,11 +14,11 @@ name: Release
 # 5. Pruning (scripts/ci/prune-releases.sh, ADR 0013): a stable release deletes the releases and tags of every release
 #    candidate and developer build below it. A release candidate deletes nothing: the history stays until then.
 # Only stable versions (1.2.3) and release candidates (1.2.3-rc.1) are released here; developer builds (-dev.N) are
-# published by the nightly run only (nightly.yml, Jerzy 2026-12-12), and any other suffix is refused.
+# published by the nightly run only (nightly.yml, maintainer 2026-12-12), and any other suffix is refused.
 # Two ways to start it (docs/releasing.md):
 # - Actions -> Release -> Run workflow on main, with the version X.Y.Z (for example 1.0.0) and the kind (stable or
 #   rc). The workflow works out the number itself from the existing tags and releases (scripts/ci/versions.sh
-#   next-release): rc.N+1 for that X.Y.Z, so nobody has to remember it (Jerzy, 2026-12-12). It fails when
+#   next-release): rc.N+1 for that X.Y.Z, so nobody has to remember it (maintainer, 2026-12-12). It fails when
 #   the stable release X.Y.Z already exists or X.Y.Z is below the newest stable release. Nothing is tagged until every
 #   check has passed: the release step then creates the tag v<version> on the commit that was tested. A tag created
 #   with the workflow's token doesn't start this workflow again.

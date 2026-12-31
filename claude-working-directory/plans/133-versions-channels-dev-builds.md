@@ -1,6 +1,6 @@
 # 133 — Versions, update channels and developer builds
 
-Jerzy's request (2026-12-06, project thread "Introduce semantic versioning with RC and dev builds"); decisions in
+The maintainer's request (2026-12-06, project thread "Introduce semantic versioning with RC and dev builds"); decisions in
 ADR 0013, process in `docs/releasing.md`.
 
 ## Asked
@@ -8,7 +8,7 @@ ADR 0013, process in `docs/releasing.md`.
 1. `vMAJOR.MINOR.PATCH` stable releases, by hand.
 2. `-rc.N` release candidates, by hand; `-dev.N` developer builds after every merge to `main`.
 3. Candidates and developer builds kept as history until the stable release, which deletes them and their files
-   (Jerzy changed this from "only the newest is shown" on 2026-12-06).
+   (the maintainer changed this from "only the newest is shown" on 2026-12-06).
 4. Scheduled tests against the newest release of any kind.
 5. Fewer release files: Windows only `Setup.exe` and the portable zip; drop the JSON files where possible.
 
@@ -25,13 +25,13 @@ ADR 0013, process in `docs/releasing.md`.
 
 ## After merge
 
-1. Jerzy: tag ruleset excludes `v*-*` (`docs/releasing.md`, History and clean-up).
-2. With Jerzy's OK: delete the old releases and tags (`v1.0.0-rc.1`, `v1.0.0-rc.2`); the merge itself publishes the first
+1. Maintainer: tag ruleset excludes `v*-*` (`docs/releasing.md`, History and clean-up).
+2. With the maintainer's OK: delete the old releases and tags (`v1.0.0-rc.1`, `v1.0.0-rc.2`); the merge itself publishes the first
    developer build.
 
 ## Amendment (2026-12-06, after PR 68): developer builds from the nightly run
 
-Jerzy: "I want Developer Build to be result of Nightly run, not Merge to main. Otherwise there would be too many
+The maintainer: "I want Developer Build to be result of Nightly run, not Merge to main. Otherwise there would be too many
 builds, but useful only most recent one."
 
 - `dev-build.yml` is removed; `build.yml` runs on pushes to `main` again.

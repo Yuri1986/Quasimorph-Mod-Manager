@@ -1,19 +1,19 @@
 # 0014 — Windows installer with Inno Setup over Velopack's portable layout
 
 - Date: 2026-12-06
-- Status: decided by Jerzy on 2026-12-06 (project thread "Design Windows install and uninstall choices", issues
-  #71–#74); accepted when Jerzy merges it
+- Status: decided by the maintainer on 2026-12-06 (project thread "Design Windows install and uninstall choices", issues
+  #71–#74); accepted when the maintainer merges it
 - Amends: ADR 0007 (the Windows `Setup.exe` is no longer Velopack's; Velopack still builds the packages and applies
   updates)
-- Amended 2026-12-12 by Jerzy: the More menu's "Remove QMM from this computer" was removed; the uninstaller, Installed
+- Amended 2026-12-12 by the maintainer: the More menu's "Remove QMM from this computer" was removed; the uninstaller, Installed
   apps and, on Linux, Settings → Desktop plus deleting the files are the ways to remove QMM (see `docs/spec.md`,
   "Installing and uninstalling")
 
 ## Context
 
-Testing v1.0.0-dev.2, Jerzy found that Velopack's `Setup.exe` asks nothing: it installs into
+Testing v1.0.0-dev.2, the maintainer found that Velopack's `Setup.exe` asks nothing: it installs into
 `%LOCALAPPDATA%\QuasimorphModManager` (#71), always creates a Desktop and a Start menu shortcut (#74), and its
-uninstall never asks whether to delete QMM's settings and logs (#72). He also wants the data folder named after the
+uninstall never asks whether to delete QMM's settings and logs (#72). They also wants the data folder named after the
 product, not `QMM` (#73).
 
 Velopack 1.2.161 can't do any of this (checked in its docs and source on 2026-12-06):
@@ -50,7 +50,7 @@ does to the portable zip. Because Velopack skips the uninstall entry of a portab
 `DisplayVersion` at startup when the installer installed the running copy (`WindowsInstallerEntryVersionSync`).
 
 `<AppData>` becomes `%LOCALAPPDATA%\QuasimorphModManager` on Windows and `$XDG_DATA_HOME/quasimorph-mod-manager` on
-Linux. No released version used the old `QMM` / `qmm` folders except developer builds, which Jerzy removes by hand, so
+Linux. No released version used the old `QMM` / `qmm` folders except developer builds, which the maintainer removes by hand, so
 nothing is migrated. The rename ships in the same change as the installer, because Velopack's `Setup.exe` installed
 into `%LOCALAPPDATA%\QuasimorphModManager` and would have deleted the data with the app.
 

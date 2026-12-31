@@ -34,7 +34,7 @@ The same change also fixes the vpk tools step in packages.yml. There, `if …; t
 install …; fi` ignored a failed update under `bash -e`, so the step skipped installing squashfs-tools and zstd without
 any error. It now runs the two commands on separate lines, so a failure stops the step.
 
-## 3. Steam doesn't block a release (Jerzy, 2026-12-13)
+## 3. Steam doesn't block a release (maintainer, 2026-12-13)
 
 A test that checks the real Workshop needs the real Steam, so it can't be made immune to a Steam outage. Instead,
 e2e.yml runs the flows marked `[Category("Steam")]` (11 on Windows, 7 on Linux) in a separate step. With the new input

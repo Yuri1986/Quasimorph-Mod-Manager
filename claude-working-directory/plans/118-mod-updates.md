@@ -1,6 +1,6 @@
 # 118 — Mod updates and startup sequence (F18)
 
-2026-11-30 · requested by Jerzy · brief: `plans/001-features.md`, F18 · spec: "Startup sequence", "Mod updates"
+2026-11-30 · requested by the maintainer · brief: `plans/001-features.md`, F18 · spec: "Startup sequence", "Mod updates"
 
 ## Goal
 

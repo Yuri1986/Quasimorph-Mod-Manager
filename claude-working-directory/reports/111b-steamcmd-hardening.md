@@ -1,6 +1,6 @@
 # 111b — SteamCMD hardening (RimSort comparison)
 
-2026-11-30. Follow-up to F11. Jerzy asked to add RimSort's SteamCMD functionality to QMM.
+2026-11-30. Follow-up to F11. The maintainer asked to add RimSort's SteamCMD functionality to QMM.
 
 ## What RimSort does, and where QMM stood
 

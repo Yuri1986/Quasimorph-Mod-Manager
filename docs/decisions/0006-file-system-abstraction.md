@@ -1,7 +1,7 @@
 # 0006 — File system abstraction: TestableIO System.IO.Abstractions
 
 - Date: 2026-11-29
-- Status: proposed in F01 (PR for `plans/101-core-infrastructure.md`); accepted when Jerzy merges it
+- Status: proposed in F01 (PR for `plans/101-core-infrastructure.md`); accepted when the maintainer merges it
 
 (0005 is reserved for the Windows E2E driver decision from F23.)
 

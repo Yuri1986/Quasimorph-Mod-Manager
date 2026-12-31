@@ -1,6 +1,6 @@
 # 104 — Game and game-data folder detection (F04)
 
-2026-11-29 · requested by Jerzy · brief: `plans/001-features.md`, F04
+2026-11-29 · requested by the maintainer · brief: `plans/001-features.md`, F04
 
 ## Goal
 

@@ -47,13 +47,13 @@ Registration: `CompositionRoot.Build` now has one line per feature: `AddQmmCore(
 - **Stdin is closed** for child processes, so a program that prompts (SteamCMD can) sees end-of-file instead of
   hanging forever.
 
-- **Lifetimes and files (rules from Jerzy, 2026-11-29, in CLAUDE.md):** singletons for shared state or disposables
+- **Lifetimes and files (rules from the maintainer, 2026-11-29, in CLAUDE.md):** singletons for shared state or disposables
   (`IAppDataPaths`, `IVersionProvider`, `IUserAgent`, plus instances created outside the container and
   `AddHttpClient`'s own registrations); transient for stateless services (`IFileSystem`, `IClock`, `IProcessRunner`,
   `ISystemEnvironment`, `IAppDataLocation`, `IJsonFileStore<T>`, the app-shell services). A unit test fails when a
   QMM `IDisposable` is registered as transient. Test helpers that shared one file were split or nested privately.
 
-- **Folder structure (Jerzy, 2026-11-29, in CLAUDE.md "Folders inside projects"):** concerns with
+- **Folder structure (maintainer, 2026-11-29, in CLAUDE.md "Folders inside projects"):** concerns with
   `Abstractions/`, `Models/`, `Services/`, `Exceptions/`; Platform split by OS first; App MVVM per concern; tests in
   `When.../For.../Should...` folders and classes. The scaffold placeholder `TempFolderFileTests` was removed (the
   on-disk store tests replace it), so the default run has 57 tests.
@@ -63,4 +63,4 @@ Registration: `CompositionRoot.Build` now has one line per feature: `AddQmmCore(
 - Stray `*.tmp-<guid>` files from a hard kill (power loss between write and replace) are not cleaned up yet. They are
   harmless; F03 or F10 can sweep them at startup if it matters.
 - The smoke tests keep their own small process runner, since they don't reference the app's projects.
-- F05 still needs Jerzy's answer on `static partial` P/Invoke declarations (unchanged by F01).
+- F05 still needs the maintainer's answer on `static partial` P/Invoke declarations (unchanged by F01).

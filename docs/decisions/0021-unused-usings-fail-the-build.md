@@ -1,7 +1,7 @@
 # 0021 — Unused usings fail the build
 
 - Date: 2026-12-12
-- Status: decided by Jerzy (2026-12-12)
+- Status: decided by the maintainer (2026-12-12)
 
 ## Context
 

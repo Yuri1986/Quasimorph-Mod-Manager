@@ -1,6 +1,6 @@
 # 105 — Trash, process detection, shell open (F05)
 
-2026-11-29 · requested by Jerzy · brief: `plans/001-features.md`, F05
+2026-11-29 · requested by the maintainer · brief: `plans/001-features.md`, F05
 
 ## Goal
 
@@ -9,7 +9,7 @@ The remaining per-OS services: send a folder or file to the trash (never hard-de
 
 ## Decisions
 
-- **P/Invoke approved.** Jerzy confirmed on 2026-11-29 that `static partial` `[LibraryImport]` declarations are an
+- **P/Invoke approved.** The maintainer confirmed on 2026-11-29 that `static partial` `[LibraryImport]` declarations are an
   allowed framework-required static, kept private and nested inside the one class that uses them
   (`WindowsRecycleBin`). Recorded in `docs/solid-exceptions.md`.
 - **Windows trash: `SHFileOperationW`, not `Microsoft.VisualBasic.FileIO`.** VisualBasic can't suppress the shell's

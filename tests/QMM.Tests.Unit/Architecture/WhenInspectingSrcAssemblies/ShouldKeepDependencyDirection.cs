@@ -4,11 +4,11 @@ namespace QMM.Tests.Unit.Architecture.WhenInspectingSrcAssemblies;
 
 /// <summary>
 /// Which way the three src assemblies and their folders may depend on each other, by the types named in signatures
-/// (ADR 0019). A new allow-list entry needs Jerzy's approval; an entry that is no longer needed fails the test.
+/// (ADR 0019). A new allow-list entry needs the maintainer's approval; an entry that is no longer needed fails the test.
 /// </summary>
 public class ShouldKeepDependencyDirection : ArchitectureTestBase
 {
-    private const string AskJerzy = "Move the dependency behind an abstraction, or ask Jerzy to approve an allow-list entry.";
+    private const string AskMaintainer = "Move the dependency behind an abstraction, or ask the maintainer to approve an allow-list entry.";
 
     private static readonly Dictionary<string, string> AllowedServicesToViews = new(StringComparer.Ordinal)
     {
@@ -56,7 +56,7 @@ public class ShouldKeepDependencyDirection : ArchitectureTestBase
                 .Select(used => $"{type.FullName} -> {used.FullName}"))
             .ToList();
 
-        await Assert.That(offenders).IsEmpty().Because($"Windows and Linux code don't use each other. {AskJerzy}");
+        await Assert.That(offenders).IsEmpty().Because($"Windows and Linux code don't use each other. {AskMaintainer}");
     }
 
     [Test]
@@ -64,7 +64,7 @@ public class ShouldKeepDependencyDirection : ArchitectureTestBase
     {
         var offenders = Offenders(ServicesUsingViews(), AllowedServicesToViews);
 
-        await Assert.That(offenders).IsEmpty().Because($"services don't use views. {AskJerzy}");
+        await Assert.That(offenders).IsEmpty().Because($"services don't use views. {AskMaintainer}");
     }
 
     [Test]
@@ -72,7 +72,7 @@ public class ShouldKeepDependencyDirection : ArchitectureTestBase
     {
         var offenders = Offenders(ServicesUsingOtherConcernViewModels(), AllowedServicesToOtherConcernViewModels);
 
-        await Assert.That(offenders).IsEmpty().Because($"services use only view models of their own concern. {AskJerzy}");
+        await Assert.That(offenders).IsEmpty().Because($"services use only view models of their own concern. {AskMaintainer}");
     }
 
     [Test]
@@ -80,7 +80,7 @@ public class ShouldKeepDependencyDirection : ArchitectureTestBase
     {
         var offenders = Offenders(ModelsUsingServicesOrUi(), AllowedModelsToServicesOrViewModels);
 
-        await Assert.That(offenders).IsEmpty().Because($"models don't use services, view models or views. {AskJerzy}");
+        await Assert.That(offenders).IsEmpty().Because($"models don't use services, view models or views. {AskMaintainer}");
     }
 
     [Test]

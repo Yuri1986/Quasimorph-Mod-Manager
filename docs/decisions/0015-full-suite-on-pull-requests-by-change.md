@@ -1,8 +1,8 @@
 # 0015 — Full suite on pull requests by type of change
 
 - Date: 2026-12-06
-- Status: approved by Jerzy on 2026-12-06 (project thread "Add more tests to the PR workflow"), including making the
-  result a required check; accepted when Jerzy merges it
+- Status: approved by the maintainer on 2026-12-06 (project thread "Add more tests to the PR workflow"), including making the
+  result a required check; accepted when the maintainer merges it
 - Amends: ADR 0011 (group 6, the full suite's pull request trigger)
 
 ## Context
@@ -10,7 +10,7 @@
 Under ADR 0011 a pull request ran the build group (`build.yml`) and, only when it touched a fixed list of paths
 (workflows, Docker, packaging, self-update, platform or E2E code), the full suite without Live tests: E2E, the Docker
 image and the release dry run with its package tests. A change to a view, a view model or a Core service therefore
-reached a real window for the first time in the nightly run, after it had merged. Jerzy wanted more tests on pull
+reached a real window for the first time in the nightly run, after it had merged. The maintainer wanted more tests on pull
 requests, without publishing anything from them (publishing developer builds stays the nightly run's job, ADR 0013),
 and wanted them required, so a failure blocks the merge and gets fixed rather than ignored.
 
@@ -34,7 +34,7 @@ The full suite's pull request trigger depends on the type of change:
   `ubuntu-latest` and `windows-latest`; the nested job names (`E2E / E2E on Windows (Appium)`, ...) stay out of the
   ruleset, so jobs can be renamed or added without touching it. A flaky E2E scenario now blocks merging; it is fixed,
   not skipped. Since the checks a pull request needs are all required, pull requests can auto-merge and aren't
-  drafts under Jerzy's draft rule (2026-12-06).
+  drafts under the maintainer's draft rule (2026-12-06).
 - Nothing is published from a pull request: the dry run's version is `0.0.1-dryrun.<run number>` and its assets stay
   workflow artifacts.
 

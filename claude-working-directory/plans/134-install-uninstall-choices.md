@@ -1,6 +1,6 @@
 # 134 — Install and uninstall choices (issues #71–#74)
 
-Decided by Jerzy on 2026-12-06 in the project thread "Design Windows install and uninstall choices" (proposal:
+Decided by the maintainer on 2026-12-06 in the project thread "Design Windows install and uninstall choices" (proposal:
 "QMM install and uninstall choices (#71–#74)"). ADR 0014.
 
 ## Findings
@@ -9,12 +9,12 @@ Velopack 1.2.161's `Setup.exe` has no pages (folder only through `--installto`),
 `vpk pack --shortcuts`, its uninstall hook may show no UI (30 s, can't cancel), and its MSI offers only per-user or
 Program Files. A `.portable` marker keeps Velopack updating a folder while it skips the uninstall entry and shortcuts.
 
-## Decisions (Jerzy)
+## Decisions (maintainer)
 
 1. Inno Setup wizard over Velopack's portable layout (not: keep Setup.exe with choices in QMM; not WiX/NSIS).
 2. Data separate from the app: `%LOCALAPPDATA%\QuasimorphModManager`, app in `%LOCALAPPDATA%\Programs\Quasimorph Mod Manager`.
 3. Start menu shortcut on, desktop off by default.
-4. No migration: Jerzy removes the dev.1/dev.2 installs and data himself.
+4. No migration: the maintainer removes the dev.1/dev.2 installs and data by hand.
 5. Linux data folder `~/.local/share/quasimorph-mod-manager`.
 
 ## PR 1 (this change): Windows installer and data folder

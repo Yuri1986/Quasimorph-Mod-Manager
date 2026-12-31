@@ -7,7 +7,7 @@
 # the newest release of any kind is nearly always main itself).
 # The nightly run also compares main's app files with the release printed without an option to decide whether to
 # publish a developer build (app-changed.sh): a release candidate or stable release counts, so no developer build
-# follows one that already has main's app (Jerzy, 2026-12-11).
+# follows one that already has main's app (maintainer, 2026-12-11).
 #
 #   scripts/ci/latest-release.sh [--no-dev]
 #

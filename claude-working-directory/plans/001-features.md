@@ -1,10 +1,10 @@
 # 001 — Feature implementation plan
 
-2026-11-29 · requested by Jerzy · source: `docs/spec.md` and `CLAUDE.md` on `main` after the scaffold (PR #1)
+2026-11-29 · requested by the maintainer · source: `docs/spec.md` and `CLAUDE.md` on `main` after the scaffold (PR #1)
 
 This plan splits the spec into 27 items. Each one is meant for one thread and one pull request. Every item lists what it depends on, the spec sections it covers, its acceptance criteria (with the spec's numbered acceptance tests where they apply), its test approach, and a brief for starting its thread. Each brief is self-contained, so it can be pasted on its own.
 
-**Scope change (2026-11-29):** Jerzy dropped macOS as a target (ADR 0009). QMM ships for Windows and Linux only. macOS mentions in the briefs of merged features below are history; open features ignore them.
+**Scope change (2026-11-29):** The maintainer dropped macOS as a target (ADR 0009). QMM ships for Windows and Linux only. macOS mentions in the briefs of merged features below are history; open features ignore them.
 
 ## How to use this plan
 
@@ -24,12 +24,12 @@ Every feature touches the composition root, and most touch `MainWindow.axaml` an
 
 ## SOLID questions to settle up front
 
-- **P/Invoke:** Windows trash (`SHFileOperation`) and anything that needs Win32 calls use `[LibraryImport]`, which must be `static partial` methods. The plan treats them as statics the framework requires (CLAUDE.md's allowed list), kept `internal` inside the one class that implements the injected interface (`WindowsTrash`, ...). **Confirmed by Jerzy on 2026-11-29** (recorded in `docs/solid-exceptions.md`). Registry access uses `Microsoft.Win32.Registry`, which needs no P/Invoke.
+- **P/Invoke:** Windows trash (`SHFileOperation`) and anything that needs Win32 calls use `[LibraryImport]`, which must be `static partial` methods. The plan treats them as statics the framework requires (CLAUDE.md's allowed list), kept `internal` inside the one class that implements the injected interface (`WindowsTrash`, ...). **Confirmed by the maintainer on 2026-11-29** (recorded in `docs/solid-exceptions.md`). Registry access uses `Microsoft.Win32.Registry`, which needs no P/Invoke.
 - **Avalonia file and folder pickers** (`IStorageProvider`) are wrapped behind `IFilePickerService` so view models stay testable. That isn't an exception.
 
 ## Order
 
-The critical path reaches "install a Workshop mod by ID" at F13, before the library UI (F14, F15). This lets Jerzy install real mods on his own copy early and check the spec's unverified points, such as what the game does with a mod that isn't in `Order`.
+The critical path reaches "install a Workshop mod by ID" at F13, before the library UI (F14, F15). This lets the maintainer install real mods on their own copy early and check the spec's unverified points, such as what the game does with a mod that isn't in `Order`.
 
 | Wave | Start when | Lane A (core path) | Lane B (side) | Lane C (independent) |
 | --- | --- | --- | --- | --- |
@@ -86,7 +86,7 @@ The critical path reaches "install a Workshop mod by ID" at F13, before the libr
 | CI speed-ups after the repo goes public | F26 |
 | ~~Native macOS build of Quasimorph: unverified~~ | Closed: no native build, macOS dropped (ADR 0009) |
 | Game behaviour with a mod missing from `Order` | F10 writes `Order` itself; F27 observes and records it in the spec |
-| ~~GitHub repo for acceptance test 25~~ | Closed: `NBKRedSpy/QM_SortToTabs` (Jerzy, 2026-11-29) |
+| ~~GitHub repo for acceptance test 25~~ | Closed: `NBKRedSpy/QM_SortToTabs` (maintainer, 2026-11-29) |
 | "Required items" selector on Steam detail pages | F20 (inspect the live page, don't guess) |
 
 ---
@@ -195,7 +195,7 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 - `ITrash` per OS: Windows Recycle Bin (P/Invoke `SHFileOperation` with `FOF_ALLOWUNDO`, or `Microsoft.VisualBasic.FileIO` if it works in a single-file trimmed publish; decide in the plan), Linux `gio trash` then the freedesktop spec, macOS Finder via `osascript`. A shared fallback that moves to `<AppData>/trash/<utc timestamp>/` and reports where. Never hard-delete.
 - `IGameProcessDetector` per OS, using the "Game process names" setting: Windows process name; Linux native process or `/proc/*/cmdline` containing `Quasimorph.exe`; macOS process name or `Quasimorph.exe` in arguments. `/proc` and the process list behind injected readers.
 - `IShellLauncher`: open folder, open URL in the system browser (`explorer`, `xdg-open`, `open`), through `IProcessRunner`.
-- P/Invoke: see "SOLID questions to settle up front". Don't write the `static partial` declarations until Jerzy has confirmed.
+- P/Invoke: see "SOLID questions to settle up front". Don't write the `static partial` declarations until the maintainer has confirmed.
 
 **Out of scope:** the guard that uses the detector (F07).
 
@@ -203,7 +203,7 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 
 **Tests:** unit (detector logic with fake process lists and `/proc` fixtures, fallback logic); integration per OS (real trash of a temp folder where the CI runner supports it; mark as skipped with a reason where it doesn't, for example no `gio` in Docker).
 
-**Brief:** Implement F05 "Trash, process detection, shell open" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md and the spec's "Platform specifics" section and Rules 4–5 first. Add per-OS `ITrash` with the `<AppData>/trash/<timestamp>` fallback, `IGameProcessDetector` (including Wine/Proton via `/proc` cmdline on Linux), and `IShellLauncher`. Check that Jerzy has confirmed P/Invoke `static partial` declarations as allowed (see the plan) before writing them. Depends on F01 (merged). Standard rules: worktree on `feature/f05-platform-services`; `plans/105-platform-services.md` first, `reports/105-platform-services.md` at the end; CLAUDE.md definition of done; tick F05 in the index; open a PR.
+**Brief:** Implement F05 "Trash, process detection, shell open" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md and the spec's "Platform specifics" section and Rules 4–5 first. Add per-OS `ITrash` with the `<AppData>/trash/<timestamp>` fallback, `IGameProcessDetector` (including Wine/Proton via `/proc` cmdline on Linux), and `IShellLauncher`. Check that the maintainer has confirmed P/Invoke `static partial` declarations as allowed (see the plan) before writing them. Depends on F01 (merged). Standard rules: worktree on `feature/f05-platform-services`; `plans/105-platform-services.md` first, `reports/105-platform-services.md` at the end; CLAUDE.md definition of done; tick F05 in the index; open a PR.
 
 ### F06 — App shell
 
@@ -370,7 +370,7 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 
 **Out of scope:** GitHub entries (F17), the browser (F19).
 
-**Split (Jerzy, 2026-11-29):** F13a = the classifier, the persistent queue and its panel, the Workshop `IModSource` and the Add by ID/URL dialog (spec tests 5 and 6; plan `plans/113-download-queue.md`). F13b = collection expansion with "Add all" / "Add missing only" (spec test 14), added inside `IAddToQueueWorkflow` before the items are resolved, so the queue only ever holds items. F17 and F19 can start on F13a; F19's toolbar on collection pages needs F13b.
+**Split (maintainer, 2026-11-29):** F13a = the classifier, the persistent queue and its panel, the Workshop `IModSource` and the Add by ID/URL dialog (spec tests 5 and 6; plan `plans/113-download-queue.md`). F13b = collection expansion with "Add all" / "Add missing only" (spec test 14), added inside `IAddToQueueWorkflow` before the items are resolved, so the queue only ever holds items. F17 and F19 can start on F13a; F19's toolbar on collection pages needs F13b.
 
 **Acceptance:** spec test 5 (installs as `mods/3348894966 Double Backpack Size/`, appended to `Order`; the in-game check is part of F27), test 6 (duplicate warning against a manual `MCM`), test 14 (collection choice).
 
@@ -453,7 +453,7 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 - Pinned installs from `.../releases/tag/<tag>`.
 - GitHub token storage: DPAPI on Windows, a `0600` file in `<AppData>` on Linux/macOS, behind `ISecretStore`; Settings field shows set / not set; never logged.
 - Queue entries with GitHub icon, `owner/repo`, tag, asset name; F13's classifier stops rejecting GitHub URLs.
-- Propose two or three real Quasimorph mod repositories that publish release archives for spec test 25, and ask Jerzy to pick one.
+- Propose two or three real Quasimorph mod repositories that publish release archives for spec test 25, and ask the maintainer to pick one.
 
 **Out of scope:** the update check (F18).
 
@@ -461,7 +461,7 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 
 **Tests:** unit (asset pattern derivation and matching, rate-limit handling, ETag flow); integration with recorded GitHub API responses and a local test archive; Live test against the chosen repository.
 
-**Brief:** Implement F17 "GitHub source" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md and the spec's "From GitHub" section first. Add the GitHub releases client (ETag, rate-limit message), asset selection with a remembered `assetPattern`, the zipball fallback with its warning, pinned tags, protected token storage behind `ISecretStore`, the GitHub `IModSource` reusing archive extraction and the installer, and GitHub queue entries. Propose real repositories for spec acceptance test 25 and ask Jerzy to pick. Depends on F13 and F16 (merged). Standard rules: worktree on `feature/f17-github-source`; `plans/117-github-source.md` first, `reports/117-github-source.md` at the end; CLAUDE.md definition of done; tick F17 in the index; open a PR.
+**Brief:** Implement F17 "GitHub source" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md and the spec's "From GitHub" section first. Add the GitHub releases client (ETag, rate-limit message), asset selection with a remembered `assetPattern`, the zipball fallback with its warning, pinned tags, protected token storage behind `ISecretStore`, the GitHub `IModSource` reusing archive extraction and the installer, and GitHub queue entries. Propose real repositories for spec acceptance test 25 and ask the maintainer to pick. Depends on F13 and F16 (merged). Standard rules: worktree on `feature/f17-github-source`; `plans/117-github-source.md` first, `reports/117-github-source.md` at the end; CLAUDE.md definition of done; tick F17 in the index; open a PR.
 
 ### F18 — Mod updates and startup sequence
 
@@ -539,15 +539,15 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 - Smoke tests run against each packaged output, including launching the bundle's executable on macOS.
 - Dry run on a fork tag or a `workflow_dispatch` test mode that builds but doesn't publish.
 
-**Acceptance:** a test tag on the real repository (with Jerzy's go-ahead, since a release is public) produces the five assets with names exactly as in the spec, and checksums verify.
+**Acceptance:** a test tag on the real repository (with the maintainer's go-ahead, since a release is public) produces the five assets with names exactly as in the spec, and checksums verify.
 
 **Tests:** the workflow itself; a small script test that checks asset names and the checksum file.
 
-**Brief:** Implement F21 "Release pipeline" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md and the spec's "Release pipeline" and the asset list under "QMM self-update" first. Extend `.github/workflows/release.yml` to build a self-contained `QMM.app` bundle for both macOS architectures (Info.plist, icon, ad-hoc codesign), add an app icon, generate `SHA256SUMS.txt`, mark `-` tags as pre-releases, smoke-test each packaged output, and add a non-publishing dry-run mode. Ask Jerzy before pushing any real release tag. Depends on nothing. Standard rules: worktree on `feature/f21-release-pipeline`; `plans/121-release-pipeline.md` first, `reports/121-release-pipeline.md` at the end; CLAUDE.md definition of done; tick F21 in the index; open a PR.
+**Brief:** Implement F21 "Release pipeline" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md and the spec's "Release pipeline" and the asset list under "QMM self-update" first. Extend `.github/workflows/release.yml` to build a self-contained `QMM.app` bundle for both macOS architectures (Info.plist, icon, ad-hoc codesign), add an app icon, generate `SHA256SUMS.txt`, mark `-` tags as pre-releases, smoke-test each packaged output, and add a non-publishing dry-run mode. Ask the maintainer before pushing any real release tag. Depends on nothing. Standard rules: worktree on `feature/f21-release-pipeline`; `plans/121-release-pipeline.md` first, `reports/121-release-pipeline.md` at the end; CLAUDE.md definition of done; tick F21 in the index; open a PR.
 
 ### F22 — QMM self-update
 
-**Goal:** QMM updates itself through Velopack when Velopack installed it, and tells users of any other copy that a new version exists (ADR 0007, decided by Jerzy on 2026-11-29).
+**Goal:** QMM updates itself through Velopack when Velopack installed it, and tells users of any other copy that a new version exists (ADR 0007, decided by the maintainer on 2026-11-29).
 
 **Spec:** QMM self-update; Startup sequence step 2; ADR 0007; the F28 report.
 
@@ -557,11 +557,11 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 - Pre-release setting as F28 settled it; rate limits as a failed check.
 - Disabled while the operation-in-progress tracker (F07) is busy. Plugs into F18's startup sequence hook.
 
-**Acceptance:** spec tests 19 and 20. Test 19 needs two real releases (`v0.1.0`, `v0.1.1`): ask Jerzy before tagging.
+**Acceptance:** spec tests 19 and 20. Test 19 needs two real releases (`v0.1.0`, `v0.1.1`): ask the maintainer before tagging.
 
 **Tests:** unit (install-kind selection, version comparison, notify-only opens the page and touches no file, quiet vs loud failures, guard blocking); manual test 19 recorded in the report.
 
-**Brief:** Implement F22 "QMM self-update" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md, the spec's "QMM self-update" and "Startup sequence" sections, ADR 0007 and the F28 report first. Add an `ISelfUpdateService` (F28 already calls `VelopackApp.Build().Run()` in `Main`) with a Velopack implementation (behind QMM interfaces) and a notify-only implementation for manual installs, the update prompt and Help menu check, progress, the one-time "Updated to" note, wired into the startup sequence and blocked during other operations. Ask Jerzy before creating the real test releases for acceptance test 19. Depends on F18 and F28 (merged). Standard rules: worktree on `feature/f22-self-update`; `plans/122-self-update.md` first, `reports/122-self-update.md` at the end; CLAUDE.md definition of done; tick F22 in the index; open a PR.
+**Brief:** Implement F22 "QMM self-update" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md, the spec's "QMM self-update" and "Startup sequence" sections, ADR 0007 and the F28 report first. Add an `ISelfUpdateService` (F28 already calls `VelopackApp.Build().Run()` in `Main`) with a Velopack implementation (behind QMM interfaces) and a notify-only implementation for manual installs, the update prompt and Help menu check, progress, the one-time "Updated to" note, wired into the startup sequence and blocked during other operations. Ask the maintainer before creating the real test releases for acceptance test 19. Depends on F18 and F28 (merged). Standard rules: worktree on `feature/f22-self-update`; `plans/122-self-update.md` first, `reports/122-self-update.md` at the end; CLAUDE.md definition of done; tick F22 in the index; open a PR.
 
 ### F23 — NovaWindows E2E spike
 
@@ -594,15 +594,15 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 
 ### F25 — Heroic verification on real Linux
 
-**Goal:** replace the spec's from-memory Heroic paths with verified ones. Needs Jerzy (or anyone) with a Linux machine and Heroic.
+**Goal:** replace the spec's from-memory Heroic paths with verified ones. Needs the maintainer (or anyone) with a Linux machine and Heroic.
 
 **Scope:**
 - A read-only script in `scripts/` (`collect-heroic-info.sh`) that prints, with the home folder replaced by `~`: which Heroic config locations exist (native, Flatpak), the Quasimorph entry's keys in `installed.json` and the game config, the `winePrefix` value, and whether the LocalLow folder exists under `drive_c/users/*/`. No file contents beyond those keys.
-- Jerzy runs it and pastes the output; the thread fixes F04's detectors, fixtures and the spec, and marks the spec facts as verified with the date.
+- The maintainer runs it and pastes the output; the thread fixes F04's detectors, fixtures and the spec, and marks the spec facts as verified with the date.
 
 **Acceptance:** spec test 15 (detection part) on the real machine.
 
-**Brief:** Do F25 "Heroic verification on real Linux" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read the spec's "Auto-detection" section and the Linux detectors from F04 first. Write a read-only `scripts/collect-heroic-info.sh` that reports Heroic's config locations, the Quasimorph entry's keys, the Wine prefix and the LocalLow folder with the home folder anonymized, ask Jerzy to run it on a Linux machine with Heroic, then fix the detectors, fixtures and spec to match. Depends on F04 (merged). Standard rules: worktree on `feature/f25-heroic-verification`; `plans/125-heroic-verification.md` first, `reports/125-heroic-verification.md` at the end; CLAUDE.md definition of done; tick F25 in the index; open a PR.
+**Brief:** Do F25 "Heroic verification on real Linux" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read the spec's "Auto-detection" section and the Linux detectors from F04 first. Write a read-only `scripts/collect-heroic-info.sh` that reports Heroic's config locations, the Quasimorph entry's keys, the Wine prefix and the LocalLow folder with the home folder anonymized, ask the maintainer to run it on a Linux machine with Heroic, then fix the detectors, fixtures and spec to match. Depends on F04 (merged). Standard rules: worktree on `feature/f25-heroic-verification`; `plans/125-heroic-verification.md` first, `reports/125-heroic-verification.md` at the end; CLAUDE.md definition of done; tick F25 in the index; open a PR.
 
 ### F26 — CI speed-ups
 
@@ -616,16 +616,16 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 
 ### F27 — Windows acceptance run
 
-**Goal:** prove the spec's acceptance tests 1–14 and 16–28 on a real Windows GOG install. Needs Jerzy.
+**Goal:** prove the spec's acceptance tests 1–14 and 16–28 on a real Windows GOG install. Needs the maintainer.
 
 **Scope:**
 - A checklist report (`reports/127-acceptance.md`) with each test, how to run it, and a result column; where useful, read-only helper scripts in `scripts/` (for example, print `modprefs.json` `Order`/`Disabled`, or set a mod's `timeUpdated` in `state.json` for tests 7 and 16) that work on any machine.
-- Jerzy runs the checks; the thread fixes small failures in place and opens separate threads for larger ones.
+- The maintainer runs the checks; the thread fixes small failures in place and opens separate threads for larger ones.
 - Record the observed game behaviour for a mod missing from `Order` in the spec.
 
 **Acceptance:** all 27 Windows checks pass or have a linked follow-up.
 
-**Brief:** Do F27 "Windows acceptance run" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read the spec's "Acceptance tests" section first. Write `reports/127-acceptance.md` as a runnable checklist for tests 1–14 and 16–28 with machine-agnostic helper scripts where they save effort, have Jerzy run it on his Windows GOG install, fix small failures, open follow-ups for larger ones, and record the still-unknown game behaviours in the spec. Depends on all features (merged). Standard rules: worktree on `feature/f27-acceptance`; CLAUDE.md definition of done; tick F27 in the index; open a PR.
+**Brief:** Do F27 "Windows acceptance run" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read the spec's "Acceptance tests" section first. Write `reports/127-acceptance.md` as a runnable checklist for tests 1–14 and 16–28 with machine-agnostic helper scripts where they save effort, have the maintainer run it on their Windows GOG install, fix small failures, open follow-ups for larger ones, and record the still-unknown game behaviours in the spec. Depends on all features (merged). Standard rules: worktree on `feature/f27-acceptance`; CLAUDE.md definition of done; tick F27 in the index; open a PR.
 
 ### F28 — Velopack packaging spike and release integration
 
@@ -635,7 +635,7 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 
 **Scope:**
 - Spike first (report before integrating): `vpk pack` for win-x64, linux-x64, osx-arm64 and osx-x64 in a dry-run workflow; install, then update from a second test version served from a GitHub Release feed on a branch-only draft or a fork, or a local feed if publishing isn't allowed. Answer: does `vpk` ad-hoc sign without a Developer ID, and do install and update work on Apple Silicon with an ad-hoc signature; does the AppImage run without `libfuse2`; how pre-releases map (channels vs the GitHub source switch); asset names and channels per RID.
-- Ask Jerzy with the spike results before integrating: macOS Velopack or macOS manual.
+- Ask the maintainer with the spike results before integrating: macOS Velopack or macOS manual.
 - Integration: add the Velopack outputs to `release.yml` next to the plain archives, include them in `SHA256SUMS.txt` and `scripts/verify-release-assets.sh`, update the spec's asset lists.
 
 **Out of scope:** the in-app update code (F22).
@@ -644,4 +644,4 @@ Every brief assumes the thread first reads `CLAUDE.md` (binding engineering rule
 
 **Tests:** the workflow dry run; the asset script test extended for the new names.
 
-**Brief:** Implement F28 "Velopack packaging spike and release integration" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md, ADR 0007 and the spec's "Release pipeline" and "QMM self-update" first. Run the spike, report the answers, ask Jerzy whether macOS uses Velopack, then add the Velopack packages to the release workflow and asset checks. Don't push a real tag or create a real release without asking. Standard rules: worktree on `feature/f28-velopack`; `plans/128-velopack.md` first, `reports/128-velopack.md` at the end; CLAUDE.md definition of done; tick F28 in the index; open a PR.
+**Brief:** Implement F28 "Velopack packaging spike and release integration" from `claude-working-directory/plans/001-features.md` in the QMM repository. Read CLAUDE.md, ADR 0007 and the spec's "Release pipeline" and "QMM self-update" first. Run the spike, report the answers, ask the maintainer whether macOS uses Velopack, then add the Velopack packages to the release workflow and asset checks. Don't push a real tag or create a real release without asking. Standard rules: worktree on `feature/f28-velopack`; `plans/128-velopack.md` first, `reports/128-velopack.md` at the end; CLAUDE.md definition of done; tick F28 in the index; open a PR.

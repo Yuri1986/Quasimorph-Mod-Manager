@@ -7,7 +7,7 @@
 # assets. Everything else (docs, Markdown, tests, CI scripts and other workflows, the Docker test image, Claude's files)
 # still runs the nightly tests but publishes nothing, because the app would be the same.
 # Directory.Packages.props counts only when it differs outside its <ItemGroup Label="Tests"> between <base> and <head>
-# (Jerzy, 2026-12-30): the packages in that group are used by the tests alone, so a new TUnit doesn't change the app.
+# (maintainer, 2026-12-30): the packages in that group are used by the tests alone, so a new TUnit doesn't change the app.
 #
 # The same allowlist picks the pull requests listed in every release's notes (scripts/ci/release-notes.sh).
 #

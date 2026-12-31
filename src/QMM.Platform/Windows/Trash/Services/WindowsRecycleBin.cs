@@ -13,7 +13,7 @@ namespace QMM.Platform.Windows.Trash.Services;
 /// </summary>
 /// <remarks>
 /// The nested <c>NativeMethods</c> class holds the <c>static partial</c> P/Invoke declaration that
-/// <c>[LibraryImport]</c> requires: see docs/solid-exceptions.md, "WindowsRecycleBin" (approved by Jerzy, 2026-11-29).
+/// <c>[LibraryImport]</c> requires: see docs/solid-exceptions.md, "WindowsRecycleBin" (approved by the maintainer, 2026-11-29).
 /// </remarks>
 [SupportedOSPlatform("windows")]
 public sealed partial class WindowsRecycleBin : ISystemTrash
