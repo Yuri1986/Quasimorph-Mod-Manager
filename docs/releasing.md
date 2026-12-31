@@ -6,7 +6,7 @@ decisions are ADR 0013; this page is the checklist around them.
 
 Stable tags are permanent: the `v*` tag ruleset blocks deleting or moving them, and QMM's self-update trusts them.
 Release candidate and developer build tags are deleted with their releases once the stable release is out, so the
-ruleset excludes them (one-time setup below). **Only Jerzy starts a release candidate or a stable release.**
+ruleset excludes them (one-time setup below). **Only the maintainer starts a release candidate or a stable release.**
 Everything before the tag can be repeated as often as needed.
 
 ## Versions
@@ -17,12 +17,12 @@ Everything before the tag can be repeated as often as needed.
 | Release candidate | `vX.Y.Z-rc.N` | by hand (Actions → Release) | a candidate for `X.Y.Z`: stable enough to run, may still have bugs |
 | Developer build | `vX.Y.Z-dev.N` | automatically, by the nightly run when the app in `main` changed and passed every test (`nightly.yml`) | the newest code towards `X.Y.Z`; may still have bugs |
 
-- The first public release is `1.0.0`, QMM's first major release (Jerzy, 2026-11-30); there is no `0.x` series.
+- The first public release is `1.0.0`, QMM's first major release (maintainer, 2026-11-30); there is no `0.x` series.
 - SemVer orders `1.0.0-dev.N < 1.0.0-rc.N < 1.0.0`, and identifiers compare numerically, so `rc.10` comes after `rc.9`.
 - The stable release is built again from `main`; nothing is "promoted" from the RC.
 - Release candidates and developer builds are GitHub **pre-releases** with the same files as a stable release. The
   Release workflow refuses any other suffix.
-- **Nobody types `rc.N`** (Jerzy, 2026-12-12). The Release workflow takes the version as `X.Y.Z` and the kind as a
+- **Nobody types `rc.N`** (maintainer, 2026-12-12). The Release workflow takes the version as `X.Y.Z` and the kind as a
   choice (`stable` or `rc`), and works out the number from the existing tags and releases
   (`scripts/ci/versions.sh next-release`): `rc` gives `X.Y.Z-rc.N` with `N` one above the highest RC of `X.Y.Z` (or
   `1`), `stable` gives `X.Y.Z`. It fails before any test runs when the stable release `X.Y.Z` already exists (its
@@ -42,14 +42,14 @@ Everything before the tag can be repeated as often as needed.
 - Release candidates and developer builds stay published as history until the next stable release.
 - The stable release's run deletes, after its post-release verification, the releases (with their files) and tags of
   every release candidate and developer build below it (`scripts/ci/prune-releases.sh`). Older stable releases stay.
-- **One-time setup (Jerzy):** Settings → Rules → Rulesets → the `v*` tag ruleset → Target tags → Exclude by pattern:
+- **One-time setup (maintainer):** Settings → Rules → Rulesets → the `v*` tag ruleset → Target tags → Exclude by pattern:
   `v*-*`. Stable tags stay protected; pre-release tags become deletable. Without it the workflow still deletes the
   releases, and warns about every tag it couldn't delete.
 
 ## Who is offered what
 
 The setting **QMM update channel** (Settings → Updates) chooses which releases count as updates, whatever kind of
-copy is running (Jerzy, 2026-12-09). Each channel prefers some kinds and falls back to the others only while none of
+copy is running (maintainer, 2026-12-09). Each channel prefers some kinds and falls back to the others only while none of
 the preferred kinds is published at all:
 
 | Channel | Offered |
@@ -76,7 +76,7 @@ release of any kind, developer build, RC or stable (`src/`, the build settings, 
 version and run all their package tests; changes to docs, Markdown, tests or CI alone are tested but publish
 nothing. An RC or stable release counts like a developer build: when a developer build was tested during the day and
 its fixes went out as an RC or stable release, the next night makes no developer build unless more app changes were
-merged after that release (Jerzy, 2026-12-11). Only if everything is green does it publish the pre-release `QMM X.Y.Z-dev.N (developer build)`
+merged after that release (maintainer, 2026-12-11). Only if everything is green does it publish the pre-release `QMM X.Y.Z-dev.N (developer build)`
 with its release notes (below), then checks that the previous developer build's installed copy is offered the new one. Several
 merges in a day give one developer build. A red night publishes nothing and opens (or comments on) "Nightly run
 failed"; the next green run closes it. For a developer build before the night: Actions → Nightly → Run workflow (on
@@ -84,7 +84,7 @@ failed"; the next green run closes it. For a developer build before the night: A
 
 ## Release notes
 
-Release notes are incremental per kind of release (Jerzy, 2026-12-11; `scripts/ci/release-notes.sh`, used by
+Release notes are incremental per kind of release (maintainer, 2026-12-11; `scripts/ci/release-notes.sh`, used by
 `release.yml` and `nightly.yml` instead of GitHub's `--generate-notes`, which compares with the newest older release
 of any kind):
 
@@ -99,7 +99,7 @@ of any kind):
   are left out of every kind of release. The base tag comes from `scripts/ci/versions.sh notes-base`.
 - On top goes a "Summary" when the Release workflow's optional input **Release description** is filled. There is no
   summary written by AI: GitHub Models, the only free way to run one from Actions, was retired on 2026-07-30
-  (Jerzy, 2026-12-11: drop it if it can't be free).
+  (maintainer, 2026-12-11: drop it if it can't be free).
 - To fix a published release's notes: edit the release on GitHub (pencil icon) and paste the output of
   `scripts/ci/release-notes.sh <tag> <tag>` run with `GH_TOKEN` and `GITHUB_REPOSITORY` set.
 
@@ -114,7 +114,7 @@ of any kind):
    version `0.0.1-dryrun.<n>` and creates no release. Its package tests (`packages.yml`) install `Setup.exe` silently, start it, self-update it to a second build through "Update
    now", and uninstall it (keeping `%LOCALAPPDATA%\QuasimorphModManager`, then once more deleting it); on Linux they start the AppImage with and without FUSE,
    self-update it the same way, and start the tar.gz. Download the artifacts if you want to try the installers.
-4. **Release (Jerzy):** Actions → Release → Run workflow, branch `main`, version `1.0.0` (without the `v` or a
+4. **Release (maintainer):** Actions → Release → Run workflow, branch `main`, version `1.0.0` (without the `v` or a
    suffix), kind `rc`, and optionally a Release description (see "Release notes"). No git commands are needed, and
    the RC number isn't typed: the run takes the next one (`1.0.0-rc.1`, then `rc.2`, ...; see "Versions"). It checks
    that `X.Y.Z` can still get an RC, runs the full suite on
@@ -122,7 +122,7 @@ of any kind):
    package tests (install, start, self-update to a local higher build, uninstall, distros), and only then creates the
    release with its release notes (see "Release notes"), creating the tag (for example `v1.0.0-rc.1`) on the tested commit. Nothing is tagged if a check
    fails, so a failed run can simply be run again and gets the same number. One exception: the E2E flows that need the
-   real Steam (`[Category("Steam")]`) don't block a release (Jerzy, 2026-12-13), because a slow or unavailable Steam isn't
+   real Steam (`[Category("Steam")]`) don't block a release (maintainer, 2026-12-13), because a slow or unavailable Steam isn't
    a QMM bug. When only they fail, the release is published anyway, with a warning in the run and an issue "Release
    <tag>: E2E flows that need Steam failed". Run the full suite again; if they fail again, the cause isn't Steam. The
    nightly run stays strict. An `-rc.N` version becomes a pre-release, one without a suffix a
@@ -145,7 +145,7 @@ of any kind):
    step proves the whole user experience on a real desktop:
    1. Install `rc.1` with the Velopack installer (Windows) and the AppImage (Linux); change a setting so you can see
       it survive.
-   2. Release `1.0.0-rc.2` from `main` (Jerzy, Actions → Release → Run workflow, version `1.0.0`, kind `rc`), after a real fix or a harmless change merged since `rc.1`.
+   2. Release `1.0.0-rc.2` from `main` (maintainer, Actions → Release → Run workflow, version `1.0.0`, kind `rc`), after a real fix or a harmless change merged since `rc.1`.
    3. Start the `rc.1` install: the prompt offers `1.0.0-rc.2`; "Update now" shows progress, QMM closes and comes back
       as `rc.2`, shows "Updated to 1.0.0-rc.2", and the setting is unchanged.
    4. Start the Linux tar.gz `rc.1`: the prompt appears with the manual-copy note, and "Update now" opens the `rc.2`
@@ -157,7 +157,7 @@ of any kind):
 ## Stable release
 
 1. The last RC passed the checklist and nothing but release notes changed since (otherwise make another RC).
-2. `/release-check 1.0.0`, then Jerzy runs Actions → Release → Run workflow with version `1.0.0` and kind `stable`.
+2. `/release-check 1.0.0`, then the maintainer runs Actions → Release → Run workflow with version `1.0.0` and kind `stable`.
 3. RC and developer build installs are offered `1.0.0` automatically (it is newer than any `1.0.0-rc.N` or
    `1.0.0-dev.N`). From then on the Stable channel offers only stable releases.
 4. After its post-release verification the run deletes every `1.0.0-rc.N` and `1.0.0-dev.N` release and tag (History

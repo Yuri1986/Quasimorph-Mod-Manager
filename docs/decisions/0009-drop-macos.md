@@ -1,7 +1,7 @@
 # 0009 — Drop macOS as a target platform
 
 - Date: 2026-11-29
-- Status: accepted by Jerzy (project chat, 2026-11-29)
+- Status: accepted by the maintainer (project chat, 2026-11-29)
 - Supersedes: the macOS parts of ADR 0002, ADR 0005 and ADR 0007, and the spec's earlier "macOS is best effort"
   target with a `QMM.app` bundle
 

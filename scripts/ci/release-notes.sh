@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints the release notes (Markdown) of the release <tag> about to be published from <commit> (release.yml,
-# nightly.yml; Jerzy, 2026-12-11). The notes are incremental per kind of release: they cover the commits since the tag
+# nightly.yml; maintainer, 2026-12-11). The notes are incremental per kind of release: they cover the commits since the tag
 # scripts/ci/versions.sh notes-base picks (the previous release of the same kind and version, else the newest stable
 # release below the version), or since the start of the project when there is none. GitHub's own --generate-notes
 # can't do this: it always compares with the newest older release of any kind.

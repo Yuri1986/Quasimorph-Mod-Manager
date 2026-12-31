@@ -1,7 +1,7 @@
 # 0004 — Code cleanup with dotnet format only
 
 - Date: 2026-11-29
-- Status: accepted (Jerzy, 2026-11-29)
+- Status: accepted (maintainer, 2026-11-29)
 
 ## Context
 

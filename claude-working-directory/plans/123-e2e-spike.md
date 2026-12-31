@@ -1,6 +1,6 @@
 # 123 — NovaWindows E2E spike (F23)
 
-2026-11-29 · requested by Jerzy · brief: `plans/001-features.md`, F23
+2026-11-29 · requested by the maintainer · brief: `plans/001-features.md`, F23
 
 ## Goal
 

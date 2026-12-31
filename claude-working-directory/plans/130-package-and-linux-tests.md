@@ -1,6 +1,6 @@
 # 130 — Installation package and Linux confirmation tests
 
-Approved by Jerzy on 2026-12-05 as proposed (proposal doc "QMM: installation package and Linux confirmation tests"),
+Approved by the maintainer on 2026-12-05 as proposed (proposal doc "QMM: installation package and Linux confirmation tests"),
 including the test-only `--update-feed` switch. Everything runs free on GitHub's standard runners (public repository).
 Ordinary pull requests run none of it, so the required checks stay as fast as today.
 

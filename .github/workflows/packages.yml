@@ -105,7 +105,7 @@ jobs:
 
       # The Linux archive holds the executable and the editable Workshop page script (spec "In-page badges"). Windows
       # ships no plain archive: its users install Setup.exe or the Velopack portable zip, which both update themselves
-      # (Jerzy, 2026-12-06).
+      # (maintainer, 2026-12-06).
       - name: Package
         shell: bash
         run: |

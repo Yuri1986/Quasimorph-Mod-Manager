@@ -1,7 +1,7 @@
 # 0022 — CODEOWNERS, pull request template and Dependabot version updates
 
 - Date: 2026-12-13
-- Status: asked for by Jerzy (2026-12-13)
+- Status: asked for by the maintainer (2026-12-13)
 
 ## Context
 
@@ -11,7 +11,7 @@ request template.
 
 Three facts shape the set-up:
 
-- Claude opens pull requests under Jerzy's account, and GitHub doesn't let an author approve their own pull request.
+- Claude opens pull requests under the maintainer's account, and GitHub doesn't let an author approve their own pull request.
   The main ruleset requires no approvals, only the checks `ubuntu-latest`, `windows-latest` and `full-suite`.
 - Every pull request that changes more than docs runs the full suite's E2E jobs, and one that changes
   `Directory.Packages.props` also runs the release dry run and the Docker image (ADR 0015). Actions minutes are free
@@ -46,7 +46,7 @@ Three facts shape the set-up:
 - Those runs get a read-only `GITHUB_TOKEN` and no Actions secrets. `build.yml`, `full-suite.yml` and the reusable
   workflows it calls use no secrets on pull requests, so the required checks run as for any other pull request.
 - The ruleset requires no approval, so the "extra approval for unattributed changes" setting has no effect.
-- Nobody merges them automatically. Jerzy, or a Claude thread asked to, merges a green Dependabot pull request, or
+- Nobody merges them automatically. The maintainer, or a Claude thread asked to, merges a green Dependabot pull request, or
   enables auto-merge on it.
 
 ## Consequences

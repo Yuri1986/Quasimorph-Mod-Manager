@@ -1,7 +1,7 @@
 # 0019 — Guardrail checks for the engineering rules
 
 - Date: 2026-12-08
-- Status: requested by Jerzy on 2026-12-08; accepted when Jerzy merges it
+- Status: requested by the maintainer on 2026-12-08; accepted when the maintainer merges it
 
 ## Context
 
@@ -49,7 +49,7 @@ Four machine checks, run by every build or every unit test run:
 ## Consequences
 
 - The checks are tripwires, not refactoring targets. A new allow-list entry, a higher ceiling, a new
-  `#pragma warning disable RS0030` or a removed ban needs Jerzy's approval, like any SOLID exception.
+  `#pragma warning disable RS0030` or a removed ban needs the maintainer's approval, like any SOLID exception.
 - Entries leave the lists as the code improves; the tests fail until a stale entry is removed or a ceiling lowered.
 - The checks look at signatures, not method bodies: a service that creates another concern's view model inside a
   method without naming it in a field or parameter is not caught. The banned-API analyzer covers bodies.

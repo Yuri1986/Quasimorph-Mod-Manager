@@ -1,6 +1,6 @@
 # 122 — QMM self-update (F22)
 
-2026-11-30 · requested by Jerzy · brief: `plans/001-features.md`, F22 · spec: "QMM self-update", "Startup sequence" ·
+2026-11-30 · requested by the maintainer · brief: `plans/001-features.md`, F22 · spec: "QMM self-update", "Startup sequence" ·
 ADR 0007 · F28 report (`reports/128-velopack.md`)
 
 ## Goal
@@ -55,7 +55,7 @@ exists (notify only). Startup step 2 and Help → Check for QMM updates use the 
   removal, up to date message, Later, restart shuts down, single run); dialog view model (guard blocking, progress,
   cancel, error); startup "Updated to" notice; Help menu command.
 - Headless UI: the dialog shows version, notes and buttons, and Update now is disabled while an operation runs.
-- Manual: acceptance test 19 needs real `v0.1.0` / `v0.1.1` releases. Ask Jerzy before tagging.
+- Manual: acceptance test 19 needs real `v0.1.0` / `v0.1.1` releases. Ask the maintainer before tagging.
 
 ## Docs
 

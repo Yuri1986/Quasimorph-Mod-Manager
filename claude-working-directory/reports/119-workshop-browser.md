@@ -48,7 +48,7 @@
 - Results (Linux, cloud): Unit 1085/1085, UI 47/47, Integration 55/58 (the 3 failures are `[Category("Live")]` tests;
   the cloud proxy blocks Steam). `dotnet format --verify-no-changes --severity info` clean.
 
-## Open: manual check on Windows (Jerzy)
+## Open: manual check on Windows (maintainer)
 
 The native view can't run headless, and NovaWindows is unproven with WebView (ADR 0005). Please check on Windows:
 

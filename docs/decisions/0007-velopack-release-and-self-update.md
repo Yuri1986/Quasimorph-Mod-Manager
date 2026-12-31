@@ -1,12 +1,12 @@
 # 0007 — Velopack as the main install and self-update method
 
 - Date: 2026-11-29
-- Status: accepted by Jerzy (F21 thread); details settled by the F28 spike (`claude-working-directory/reports/128-velopack.md`); macOS parts superseded by ADR 0009 (macOS dropped); pre-releases superseded by ADR 0013 (update channels, `ChannelGithubSource`, fewer feed files); the Windows `Setup.exe` superseded by ADR 0014 (QMM's Inno Setup installer over Velopack's portable layout)
+- Status: accepted by the maintainer (F21 thread); details settled by the F28 spike (`claude-working-directory/reports/128-velopack.md`); macOS parts superseded by ADR 0009 (macOS dropped); pre-releases superseded by ADR 0013 (update channels, `ChannelGithubSource`, fewer feed files); the Windows `Setup.exe` superseded by ADR 0014 (QMM's Inno Setup installer over Velopack's portable layout)
 
 ## Context
 
 The spec's original self-update (F22) downloaded a plain archive, checked it against `SHA256SUMS.txt` and swapped the
-running executable (`.old` rename) on Windows and Linux, and only revealed the new bundle on macOS. Jerzy asked for an
+running executable (`.old` rename) on Windows and Linux, and only revealed the new bundle on macOS. The maintainer asked for an
 installer on Windows; a machine-wide MSI conflicts with an in-place swap (Program Files isn't writable, and Windows
 Installer owns the files it installed).
 

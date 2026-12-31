@@ -1,7 +1,7 @@
 # F17 — GitHub source (plan)
 
 Spec: "From GitHub", "Mod sources and identity", "Download queue". Test repository for acceptance test 25:
-`NBKRedSpy/QM_SortToTabs` (picked by Jerzy, 2026-11-29).
+`NBKRedSpy/QM_SortToTabs` (picked by the maintainer, 2026-11-29).
 
 ## Shape
 

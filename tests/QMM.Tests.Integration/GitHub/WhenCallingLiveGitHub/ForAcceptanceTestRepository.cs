@@ -15,7 +15,7 @@ using QMM.Tests.Common.GitHub.Services;
 namespace QMM.Tests.Integration.GitHub.WhenCallingLiveGitHub;
 
 /// <summary>
-/// Reads the real release of the repository Jerzy picked for spec acceptance test 25, so the nightly run notices when
+/// Reads the real release of the repository the maintainer picked for spec acceptance test 25, so the nightly run notices when
 /// GitHub's answer or the repository's release files change shape.
 /// </summary>
 /// <remarks>

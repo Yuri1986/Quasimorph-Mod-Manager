@@ -1,6 +1,6 @@
 # 128 — Velopack packaging spike and release integration (F28)
 
-2026-11-29 · requested by Jerzy · brief: `plans/001-features.md`, F28 · ADR 0007
+2026-11-29 · requested by the maintainer · brief: `plans/001-features.md`, F28 · ADR 0007
 
 ## Goal
 
@@ -30,9 +30,9 @@ packages to every release next to the plain archives.
 3. Pre-releases: channels or the GitHub source's pre-release switch?
 4. Asset names and channels per RID; is `--updated-from` still needed?
 
-Then ask Jerzy: macOS through Velopack, or macOS manual (notify only).
+Then ask the maintainer: macOS through Velopack, or macOS manual (notify only).
 
-## Integration (after Jerzy's answer)
+## Integration (after the maintainer's answer)
 
 - `release.yml`: install `vpk` (pinned), `vpk pack` per RID after the publish step, upload its files with the plain
   archives; smoke-test the Velopack install where it's cheap.

@@ -8,7 +8,7 @@ name: E2E
 # Reusable only: the full suite (full-suite.yml) calls it nightly, on demand, on every pull request that changes more
 # than docs (ADR 0015), and before a release.
 # The flows that need the real Steam carry [Category("Steam")] and run in a step of their own. With steam_blocking
-# false (the release, Jerzy 2026-12-13) a failure there doesn't fail the job: the steam-windows and steam-linux outputs
+# false (the release, maintainer 2026-12-13) a failure there doesn't fail the job: the steam-windows and steam-linux outputs
 # say "failure" instead, and the caller warns. A Steam outage or a slow Steam then can't stop a release, while every
 # other run still fails on it.
 on:

@@ -14,7 +14,7 @@ namespace QMM.Tests.E2E.Packaging.WhenCheckingGitHubForUpdates;
 /// release just published, and a copy of that release must find itself up to date. A copy may instead be offered a
 /// release that SemVer orders above the one just published, because no channel offers a lower version than the
 /// highest it sees: while <c>1.0.0-rc.1</c> is out, a developer build <c>1.0.0-dev.6</c> published after it is below
-/// it, and every copy is offered the release candidate (accepted by Jerzy, 2026-12-09). Only QMM's log is read, not its
+/// it, and every copy is offered the release candidate (accepted by the maintainer, 2026-12-09). Only QMM's log is read, not its
 /// window, so older releases whose controls differ still pass. Runs in <c>post-release.yml</c> only
 /// (<c>[Category("PostRelease")]</c>), against releases that exist on GitHub; Category E2E keeps it out of the default
 /// test runs, and the E2E jobs leave out Category PostRelease.

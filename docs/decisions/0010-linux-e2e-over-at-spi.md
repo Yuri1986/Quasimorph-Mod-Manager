@@ -1,7 +1,7 @@
 # 0010 — Linux end-to-end flows over AT-SPI2
 
 - Date: 2026-12-05
-- Status: accepted by Jerzy (plan 130, "QMM: installation package and Linux confirmation tests", approved 2026-12-05)
+- Status: accepted by the maintainer (plan 130, "QMM: installation package and Linux confirmation tests", approved 2026-12-05)
 - Amends: CLAUDE.md "UI testing" layer 4, which had no Linux layer
 - Amended by: ADR 0011 (CI workflow groups), which moved these jobs into `e2e.yml`, `packages.yml` and the full suite
 

@@ -9,7 +9,7 @@ name: Nightly
 #    (developer build, release candidate or stable release; latest-release.sh): app code, build settings, package
 #    versions except those only the tests use, the installer script or packages.yml (scripts/ci/app-changed.sh). So when a release candidate or stable
 #    release was published after the last developer build, for example with the fixes from that build's test, and
-#    nothing the app ships has changed since, no developer build follows it (Jerzy, 2026-12-11). Then the real assets of the next developer
+#    nothing the app ships has changed since, no developer build follows it (maintainer, 2026-12-11). Then the real assets of the next developer
 #    version are package-tested (packages.yml: install, start, self-update to a local higher build, uninstall, distro
 #    containers), and only when all of that is green published: a GitHub pre-release v<X.Y.Z>-dev.<N> on the tested
 #    commit. X.Y.Z is the version the next release is meant to have, N counts up per X.Y.Z (scripts/ci/versions.sh

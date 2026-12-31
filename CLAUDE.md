@@ -1,6 +1,6 @@
 # QMM — Engineering rules (CLAUDE.md)
 
-Nov 29, 2026 · @Jerzy
+Nov 29, 2026
 
 This document is the content of `CLAUDE.md` at the repository root: the binding engineering rules for Claude Code. The product behaviour lives in the companion doc, *QMM — Product spec* (`docs/spec.md`).
 
@@ -10,7 +10,7 @@ QMM is a cross-platform (Windows, Linux) Avalonia app that installs and updates 
 
 - **Product spec:** `docs/spec.md` (stack, verified facts, features, platform details, acceptance tests). Read the sections relevant to your task before changing behaviour, and update the spec in the same change when behaviour changes.
 - **Working files:** put plans in `claude-working-directory/plans/`, reports in `claude-working-directory/reports/`, and throwaway output in `claude-working-directory/scratch/` (git-ignored).
-- **Approved by Jerzy (2026-11-29):** the folder structure below, and the free UI-testing tool set (TUnit, Avalonia.Headless, Playwright, Appium with the NovaWindows driver, WinAppDriver as the fallback).
+- **Approved by the maintainer (2026-11-29):** the folder structure below, and the free UI-testing tool set (TUnit, Avalonia.Headless, Playwright, Appium with the NovaWindows driver, WinAppDriver as the fallback).
 
 ## Repository and solution
 
@@ -19,7 +19,7 @@ The code lives in **https://github.com/Yuri1986/Quasimorph-Mod-Manager** as one 
 - Default branch `main`. Work on feature branches with pull requests.
 - **Worktrees:** each feature branch gets its own `git worktree` folder. The main folder (the first entry of `git worktree list`) always stays on `main` and is only fast-forwarded. After a branch's pull request is merged, run the `close-worktree` skill (`.claude/skills/close-worktree/`): it removes the worktree folder and its branch, and fast-forwards the main folder to the newest pushed `main`.
 - **Solution: `QMM.slnx`** (the XML solution format, and the .NET 10 default). Commit the team-shared Rider settings file that Rider creates next to the solution (`QMM.slnx.DotSettings`). Don't commit `.idea/` user files.
-- Don't add a `.sln` without Jerzy's approval. `dotnet format` and `dotnet test` work directly on `QMM.slnx`.
+- Don't add a `.sln` without the maintainer's approval. `dotnet format` and `dotnet test` work directly on `QMM.slnx`.
 - Use central package management (`Directory.Packages.props`), a shared `Directory.Build.props`, and a `global.json` that pins the .NET 10 SDK.
 
 ## Code navigation: CodeGraph
@@ -32,7 +32,7 @@ Claude Code sessions navigate classes, callers and implementations through **Cod
 
 ## Folder structure
 
-The four required top-level folders are `.claude`, `claude-working-directory`, `src` and `tests`. Approved by Jerzy on 2026-11-29.
+The four required top-level folders are `.claude`, `claude-working-directory`, `src` and `tests`. Approved by the maintainer on 2026-11-29.
 
 ```
 /
@@ -88,7 +88,7 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 - **`.claude/settings.json` hook:** a `PostToolUse` hook on `Edit|Write|MultiEdit` runs `.claude/hooks/cleanup-changed-file` for `.cs` files (`dotnet format` on that file). Cleanup then happens automatically instead of relying on the agent remembering. CI still checks it.
 - `claude-working-directory/scratch/` is in `.gitignore`. `plans/` and `reports/` are committed, so the reasoning behind changes stays in history.
 
-### Folders inside projects (Jerzy, 2026-11-29)
+### Folders inside projects (maintainer, 2026-11-29)
 
 Namespaces always match folders (the default `.editorconfig` rule `dotnet_style_namespace_match_folder`).
 
@@ -99,7 +99,7 @@ Namespaces always match folders (the default `.editorconfig` rule `dotnet_style_
 - `Services/`: service classes (implementations).
 - `Exceptions/`: exception types.
 
-A project root holds only the `.csproj`, IDE files, manifests and settings or package files (`app.manifest`, `.json`, `.xml`), plus these code files: `ProductInfo` in QMM.Core, and `Program.cs` and `App.axaml(.cs)` in QMM.App (Jerzy, 2026-12-06). Every other code file belongs in a folder.
+A project root holds only the `.csproj`, IDE files, manifests and settings or package files (`app.manifest`, `.json`, `.xml`), plus these code files: `ProductInfo` in QMM.Core, and `Program.cs` and `App.axaml(.cs)` in QMM.App (maintainer, 2026-12-06). Every other code file belongs in a folder.
 
 - **DI registrations** (`XxxServiceCollectionExtensions` with the `AddQmmXxx()` methods) go in a `DependencyInjection/` folder: `QMM.Core/DependencyInjection/`, `QMM.App/DependencyInjection/` (also `CompositionRoot`), and `QMM.Platform/Shared/DependencyInjection/`, because registration code runs unchanged on every OS. One folder, not per concern, because one registration often covers several concerns.
 
@@ -122,6 +122,7 @@ Code, tests, scripts, docs and committed configuration must work on any machine 
 
 - No absolute paths, drive letters, user names, home folders or machine names. Derive paths from settings, game detection, well-known OS folders (`Environment.GetFolderPath`, XDG variables), the repository root or temp folders.
 - No assumptions about locale, language, time zone, path separator, line endings or case sensitivity of the file system. Use `Path.Combine`, invariant culture for parsing and formatting machine data, and UTC for stored times.
+- No personal data of the maintainer in files, commits, pull requests or issues: no real name, email address, or links to Claude projects and sessions. Write "the maintainer".
 - Examples in docs use placeholders (`<game folder>`, `<main folder>`), never a real person's paths, installs or mod lists.
 - Tests create what they need in temp folders and never depend on files outside the repository, unless they are `[Category("Live")]`.
 - Machine-specific values (local paths, tokens) go in git-ignored files such as `.claude/settings.local.json` or `claude-working-directory/scratch/`.
@@ -130,26 +131,26 @@ Code, tests, scripts, docs and committed configuration must work on any machine 
 
 The `.editorconfig` stays as `dotnet new editorconfig` creates it, with one approved change, and CI fails on every rule in it down to `suggestion` level.
 
-- Generate it with **`dotnet new editorconfig`** and commit it unchanged apart from the approved change below. Don't edit its rules or severities without Jerzy's approval.
-- **The one approved change** (Jerzy, 2026-12-06): `csharp_style_prefer_primary_constructors = false:suggestion`, because the code uses no primary constructors (see "No primary constructors" below). Without it `dotnet format` folds explicit constructors back into primary ones.
+- Generate it with **`dotnet new editorconfig`** and commit it unchanged apart from the approved change below. Don't edit its rules or severities without the maintainer's approval.
+- **The one approved change** (maintainer, 2026-12-06): `csharp_style_prefer_primary_constructors = false:suggestion`, because the code uses no primary constructors (see "No primary constructors" below). Without it `dotnet format` folds explicit constructors back into primary ones.
 - The defaults set most style rules to `suggestion` or `silent`, which on their own would never fail a build. "Strictly enforced" therefore means:
-  - `Directory.Build.props`: `EnforceCodeStyleInBuild=true`, `TreatWarningsAsErrors=true`, `AnalysisLevel=latest`, `Nullable=enable`, `GenerateDocumentationFile=true` (IDE0005, unused usings, needs it). Suppress CS1591 (missing XML docs) unless Jerzy wants docs everywhere.
+  - `Directory.Build.props`: `EnforceCodeStyleInBuild=true`, `TreatWarningsAsErrors=true`, `AnalysisLevel=latest`, `Nullable=enable`, `GenerateDocumentationFile=true` (IDE0005, unused usings, needs it). Suppress CS1591 (missing XML docs) unless the maintainer wants docs everywhere.
   - CI runs **`dotnet format --verify-no-changes --severity info`**, which fails the build on every `.editorconfig` rule down to `suggestion` level, without changing the file.
-  - An unused using is a build error in every project (Jerzy, 2026-12-12): the repository-root `.globalconfig` sets `dotnet_diagnostic.IDE0005.severity = warning`, which `TreatWarningsAsErrors` makes an error, because the default `.editorconfig` leaves IDE0005 hidden (`docs/decisions/0021-unused-usings-fail-the-build.md`).
+  - An unused using is a build error in every project (maintainer, 2026-12-12): the repository-root `.globalconfig` sets `dotnet_diagnostic.IDE0005.severity = warning`, which `TreatWarningsAsErrors` makes an error, because the default `.editorconfig` leaves IDE0005 hidden (`docs/decisions/0021-unused-usings-fail-the-build.md`).
 - Every change must pass both locally before it's pushed.
 
 ## Code cleanup with dotnet format, mandatory for every C# file
 
-Every `.cs` file goes through `dotnet format`, and CI rejects any file that would still change. Only free and open-source tools are used, so JetBrains' ReSharper command-line tools (free, but proprietary) are not part of the toolchain (Jerzy, 2026-11-29; see `docs/decisions/0004-cleanup-with-dotnet-format.md`).
+Every `.cs` file goes through `dotnet format`, and CI rejects any file that would still change. Only free and open-source tools are used, so JetBrains' ReSharper command-line tools (free, but proprietary) are not part of the toolchain (maintainer, 2026-11-29; see `docs/decisions/0004-cleanup-with-dotnet-format.md`).
 
 - **After creating or changing any `.cs` file, run:** `dotnet format QMM.slnx --severity info --include <changed files>`. The `.claude` hook does this automatically.
-- `dotnet format` reads `.editorconfig`, which stays as described under "Code style". Rider also reads `.editorconfig`; if Rider's own cleanup ever disagrees with `dotnet format`, settle it in `QMM.slnx.DotSettings`, never in `.editorconfig`, and tell Jerzy which setting was added. `dotnet format` is the arbiter.
+- `dotnet format` reads `.editorconfig`, which stays as described under "Code style". Rider also reads `.editorconfig`; if Rider's own cleanup ever disagrees with `dotnet format`, settle it in `QMM.slnx.DotSettings`, never in `.editorconfig`, and tell the maintainer which setting was added. `dotnet format` is the arbiter.
 - **CI check:** run `dotnet format QMM.slnx --severity info` on the whole solution, then `git diff --exit-code`. Any diff fails the build.
 - Provide `scripts/cleanup.ps1` and `scripts/cleanup.sh` that run it, plus an optional git pre-commit hook installer.
 
-## SOLID, with exceptions only by Jerzy's permission
+## SOLID, with exceptions only by the maintainer's permission
 
-All code follows SOLID. Any exception needs Jerzy's approval before the code is written.
+All code follows SOLID. Any exception needs the maintainer's approval before the code is written.
 
 - **S — single responsibility:** one reason to change per class. Views hold no logic. View models orchestrate. Services do one job (`SteamCmdClient`, `WorkshopApiClient`, `GitHubReleaseClient`, `ModInstaller`, `ModPrefsStore`, `ArchiveExtractor`, ...).
 - **O — open/closed:** new mod sources are added by implementing `IModSource` (Workshop, GitHub, Archive) without editing the installer. Per-OS behaviour is added through `IPlatform*` implementations.
@@ -165,29 +166,29 @@ All code follows SOLID. Any exception needs Jerzy's approval before the code is 
 - parsing factories on a value type (`SemanticVersion.TryParse`), like the framework's own `int.TryParse`;
 - statics a framework requires (for example Avalonia's `BuildAvaloniaApp`, or the headless test app builder).
 
-Where code runs before the container exists (argument parsing in `Program`), use an instance of the interface's implementation directly rather than a static helper. Any other static class is a SOLID exception and needs Jerzy's approval.
+Where code runs before the container exists (argument parsing in `Program`), use an instance of the interface's implementation directly rather than a static helper. Any other static class is a SOLID exception and needs the maintainer's approval.
 
-**Service lifetimes** (Jerzy, 2026-11-29). Choose by what the class holds:
+**Service lifetimes** (maintainer, 2026-11-29). Choose by what the class holds:
 
 - **Transient:** classes with no shared state and nothing to dispose (`SystemClock`, `JsonFileStore<T>`, view models, wrappers around static OS APIs). This is the default.
-- **Singleton:** only classes that keep state (settings, caches, values computed once such as the version or `<AppData>` paths, queues), hold a disposable resource (anything `IDisposable` / `IAsyncDisposable`, clients, streams, watchers, timers), or are inefficient to create and destroy over and over (Jerzy, 2026-12-06). Everything else is transient. A disposable is never transient, because disposing it per resolve is costly and a transient disposable resolved from the root is only disposed when the app exits.
-- **State that belongs to one owner** (Jerzy, 2026-12-07): a small object whose state must not be shared between its users is not a singleton, because a singleton would be shared and wrong. Two shapes are allowed. If it holds nothing to dispose, register it transient, so each object that takes it gets and keeps its own (`IExclusiveGate` in each window opener, `IDebouncer` in each settings form). If it is disposable or needs a callback from its owner, the owner creates it through a small transient factory and disposes it itself (`ModDetailsViewModel`, `LibraryScanCoordinator`); it is not registered in the container.
+- **Singleton:** only classes that keep state (settings, caches, values computed once such as the version or `<AppData>` paths, queues), hold a disposable resource (anything `IDisposable` / `IAsyncDisposable`, clients, streams, watchers, timers), or are inefficient to create and destroy over and over (maintainer, 2026-12-06). Everything else is transient. A disposable is never transient, because disposing it per resolve is costly and a transient disposable resolved from the root is only disposed when the app exits.
+- **State that belongs to one owner** (maintainer, 2026-12-07): a small object whose state must not be shared between its users is not a singleton, because a singleton would be shared and wrong. Two shapes are allowed. If it holds nothing to dispose, register it transient, so each object that takes it gets and keeps its own (`IExclusiveGate` in each window opener, `IDebouncer` in each settings form). If it is disposable or needs a callback from its owner, the owner creates it through a small transient factory and disposes it itself (`ModDetailsViewModel`, `LibraryScanCoordinator`); it is not registered in the container.
 - Objects created outside the container are registered as instances (`services.AddSingleton(instance)`, for example the parsed startup options or Avalonia's application lifetime); the container doesn't dispose them.
 - HTTP goes through `IHttpClientFactory` (a singleton that pools handlers). A singleton API client takes the factory and calls `CreateClient` per request instead of keeping one `HttpClient`, so handler rotation (DNS changes) keeps working.
 - Scoped isn't used (the desktop app has no scopes).
 - `CompositionRootTests` fails when a QMM type that implements `IDisposable` or `IAsyncDisposable` is registered as transient.
 
-**No primary constructors** (Jerzy, 2026-12-06). Classes and structs declare an explicit constructor that null-checks each injected reference dependency (`ArgumentNullException.ThrowIfNull`) and assigns `private readonly` fields. Test code needs no null checks. Positional records are fine.
+**No primary constructors** (maintainer, 2026-12-06). Classes and structs declare an explicit constructor that null-checks each injected reference dependency (`ArgumentNullException.ThrowIfNull`) and assigns `private readonly` fields. Test code needs no null checks. Positional records are fine.
 
-**One type per file** (Jerzy, 2026-11-29). Each class, record, struct, interface and enum lives in its own file named after it. The only exception is a private nested type used solely by its containing class (and only ever going to be).
+**One type per file** (maintainer, 2026-11-29). Each class, record, struct, interface and enum lives in its own file named after it. The only exception is a private nested type used solely by its containing class (and only ever going to be).
 
-**Exceptions:** when a SOLID principle can't reasonably be followed, **stop and ask Jerzy before writing the code.** Give the class, the principle, why, and the alternative considered. Record each approved exception in `docs/solid-exceptions.md` (date, class, principle, reason, "approved by Jerzy") and mention its entry in a code comment on the class. Unapproved violations aren't merged.
+**Exceptions:** when a SOLID principle can't reasonably be followed, **stop and ask the maintainer before writing the code.** Give the class, the principle, why, and the alternative considered. Record each approved exception in `docs/solid-exceptions.md` (date, class, principle, reason, "approved by the maintainer") and mention its entry in a code comment on the class. Unapproved violations aren't merged.
 
 Avalonia code-behind that only wires the view to its view model (`InitializeComponent`, needed event hookups) is not an exception.
 
 ## Guardrails checked by the build and the tests
 
-Four checks catch what two code reviews found that prose rules had not prevented (2026-12-08; `docs/decisions/0019-guardrail-checks.md`). Each is a tripwire, not a target: when one fails, fix the design, and if that isn't reasonable ask Jerzy before adding an allow-list entry or a suppression. Don't split a class into forwarding pieces only to pass a check.
+Four checks catch what two code reviews found that prose rules had not prevented (2026-12-08; `docs/decisions/0019-guardrail-checks.md`). Each is a tripwire, not a target: when one fails, fix the design, and if that isn't reasonable ask the maintainer before adding an allow-list entry or a suppression. Don't split a class into forwarding pieces only to pass a check.
 
 - **Banned APIs** (build, `src/BannedSymbols.txt`): `File`, `Directory`, `FileInfo`, `DirectoryInfo`, `DateTime.Now` and its relatives, `Process.Start`, `new HttpClient`, `Environment.GetEnvironmentVariable(s)` and `Thread.Sleep` don't compile in `src`. Use the injected abstraction the error message names. RS0030 is suppressed only in the class that implements the abstraction, or around a call into a third-party API that demands the banned type (`VelopackUpdateSourceFactory`), each with a comment.
 - **Dependency direction** (`Architecture` tests, by the types named in signatures; method bodies are not seen, so reviews still look): Core references no Avalonia, Platform or App; Platform references no Avalonia or App; `Windows` and `Linux` code don't reference each other; a service references no view, and view models only of its own concern; models reference no services, view models or views. The few exceptions that exist today are listed in the test.
@@ -196,7 +197,7 @@ Four checks catch what two code reviews found that prose rules had not prevented
 
 ## Rules the reviews added
 
-These have no automatic check, so reviews look for them (Jerzy, 2026-12-08).
+These have no automatic check, so reviews look for them (maintainer, 2026-12-08).
 
 - **A store never writes over what it couldn't read.** A read that failed or was cancelled doesn't count as loaded. The store stays read-only for the run, or repeats the read, and reports the problem.
 - **No flags or text codes in signatures.** No `bool` parameter that switches behaviour, no string that stands for a choice, no tuple across a class boundary. Use an enum or a small record. A result that is "this or that" is a type that says which.
@@ -208,7 +209,7 @@ These have no automatic check, so reviews look for them (Jerzy, 2026-12-08).
 
 ## Async: ConfigureAwait(false) in library code
 
-Every `await` in `QMM.Core` and `QMM.Platform` uses `.ConfigureAwait(false)`, and the build fails without it (Jerzy, 2026-12-06; `docs/decisions/0016-configureawait-in-library-code.md`).
+Every `await` in `QMM.Core` and `QMM.Platform` uses `.ConfigureAwait(false)`, and the build fails without it (maintainer, 2026-12-06; `docs/decisions/0016-configureawait-in-library-code.md`).
 
 - Enforced by analyzer CA2007 through a `.globalconfig` next to each of the two project files, so `.editorconfig` stays as it is. `QMM.App` and the tests are not covered: view models need the UI context.
 - The consequence: after its first await, Core and Platform code runs on pool threads. Everything they call back into in `QMM.App` (events, `IProgress<T>`, prompts, option-change handlers) goes to the UI thread through `IUiDispatcher` (`Post` or `InvokeAsync`). Dialogs do this inside `IDialogService`.
@@ -255,7 +256,7 @@ UI is tested in four layers, cheapest first. View model and headless tests cover
 
 Give every interactive control an `AutomationProperties.AutomationId`. Layers 2 and 4 use it to find controls, and it also helps accessibility.
 
-**Tooling is free and open source only** (approved by Jerzy, 2026-11-29). No paid tools (Ranorex, TestComplete, Squish and similar) without his approval.
+**Tooling is free and open source only** (approved by the maintainer, 2026-11-29). No paid tools (Ranorex, TestComplete, Squish and similar) without their approval.
 
 | Layer | Tool | License |
 | --- | --- | --- |
@@ -276,6 +277,6 @@ NovaWindows isn't documented for Avalonia, so F23 proved it in a spike: it finds
 - [ ] A cleanup run produces no diff.
 - [ ] New code has tests.
 - [ ] No unapproved SOLID exception.
-- [ ] No new allow-list entry or RS0030 suppression in the guardrail checks without Jerzy's approval.
+- [ ] No new allow-list entry or RS0030 suppression in the guardrail checks without the maintainer's approval.
 - [ ] Service lifetimes follow the rule above (transient only without shared state or disposables); one type per file.
 - [ ] `docs/spec.md` is updated if behaviour changed.

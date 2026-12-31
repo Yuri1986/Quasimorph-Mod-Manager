@@ -1,13 +1,13 @@
 # 0020 — A workflow hides malicious issues and comments
 
 - Date: 2026-12-08
-- Status: requested by Jerzy on 2026-12-08; accepted when Jerzy merges it
+- Status: requested by the maintainer on 2026-12-08; accepted when the maintainer merges it
 
 ## Context
 
 The repository is public, and an issue got a malicious comment: an obfuscated PowerShell one-liner that downloads and
 runs code. The same campaigns also post "download the fix" comments that link to a password-protected archive on a file
-host or on GitHub. Jerzy removed the comment by hand and asked for an automatic filter.
+host or on GitHub. The maintainer removed the comment by hand and asked for an automatic filter.
 
 A filter can't prevent the harm: GitHub e-mails new issues and comments to watchers before any workflow runs. What it
 can do is take the item off the page within seconds, keep the evidence, and tell the owner.

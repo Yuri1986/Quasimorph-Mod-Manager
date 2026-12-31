@@ -1,6 +1,6 @@
 # 121 — Release pipeline (F21)
 
-2026-11-29 · requested by Jerzy · brief: `plans/001-features.md`, F21
+2026-11-29 · requested by the maintainer · brief: `plans/001-features.md`, F21
 
 ## Goal
 
@@ -37,4 +37,4 @@ and the whole pipeline can be exercised without publishing anything.
 
 ## Out of scope
 
-Pushing a real tag (needs Jerzy's go-ahead), notarization, Linux `.desktop`/AppImage.
+Pushing a real tag (needs the maintainer's go-ahead), notarization, Linux `.desktop`/AppImage.

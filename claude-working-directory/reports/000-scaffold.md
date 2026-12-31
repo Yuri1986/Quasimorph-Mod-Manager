@@ -23,11 +23,11 @@ macOS are covered by the CI workflow only, which hasn't run yet (it will on the 
 
 ## Deviations from CLAUDE.md (and from the original brief)
 
-1. **ReSharper command-line tools dropped** (Jerzy's decision): their licence is free but proprietary. Cleanup is
+1. **ReSharper command-line tools dropped** (the maintainer's decision): their licence is free but proprietary. Cleanup is
    `dotnet format` only. CLAUDE.md was changed accordingly: the cleanup section, the hook description, the folder tree
    (no `.config/dotnet-tools.json`, `.claude/skills/` added) and the `.slnx` check. ADR 0004. For the record,
    `jb cleanupcode` 2026.3.0.2 *did* accept a `.slnx` in the tool check.
-2. **CLAUDE.md gained a worktree rule** (Jerzy's request): feature branches in worktrees, main folder only
+2. **CLAUDE.md gained a worktree rule** (the maintainer's request): feature branches in worktrees, main folder only
    fast-forwarded, `close-worktree` skill after a merge.
 3. **`QMM.slnx.DotSettings` holds no conflict settings**: no ReSharper/format conflict exists without ReSharper CLT.
    It has Rider's spelling dictionary words (Quasimorph, steamcmd, modprefs) and the reformat-only cleanup profile.
@@ -46,7 +46,7 @@ macOS are covered by the CI workflow only, which hasn't run yet (it will on the 
    Playwright 1.65.1 (build 1255).
 8. **CI format and cleanup checks run on Linux only**, as planned. They briefly ran on all three OSes, but the result
    doesn't depend on the OS and they cost about 45 s on Windows.
-9. **CI triggers on pull requests and on pushes to `main`** (Jerzy, after the first run showed every check twice).
+9. **CI triggers on pull requests and on pushes to `main`** (maintainer, after the first run showed every check twice).
    CI caches the Docker image layers, NuGet packages and Playwright browsers (all within the free plan's 10 GB
    Actions cache), and each job has a 30-minute limit plus a 10-minute test-app timeout so a hang fails fast.
 10. **Theme:** Avalonia 12.2's template defaults to `Fluent2Theme` (new package, only version 12.2.0). I used the
@@ -56,7 +56,7 @@ macOS are covered by the CI workflow only, which hasn't run yet (it will on the 
 12. **Zero-test exit code:** TUnit exits 8 when nothing matches the filter. `tests/Directory.Build.props` ignores it
     only for the E2E project and for runs with `-p:AllowNoTests=true` (nightly Live). Coverage
     (Microsoft.Testing.Extensions.CodeCoverage) is added to every test project there, so `--coverage` works solution-wide.
-13. **Two rules added to CLAUDE.md** (Jerzy's request, before the repository goes public): code, tests, scripts and docs
+13. **Two rules added to CLAUDE.md** (the maintainer's request, before the repository goes public): code, tests, scripts and docs
     are machine-agnostic (no personal paths, drive letters, user names or locale assumptions), and static classes are
     minimized in favour of IoC-injected classes. Personal paths and mod details were removed from CLAUDE.md, the spec,
     the close-worktree skill, the plan and this report. `StartupOptionsParser`, the smoke `ProcessRunner` and the
@@ -87,9 +87,9 @@ without a trailing newline.
   WinAppDriver). The nightly E2E job is a placeholder until then.
 - **Heroic detection paths: unverified** (spec says they come from memory). Need a real Linux + Heroic install.
 - **Native macOS build of Quasimorph: unverified.**
-- **Repository name typo:** fixed. Jerzy renamed the repository to `Quasimorph-Mod-Manager` on 2026-11-29, and
+- **Repository name typo:** fixed. The maintainer renamed the repository to `Quasimorph-Mod-Manager` on 2026-11-29, and
   `ProductInfo.UpdateRepository` and the docs were updated.
-- **macOS packaging:** Jerzy chose a `QMM.app` bundle (2026-11-29) and the spec now says so. `release.yml` still zips
+- **macOS packaging:** The maintainer chose a `QMM.app` bundle (2026-11-29) and the spec now says so. `release.yml` still zips
   the single file for macOS; building the bundle is part of the release work.
 - **CI hasn't run yet.** Windows and macOS builds, the Windows/macOS smoke tests (real windows on runners) and the
   osx-x64 smoke under Rosetta 2 are unverified until the first workflow run.

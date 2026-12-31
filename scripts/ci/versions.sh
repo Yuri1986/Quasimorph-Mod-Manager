@@ -15,7 +15,7 @@
 #       vX.Y.Z-dev.N tags (the newest one is never pruned), else 1.
 #   <tags> | scripts/ci/versions.sh next-release <X.Y.Z> <stable|rc>
 #       Prints the version a manual release (Actions -> Release) publishes: X.Y.Z itself for a stable release, else
-#       X.Y.Z-rc.N with N = 1 + the highest N of the X.Y.Z-rc.N tags, else 1 (Jerzy, 2026-12-12: only
+#       X.Y.Z-rc.N with N = 1 + the highest N of the X.Y.Z-rc.N tags, else 1 (maintainer, 2026-12-12: only
 #       X.Y.Z is typed, so nobody has to remember the next number). Exits 1 with a message when X.Y.Z isn't X.Y.Z, when
 #       the stable release X.Y.Z already exists (it closes its release candidates too), or when
 #       X.Y.Z is below the newest stable release (whose release pruned the pre-releases below it, and which Velopack
@@ -23,9 +23,9 @@
 #   <tags> | scripts/ci/versions.sh prune <tag>
 #       Prints the tags whose releases (and tags) go once <tag> is published: for a stable release every release
 #       candidate and developer build below it; for a release candidate or developer build nothing, because the history
-#       up to the stable release is kept (Jerzy, 2026-12-06). Tags of other forms are never printed.
+#       up to the stable release is kept (maintainer, 2026-12-06). Tags of other forms are never printed.
 #   <tags> | scripts/ci/versions.sh notes-base <tag>
-#       Prints the tag the release notes of <tag> start from (Jerzy, 2026-12-11): the newest older release of the same
+#       Prints the tag the release notes of <tag> start from (maintainer, 2026-12-11): the newest older release of the same
 #       kind and the same X.Y.Z (rc.2 from rc.1, dev.6 from dev.5); else the newest stable release below X.Y.Z (the
 #       first rc or dev build of 1.1.0 from 1.0.0, and 1.1.0 itself from 1.0.0); else nothing, meaning the notes cover
 #       the project from its start.

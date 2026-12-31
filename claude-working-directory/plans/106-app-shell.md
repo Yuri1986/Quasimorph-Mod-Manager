@@ -1,6 +1,6 @@
 # 106 — App shell (F06)
 
-2026-11-29 · requested by Jerzy · brief: `001-features.md`, F06
+2026-11-29 · requested by the maintainer · brief: `001-features.md`, F06
 
 ## Approach
 

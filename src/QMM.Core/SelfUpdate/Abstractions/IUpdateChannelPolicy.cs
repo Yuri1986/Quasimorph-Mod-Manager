@@ -6,7 +6,7 @@ namespace QMM.Core.SelfUpdate.Abstractions;
 /// Decides which QMM releases an update check may offer (spec "QMM self-update", Update channels; ADR 0013). A
 /// release's kind comes from its version: no pre-release label is a stable release, <c>rc</c> a release candidate,
 /// <c>dev</c> a developer build. Each channel prefers some kinds and falls back to the others only while none of the
-/// preferred kinds is published (Jerzy, 2026-12-09): Stable takes stable releases, else release candidates, else
+/// preferred kinds is published (maintainer, 2026-12-09): Stable takes stable releases, else release candidates, else
 /// developer builds; Release candidates takes stable releases and release candidates, else developer builds; Developer
 /// takes every kind.
 /// </summary>

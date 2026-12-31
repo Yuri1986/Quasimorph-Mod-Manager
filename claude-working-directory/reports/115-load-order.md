@@ -25,7 +25,7 @@ sorter, the service and the view model).
   3 skipped (unchanged).
 - Linux goldens `MainWindow.Library` and `MainWindow.Empty` regenerated (Problems header now has "Check Player.log";
   checkboxes are interactive). Rendered identically on the host and in the SDK image. Windows and macOS have no
-  goldens yet, so nothing for Jerzy to commit from this change.
+  goldens yet, so nothing for the maintainer to commit from this change.
 
 ## Decisions worth knowing
 

@@ -34,7 +34,7 @@ critical path.
 
 - The two format steps now take 1:48 of the Linux job's ~4 minutes. They are near-identical: `--verify-no-changes`,
   then a real run plus `git diff --exit-code`. Keeping only the second (it shows the exact diff) would save about
-  50 s, but CLAUDE.md names both, so that needs Jerzy's decision.
+  50 s, but CLAUDE.md names both, so that needs the maintainer's decision.
 - Running format in a separate parallel job would take it off the critical path, but adds a new required check.
 - Windows' NuGet cache restore (0:33–0:40) is now its largest step.
 

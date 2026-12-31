@@ -48,7 +48,7 @@
 ## Open
 
 - **Acceptance test 19 (manual)** needs two real releases (`v0.1.0`, `v0.1.1`) on the public repository. Tags are
-  permanent under the `v*` ruleset, so this waits for Jerzy's go-ahead. Steps: tag `v0.1.0`, install it with
+  permanent under the `v*` ruleset, so this waits for the maintainer's go-ahead. Steps: tag `v0.1.0`, install it with
   `QuasimorphModManager-win-x64-Setup.exe` (and the Linux AppImage), tag `v0.1.1`, start 0.1.0, accept the prompt:
   expect the download progress, a restart as 0.1.1, "Updated to 0.1.1", and unchanged settings. Then run the plain
   `QMM-0.1.0-win-x64.zip`: the prompt appears with the manual-copy note and "Update now" opens the release page.
@@ -58,7 +58,7 @@
 
 ## Follow-up (2026-11-30, after merge): release candidates and users without GitHub
 
-Jerzy asked for an RC1 process and about users without GitHub.
+The maintainer asked for an RC1 process and about users without GitHub.
 
 - `docs/releasing.md`: versions, who is offered what, the RC checklist (dry run, tag, checks, acceptance test 19 on
   `rc.1` → `rc.2` instead of burning `v0.1.0` / `v0.1.1`), the stable release, known gaps.
@@ -73,6 +73,6 @@ Jerzy asked for an RC1 process and about users without GitHub.
 
 ## Follow-up (2026-11-30): release notes for Velopack copies
 
-Jerzy approved closing the gap: `VelopackSelfUpdateService` now reads the notes from the GitHub release of tag
+The maintainer approved closing the gap: `VelopackSelfUpdateService` now reads the notes from the GitHub release of tag
 `v<version>` (through `IGitHubReleaseClient`, cached with its `ETag`) when the package has none, which is always the
 case with today's `release.yml`. A failed request leaves the offer without notes; it never fails the check.

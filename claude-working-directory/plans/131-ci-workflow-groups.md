@@ -1,10 +1,10 @@
 # 131 — CI workflow groups
 
-Requested by Jerzy on 2026-12-05: group every workflow into a small set of groups, trim the rest. Approved groups
-(Jerzy, 2026-12-05): Build, Nightly, Release, Weekly security and health, Post-release verification, On-demand full
+Requested by the maintainer on 2026-12-05: group every workflow into a small set of groups, trim the rest. Approved groups
+(maintainer, 2026-12-05): Build, Nightly, Release, Weekly security and health, Post-release verification, On-demand full
 run. Hard requirements: every group covers Windows **and** Linux, and nothing costs money (public repository,
 GitHub-hosted `ubuntu-latest` / `windows-latest` runners, free tools only). The new E2E scenarios S01–S20 of the
-thread "Expand E2E scenarios on Windows and Linux" must be part of it (Jerzy, 2026-12-05).
+thread "Expand E2E scenarios on Windows and Linux" must be part of it (maintainer, 2026-12-05).
 
 Timing: implemented after that E2E thread's pull requests merge, so its changes to `nightly.yml`,
 `linux-confirmation.yml` and `package-tests.yml` aren't fought over. This plan is written first.
@@ -55,7 +55,7 @@ choice (replaced by the full suite's inputs, see below).
 - Kept as it is: it already does exactly the group's job in about 6 minutes, under the 10-minute target.
 - **Required checks are unaffected.** The ruleset matches the job names `ubuntu-latest` and `windows-latest`, not the
   file name; the matrix job keeps `name: ${{ matrix.os }}`. To be confirmed on the PR: the checks of the PR's own run
-  must satisfy the ruleset. If they don't, Jerzy has to re-pick them in the ruleset (only he can).
+  must satisfy the ruleset. If they don't, the maintainer has to re-pick them in the ruleset (only they can).
 - When the full suite calls it, the checks show as `Build / ubuntu-latest`; those are not the required ones and don't
   replace them.
 
@@ -85,7 +85,7 @@ choice (replaced by the full suite's inputs, see below).
   and distros: the feed is a local higher build, so a tag needs no second release) →
   `release` (checksums, `verify-release-assets.sh`, `gh release create`, unchanged) → `post-release`.
 - The full suite runs on the tag commit itself, so a tag never relies on last night's run (the tag can be newer).
-- About 15–20 minutes from tag to release instead of 8. Acceptable for a release; Jerzy can still re-run a single
+- About 15–20 minutes from tag to release instead of 8. Acceptable for a release; the maintainer can still re-run a single
   failed job in the UI.
 - The release keeps being created by the workflow, never by hand (docs/releasing.md).
 
@@ -193,9 +193,9 @@ NovaWindows, Playwright and Docker images are free and open source. No paid serv
 self-hosted runner. Artifact storage stays within the free quota (retention 7 days for test results, the default 90
 for release dry-run assets is cut to 14).
 
-## Open points for Jerzy
+## Open points for the maintainer
 
 - Required checks: if the ruleset turns out to bind to the workflow file, the rename `ci.yml` → `build.yml` needs a
-  ruleset edit by Jerzy, or the file keeps its old name.
+  ruleset edit by the maintainer, or the file keeps its old name.
 - The leftover "diag-cookie (temporary)" and "Velopack spike" entries disappear only when their old runs are deleted.
-  Deleting runs is permanent, so it's left to Jerzy (or done on his word).
+  Deleting runs is permanent, so it's left to the maintainer (or done on their word).

@@ -11,7 +11,7 @@ public class ShouldKeepConstructorsSmall : ArchitectureTestBase
 {
     private const int Limit = 10;
 
-    private const string Advice = "Split the class, or ask Jerzy to approve an allow-list entry.";
+    private const string Advice = "Split the class, or ask the maintainer to approve an allow-list entry.";
 
     // Measured on 2026-12-08; none approved as permanent, each is a ceiling that may only come down.
     private static readonly Dictionary<string, int> Allowed = new(StringComparer.Ordinal)

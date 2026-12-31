@@ -1,7 +1,7 @@
 # 0012 — An external scheduler starts the nightly and weekly runs
 
 - Date: 2026-12-06
-- Status: decided by Jerzy on 2026-12-06 (drop GitHub's cron, start the runs from outside); accepted when Jerzy merges it
+- Status: decided by the maintainer on 2026-12-06 (drop GitHub's cron, start the runs from outside); accepted when the maintainer merges it
 - Amends: ADR 0011 (groups 2 and 4: how they start)
 - Amended by: ADR 0017 (Health runs daily; a watchdog notices missing scheduled runs; the scheduler is a self-hosted dispatcher)
 

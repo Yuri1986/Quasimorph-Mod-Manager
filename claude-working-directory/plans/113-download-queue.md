@@ -2,7 +2,7 @@
 
 2026-11-29
 
-## Split (Jerzy, 2026-11-29)
+## Split (maintainer, 2026-11-29)
 
 F13 is split in two:
 

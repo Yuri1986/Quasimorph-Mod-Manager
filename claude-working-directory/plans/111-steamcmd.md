@@ -20,7 +20,7 @@ Brief: `plans/001-features.md` → F11. Spec: "SteamCMD", Platform specifics (St
 
 All transient (no state, no disposables); `SteamCmdOptions` singleton instance. Registered by `AddQmmSteamCmd()` (Core) and `AddQmmSteamCmdPlatform()` (Platform, extended).
 
-**QMM.App/SteamCmd:** `SteamCmdDownloadViewModel` + `SteamCmdDownloadView` (Download, Cancel, progress bar, status), used by the wizard and the Settings window through `SettingsFormViewModel.AttachSteamCmdDownload`. Success revalidates the SteamCMD box, so the default folder turns ✓ without being saved, and the wizard stops opening at startup (the F08 behaviour Jerzy kept until F11).
+**QMM.App/SteamCmd:** `SteamCmdDownloadViewModel` + `SteamCmdDownloadView` (Download, Cancel, progress bar, status), used by the wizard and the Settings window through `SettingsFormViewModel.AttachSteamCmdDownload`. Success revalidates the SteamCMD box, so the default folder turns ✓ without being saved, and the wizard stops opening at startup (the F08 behaviour the maintainer kept until F11).
 
 ## Tests
 

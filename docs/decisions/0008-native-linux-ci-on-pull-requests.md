@@ -1,7 +1,7 @@
 # 0008 — Linux PR tests run natively; the Docker image is checked nightly
 
 - Date: 2026-11-29
-- Status: proposed in F26 (`plans/126-ci-speedups.md`); accepted when Jerzy merges it
+- Status: proposed in F26 (`plans/126-ci-speedups.md`); accepted when the maintainer merges it
 - Amended by: ADR 0011 (CI workflow groups), which moved these jobs into `e2e.yml`, `packages.yml` and the full suite
 
 ## Context
