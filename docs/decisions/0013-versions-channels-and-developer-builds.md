@@ -15,6 +15,8 @@
   ("Next nightly run should not build now dev build, as all fixes are in rc (or stable) version"), and a version that
   needs a person comes as a workflow input, not the repository variable `QMM_NEXT_VERSION` ("I will not set next
   version after stable release. I need user input if any is needed").
+- Amended by: ADR 0023 (`codeql.yml` scans `main`; Health's CodeQL scans only the newest stable release or release
+  candidate)
 
 ## Context
 
