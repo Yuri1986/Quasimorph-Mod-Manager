@@ -71,7 +71,8 @@ The four required top-level folders are `.claude`, `claude-working-directory`, `
 ├─ scripts/                         cleanup.ps1/.sh, test-linux.ps1/.sh, install-git-hooks.ps1/.sh
 ├─ .github/workflows/               CI groups (ADR 0011, 0013): build.yml (PR, push to main), nightly.yml (also
 │                                   publishes the developer build), release.yml, health.yml (daily), post-release.yml, full-suite.yml
-│                                   (on demand), watchdog.yml (ADR 0017), moderation.yml (ADR 0020),
+│                                   (on demand), codeql.yml (PR, push to main, daily; ADR 0023), watchdog.yml (ADR 0017),
+│                                   moderation.yml (ADR 0020),
 │                                   wiki.yml (docs/wiki to the GitHub wiki); reusable: e2e.yml,
 │                                   packages.yml, linux-docker.yml
 ├─ .github/                         also CODEOWNERS, pull_request_template.md, dependabot.yml (ADR 0022), ISSUE_TEMPLATE/

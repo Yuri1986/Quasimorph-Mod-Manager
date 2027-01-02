@@ -1,0 +1,100 @@
+name: CodeQL
+
+# Code scanning of QMM's own code (ADR 0023): C#, the Workshop page script and the CI scripts (JavaScript) and the
+# workflows (actions). Results are in the Security tab; a pull request shows the findings it adds.
+# - Every pull request, docs only included: a code scanning rule in the main ruleset would wait for results on each one.
+# - Every push to main, so main's alerts follow each merge.
+# - Every day on main, because GitHub adds queries that can find something in code that didn't change. GitHub's own
+#   cron is good enough here, as in watchdog.yml: a late or dropped run is made up by the next push or the next day.
+# Health (health.yml) scans the newest stable release or release candidate with the same steps. Main is scanned only
+# here: GitHub keeps the results of each workflow apart, so a second workflow scanning main would leave an alert open
+# there until its own next run, and pull requests would be compared with results they can't have.
+# GitHub's CodeQL default setup must stay off: while it is on, GitHub rejects the results of this workflow and Health.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "10 4 * * *"
+  workflow_dispatch:
+
+# A new push to a pull request replaces its running scan. Runs on main don't cancel each other.
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  # The C# database is built on Windows, where every project builds; the Linux code is compiled there too.
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            os: windows-latest
+            build-mode: manual
+          - language: javascript-typescript
+            os: ubuntu-latest
+            build-mode: none
+          - language: actions
+            os: ubuntu-latest
+            build-mode: none
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        if: matrix.language == 'csharp'
+        with:
+          global-json-file: global.json
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      # A full build without the analyzers' warnings-as-errors gate: CodeQL needs the compiler calls, not a clean build.
+      - name: Build
+        if: matrix.build-mode == 'manual'
+        run: dotnet build QMM.slnx -p:TreatWarningsAsErrors=false
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  # A failed scan of main has nobody watching it, so it gets a tracking issue like the Health checks; a pull request
+  # shows its own. Findings don't fail the scan.
+  report:
+    name: Tracking issue
+    needs: analyze
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESULT: ${{ needs.analyze.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Open, update or close the issue
+        if: env.RESULT == 'success' || env.RESULT == 'failure'
+        run: |
+          scripts/ci/report-issue.sh "$RESULT" "CodeQL scan of main failed" "The CodeQL scan of main failed to run, so its alerts may be out of date: $RUN_URL. Findings themselves are in the Security tab."
