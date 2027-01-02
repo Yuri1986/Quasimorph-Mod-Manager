@@ -2,7 +2,7 @@ name: CodeQL
 
 # Code scanning of QMM's own code (ADR 0023): C#, the Workshop page script and the CI scripts (JavaScript) and the
 # workflows (actions). Results are in the Security tab; a pull request shows the findings it adds.
-# - Every pull request, docs only included: a code scanning rule in the main ruleset would wait for results on each one.
+# - Every pull request, docs only included: the code scanning rule in the main ruleset waits for results on each one.
 # - Every push to main, so main's alerts follow each merge.
 # - Every day on main, because GitHub adds queries that can find something in code that didn't change. GitHub's own
 #   cron is good enough here, as in watchdog.yml: a late or dropped run is made up by the next push or the next day.
