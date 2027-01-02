@@ -15,6 +15,7 @@
   ("Next nightly run should not build now dev build, as all fixes are in rc (or stable) version"), and a version that
   needs a person comes as a workflow input, not the repository variable `QMM_NEXT_VERSION` ("I will not set next
   version after stable release. I need user input if any is needed").
+- Amended by: ADR 0023 (CodeQL is GitHub's default setup and no longer scans a release)
 
 ## Context
 
@@ -117,9 +118,10 @@ The setting "QMM update channel" replaces "Include QMM pre-releases":
 - **Weekly health** runs the package, licence and Steam markup checks on that tag;
   CodeQL and the link check stay on `main`, whose code and docs the Security tab and repository page show (since
   2026-12-07 CodeQL also scans a release's tag, and Health fails while a fix on `main` is not released yet; since
-  2026-12-08 that is the newest stable release or release candidate, not a developer build). The
-  reusable workflows took a `ref` input for this, which no caller used; it was removed on 2026-12-13 because CodeQL
-  flagged checking out a caller-chosen ref as possible cache poisoning (code scanning alert 1).
+  2026-12-08 that is the newest stable release or release candidate, not a developer build; all of this CodeQL part
+  ended with ADR 0023). The reusable workflows took a `ref` input for this, which no caller used; it was removed on
+  2026-12-13 because CodeQL flagged checking out a caller-chosen ref as possible cache poisoning (code scanning
+  alert 1).
 - Post-release verification updates from the previous release of the same kind (`scripts/ci/previous-release.sh`).
 
 ### Release files

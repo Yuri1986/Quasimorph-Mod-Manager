@@ -275,12 +275,12 @@ published release of any kind** (stable, RC or developer build; `scripts/ci/late
 the Release workflow, tested in full. A scheduled run runs the full suite every night, also when `main` hasn't changed,
 because the Live, E2E and package tests depend on Steam, SteamCMD and GitHub, which change on their own. Health checks that
 newest release's packages (vulnerabilities, licences) and its Workshop script against Steam; the link check runs on
-`main`. CodeQL scans both `main` and the tag of the newest stable release or release candidate (its own category; in
-the Security tab, filter code scanning by that tag), and the "CodeQL fixes not yet released" check fails while an alert
-is open in that release but no longer on `main`, so a fix that hasn't shipped yet stays visible until the next release
-candidate or stable release. Developer builds are left out of this comparison, because Nightly publishes one of every
-new `main` before Health runs, so it would nearly always be the commit already scanned. The release scan is skipped
-when there is no such release yet or its tag is the commit being tested. Before the first release they test `main`.
+`main`. Before the first release they test `main`.
+
+CodeQL is not part of Health. GitHub's default setup runs it (Settings → Advanced Security → CodeQL analysis; ADR 0023)
+on every push to `main`, on pull requests against it and weekly, and its findings are in the Security tab. It doesn't
+scan releases, so nothing reports a flaw that is fixed on `main` but still in the newest release: after fixing a
+CodeQL alert, decide whether it needs a release.
 
 ## Known gaps
 
