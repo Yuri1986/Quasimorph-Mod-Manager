@@ -16,7 +16,7 @@ from workflows while it is on. The maintainer chose to keep the workflows and ad
 
 - **`codeql.yml`** scans C# (built on Windows), JavaScript and the workflows on every pull request, on every push to
   `main`, and daily on `main` through GitHub's cron, because new queries can find something in unchanged code.
-- **Every pull request, docs only included.** A code scanning rule in the main ruleset would wait for results on each one.
+- **Every pull request, docs only included.** The code scanning rule in the main ruleset waits for results on each one.
 - **Health scans only the release**, and keeps the "CodeQL fixes not yet released" check. GitHub keeps the results of
   each workflow apart, so with two workflows scanning `main` an alert fixed by a merge would stay open until Health's
   next run.
@@ -26,6 +26,7 @@ from workflows while it is on. The maintainer chose to keep the workflows and ad
 ## Consequences
 
 - C# takes about 6 minutes on Windows, in parallel with the full suite, so a pull request doesn't take longer.
-- The scan is not a required check, so a finding doesn't stop a merge or auto-merge. The "Require code scanning results"
-  rule of the main ruleset would make it one.
+- The main ruleset requires the CodeQL results (since 2027-01-02, "Require code scanning results"): a new security alert
+  of medium severity or higher, or another alert of level error, stops a merge and auto-merge. Nobody can bypass the
+  ruleset, so when CodeQL itself can't run, pull requests wait until it is fixed or the maintainer removes the rule.
 - The steps are in two workflows, because Health checks out the release's tag, which may not have a shared action yet.
